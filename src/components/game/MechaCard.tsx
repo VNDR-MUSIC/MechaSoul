@@ -1,3 +1,4 @@
+
 'use client';
 
 import Image from 'next/image';
@@ -38,7 +39,7 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
             layout="fill"
             objectFit="cover"
             className="transform group-hover:scale-105 transition-transform duration-300"
-            data-ai-hint="mecha robot anime"
+            data-ai-hint="mecha robot"
           />
            <Badge 
             className={cn(

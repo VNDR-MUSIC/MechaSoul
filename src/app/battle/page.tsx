@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -62,7 +63,7 @@ export default function BattlePage() {
                 alt="Battle Arena"
                 layout="fill"
                 objectFit="cover"
-                data-ai-hint="arena battle futuristic"
+                data-ai-hint="futuristic arena"
               />
               <p className="z-10 text-2xl font-bold text-white bg-black/50 p-4 rounded">VS</p>
             </div>

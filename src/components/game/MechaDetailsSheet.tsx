@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { Mecha, CustomVoiceLinesOutput } from '@/lib/types';
@@ -59,7 +60,7 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                 alt={mecha.name}
                 layout="fill"
                 objectFit="cover"
-                data-ai-hint="mecha robot detail"
+                data-ai-hint="mecha detail"
               />
               <Badge 
                 className={`absolute top-2 right-2 text-sm font-bold ${rarityColors[mecha.rarity]} text-white`}

@@ -1,3 +1,4 @@
+
 import { PageTitle } from '@/components/game/PageTitle';
 import { Leaderboard } from '@/components/game/Leaderboard';
 import type { LeaderboardEntry } from '@/lib/types';
@@ -5,14 +6,14 @@ import { Trophy, ShieldCheck, BarChart } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 
 const mockLeaderboardData: LeaderboardEntry[] = [
-  { rank: 1, playerName: 'HyperionX', mechaName: 'Nova Prime', tier: 'Oni Class', points: 10500, playerAvatar: 'https://placehold.co/40x40/FF5722/FFFFFF.png?text=HX' },
-  { rank: 2, playerName: 'ShadowFang', mechaName: 'Nightshade', tier: 'Oni Class', points: 9800, playerAvatar: 'https://placehold.co/40x40/673AB7/FFFFFF.png?text=SF' },
-  { rank: 3, playerName: 'Ironclad', mechaName: 'Goliath MKII', tier: 'Platinum', points: 9250, playerAvatar: 'https://placehold.co/40x40/4CAF50/FFFFFF.png?text=IC' },
-  { rank: 4, playerName: 'VoltStriker', mechaName: 'Thunderbolt', tier: 'Platinum', points: 8700, playerAvatar: 'https://placehold.co/40x40/FFC107/000000.png?text=VS' },
-  { rank: 5, playerName: 'Aetheria', mechaName: 'Celestia', tier: 'Gold', points: 7500, playerAvatar: 'https://placehold.co/40x40/03A9F4/FFFFFF.png?text=AE' },
+  { rank: 1, playerName: 'HyperionX', mechaName: 'Nova Prime', tier: 'Oni Class', points: 10500, playerAvatar: 'https://placehold.co/40x40.png' },
+  { rank: 2, playerName: 'ShadowFang', mechaName: 'Nightshade', tier: 'Oni Class', points: 9800, playerAvatar: 'https://placehold.co/40x40.png' },
+  { rank: 3, playerName: 'Ironclad', mechaName: 'Goliath MKII', tier: 'Platinum', points: 9250, playerAvatar: 'https://placehold.co/40x40.png' },
+  { rank: 4, playerName: 'VoltStriker', mechaName: 'Thunderbolt', tier: 'Platinum', points: 8700, playerAvatar: 'https://placehold.co/40x40.png' },
+  { rank: 5, playerName: 'Aetheria', mechaName: 'Celestia', tier: 'Gold', points: 7500, playerAvatar: 'https://placehold.co/40x40.png' },
   { rank: 6, playerName: 'RoninBlade', mechaName: 'Kensei', tier: 'Gold', points: 7100 },
   { rank: 7, playerName: 'CryoFreeze', mechaName: 'Subzero', tier: 'Silver', points: 6300 },
-  { rank: 8, playerName: 'PyroStorm', mechaName: 'Inferno', tier: 'Silver', points: 5800, playerAvatar: 'https://placehold.co/40x40/E91E63/FFFFFF.png?text=PS' },
+  { rank: 8, playerName: 'PyroStorm', mechaName: 'Inferno', tier: 'Silver', points: 5800, playerAvatar: 'https://placehold.co/40x40.png' },
   { rank: 9, playerName: 'TankBuster', mechaName: 'Wrecker', tier: 'Bronze', points: 4500 },
   { rank: 10, playerName: 'NewbieBot', mechaName: 'Rusty', tier: 'Bronze', points: 3200 },
 ];

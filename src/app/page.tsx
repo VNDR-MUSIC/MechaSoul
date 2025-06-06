@@ -1,3 +1,4 @@
+
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -61,7 +62,7 @@ export default function HomePage() {
             width={1200} 
             height={600} 
             className="rounded-xl shadow-2xl object-cover"
-            data-ai-hint="mecha battle anime"
+            data-ai-hint="mecha battle"
             priority
           />
       </section>
