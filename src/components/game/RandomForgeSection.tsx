@@ -1,0 +1,103 @@
+"use client";
+
+import { useState, useTransition } from 'react';
+import { Button } from '@/components/ui/button';
+import { Loader2, Dices, AlertTriangle } from 'lucide-react';
+import { generateMechaDesign } from '@/lib/actions';
+import type { GenerateMechaBotOutput, Mecha } from '@/lib/types';
+import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
+
+interface RandomForgeSectionProps {
+  onMechaGenerated: (mecha: Mecha) => void;
+}
+
+const randomPrompts = [
+  "A bulky, heavily armored Juggernaut Mecha with twin Gatling guns and a reinforced cockpit, designed for frontline assaults.",
+  "An agile Scout Mecha with advanced sensor arrays, optic camouflage, and energy daggers, specialized in reconnaissance and surgical strikes.",
+  "A majestic Aetherblade Mecha, adorned with flowing energy wings and wielding a giant plasma sword, embodying grace and immense power.",
+  "A rugged, battle-scarred Sniper Mecha, equipped with a long-range particle cannon and grappling hook for optimal positioning.",
+  "A mysterious Infiltrator Mecha with a shadowy aura, phase-shifting capabilities, and silent energy weapons, excelling in covert operations."
+];
+
+const mechaClasses = ['Juggernaut', 'Scout', 'Aetherblade', 'Sniper', 'Infiltrator'];
+const mechaRarities: Mecha['rarity'][] = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic'];
+
+
+export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps) {
+  const [isForging, startForgingTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  const handleRandomForge = () => {
+    setError(null);
+    startForgingTransition(async () => {
+      try {
+        const randomPrompt = randomPrompts[Math.floor(Math.random() * randomPrompts.length)];
+        const result: GenerateMechaBotOutput = await generateMechaDesign({ designPrompt: randomPrompt });
+        
+        const newMecha: Mecha = {
+          id: crypto.randomUUID(),
+          name: `Unit-${Math.floor(Math.random() * 9000) + 1000}`,
+          coreClass: mechaClasses[Math.floor(Math.random() * mechaClasses.length)],
+          rarity: mechaRarities[Math.floor(Math.random() * mechaRarities.length)],
+          description: result.botDescription,
+          imageUrl: result.botImage, // data URI
+          qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaID-${crypto.randomUUID()}`,
+           stats: { // Placeholder stats
+            power: Math.floor(Math.random() * 50) + 30,
+            armor: Math.floor(Math.random() * 50) + 30,
+            speed: Math.floor(Math.random() * 50) + 30,
+            syncRate: Math.floor(Math.random() * 50) + 30,
+            luck: Math.floor(Math.random() * 50) + 30,
+          }
+        };
+        onMechaGenerated(newMecha);
+        toast({
+          title: "Random Mecha Generated!",
+          description: `${newMecha.name} has arrived from the HyperForge.`,
+        });
+      } catch (err) {
+        const errorMessage = (err as Error).message || "An unknown error occurred.";
+        setError(errorMessage);
+        toast({
+          variant: "destructive",
+          title: "Random Forge Failed",
+          description: errorMessage,
+        });
+      }
+    });
+  };
+
+  return (
+    <Card className="bg-card/80 backdrop-blur-sm">
+      <CardHeader>
+        <CardTitle className="font-headline text-2xl flex items-center"><Dices className="mr-2 h-6 w-6 text-accent" />Random Generation</CardTitle>
+        <CardDescription>
+          Summon a Mecha with random traits and appearance. This option costs <span className="font-bold text-accent">25 VSD</span>.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <p className="text-sm text-muted-foreground">
+          Test your luck and see what the HyperForge bestows upon you! Each randomly generated Mecha comes with a unique set of stats and a distinct visual design.
+        </p>
+        
+        {error && (
+          <div className="flex items-center gap-2 text-sm text-destructive p-3 bg-destructive/10 rounded-md">
+            <AlertTriangle className="h-5 w-5" />
+            <p>{error}</p>
+          </div>
+        )}
+
+        <Button onClick={handleRandomForge} className="w-full text-lg py-6 bg-accent hover:bg-accent/90" disabled={isForging}>
+          {isForging ? (
+            <Loader2 className="mr-2 h-6 w-6 animate-spin" />
+          ) : (
+            <Dices className="mr-2 h-6 w-6" />
+          )}
+          Generate Random Mecha
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}

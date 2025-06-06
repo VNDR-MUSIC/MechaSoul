@@ -1,0 +1,89 @@
+'use client';
+
+import Image from 'next/image';
+import type { Mecha } from '@/lib/types';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Shield, Zap, Cpu, BarChartBig, Star, QrCode } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface MechaCardProps {
+  mecha: Mecha;
+  onViewDetails?: (mecha: Mecha) => void;
+  className?: string;
+}
+
+const rarityColors: Record<Mecha['rarity'], string> = {
+  Common: 'bg-gray-500 hover:bg-gray-600',
+  Rare: 'bg-blue-500 hover:bg-blue-600',
+  Epic: 'bg-purple-500 hover:bg-purple-600',
+  Legendary: 'bg-orange-500 hover:bg-orange-600',
+  Mythic: 'bg-red-600 hover:bg-red-700',
+  Oni: 'bg-black hover:bg-gray-900 text-red-400 border border-red-500',
+};
+
+export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
+  
+  // Simple shimmer effect using pseudo-elements or background gradient
+  const holographicStyle = "relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent";
+
+  return (
+    <Card className={cn("bg-card/70 backdrop-blur-md shadow-xl hover:shadow-primary/30 transition-all duration-300 flex flex-col group", holographicStyle, className)}>
+      <CardHeader className="p-4">
+        <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-3">
+          <Image
+            src={mecha.imageUrl || "https://placehold.co/300x400.png"}
+            alt={mecha.name}
+            layout="fill"
+            objectFit="cover"
+            className="transform group-hover:scale-105 transition-transform duration-300"
+            data-ai-hint="mecha robot anime"
+          />
+           <Badge 
+            className={cn(
+              "absolute top-2 right-2 text-xs font-bold",
+              rarityColors[mecha.rarity] || rarityColors.Common,
+              "text-white"
+            )}
+          >
+            {mecha.rarity}
+          </Badge>
+        </div>
+        <CardTitle className="font-headline text-xl truncate text-primary group-hover:text-accent transition-colors">
+          {mecha.name}
+        </CardTitle>
+        <CardDescription className="text-sm text-muted-foreground flex items-center gap-1">
+          <Cpu size={14} /> {mecha.coreClass}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="p-4 pt-0 flex-grow">
+        <p className="text-xs text-muted-foreground/80 line-clamp-3 mb-3">
+          {mecha.description || "A formidable Mecha ready for battle."}
+        </p>
+        {mecha.stats && (
+          <div className="grid grid-cols-3 gap-2 text-xs">
+            <div className="flex items-center gap-1" title="Power"><Zap size={12} className="text-red-400"/> {mecha.stats.power}</div>
+            <div className="flex items-center gap-1" title="Armor"><Shield size={12} className="text-blue-400"/> {mecha.stats.armor}</div>
+            <div className="flex items-center gap-1" title="Speed"><BarChartBig size={12} className="text-green-400"/> {mecha.stats.speed}</div>
+          </div>
+        )}
+      </CardContent>
+      <CardFooter className="p-4 flex flex-col sm:flex-row justify-between items-center gap-2">
+        <Image 
+          src={mecha.qrCodeUrl || "https://placehold.co/64x64.png"}
+          alt="QR Code" 
+          width={48} 
+          height={48} 
+          className="rounded border border-border p-0.5 bg-white"
+          data-ai-hint="qr code"
+        />
+        {onViewDetails && (
+          <Button variant="outline" size="sm" onClick={() => onViewDetails(mecha)} className="border-primary text-primary hover:bg-primary hover:text-primary-foreground w-full sm:w-auto">
+            View Details
+          </Button>
+        )}
+      </CardFooter>
+    </Card>
+  );
+}

@@ -1,0 +1,83 @@
+"use client";
+
+import type { LeaderboardEntry } from '@/lib/types';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Crown, Shield, Star, TrendingUp } from 'lucide-react';
+
+interface LeaderboardProps {
+  entries: LeaderboardEntry[];
+}
+
+const tierIconMap = {
+  'Bronze': <Star size={16} className="text-yellow-600" />,
+  'Silver': <Star size={16} className="text-gray-400" />,
+  'Gold': <Star size={16} className="text-yellow-400" />,
+  'Platinum': <Shield size={16} className="text-blue-400" />,
+  'Oni Class': <Crown size={16} className="text-red-500" />,
+};
+
+const tierColorMap = {
+  'Bronze': 'bg-yellow-700/70 border-yellow-600',
+  'Silver': 'bg-gray-500/70 border-gray-400',
+  'Gold': 'bg-yellow-500/70 border-yellow-400 text-yellow-950',
+  'Platinum': 'bg-blue-600/70 border-blue-500',
+  'Oni Class': 'bg-red-700/70 border-red-600',
+}
+
+export function Leaderboard({ entries }: LeaderboardProps) {
+  if (!entries || entries.length === 0) {
+    return <p className="text-muted-foreground text-center py-8">The leaderboard is currently empty. Be the first to make your mark!</p>;
+  }
+
+  return (
+    <div className="rounded-lg border bg-card/80 backdrop-blur-sm shadow-lg overflow-hidden">
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-muted/10">
+            <TableHead className="w-[80px] text-center font-headline text-sm">Rank</TableHead>
+            <TableHead className="font-headline text-sm">Player</TableHead>
+            <TableHead className="font-headline text-sm hidden md:table-cell">Mecha</TableHead>
+            <TableHead className="text-center font-headline text-sm">Tier</TableHead>
+            <TableHead className="text-right font-headline text-sm">Points</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {entries.map((entry) => (
+            <TableRow key={entry.rank} className="hover:bg-muted/20 transition-colors duration-150">
+              <TableCell className="text-center font-bold text-lg">
+                {entry.rank === 1 && <Crown size={20} className="mx-auto text-yellow-400" />}
+                {entry.rank === 2 && <span className="text-gray-400">{entry.rank}</span>}
+                {entry.rank === 3 && <span className="text-yellow-600">{entry.rank}</span>}
+                {entry.rank > 3 && entry.rank}
+              </TableCell>
+              <TableCell>
+                <div className="flex items-center gap-3">
+                  <Avatar className="h-10 w-10 border-2 border-primary/50">
+                    <AvatarImage src={entry.playerAvatar || `https://placehold.co/40x40.png`} alt={entry.playerName} data-ai-hint="avatar person" />
+                    <AvatarFallback>{entry.playerName.substring(0, 2).toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="font-medium text-foreground">{entry.playerName}</p>
+                    <p className="text-xs text-muted-foreground md:hidden">{entry.mechaName}</p>
+                  </div>
+                </div>
+              </TableCell>
+              <TableCell className="hidden md:table-cell text-muted-foreground">{entry.mechaName}</TableCell>
+              <TableCell className="text-center">
+                <Badge variant="outline" className={`text-xs ${tierColorMap[entry.tier] || 'bg-gray-700/70 border-gray-600'} text-foreground/90`}>
+                  {tierIconMap[entry.tier]}
+                  <span className="ml-1.5">{entry.tier}</span>
+                </Badge>
+              </TableCell>
+              <TableCell className="text-right font-semibold text-primary">
+                {entry.points.toLocaleString()}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
