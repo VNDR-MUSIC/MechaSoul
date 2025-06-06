@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import Image from 'next/image';
 
 interface NftMintControlsProps {
   mecha: Mecha;
@@ -80,7 +81,7 @@ export function NftMintControls({ mecha }: NftMintControlsProps) {
             <AlertDialogHeader>
               <AlertDialogTitle>Confirm NFT Minting</AlertDialogTitle>
               <AlertDialogDescription>
-                Minting {mecha.name} as an NFT will record its unique traits on the blockchain. This action costs approximately <span className="font-bold text-accent">50 VSD</span> (plus gas fees). Are you sure you want to proceed?
+                Minting {mecha.name} as an NFT will record its unique traits on the blockchain. This action costs approximately <span className="font-bold text-accent">50 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" />VSD</span> (plus gas fees). Are you sure you want to proceed?
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

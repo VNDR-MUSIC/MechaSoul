@@ -13,6 +13,7 @@ import type { GenerateMechaBotOutput, Mecha } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { MechaCard } from './MechaCard';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
+import Image from 'next/image';
 
 const formSchema = z.object({
   designPrompt: z.string().min(20, "Prompt must be at least 20 characters long.").max(500, "Prompt cannot exceed 500 characters."),
@@ -84,7 +85,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
       <CardHeader>
         <CardTitle className="font-headline text-2xl flex items-center"><Sparkles className="mr-2 h-6 w-6 text-accent" />Custom Forge</CardTitle>
         <CardDescription>
-          Design your unique Mecha by providing a detailed description. This premium option costs <span className="font-bold text-accent">150 VSD</span>.
+          Design your unique Mecha by providing a detailed description. This premium option costs <span className="font-bold text-accent">150 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" />VSD</span>.
         </CardDescription>
       </CardHeader>
       <CardContent>

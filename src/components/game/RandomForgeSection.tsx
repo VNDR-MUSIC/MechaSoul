@@ -7,6 +7,7 @@ import { generateMechaDesign } from '@/lib/actions';
 import type { GenerateMechaBotOutput, Mecha } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
+import Image from 'next/image';
 
 interface RandomForgeSectionProps {
   onMechaGenerated: (mecha: Mecha) => void;
@@ -74,7 +75,7 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
       <CardHeader>
         <CardTitle className="font-headline text-2xl flex items-center"><Dices className="mr-2 h-6 w-6 text-accent" />Random Generation</CardTitle>
         <CardDescription>
-          Summon a Mecha with random traits and appearance. This option costs <span className="font-bold text-accent">25 VSD</span>.
+          Summon a Mecha with random traits and appearance. This option costs <span className="font-bold text-accent">25 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" />VSD</span>.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
