@@ -4,7 +4,7 @@
 import { useState, useTransition, useEffect } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageTitle } from '@/components/game/PageTitle';
-import { Sparkles, Dices, Bot, User, UserPlus, UserRoundPlus, Loader2, Volume2, Eye, PlayCircle } from 'lucide-react';
+import { Sparkles, Dices, Bot, User, UserPlus, UserRoundPlus, Loader2, Volume2, Eye, PlayCircle, HelpCircle } from 'lucide-react';
 import { MechaCard } from '@/components/game/MechaCard';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
@@ -18,6 +18,7 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
 import { generatePilotVoiceLines as callGeneratePilotVoiceLines } from '@/lib/actions';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 export default function ForgePage() {
   const [forgeType, setForgeType] = useState<'mecha' | 'pilot'>('mecha');
@@ -85,6 +86,7 @@ export default function ForgePage() {
     const targetPilot = pilotToUpdate || lastGeneratedPilot;
     if (!targetPilot) return;
 
+    let updatedPilot: Pilot | void;
     startPilotVoicesTransition(async () => {
       try {
         const result = await callGeneratePilotVoiceLines({
@@ -92,23 +94,18 @@ export default function ForgePage() {
           pilotSpecies: targetPilot.species,
           pilotDescription: targetPilot.backstory || "A skilled pilot.",
         });
-        const updatedPilot = { ...targetPilot, voiceLines: result };
+        updatedPilot = { ...targetPilot, voiceLines: result };
         
-        if (lastGeneratedPilot && lastGeneratedPilot.id === updatedPilot.id) {
-            setLastGeneratedPilot(updatedPilot);
+        if (lastGeneratedPilot && lastGeneratedPilot.id === (updatedPilot as Pilot).id) {
+            setLastGeneratedPilot(updatedPilot as Pilot);
         }
         
-        // If the PilotDetailsSheet is open and showing this pilot, it will need to re-render.
-        // We pass the updated pilot to the sheet through its props if it's open.
-        // If the sheet manages its own state copy, this might need a more direct update mechanism or key change.
-        // For now, relying on prop update for PilotDetailsSheet if it receives `pilot` as prop.
-
         toast({ title: "Pilot Voice Audio Generated!", description: `${targetPilot.name} is ready to communicate!` });
-        return updatedPilot; // Return updated pilot for PilotDetailsSheet
       } catch (error) {
         toast({ variant: "destructive", title: "Error Generating Pilot Audio", description: (error as Error).message });
       }
     });
+     return updatedPilot;
   };
 
 
@@ -139,12 +136,24 @@ export default function ForgePage() {
           >
             <Bot className="mr-2 h-5 w-5" /> Forge Mecha
           </TabsTrigger>
-          <TabsTrigger 
-            value="pilot" 
-            className="py-3 text-base transition-all duration-200 ease-out data-[state=inactive]:opacity-70 data-[state=active]:opacity-100 data-[state=active]:font-semibold data-[state=active]:bg-accent/20 data-[state=active]:text-accent data-[state=active]:shadow-lg data-[state=active]:shadow-accent/30 data-[state=active]:scale-105"
-          >
-            <User className="mr-2 h-5 w-5" /> Forge Pilot
-          </TabsTrigger>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <TabsTrigger 
+                  value="pilot" 
+                  className="py-3 text-base transition-all duration-200 ease-out data-[state=inactive]:opacity-70 data-[state=active]:opacity-100 data-[state=active]:font-semibold data-[state=active]:bg-accent/20 data-[state=active]:text-accent data-[state=active]:shadow-lg data-[state=active]:shadow-accent/30 data-[state=active]:scale-105"
+                >
+                  <User className="mr-2 h-5 w-5" /> Forge Pilot
+                </TabsTrigger>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                <p className="max-w-xs text-sm">
+                  <HelpCircle className="inline h-4 w-4 mr-1 relative -top-px text-accent" />
+                  Pilots add unique traits, backstory, and voice lines. They can enhance Mecha performance or unlock special interactions in future gameplay.
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </TabsList>
 
         <TabsContent value="mecha">
@@ -276,12 +285,10 @@ export default function ForgePage() {
             setIsPilotSheetOpen(open);
             if(!open && audioPlayer) audioPlayer.pause();
           }}
-          onGenerateVoiceLines={async () => { // Match expected signature from PilotDetailsSheet
+          onGenerateVoiceLines={async () => { 
             if (lastGeneratedPilot) {
-              const updatedPilot = await handleGeneratePilotVoices(lastGeneratedPilot);
-              // If PilotDetailsSheet needs the updated pilot directly, it should be returned here
-              // or PilotDetailsSheet should refetch/rely on lastGeneratedPilot state updating.
-              return updatedPilot; 
+              const updatedPilotResult = await handleGeneratePilotVoices(lastGeneratedPilot);
+              return updatedPilotResult; 
             }
           }} 
           isLoadingVoiceLines={isLoadingPilotVoices} 

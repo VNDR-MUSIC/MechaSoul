@@ -72,6 +72,9 @@ export default function HomePage() {
            if (!forgedMechaFromStorage.qrCodeUrl || !forgedMechaFromStorage.qrCodeUrl.includes('MechaProfile::')) {
               forgedMechaFromStorage.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forgedMechaFromStorage.id}`;
            }
+           // Ensure new fields are present or defaulted for older stored objects
+           if (forgedMechaFromStorage.backstory === undefined) forgedMechaFromStorage.backstory = "No detailed backstory available.";
+           if (forgedMechaFromStorage.designPhilosophy === undefined) forgedMechaFromStorage.designPhilosophy = "Standard HyperForge construction.";
         }
       } catch (e) {
         console.error("Error parsing forged mecha from localStorage on homepage", e);
@@ -92,7 +95,7 @@ export default function HomePage() {
     const othersForHorizontalScroll: Mecha[] = [];
     mockCandidates.forEach(mc => {
       if (mainDisplayMecha && mc.id === mainDisplayMecha.id) return; 
-      if (othersForHorizontalScroll.length < 6) { 
+      if (othersForHorizontalScroll.length < 6) { // Show up to 6 in horizontal scroll
         othersForHorizontalScroll.push(mc);
       }
     });
@@ -103,7 +106,6 @@ export default function HomePage() {
       setFeaturedPilot(mockPilots[randomIndex]);
     }
 
-     // Cleanup audio player on component unmount
     return () => {
       if (audioPlayer) {
         audioPlayer.pause();
@@ -111,7 +113,7 @@ export default function HomePage() {
       }
     };
 
-  }, [isClient]); // Removed audioPlayer from deps to avoid re-running on its change
+  }, [isClient]); 
 
   const playAudio = (audioUrl?: string) => {
     if (audioPlayer) {
@@ -186,7 +188,7 @@ export default function HomePage() {
         toast({ variant: "destructive", title: "Error Generating Pilot Audio", description: (error as Error).message });
       }
     });
-    return updatedPilotWithAudio; // May be undefined if transition is ongoing
+    return updatedPilotWithAudio; 
   };
 
 
@@ -376,10 +378,9 @@ export default function HomePage() {
           pilot={selectedPilotForSheet}
           isOpen={isPilotSheetOpen}
           onOpenChange={handlePilotSheetOpenChange}
-          onGenerateVoiceLines={async () => { // Ensure the pilot ID is passed if needed by sheet
+          onGenerateVoiceLines={async () => { 
             if(selectedPilotForSheet) {
              const updatedPilot = await handleGenerateFeaturedPilotVoices(selectedPilotForSheet.id);
-             // This component will update `selectedPilotForSheet` via its own state if `handleGenerateFeaturedPilotVoices` successfully updates it
              return updatedPilot;
             }
           }} 

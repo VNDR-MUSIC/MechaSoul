@@ -1,4 +1,9 @@
 
+import type { z } from 'zod'; // <--- ADDED THIS LINE
+
+export const SpeciesEnum = z.enum(['Human', 'Alien Humanoid', 'AI Construct']);
+export type Species = z.infer<typeof SpeciesEnum>;
+
 export interface PilotVoiceLinesOutput {
   signaturePhraseAudioUrl: string; // Data URI for audio
   selectionQuoteAudioUrl: string;   // Data URI for audio
@@ -10,7 +15,7 @@ export interface PilotVoiceLinesOutput {
 export interface Pilot {
   id: string;
   name: string;
-  species: 'Human' | 'Alien Humanoid' | 'AI Construct';
+  species: Species;
   avatarUrl?: string; 
   backstory?: string;
   pronouns?: string; 
@@ -32,6 +37,8 @@ export interface Mecha {
   coreClass: string;
   rarity: 'Common' | 'Rare' | 'Epic' | 'Legendary' | 'Mythic' | 'Oni' | "Founder's Legacy";
   description: string;
+  backstory?: string; 
+  designPhilosophy?: string;
   imageUrl: string; 
   qrCodeUrl: string; 
   stats?: {
@@ -59,10 +66,13 @@ export interface LeaderboardEntry {
 // Input for mecha-soul-bot-design.ts
 export type { GenerateMechaBotInput } from '@/ai/flows/mecha-soul-bot-design';
 
-// Output from mecha-soul-bot-design.ts
+// Output from mecha-soul-bot-design.ts flow
 export interface GenerateMechaBotOutput {
   botImage: string; // data URI
-  botDescription: string;
+  botName: string;
+  description: string;
+  backstory: string;
+  designPhilosophy: string;
 }
 
 // Input for custom-voice-lines.ts (for Mechas)
@@ -76,7 +86,7 @@ export interface CustomVoiceLinesInput {
 export interface PilotGenerationInput {
   pilotDescription?: string;
   pilotNameSuggestion?: string;
-  speciesPreference?: 'Human' | 'Alien Humanoid' | 'AI Construct' | 'Any';
+  speciesPreference?: Species | 'Any';
 }
 
 // Output from pilot-generation-flow.ts
@@ -86,7 +96,7 @@ export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines'>;
 // Input for pilot-voice-lines-flow.ts
 export interface PilotVoiceLinesInput {
   pilotName: string;
-  pilotSpecies: 'Human' | 'Alien Humanoid' | 'AI Construct';
+  pilotSpecies: Species; 
   pilotDescription: string; 
 }
 

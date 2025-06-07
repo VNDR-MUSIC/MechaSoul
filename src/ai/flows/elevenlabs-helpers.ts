@@ -7,14 +7,14 @@
 import { ElevenLabsClient } from 'elevenlabs';
 import { z } from 'genkit';
 
-export const TextToSpeechInputSchema = z.object({
+const TextToSpeechInputSchema = z.object({
   text: z.string().describe('The text to synthesize.'),
   voiceId: z.string().optional().default('pNInz6obpgDQGcFmaJgB').describe('The ElevenLabs voice ID to use. Defaults to "Adam".'),
   // modelId: z.string().optional().default('eleven_multilingual_v2').describe('The ElevenLabs model ID.'),
 });
 export type TextToSpeechInput = z.infer<typeof TextToSpeechInputSchema>;
 
-export const TextToSpeechOutputSchema = z.object({
+const TextToSpeechOutputSchema = z.object({
   audioDataUri: z.string().url().describe('The base64 data URI of the generated audio.'),
   // error: z.string().optional().describe('Any error message if generation failed.'),
 });

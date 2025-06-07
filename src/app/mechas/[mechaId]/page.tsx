@@ -28,32 +28,43 @@ export default function MechaDetailPage() {
     if (!isClient || !mechaId) return; 
 
     setIsLoading(true);
-    let allMechas = [...initialMockMechas];
-    const storedForgedMecha = localStorage.getItem('lastForgedMecha');
+    let allMechas = [...initialMockMechas]; // Start with mock data as baseline
+    const storedForgedMechaRaw = localStorage.getItem('lastForgedMecha');
 
-    if (storedForgedMecha) {
+    if (storedForgedMechaRaw) {
       try {
-        const forged = JSON.parse(storedForgedMecha) as Mecha;
+        const forged = JSON.parse(storedForgedMechaRaw) as Mecha;
         
+        // Standardize QR code and pilot data for the forged mecha
         if (!forged.qrCodeUrl || !forged.qrCodeUrl.includes('MechaProfile::')) {
             forged.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forged.id}`;
         }
-        // Ensure pilot data is at least an empty object if not present for the forged mecha
         if (forged.pilot === undefined) forged.pilot = undefined;
+        if (forged.backstory === undefined) forged.backstory = "No detailed backstory available.";
+        if (forged.designPhilosophy === undefined) forged.designPhilosophy = "Standard HyperForge construction.";
 
-        if (!allMechas.find(m => m.id === forged.id)) {
-          allMechas = [forged, ...allMechas];
-        } else {
+
+        // Check if the forged mecha is already in the allMechas list (from initialMockMechas)
+        const existingIndex = allMechas.findIndex(m => m.id === forged.id);
+        if (existingIndex !== -1) {
           // If it exists, update it, ensuring pilot structure is maintained
-           allMechas = allMechas.map(m => m.id === forged.id ? { ...forged, pilot: forged.pilot || undefined } : m);
+           allMechas[existingIndex] = { ...forged, pilot: forged.pilot || undefined, backstory: forged.backstory, designPhilosophy: forged.designPhilosophy };
+        } else {
+          // If it doesn't exist, add it to the list
+          allMechas = [forged, ...allMechas];
         }
       } catch (e) {
         console.error("Error parsing forged mecha from localStorage", e);
       }
     }
     
-    // Ensure all mechas in the combined list have at least an undefined pilot if not present
-    allMechas = allMechas.map(m => ({ ...m, pilot: m.pilot || undefined }));
+    // Ensure all mechas in the combined list have at least an undefined pilot if not present, and default lore
+    allMechas = allMechas.map(m => ({ 
+        ...m, 
+        pilot: m.pilot || undefined,
+        backstory: m.backstory || "No detailed backstory available.",
+        designPhilosophy: m.designPhilosophy || "Standard HyperForge construction." 
+    }));
 
     const foundMecha = allMechas.find(m => m.id === mechaId);
     

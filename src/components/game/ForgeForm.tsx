@@ -8,16 +8,17 @@ import * as z from 'zod';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { Loader2, Sparkles, AlertTriangle } from 'lucide-react';
 import { generateMechaDesign } from '@/lib/actions';
-import type { GenerateMechaBotOutput, Mecha } from '@/lib/types';
+import type { GenerateMechaBotInput, GenerateMechaBotOutput, Mecha } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
-import { MechaCard } from './MechaCard';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
 
 const formSchema = z.object({
   designPrompt: z.string().min(20, "Prompt must be at least 20 characters long.").max(500, "Prompt cannot exceed 500 characters."),
+  botName: z.string().optional(),
 });
 
 type ForgeFormValues = z.infer<typeof formSchema>;
@@ -35,6 +36,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
     resolver: zodResolver(formSchema),
     defaultValues: {
       designPrompt: '',
+      botName: '',
     },
   });
 
@@ -42,31 +44,32 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
     setError(null);
     startForgingTransition(async () => {
       try {
-        const mechaName = `Forge Unit ${Math.floor(Math.random() * 90000) + 10000}`; // Generate name first
-        const result: GenerateMechaBotOutput = await generateMechaDesign({ 
+        const input: GenerateMechaBotInput = { 
           designPrompt: data.designPrompt,
-          botName: mechaName 
-        });
+          botName: data.botName || undefined // Pass if provided, otherwise Genkit flow will generate one
+        };
+        const result: GenerateMechaBotOutput = await generateMechaDesign(input);
         
         const mechaId = crypto.randomUUID();
         const newMecha: Mecha = {
           id: mechaId, 
-          name: mechaName, 
+          name: result.botName, 
           coreClass: 'Custom Build', 
-          rarity: 'Epic', 
-          description: result.botDescription,
+          rarity: 'Epic', // Custom builds are typically higher rarity
+          description: result.description,
+          backstory: result.backstory,
+          designPhilosophy: result.designPhilosophy,
           imageUrl: result.botImage, 
-          qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`, // Standardized QR data
+          qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`,
           stats: { 
-            power: Math.floor(Math.random() * 50) + 50,
-            armor: Math.floor(Math.random() * 50) + 50,
-            speed: Math.floor(Math.random() * 50) + 50,
-            syncRate: Math.floor(Math.random() * 50) + 50,
-            luck: Math.floor(Math.random() * 50) + 50,
+            power: Math.floor(Math.random() * 30) + 70, // Custom builds get better base stats
+            armor: Math.floor(Math.random() * 30) + 70,
+            speed: Math.floor(Math.random() * 30) + 60,
+            syncRate: Math.floor(Math.random() * 30) + 70,
+            luck: Math.floor(Math.random() * 20) + 50,
           }
         };
         
-        // Store the newly forged mecha in localStorage so it can be viewed across pages
         localStorage.setItem('lastForgedMecha', JSON.stringify(newMecha));
 
         onMechaGenerated(newMecha);
@@ -98,9 +101,20 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
       <CardContent>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <div>
+            <Label htmlFor="botName">Mecha Name (Optional)</Label>
+            <Input
+              id="botName"
+              placeholder="e.g., Crimson Ronin, Void Strider"
+              {...form.register('botName')}
+              disabled={isForging}
+            />
+             <p className="text-xs text-muted-foreground mt-1">If left blank, a name will be generated.</p>
+          </div>
+
+          <div>
             <Label htmlFor="designPrompt" className="text-lg font-medium">Design Prompt</Label>
             <p className="text-sm text-muted-foreground mb-2">
-              Describe your Mecha's appearance, style, unique features, and any specific weaponry or abilities. Be as detailed as possible for the best results.
+              Describe your Mecha's appearance, style, unique features, and any specific weaponry or abilities. Be as detailed as possible for the best results. (Min 20 characters)
             </p>
             <Textarea
               id="designPrompt"

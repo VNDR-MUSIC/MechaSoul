@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
-import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle } from 'lucide-react';
+import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen } from 'lucide-react';
 import { useState, useTransition, useEffect } from 'react';
 import { generateVoiceLines } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -92,13 +92,13 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
       <SheetContent className="sm:max-w-lg w-full flex flex-col p-0" side="right">
         <ScrollArea className="flex-grow">
           <SheetHeader className="p-6">
-            <div className="relative aspect-video w-full rounded-lg overflow-hidden mb-4">
+            <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden mb-4 border border-border">
               <Image
-                src={currentMecha.imageUrl || "https://placehold.co/400x225.png"}
+                src={currentMecha.imageUrl || "https://placehold.co/320x400.png"}
                 alt={currentMecha.name}
                 layout="fill"
                 objectFit="cover"
-                data-ai-hint="mecha detail GITS"
+                data-ai-hint="mecha detail GITS portrait"
               />
               <Badge 
                 className={`absolute top-2 right-2 text-sm font-bold ${rarityColors[currentMecha.rarity] || 'bg-gray-500'} text-white`}
@@ -114,9 +114,30 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
           
           <div className="px-6 pb-6 space-y-6">
             <div>
-              <h4 className="font-semibold text-lg mb-2 text-foreground">Description</h4>
+              <h4 className="font-semibold text-lg mb-2 text-foreground flex items-center gap-2"><FileText size={18} /> Description</h4>
               <p className="text-sm text-muted-foreground">{currentMecha.description}</p>
             </div>
+
+            {currentMecha.backstory && (
+              <>
+                <Separator />
+                <div>
+                  <h4 className="font-semibold text-lg mb-2 text-foreground flex items-center gap-2"><BookOpen size={18} /> Backstory</h4>
+                  <p className="text-sm text-muted-foreground">{currentMecha.backstory}</p>
+                </div>
+              </>
+            )}
+
+            {currentMecha.designPhilosophy && (
+              <>
+                <Separator />
+                <div>
+                  <h4 className="font-semibold text-lg mb-2 text-foreground flex items-center gap-2"><Sparkles size={18} /> Design Philosophy</h4>
+                  <p className="text-sm text-muted-foreground italic">{currentMecha.designPhilosophy}</p>
+                </div>
+              </>
+            )}
+
 
             {currentMecha.pilot && (
               <>
@@ -131,8 +152,8 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                         src={currentMecha.pilot.avatarUrl}
                         alt={currentMecha.pilot.name}
                         width={80}
-                        height={80}
-                        className="rounded-md border"
+                        height={100} // Adjusted for 4/5 aspect ratio to match pilot sheet if needed
+                        className="rounded-md border object-cover aspect-[4/5]"
                         data-ai-hint={`${currentMecha.pilot.species.toLowerCase()} pilot GITS anime`}
                       />
                     )}
@@ -216,7 +237,7 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                   {currentMecha.voiceLines.weaponSoundDescription && (
                     <p><strong>Weapon Sound (Desc):</strong> <span className="text-muted-foreground italic">{currentMecha.voiceLines.weaponSoundDescription}</span></p>
                   )}
-                  {currentMecha.voiceLines.battleCryAudioUrl && isLoadingVoiceLines && ( // Show loader only if we are re-generating
+                  {currentMecha.voiceLines.battleCryAudioUrl && isLoadingVoiceLines && ( 
                     <div className="flex items-center text-muted-foreground">
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Regenerating audio...
                     </div>

@@ -12,10 +12,11 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import { generateAudioFromText } from './elevenlabs-helpers'; // Import the helper
+import { SpeciesEnum } from '@/lib/types'; // Import SpeciesEnum from types.ts
 
 const PilotVoiceLinesInputSchema = z.object({
   pilotName: z.string().describe('The name of the pilot.'),
-  pilotSpecies: z.enum(['Human', 'Alien Humanoid', 'AI Construct']).describe('The species of the pilot.'),
+  pilotSpecies: SpeciesEnum.describe('The species of the pilot.'), // Use SpeciesEnum
   pilotDescription: z.string().describe('A brief description or backstory of the pilot, to inform their voice style, personality, and typical phrases. GITS anime style is preferred.'),
 });
 export type PilotVoiceLinesInput = z.infer<typeof PilotVoiceLinesInputSchema>;

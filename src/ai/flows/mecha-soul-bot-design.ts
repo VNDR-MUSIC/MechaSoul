@@ -1,3 +1,4 @@
+
 // use server'
 'use server';
 /**
@@ -5,7 +6,7 @@
  *
  * - generateMechaBot - A function that handles the Mecha Soul Bot design generation process.
  * - GenerateMechaBotInput - The input type for the generateMechaBot function.
- * - GenerateMechaBotOutput - The return type for the generateMechaBot function, including image and description.
+ * - GenerateMechaBotOutput - The return type for the generateMechaBot function, including image and detailed text.
  */
 
 import {ai} from '@/ai/genkit';
@@ -19,42 +20,52 @@ const GenerateMechaBotInputSchema = z.object({
 });
 export type GenerateMechaBotInput = z.infer<typeof GenerateMechaBotInputSchema>;
 
+// Schema for the text details generation part
+const MechaBotTextDetailsOutputSchema = z.object({
+  description: z.string().describe('A detailed text description of the Mecha Soul Bot, focusing on appearance and abilities.'),
+  backstory: z.string().describe('A unique backstory or origin for the Mecha Soul Bot.'),
+  designPhilosophy: z.string().describe('The core design philosophy or thematic inspiration behind the Mecha Soul Bot.'),
+});
+
+// Output schema for the entire flow, combining image and detailed text
 const GenerateMechaBotOutputSchema = z.object({
   botImage: z
     .string()
     .describe(
       'A data URI containing the generated image of the Mecha Soul Bot, in base64 format.'
     ),
-  botDescription: z.string().describe('A description of the generated Mecha Soul Bot.'),
+  botName: z.string().describe('The name of the Mecha Soul Bot (can be the input name or a generated one).'),
+  description: MechaBotTextDetailsOutputSchema.shape.description,
+  backstory: MechaBotTextDetailsOutputSchema.shape.backstory,
+  designPhilosophy: MechaBotTextDetailsOutputSchema.shape.designPhilosophy,
 });
 export type GenerateMechaBotOutput = z.infer<typeof GenerateMechaBotOutputSchema>;
 
-// Schema for the text description generation part
-const MechaBotDescriptionOutputSchema = z.object({
-  botDescription: z.string().describe('A detailed text description of the Mecha Soul Bot.'),
-});
 
 export async function generateMechaBot(input: GenerateMechaBotInput): Promise<GenerateMechaBotOutput> {
   return generateMechaBotFlow(input);
 }
 
-// Prompt for generating the text description of the Mecha
-const mechaBotTextDescriptionPrompt = ai.definePrompt({
-  name: 'mechaBotTextDescriptionPrompt',
-  input: {schema: z.object({
+// Prompt for generating the text details of the Mecha
+const mechaBotTextDetailsPrompt = ai.definePrompt({
+  name: 'mechaBotTextDetailsPrompt',
+  input: {schema: z.object({ // Input to this specific prompt
     designPrompt: GenerateMechaBotInputSchema.shape.designPrompt,
     botName: GenerateMechaBotInputSchema.shape.botName,
   })},
-  output: {schema: MechaBotDescriptionOutputSchema},
-  prompt: `You are an AI assistant specialized in generating descriptions for Mecha Soul Bot designs in a style reminiscent of Ghost in the Shell.
+  output: {schema: MechaBotTextDetailsOutputSchema},
+  prompt: `You are an AI assistant specialized in generating rich lore for Mecha Soul Bot designs in a style reminiscent of Ghost in the Shell.
 An image of the Mecha has already been generated based on the design prompt and its name.
 {{#if botName}}The Mecha is named '{{{botName}}}'.{{/if}}
 Design Prompt: {{{designPrompt}}}
 
-Based on the design prompt{{#if botName}} and the name '{{{botName}}}'{{/if}}, provide a compelling and detailed description of the Mecha Soul Bot.
-Focus on its appearance, potential abilities hinted at by the design, and its overall aura, evoking a mature, cyberpunk, Ghost in the Shell aesthetic.
-The description should complement an already generated image. Do not mention image generation in your response.
-Output only the botDescription.
+Based on the design prompt{{#if botName}} and the name '{{{botName}}}'{{/if}}, provide the following:
+1.  **Description:** A compelling and detailed description of the Mecha Soul Bot. Focus on its appearance, potential abilities hinted at by the design, and its overall aura, evoking a mature, cyberpunk, Ghost in the Shell aesthetic.
+2.  **Backstory:** A unique backstory or origin for the Mecha. How was it created? What notable events has it been part of? What is its primary purpose or legend? (2-3 sentences)
+3.  **Design Philosophy:** The core thematic inspiration or design philosophy behind this Mecha. (e.g., "Engineered for deep-space reconnaissance, emphasizing stealth and endurance," or "A guardian forged from salvaged ancient technology, blending the old with the hyper-modern.") (1-2 sentences)
+
+The output should complement an already generated image. Do not mention image generation in your response.
+Output only the description, backstory, and designPhilosophy as per the schema.
 `,
   config: {
     safetySettings: [
@@ -73,17 +84,16 @@ const generateMechaBotFlow = ai.defineFlow(
     outputSchema: GenerateMechaBotOutputSchema,
   },
   async (input: GenerateMechaBotInput) => {
-    let imagePromptText = `Generate an image of a Mecha Soul Bot in a distinct Ghost in the Shell (GITS) Japanese animation style. Description: ${input.designPrompt}. The Mecha should look visually stunning, detailed, and fit a mature cyberpunk aesthetic. Set it against a dramatic, slightly darkened atmospheric background to make the Mecha stand out.`;
-    if (input.botName) {
-      imagePromptText = `Generate an image of a Mecha Soul Bot named '${input.botName}' in a distinct Ghost in the Shell (GITS) Japanese animation style. Description: ${input.designPrompt}. Attempt to subtly incorporate the name '${input.botName}' as a small insignia, logo, or designation text on the Mecha if possible. The Mecha should look visually stunning, detailed, and fit a mature cyberpunk aesthetic. Set it against a dramatic, slightly darkened atmospheric background to make the Mecha stand out.`;
-    }
+    const actualBotName = input.botName || `Forge Unit ${Math.floor(Math.random() * 90000) + 10000}`;
 
+    let imagePromptText = `Generate a portrait-style image of a Mecha Soul Bot named '${actualBotName}' in a distinct Ghost in the Shell (GITS) Japanese animation style. The Mecha should be the primary focus, well-framed to show most of its vertical structure, suitable for a vertical card display. Description: ${input.designPrompt}. Attempt to subtly incorporate the name '${actualBotName}' as a small insignia, logo, or designation text on the Mecha if possible. The Mecha should look visually stunning, detailed, and fit a mature cyberpunk aesthetic. Set it against a dramatic, slightly darkened atmospheric background to make the Mecha stand out.`;
+    
     const {media} = await ai.generate({
       model: 'googleai/gemini-2.0-flash-exp',
       prompt: [{text: imagePromptText}],
       config: {
         responseModalities: ['TEXT', 'IMAGE'],
-         safetySettings: [ // Safety settings for image generation
+         safetySettings: [ 
             { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
             { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
             { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
@@ -92,17 +102,21 @@ const generateMechaBotFlow = ai.defineFlow(
       },
     });
 
-    // Generate the text description
-    const descriptionResult = await mechaBotTextDescriptionPrompt({
+    const textDetailsResult = await mechaBotTextDetailsPrompt({
       designPrompt: input.designPrompt,
-      botName: input.botName,
+      botName: actualBotName,
     });
     
-    const botDescription = descriptionResult.output?.botDescription || "A mysterious Mecha forged in the digital ether, its design echoing a gritty cyberpunk future.";
+    const defaultDescription = "A mysterious Mecha forged in the digital ether, its design echoing a gritty cyberpunk future.";
+    const defaultBackstory = "Its origins are shrouded in digital mist, spoken of only in hushed whispers within the deep networks.";
+    const defaultDesignPhilosophy = "Crafted for an unknown purpose, it embodies a fusion of cutting-edge tech and forgotten cyber-relics.";
 
     return {
       botImage: media.url,
-      botDescription: botDescription,
+      botName: actualBotName,
+      description: textDetailsResult.output?.description || defaultDescription,
+      backstory: textDetailsResult.output?.backstory || defaultBackstory,
+      designPhilosophy: textDetailsResult.output?.designPhilosophy || defaultDesignPhilosophy,
     };
   }
 );

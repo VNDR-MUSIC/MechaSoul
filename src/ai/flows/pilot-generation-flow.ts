@@ -4,18 +4,42 @@
  * @fileOverview A flow for generating Pilot characters for Mecha Soul, including their avatar image and textual details.
  *
  * - generatePilotCharacter - An async function that handles the Pilot generation process.
- * - PilotGenerationInput - The input type for the generatePilotCharacter function.
- * - PilotGenerationOutput - The return type for the generatePilotCharacter function, containing pilot details and avatar.
+ * - PilotGenerationInput (imported from types) - The input type for the generatePilotCharacter function.
+ * - PilotGenerationOutput (imported from types) - The return type for the generatePilotCharacter function, containing pilot details and avatar.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import type { PilotGenerationInput as PilotGenInputType, PilotGenerationOutput as PilotGenOutputType } from '@/lib/types';
+import type { PilotGenerationInput as PilotGenInputType, PilotGenerationOutput as PilotGenOutputType, PilotGenerationInput, Species } from '@/lib/types'; // Import Species
+import { SpeciesEnum } from '@/lib/types'; // Import SpeciesEnum
 
-const SpeciesEnum = z.enum(['Human', 'Alien Humanoid', 'AI Construct']);
-export type Species = z.infer<typeof SpeciesEnum>;
+// PilotGenerationInput is now imported from '@/lib/types'
 
-const PilotGenerationInputSchema = z.object({
+const PilotOutputSchema = z.object({
+  name: z.string().describe('The full name of the pilot.'),
+  species: SpeciesEnum.describe('The species of the pilot (Human, Alien Humanoid, or AI Construct).'),
+  avatarUrl: z.string().describe('A data URI containing the generated portrait image of the Pilot, in base64 format. GITS Japanese animation style, suitable for a vertical card display.'),
+  backstory: z.string().describe('A brief backstory or biographical information for the pilot.'),
+  pronouns: z.string().describe('The pronouns the pilot uses (e.g., She/Her, They/Them, He/Him, It/Its).'),
+  pilotTrait: z.string().describe('A key trait or specialization of the pilot, describing how they might enhance a Mecha or their unique combat style (e.g., "Sharpshooter: Increased critical hit chance with ranged weapons.", "Cybernetic Reflexes: Enhances Mecha speed and evasion slightly.").'),
+});
+export type PilotGenerationOutput = z.infer<typeof PilotOutputSchema>;
+
+
+export async function generatePilotCharacter(input: PilotGenInputType): Promise<PilotGenOutputType> {
+  // Ensure the input type matches the one expected by the Zod schema used in the flow
+  const flowInput: PilotGenerationInput = {
+      pilotDescription: input.pilotDescription,
+      pilotNameSuggestion: input.pilotNameSuggestion,
+      // The schema expects Species | 'Any', so we cast if necessary.
+      // However, the type PilotGenInputType already allows 'Any'.
+      speciesPreference: input.speciesPreference as PilotGenerationInput['speciesPreference'],
+  };
+  return pilotGenerationFlow(flowInput);
+}
+
+// Define the Zod schema for the input to this specific flow.
+const FlowInputSchema = z.object({
   pilotDescription: z
     .string()
     .optional()
@@ -25,36 +49,20 @@ const PilotGenerationInputSchema = z.object({
     .optional()
     .describe('An optional name suggestion for the pilot.'),
   speciesPreference: z
-    .enum(['Human', 'Alien Humanoid', 'AI Construct', 'Any'])
+    .union([SpeciesEnum, z.literal('Any')]) // Use SpeciesEnum here
     .optional()
     .default('Any')
     .describe('Preferred species for the pilot. If "Any", the AI will choose.'),
 });
-export type PilotGenerationInput = z.infer<typeof PilotGenerationInputSchema>;
 
-
-const PilotOutputSchema = z.object({
-  name: z.string().describe('The full name of the pilot.'),
-  species: SpeciesEnum.describe('The species of the pilot (Human, Alien Humanoid, or AI Construct).'),
-  avatarUrl: z.string().describe('A data URI containing the generated portrait image of the Pilot, in base64 format. GITS Japanese animation style.'),
-  backstory: z.string().describe('A brief backstory or biographical information for the pilot.'),
-  pronouns: z.string().describe('The pronouns the pilot uses (e.g., She/Her, They/Them, He/Him, It/Its).'),
-  pilotTrait: z.string().describe('A key trait or specialization of the pilot, describing how they might enhance a Mecha or their unique combat style (e.g., "Sharpshooter: Increased critical hit chance with ranged weapons.", "Cybernetic Reflexes: Enhances Mecha speed and evasion slightly.").'),
-});
-export type PilotGenerationOutput = z.infer<typeof PilotOutputSchema>;
-
-
-export async function generatePilotCharacter(input: PilotGenInputType): Promise<PilotGenOutputType> {
-  return pilotGenerationFlow(input as PilotGenerationInput);
-}
 
 // Prompt for generating the pilot's textual details
 const pilotTextDetailsPrompt = ai.definePrompt({
   name: 'pilotTextDetailsPrompt',
-  input: {schema: z.object({
-    pilotDescription: PilotGenerationInputSchema.shape.pilotDescription,
-    pilotNameSuggestion: PilotGenerationInputSchema.shape.pilotNameSuggestion,
-    chosenSpecies: SpeciesEnum,
+  input: {schema: z.object({ // Input to this specific prompt
+    pilotDescription: FlowInputSchema.shape.pilotDescription,
+    pilotNameSuggestion: FlowInputSchema.shape.pilotNameSuggestion,
+    chosenSpecies: SpeciesEnum, // Use SpeciesEnum here
   })},
   output: {schema: z.object({
     name: PilotOutputSchema.shape.name,
@@ -91,19 +99,19 @@ Output only the name, backstory, pronouns, and pilotTrait. Do not mention image 
 const pilotGenerationFlow = ai.defineFlow(
   {
     name: 'pilotGenerationFlow',
-    inputSchema: PilotGenerationInputSchema,
+    inputSchema: FlowInputSchema, // Use the locally defined FlowInputSchema
     outputSchema: PilotOutputSchema,
   },
-  async (input: PilotGenerationInput) => {
+  async (input: z.infer<typeof FlowInputSchema>): Promise<PilotGenOutputType> => {
     let chosenSpecies: Species;
-    if (input.speciesPreference === 'Any') {
+    if (input.speciesPreference === 'Any' || !input.speciesPreference) {
       const speciesOptions: Species[] = ['Human', 'Alien Humanoid', 'AI Construct'];
       chosenSpecies = speciesOptions[Math.floor(Math.random() * speciesOptions.length)];
     } else {
       chosenSpecies = input.speciesPreference as Species;
     }
 
-    let imagePromptText = `Generate a dynamic portrait of a ${chosenSpecies} Mecha pilot in a distinct Ghost in the Shell (GITS) Japanese animation style. `;
+    let imagePromptText = `Generate a dynamic portrait-style image of a ${chosenSpecies} Mecha pilot in a distinct Ghost in the Shell (GITS) Japanese animation style, suitable for a vertical card display. The pilot should be the central focus, showing a good portion of their upper body and any distinct gear or cybernetics. `;
     if (input.pilotDescription) {
       imagePromptText += `Details: ${input.pilotDescription}. `;
     }
@@ -148,4 +156,3 @@ const pilotGenerationFlow = ai.defineFlow(
     };
   }
 );
-

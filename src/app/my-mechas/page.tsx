@@ -10,7 +10,6 @@ import { Bot, Info, PlusCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-// initialMockMechas is no longer used here directly for display
 
 export default function MyMechasPage() {
   const [myMechas, setMyMechas] = useState<Mecha[]>([]);
@@ -27,10 +26,15 @@ export default function MyMechasPage() {
       if (storedForgedMechaRaw) {
           try {
               const forged = JSON.parse(storedForgedMechaRaw) as Mecha;
+              // Ensure QR code and pilot data are present or defaulted
               if (!forged.qrCodeUrl || !forged.qrCodeUrl.includes('MechaProfile::')) {
                 forged.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forged.id}`;
               }
               if (forged.pilot === undefined) forged.pilot = undefined;
+              // Ensure new fields are present or defaulted for older stored objects
+              if (forged.backstory === undefined) forged.backstory = "No detailed backstory available.";
+              if (forged.designPhilosophy === undefined) forged.designPhilosophy = "Standard HyperForge construction.";
+              
               userForgedMechas.push(forged);
           } catch (e) {
               console.error("Error parsing forged mecha from localStorage on My Mechas page", e);
