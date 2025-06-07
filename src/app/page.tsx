@@ -5,12 +5,18 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import type { Mecha } from '@/lib/types';
-import { initialMockMechas, mockLeaderboardData } from '@/lib/mockData';
+import { initialMockMechas, mockLeaderboardData, mockPilots } from '@/lib/mockData';
 import { MechaCard } from '@/components/game/MechaCard';
+import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
+import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { TopLeaderboardCard } from '@/components/game/TopLeaderboardCard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Sparkles, Gamepad2, Trophy, QrCode, Zap, Users, Bot } from 'lucide-react';
+import { Sparkles, Gamepad2, Trophy, QrCode, Zap, Users, Bot, UserCircle, Loader2, Volume2 } from 'lucide-react';
+import type { Pilot, PilotVoiceLinesOutput } from '@/lib/types';
+import { generatePilotVoiceLines as callGeneratePilotVoiceLinesServerAction } from '@/lib/actions';
+import { useToast } from "@/hooks/use-toast";
+
 
 const features = [
   {
@@ -40,58 +46,112 @@ const features = [
 ];
 
 export default function HomePage() {
-  const [recentMechas, setRecentMechas] = useState<Mecha[]>([]);
+  const [showcasedMecha, setShowcasedMecha] = useState<Mecha | null>(null);
+  const [horizontalScrollMechas, setHorizontalScrollMechas] = useState<Mecha[]>([]);
+  const [selectedMechaForSheet, setSelectedMechaForSheet] = useState<Mecha | null>(null);
+  const [isMechaSheetOpen, setIsMechaSheetOpen] = useState(false);
+  
+  const [featuredPilot, setFeaturedPilot] = useState<Pilot | null>(null);
+  const [selectedPilotForSheet, setSelectedPilotForSheet] = useState<Pilot | null>(null);
+  const [isPilotSheetOpen, setIsPilotSheetOpen] = useState(false);
+  const [isLoadingFeaturedPilotVoices, setIsLoadingFeaturedPilotVoices] = useState(false);
+  const { toast } = useToast();
+
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
     setIsClient(true);
-    const loadRecentMechas = () => {
-      const displayMechas: Mecha[] = [];
-      const maxDisplayCount = 3; // Show up to 3 mechas
-      const storedForgedMechaRaw = localStorage.getItem('lastForgedMecha');
-      let forgedMechaFromStorage: Mecha | null = null;
-
-      if (storedForgedMechaRaw) {
-        try {
-          forgedMechaFromStorage = JSON.parse(storedForgedMechaRaw) as Mecha;
-          if (forgedMechaFromStorage) {
-            forgedMechaFromStorage.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forgedMechaFromStorage.id}`;
-            displayMechas.push(forgedMechaFromStorage);
-          }
-        } catch (e) {
-          console.error("Error parsing forged mecha from localStorage on homepage", e);
-          forgedMechaFromStorage = null;
+    
+    // Load Mechas
+    let forgedMechaFromStorage: Mecha | null = null;
+    const storedForgedMechaRaw = localStorage.getItem('lastForgedMecha');
+    if (storedForgedMechaRaw) {
+      try {
+        forgedMechaFromStorage = JSON.parse(storedForgedMechaRaw) as Mecha;
+        if (forgedMechaFromStorage) {
+          forgedMechaFromStorage.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forgedMechaFromStorage.id}`;
         }
+      } catch (e) {
+        console.error("Error parsing forged mecha from localStorage on homepage", e);
+        forgedMechaFromStorage = null;
       }
-
-      // Add a few distinct mock mechas (non-Founder's Legacy) if space allows
-      const mockMechasToConsider = initialMockMechas.filter(
-          (m) => m.rarity !== "Founder's Legacy"
-      );
-
-      for (const mockMecha of mockMechasToConsider) {
-          if (displayMechas.length >= maxDisplayCount) break;
-          // Ensure it's not the one we already added from localStorage and not already in displayMechas
-          if ((!forgedMechaFromStorage || mockMecha.id !== forgedMechaFromStorage.id) && 
-              !displayMechas.find(m => m.id === mockMecha.id)) {
-              displayMechas.push(mockMecha);
-          }
-      }
-      
-      setRecentMechas(displayMechas);
-    };
-
-    if (isClient) {
-      loadRecentMechas();
     }
+
+    let mainDisplayMecha: Mecha | null = null;
+    const othersForHorizontalScroll: Mecha[] = [];
+    const mockCandidates = initialMockMechas.filter(m => m.rarity !== "Founder's Legacy");
+
+    if (forgedMechaFromStorage) {
+      mainDisplayMecha = forgedMechaFromStorage;
+    } else if (mockCandidates.length > 0) {
+      mainDisplayMecha = mockCandidates[0];
+    }
+    setShowcasedMecha(mainDisplayMecha);
+
+    mockCandidates.forEach(mc => {
+      if (mainDisplayMecha && mc.id === mainDisplayMecha.id) return; 
+      if (othersForHorizontalScroll.length < 3) { 
+        othersForHorizontalScroll.push(mc);
+      }
+    });
+    setHorizontalScrollMechas(othersForHorizontalScroll);
+
+    // Load Featured Pilot
+    if (mockPilots.length > 0) {
+      const randomIndex = Math.floor(Math.random() * mockPilots.length);
+      setFeaturedPilot(mockPilots[randomIndex]);
+    }
+
   }, [isClient]);
 
-  const viewMechaDetails = (mecha: Mecha) => {
-    // For homepage, clicking card might navigate or open a modal
-    // For now, we'll just log it, actual navigation can be added if needed
-    console.log("View details for:", mecha.name);
-    // Example navigation: router.push(`/mechas/${mecha.id}`);
-    // Needs `useRouter` from `next/navigation`
+  const viewMechaDetailsOnPage = (mecha: Mecha) => {
+    setSelectedMechaForSheet(mecha);
+    setIsMechaSheetOpen(true);
+  };
+
+  const handleMechaSheetOpenChange = (open: boolean) => {
+    setIsMechaSheetOpen(open);
+    if (!open) {
+        setSelectedMechaForSheet(null);
+    }
+  };
+
+  const viewPilotDetailsOnPage = (pilot: Pilot) => {
+    setSelectedPilotForSheet(pilot);
+    setIsPilotSheetOpen(true);
+  };
+
+  const handlePilotSheetOpenChange = (open: boolean) => {
+    setIsPilotSheetOpen(open);
+    if (!open) {
+      // If the pilot details were updated (e.g., voice lines), ensure the featuredPilot state reflects this.
+      if (selectedPilotForSheet && featuredPilot && selectedPilotForSheet.id === featuredPilot.id) {
+        setFeaturedPilot(selectedPilotForSheet);
+      }
+      setSelectedPilotForSheet(null);
+    }
+  };
+
+  const handleGenerateFeaturedPilotVoices = async () => {
+    if (!selectedPilotForSheet) return;
+    setIsLoadingFeaturedPilotVoices(true);
+    try {
+      const result = await callGeneratePilotVoiceLinesServerAction({
+        pilotName: selectedPilotForSheet.name,
+        pilotSpecies: selectedPilotForSheet.species,
+        pilotDescription: selectedPilotForSheet.backstory || "A skilled pilot.",
+      });
+      const updatedPilot = { ...selectedPilotForSheet, voiceLines: result };
+      setSelectedPilotForSheet(updatedPilot); // Update the pilot in the sheet
+      if (featuredPilot && featuredPilot.id === updatedPilot.id) {
+         setFeaturedPilot(updatedPilot); // Update the main featured pilot if it's the same one
+      }
+      toast({ title: "Pilot Voice Profile Generated!", description: `${selectedPilotForSheet.name} is ready to communicate!` });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Error Generating Pilot Voices", description: (error as Error).message });
+    } finally {
+      setIsLoadingFeaturedPilotVoices(false);
+    }
   };
 
 
@@ -117,47 +177,105 @@ export default function HomePage() {
         </div>
       </section>
       
-      {isClient && recentMechas.length > 0 && (
-        <section className="w-full max-w-7xl mx-auto pt-12 animate-slideUp animation-delay-450">
-          <h3 className="font-headline text-3xl md:text-4xl font-semibold mb-12 flex items-center justify-center">
-            <Bot className="mr-3 h-8 w-8 text-primary" /> Showcase Mechas
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-6">
-            {recentMechas.map((mecha) => (
-              <MechaCard 
-                key={mecha.id} 
-                mecha={mecha} 
-                onViewDetails={viewMechaDetails}
-                className="h-full" 
-              />
-            ))}
+      <section className="w-full max-w-7xl mx-auto pt-12 animate-slideUp animation-delay-450">
+        <h3 className="font-headline text-3xl md:text-4xl font-semibold mb-12 flex items-center justify-center">
+          <Bot className="mr-3 h-8 w-8 text-primary" /> Showcase Mechas
+        </h3>
+        {isClient && (showcasedMecha || horizontalScrollMechas.length > 0) ? (
+          <div className="flex flex-col lg:flex-row gap-8 items-start">
+            {/* Left: Main Showcased Mecha */}
+            {showcasedMecha && (
+              <div className="lg:w-[400px] w-full mx-auto lg:mx-0 flex-shrink-0">
+                <div className="p-2 rounded-xl border-4 border-primary/60 shadow-xl shadow-primary/20 bg-card/30 transform hover:scale-[1.02] transition-transform duration-300">
+                  <MechaCard
+                    mecha={showcasedMecha}
+                    onViewDetails={viewMechaDetailsOnPage}
+                    className="w-full h-full" 
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Right: Horizontal scroll of other Mechas */}
+            {horizontalScrollMechas.length > 0 && (
+              <div className="flex-grow min-w-0 w-full lg:max-w-none">
+                <h4 className="font-headline text-xl md:text-2xl font-semibold mb-4 text-center lg:text-left">
+                  More Recent Forges
+                </h4>
+                <div className="flex space-x-4 overflow-x-auto pb-4 pt-2 scrollbar-thin scrollbar-thumb-primary/40 scrollbar-track-transparent scrollbar-thumb-rounded-full">
+                  {horizontalScrollMechas.map((mecha) => (
+                    <MechaCard
+                      key={mecha.id}
+                      mecha={mecha}
+                      onViewDetails={viewMechaDetailsOnPage}
+                      className="w-[280px] sm:w-[300px] flex-shrink-0"
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-           <div className="mt-12 text-center">
-            <Button asChild variant="outline" size="lg" className="border-accent text-accent hover:bg-accent hover:text-accent-foreground">
-                <Link href="/my-mechas">View My Hangar <Users className="ml-2 h-5 w-5" /></Link>
-            </Button>
-          </div>
-        </section>
-      )}
+        ) : isClient ? (
+          <Card className="bg-card/70 backdrop-blur-md">
+              <CardHeader>
+                  <CardTitle className="font-headline text-2xl flex items-center justify-center">
+                      <Bot className="mr-3 h-8 w-8 text-primary" /> Your Hangar Awaits
+                  </CardTitle>
+              </CardHeader>
+              <CardContent className="text-center">
+                  <p className="text-muted-foreground mb-4">
+                      No Mechas forged yet. Head to the Forge to create your first warrior!
+                  </p>
+                  <Button asChild size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground">
+                      <Link href="/forge">Go to Forge <Sparkles className="ml-2 h-5 w-5" /></Link>
+                  </Button>
+              </CardContent>
+          </Card>
+        ) : null}
+         <div className="mt-12 text-center">
+          <Button asChild variant="outline" size="lg" className="border-accent text-accent hover:bg-accent hover:text-accent-foreground">
+              <Link href="/my-mechas">View My Hangar <Users className="ml-2 h-5 w-5" /></Link>
+          </Button>
+        </div>
+      </section>
       
-      {isClient && !recentMechas.length && (
-         <section className="w-full max-w-4xl mx-auto pt-12 animate-slideUp animation-delay-450">
-            <Card className="bg-card/70 backdrop-blur-md">
-                <CardHeader>
-                    <CardTitle className="font-headline text-2xl flex items-center justify-center">
-                        <Bot className="mr-3 h-8 w-8 text-primary" /> Your Hangar Awaits
-                    </CardTitle>
+      {isClient && featuredPilot && (
+         <section className="w-full max-w-md mx-auto pt-12 animate-slideUp animation-delay-400">
+            <h3 className="font-headline text-3xl md:text-4xl font-semibold mb-8 flex items-center justify-center">
+                <UserCircle className="mr-3 h-8 w-8 text-accent" /> Featured Pilot
+            </h3>
+            <Card className="bg-card/80 backdrop-blur-sm p-4 space-y-3 shadow-lg hover:shadow-accent/20 transition-shadow">
+                <CardHeader className="p-0 items-center">
+                   {featuredPilot.avatarUrl && (
+                    <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-3 w-full max-w-[250px] mx-auto">
+                      <Image
+                        src={featuredPilot.avatarUrl}
+                        alt={featuredPilot.name}
+                        layout="fill"
+                        objectFit="cover"
+                        data-ai-hint={`${featuredPilot.species.toLowerCase()} pilot GITS anime`}
+                      />
+                    </div>
+                  )}
+                  <CardTitle className="font-headline text-xl truncate text-accent">
+                    {featuredPilot.name}
+                  </CardTitle>
+                  <CardDescription className="text-sm text-muted-foreground">
+                    {featuredPilot.species} {featuredPilot.pronouns ? `- ${featuredPilot.pronouns}` : ''}
+                  </CardDescription>
                 </CardHeader>
-                <CardContent className="text-center">
-                    <p className="text-muted-foreground mb-4">
-                        No Mechas forged yet. Head to the Forge to create your first warrior!
-                    </p>
-                    <Button asChild size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground">
-                        <Link href="/forge">Go to Forge <Sparkles className="ml-2 h-5 w-5" /></Link>
+                <CardContent className="p-0 space-y-2">
+                  <p className="text-xs text-muted-foreground/90 italic line-clamp-2">
+                    Trait: {featuredPilot.pilotTrait}
+                  </p>
+                  <div className="flex flex-col space-y-2 pt-2 border-t border-border/50 mt-2">
+                    <Button variant="outline" size="sm" onClick={() => viewPilotDetailsOnPage(featuredPilot)} className="w-full text-xs py-2 h-auto">
+                        View Full Details
                     </Button>
+                  </div>
                 </CardContent>
-            </Card>
-        </section>
+              </Card>
+         </section>
       )}
 
 
@@ -201,7 +319,24 @@ export default function HomePage() {
           <Link href="/forge">Get Started Now</Link>
         </Button>
       </section>
+
+      {selectedMechaForSheet && isMechaSheetOpen && (
+        <MechaDetailsSheet
+          mecha={selectedMechaForSheet}
+          isOpen={isMechaSheetOpen}
+          onOpenChange={handleMechaSheetOpenChange}
+        />
+      )}
+
+      {selectedPilotForSheet && isPilotSheetOpen && ( 
+        <PilotDetailsSheet
+          pilot={selectedPilotForSheet}
+          isOpen={isPilotSheetOpen}
+          onOpenChange={handlePilotSheetOpenChange}
+          onGenerateVoiceLines={handleGenerateFeaturedPilotVoices} 
+          isLoadingVoiceLines={isLoadingFeaturedPilotVoices} 
+        />
+      )}
     </div>
   );
 }
-
