@@ -59,7 +59,10 @@ export default function Footer() {
             .
             </p>
             <p className="text-sm text-muted-foreground mt-1">
-            © {new Date().getFullYear()} MechaSoul: HyperForge Protocol. All rights reserved.
+            © {new Date().getFullYear()} MechaSoul: HyperForge Protocol. All rights reserved.{' '}
+             <Link href="/hidden-agenda" className="font-medium underline underline-offset-4 hover:text-primary">
+                The Vision
+             </Link>.
             </p>
             {isClient && mechaCount > 0 && ( 
                 <p className="text-xs text-muted-foreground/70 mt-1">
@@ -104,3 +107,5 @@ export default function Footer() {
     </footer>
   );
 }
+
+    
