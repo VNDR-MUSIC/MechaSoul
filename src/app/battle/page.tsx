@@ -1,11 +1,11 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { PageTitle } from '@/components/game/PageTitle';
-import { QrCode, Swords, ShieldAlert, Info, Bot, ShieldCheck, Fingerprint, UserCheck, LogIn } from 'lucide-react';
+import { QrCode, Swords, ShieldAlert, Info, Bot, ShieldCheck, Fingerprint, UserCheck, LogIn, Send, Coins, Loader2 } from 'lucide-react';
 import { QRScannerModal } from '@/components/game/QRScannerModal';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -25,8 +25,12 @@ interface OpponentInfo {
   imageUrl?: string;
 }
 
+type BattleRequestStatus = 'idle' | 'pending' | 'accepted' | 'declined' | 'fight_picked';
+
+const PICK_A_FIGHT_COST = 5; // VSD
+
 const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
-  if (!rarity) return 50; // Default for Mechas without rarity
+  if (!rarity) return 50;
   switch (rarity) {
     case 'Common': return 50;
     case 'Rare': return 75;
@@ -39,7 +43,6 @@ const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   }
 };
 
-// Helper function to ensure loaded Mecha data integrity
 const processLoadedMecha = (mecha: Mecha): Mecha => {
   return {
     ...mecha,
@@ -48,10 +51,9 @@ const processLoadedMecha = (mecha: Mecha): Mecha => {
     qrCodeUrl: mecha.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mecha.id}`,
     description: mecha.description || "No description available.",
     stats: mecha.stats || { power: 50, armor: 50, speed: 50, syncRate: 50, luck: 50 },
-    // Ensure other essential fields have defaults if necessary
     backstory: mecha.backstory || "No detailed backstory available.",
     designPhilosophy: mecha.designPhilosophy || "Standard HyperForge construction.",
-    pilot: mecha.pilot || undefined, // Ensure pilot is optional
+    pilot: mecha.pilot || undefined,
   };
 };
 
@@ -68,12 +70,13 @@ export default function BattlePage() {
   const [mechaIdCode, setMechaIdCode] = useState('');
 
   const [availableSentinels, setAvailableSentinels] = useState<Mecha[]>([]);
+  const [battleRequestStatus, setBattleRequestStatus] = useState<BattleRequestStatus>('idle');
+  const [isProcessingRequest, startRequestTransition] = useTransition();
+
 
   useEffect(() => {
     setIsClient(true);
     if (typeof window !== 'undefined') {
-      // Load available sentinels (mock for now, will be empty as mockData is empty)
-      // In a real scenario, these might be fetched or predefined differently
       setAvailableSentinels([]); 
     }
   }, []);
@@ -91,7 +94,6 @@ export default function BattlePage() {
       let foundMecha: Mecha | null = null;
       const allUserMechasMap = new Map<string, Mecha>();
   
-      // Check lastForgedMecha
       const storedLastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
       if (storedLastForgedMechaRaw) {
         try {
@@ -102,7 +104,6 @@ export default function BattlePage() {
         }
       }
   
-      // Check recentlyForgedMechas
       const recentlyForgedRaw = localStorage.getItem('recentlyForgedMechas');
       if (recentlyForgedRaw) {
         try {
@@ -115,7 +116,6 @@ export default function BattlePage() {
         }
       }
       
-      // Attempt to find the Mecha by the entered ID code
       const targetId = mechaIdCode.trim();
       foundMecha = allUserMechasMap.get(targetId) || null;
   
@@ -136,24 +136,33 @@ export default function BattlePage() {
   const handleChangeMecha = () => {
     setPlayerMecha(null);
     setPlayerMechaIdentified(false);
-    setMechaIdCode(''); // Clear the input field
+    setMechaIdCode('');
     setOpponentInfo(null); 
+    setBattleRequestStatus('idle');
     setBattleLog(prev => [...prev, "Player Mecha changed. Please identify your new Mecha."]);
   };
 
+  const resetBattleState = () => {
+    setOpponentInfo(null);
+    setBattleRequestStatus('idle');
+    // Optionally clear battle log for the new opponent or keep it cumulative
+  };
+
   const handleScanSuccess = (data: string) => {
+    resetBattleState();
     if (data.startsWith("MechaProfile::")) {
       const mechaId = data.split("::")[1];
       setBattleLog(prev => [...prev, `Scanned Mecha Profile: ${mechaId}. Navigating...`]);
       router.push(`/mechas/${mechaId}`);
     } else {
       setOpponentInfo({ name: data, type: 'qr', id: data });
-      setBattleLog(prev => [...prev, `Scanned opponent's challenge: ${data}`]);
+      setBattleLog(prev => [...prev, `Selected opponent via QR: ${data}`]);
     }
     setIsScannerOpen(false);
   };
 
   const handleChallengeSentinel = (sentinel: Mecha) => {
+    resetBattleState();
     setOpponentInfo({ 
       name: sentinel.name, 
       type: 'sentinel', 
@@ -161,13 +170,44 @@ export default function BattlePage() {
       mechaClass: sentinel.coreClass,
       imageUrl: sentinel.imageUrl
     });
-    setBattleLog(prev => [...prev, `Challenging HyperForge Sentinel: ${sentinel.name}`]);
+    setBattleLog(prev => [...prev, `Selected HyperForge Sentinel: ${sentinel.name}`]);
   };
+
+  const handleSendBattleRequest = () => {
+    if (!opponentInfo) return;
+    setBattleRequestStatus('pending');
+    setBattleLog(prev => [...prev, `Sending battle request to ${opponentInfo.name}...`]);
+    toast({ title: "Request Sent", description: `Waiting for ${opponentInfo.name} to respond.`});
+
+    startRequestTransition(() => {
+        setTimeout(() => {
+            const accepted = Math.random() > 0.3; // 70% chance of acceptance
+            if (accepted) {
+                setBattleRequestStatus('accepted');
+                setBattleLog(prev => [...prev, `${opponentInfo.name} accepted your battle request!`]);
+                toast({ title: "Request Accepted!", description: `Prepare for battle against ${opponentInfo.name}.` });
+            } else {
+                setBattleRequestStatus('declined');
+                setBattleLog(prev => [...prev, `${opponentInfo.name} declined your battle request.`]);
+                toast({ variant: "destructive", title: "Request Declined", description: `${opponentInfo.name} is not available for battle right now.` });
+            }
+        }, 2500);
+    });
+  };
+
+  const handlePickAFight = () => {
+    if (!opponentInfo) return;
+    setBattleRequestStatus('fight_picked');
+    setBattleLog(prev => [...prev, `You chose to pick a fight with ${opponentInfo.name} for ${PICK_A_FIGHT_COST} VSD (simulated).`]);
+    toast({ title: "Fight Initiated!", description: `You are forcing a battle with ${opponentInfo.name}. Cost: ${PICK_A_FIGHT_COST} VSD (Simulated).` });
+    // In a real system, deduct VSD here.
+  };
+
 
   const saveBattleRecord = (record: BattleRecord) => {
     if (!playerMecha) return;
 
-    let mechaToUpdate = { ...playerMecha }; // Use the currently loaded playerMecha
+    let mechaToUpdate = { ...playerMecha }; 
     if (!mechaToUpdate.battleHistory) {
       mechaToUpdate.battleHistory = [];
     }
@@ -184,13 +224,12 @@ export default function BattlePage() {
         mechaToUpdate.marketValue += 5;
         break;
       case 'Defeat':
-        mechaToUpdate.marketValue += 2; // Still gain a little for participation
+        mechaToUpdate.marketValue += 2; 
         break;
     }
 
-    setPlayerMecha(mechaToUpdate); // Update state for current page to reflect new value
+    setPlayerMecha(mechaToUpdate); 
     
-    // Update in localStorage (both lastForgedMecha if it's the one, and recentlyForgedMechas)
     const lastForgedRaw = localStorage.getItem('lastForgedMecha');
     if (lastForgedRaw) {
         try {
@@ -228,13 +267,18 @@ export default function BattlePage() {
       toast({ variant: "destructive", title: "Battle Error", description: "Please select an opponent." });
       return;
     }
+    if (battleRequestStatus !== 'accepted' && battleRequestStatus !== 'fight_picked') {
+      setBattleLog(prev => [...prev, "Error: Battle not authorized. Send a request or pick a fight."]);
+      toast({ variant: "destructive", title: "Battle Error", description: "Battle permission not granted." });
+      return;
+    }
     
     setBattleLog(prev => [...prev, `--- Battle Start: ${playerMecha.name} vs ${opponentInfo.name} ---`]);
     
     const results: BattleRecord['result'][] = ['Victory', 'Defeat', 'Draw'];
     const battleResult = results[Math.floor(Math.random() * results.length)];
     
-    let currentLog: string[] = []; // Local log for this battle instance
+    let currentLog: string[] = []; 
     currentLog.push(`${playerMecha.name} engages ${opponentInfo.name}!`);
     currentLog.push(`${playerMecha.name} attacks! Deals ${Math.floor(Math.random() * 50) + 10} damage.`);
     currentLog.push(`${opponentInfo.name} retaliates! Deals ${Math.floor(Math.random() * 50) + 10} damage.`);
@@ -262,6 +306,7 @@ export default function BattlePage() {
       details: opponentInfo.type === 'sentinel' ? `Fought HyperForge Sentinel` : `Scanned Opponent Challenge`
     };
     saveBattleRecord(record);
+    setBattleRequestStatus('idle'); // Reset for next engagement
   };
 
   const playerDisplayMecha = playerMecha || { name: "Identify Your Mecha", imageUrl: "https://placehold.co/600x400.png", coreClass: "Unknown", marketValue: 0, id: '', rarity: 'Common', description: '' };
@@ -270,7 +315,7 @@ export default function BattlePage() {
     <div className="space-y-8">
       <PageTitle
         title="Battle Hub"
-        subtitle="Identify your Mecha, then scan QR codes or challenge AI Sentinels."
+        subtitle="Identify your Mecha, then challenge opponents through requests or by initiating a fight."
         icon={<Swords size={36} />}
       />
 
@@ -322,24 +367,68 @@ export default function BattlePage() {
                 <CardTitle className="font-headline text-xl">2. Engage Opponent</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <Button onClick={() => setIsScannerOpen(true)} className="w-full bg-accent hover:bg-accent/90" disabled={!playerMechaIdentified}>
-                  <QrCode className="mr-2 h-5 w-5" /> Scan Challenge QR
-                </Button>
-                {opponentInfo && playerMechaIdentified && (
-                   <Button onClick={simulateBattle} size="lg" className="w-full bg-primary hover:bg-primary/80 mt-2">
+                <div className="space-y-2">
+                    <Button onClick={() => setIsScannerOpen(true)} className="w-full bg-accent hover:bg-accent/90" disabled={!playerMechaIdentified || isProcessingRequest}>
+                        <QrCode className="mr-2 h-5 w-5" /> Scan Opponent QR
+                    </Button>
+                     {/* Placeholder for challenging sentinels - assuming this sets opponentInfo */}
+                     {availableSentinels.length > 0 && (
+                        <Button onClick={() => handleChallengeSentinel(availableSentinels[0])} className="w-full" variant="outline" disabled={!playerMechaIdentified || isProcessingRequest}>
+                            Challenge First Sentinel (Demo)
+                        </Button>
+                     )}
+                </div>
+
+                {opponentInfo && playerMechaIdentified && battleRequestStatus === 'idle' && (
+                  <div className="pt-3 border-t border-border/50 mt-3 space-y-2">
+                     <p className="text-sm text-center text-muted-foreground">Opponent: <span className="font-semibold text-foreground">{opponentInfo.name}</span></p>
+                    <Button onClick={handleSendBattleRequest} className="w-full bg-blue-600 hover:bg-blue-700" disabled={isProcessingRequest}>
+                      {isProcessingRequest && battleRequestStatus === 'pending' ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Send className="mr-2 h-5 w-5" />}
+                      Send Battle Request
+                    </Button>
+                    <Button onClick={handlePickAFight} className="w-full bg-orange-500 hover:bg-orange-600" disabled={isProcessingRequest}>
+                      <Coins className="mr-2 h-5 w-5" /> Pick a Fight ({PICK_A_FIGHT_COST} VSD)
+                    </Button>
+                  </div>
+                )}
+
+                {opponentInfo && playerMechaIdentified && battleRequestStatus === 'pending' && (
+                    <Alert variant="default" className="border-blue-500/30 bg-blue-500/10 mt-2 animate-pulse">
+                        <Loader2 className="h-5 w-5 text-blue-400 animate-spin" />
+                        <AlertTitle className="text-blue-300">Request Pending...</AlertTitle>
+                        <AlertDescription>
+                            Waiting for {opponentInfo.name} to respond to your battle request.
+                        </AlertDescription>
+                    </Alert>
+                )}
+                {opponentInfo && playerMechaIdentified && battleRequestStatus === 'accepted' && (
+                    <Alert variant="default" className="border-green-500/30 bg-green-500/10 mt-2">
+                        <CheckCircle className="h-5 w-5 text-green-400" />
+                        <AlertTitle className="text-green-300">Request Accepted!</AlertTitle>
+                        <AlertDescription>
+                            {opponentInfo.name} is ready for battle.
+                        </AlertDescription>
+                    </Alert>
+                )}
+                 {opponentInfo && playerMechaIdentified && battleRequestStatus === 'declined' && (
+                    <Alert variant="destructive" className="mt-2">
+                        <ShieldAlert className="h-5 w-5" />
+                        <AlertTitle>Request Declined</AlertTitle>
+                        <AlertDescription>
+                            {opponentInfo.name} declined. Try sending another request or pick a fight.
+                            <Button variant="link" size="sm" className="p-0 h-auto ml-1 text-xs" onClick={() => setBattleRequestStatus('idle')}>Try again?</Button>
+                        </AlertDescription>
+                    </Alert>
+                )}
+
+
+                {(battleRequestStatus === 'accepted' || battleRequestStatus === 'fight_picked') && playerMechaIdentified && opponentInfo && (
+                   <Button onClick={simulateBattle} size="lg" className="w-full bg-primary hover:bg-primary/80 mt-4">
                       <Swords className="mr-2 h-5 w-5" /> Start Simulated Battle
                   </Button>
                 )}
-                {opponentInfo && (
-                  <Alert variant="default" className="border-primary/30 bg-primary/10 mt-2">
-                    <ShieldAlert className="h-5 w-5 text-primary" />
-                    <AlertTitle className="text-primary">Opponent: {opponentInfo.name}</AlertTitle>
-                    <AlertDescription>
-                      {opponentInfo.type === 'qr' ? `Scanned QR Challenge.` : `Challenging Sentinel: ${opponentInfo.mechaClass || 'Unknown Class'}`}
-                    </AlertDescription>
-                  </Alert>
-                )}
-                 {!opponentInfo && (
+                
+                {!opponentInfo && playerMechaIdentified && (
                     <Alert variant="default" className="border-accent/30 bg-accent/10 mt-4">
                         <Info className="h-5 w-5 text-accent" />
                         <AlertTitle className="text-accent">Awaiting Opponent</AlertTitle>
@@ -385,8 +474,9 @@ export default function BattlePage() {
                   <Image
                     src={playerDisplayMecha.imageUrl || "https://placehold.co/600x400.png"}
                     alt={playerDisplayMecha.name}
-                    layout="fill"
-                    objectFit="cover"
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 33vw"
+                    style={{objectFit: 'cover'}}
                     data-ai-hint="player mecha"
                   />
                 </div>
@@ -401,8 +491,9 @@ export default function BattlePage() {
                   <Image
                     src={opponentInfo?.imageUrl || "https://placehold.co/600x400.png"}
                     alt={opponentInfo?.name || "Opponent"}
-                    layout="fill"
-                    objectFit="cover"
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 33vw"
+                    style={{objectFit: 'cover'}}
                     data-ai-hint="opponent mecha"
                   />
                 </div>
@@ -439,13 +530,13 @@ export default function BattlePage() {
                     <Card key={sentinel.id} className="w-[200px] flex-shrink-0 bg-muted/30 hover:shadow-lg">
                       <CardHeader className="p-2">
                          <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-2">
-                          <Image src={sentinel.imageUrl} alt={sentinel.name} layout="fill" objectFit="cover" data-ai-hint="sentinel mecha"/>
+                          <Image src={sentinel.imageUrl} alt={sentinel.name} fill style={{objectFit: 'cover'}} data-ai-hint="sentinel mecha"/>
                         </div>
                         <CardTitle className="text-sm font-semibold truncate">{sentinel.name}</CardTitle>
                         <CardDescription className="text-xs">{sentinel.coreClass} - {sentinel.rarity}</CardDescription>
                       </CardHeader>
                       <CardContent className="p-2 pt-0">
-                        <Button size="sm" variant="outline" className="w-full text-xs" onClick={() => handleChallengeSentinel(sentinel)} disabled={!playerMechaIdentified}>
+                        <Button size="sm" variant="outline" className="w-full text-xs" onClick={() => handleChallengeSentinel(sentinel)} disabled={!playerMechaIdentified || isProcessingRequest}>
                           <Bot className="mr-1.5 h-3 w-3" /> Challenge
                         </Button>
                       </CardContent>
@@ -469,3 +560,6 @@ export default function BattlePage() {
     </div>
   );
 }
+
+
+    
