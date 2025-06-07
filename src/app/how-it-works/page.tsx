@@ -22,7 +22,7 @@ export default function HowItWorksPage() {
             <div className="grid md:grid-cols-2 gap-6 items-center">
               <div>
                 <p className="mb-2">The Mecha Forge is where your journey begins. Here, you can bring powerful Mecha Soul Bots to life through two distinct methods, both utilizing VSD tokens, our primary in-game currency.</p>
-                <h3 className="font-semibold text-lg text-foreground mb-2">1. Random Generation (Cost: 25 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
+                <h3 className="font-semibold text-lg text-foreground mb-2">1. Random Generation (Cost: 7 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
                 <p className="mb-4">Feeling lucky? Let the HyperForge decide your fate! For a modest sum of VSD, you can summon a Mecha with completely randomized attributes. This includes:</p>
                 <ul className="list-disc list-inside space-y-1 pl-4 mb-4">
                   <li><strong>Unique Name & ID:</strong> Each Mecha is an individual entity.</li>
@@ -31,7 +31,7 @@ export default function HowItWorksPage() {
                   <li><strong>AI-Generated Design:</strong> A unique visual appearance in our signature GITS Japanese animation style.</li>
                   <li><strong>Base Stats:</strong> Power, Armor, Speed, SyncRate, and Luck, forming its combat capabilities.</li>
                 </ul>
-                <h3 className="font-semibold text-lg text-foreground mb-2">2. Custom Forge (Cost: 150 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
+                <h3 className="font-semibold text-lg text-foreground mb-2">2. Custom Forge (Cost: 7 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
                 <p>For those with a specific vision, the Custom Forge allows you to guide the AI. Provide a detailed text prompt describing your desired Mecha's appearance, style, features, and even weaponry. The AI will then interpret your prompt to generate a bespoke Mecha design and description. This is the premium way to craft a bot that truly reflects your style.</p>
               </div>
               <Image src="https://placehold.co/600x400.png" alt="Mecha Forging Process" width={600} height={400} className="rounded-lg shadow-md" data-ai-hint="forge creation GITS" />
@@ -55,9 +55,9 @@ export default function HowItWorksPage() {
                   <li><strong>AI Constructs:</strong> Sophisticated artificial intelligences, ranging from emotionless tactical processors to emergent personalities with their own digital "souls".</li>
                 </ul>
                 <p className="mb-2">Like Mechas, Pilots can be acquired through:</p>
-                <h3 className="font-semibold text-lg text-foreground mb-1">1. Random Recruitment (Cost: 15 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
+                <h3 className="font-semibold text-lg text-foreground mb-1">1. Random Recruitment (Cost: 3 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
                 <p className="mb-3">Acquire a pilot with a randomly generated appearance, species, name, and backstory.</p>
-                <h3 className="font-semibold text-lg text-foreground mb-1">2. Custom Design (Cost: 75 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
+                <h3 className="font-semibold text-lg text-foreground mb-1">2. Custom Design (Cost: 3 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
                 <p>Provide a detailed description to the AI to generate a pilot tailored to your specifications, including their look, personality, and preferred species.</p>
                 <p className="mt-3">A skilled pilot, well-matched with their Mecha, can be the difference between victory and defeat. Building a diverse and capable pilot roster is crucial for success in the HyperForge Protocol.</p>
               </div>
@@ -152,5 +152,3 @@ export default function HowItWorksPage() {
     </div>
   );
 }
-
-    

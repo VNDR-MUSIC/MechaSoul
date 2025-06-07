@@ -86,7 +86,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
       <CardHeader>
         <CardTitle className="font-headline text-2xl flex items-center"><UserPlus className="mr-2 h-6 w-6 text-accent" />Custom Pilot Design</CardTitle>
         <CardDescription>
-          Craft a unique pilot by providing a detailed description. Cost: <span className="font-bold text-accent">75 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" />VSD</span>.
+          Craft a unique pilot by providing a detailed description. Cost: <span className="font-bold text-accent">3 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" />VSD</span>.
         </CardDescription>
       </CardHeader>
       <CardContent>
