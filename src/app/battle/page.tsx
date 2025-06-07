@@ -1,11 +1,11 @@
 
 "use client";
 
-import { useState, useEffect, useTransition } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { PageTitle } from '@/components/game/PageTitle';
-import { QrCode, Swords, ShieldAlert, Info, Bot, ShieldCheck, Fingerprint, UserCheck, LogIn, Send, Coins, Loader2 } from 'lucide-react';
+import { QrCode, Swords, ShieldAlert, Info, Bot, ShieldCheck, Fingerprint, UserCheck, LogIn, Send, Coins, Loader2, CheckCircle } from 'lucide-react';
 import { QRScannerModal } from '@/components/game/QRScannerModal';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -24,8 +24,6 @@ interface OpponentInfo {
   mechaClass?: string;
   imageUrl?: string;
 }
-
-type BattleRequestStatus = 'idle' | 'pending' | 'accepted' | 'declined' | 'fight_picked';
 
 const PICK_A_FIGHT_COST = 5; // VSD
 
@@ -70,8 +68,7 @@ export default function BattlePage() {
   const [mechaIdCode, setMechaIdCode] = useState('');
 
   const [availableSentinels, setAvailableSentinels] = useState<Mecha[]>([]);
-  const [battleRequestStatus, setBattleRequestStatus] = useState<BattleRequestStatus>('idle');
-  const [isProcessingRequest, startRequestTransition] = useTransition();
+  const [canStartBattle, setCanStartBattle] = useState(false);
 
 
   useEffect(() => {
@@ -88,6 +85,7 @@ export default function BattlePage() {
         setBattleLog(prev => [...prev, "Error: Mecha ID Code cannot be empty."]);
         setPlayerMechaIdentified(false);
         setPlayerMecha(null);
+        setCanStartBattle(false);
         return;
       }
   
@@ -124,11 +122,14 @@ export default function BattlePage() {
         setPlayerMechaIdentified(true);
         setBattleLog(prev => [...prev, `Player Mecha '${foundMecha!.name}' (ID: ${targetId}) identified and ready for battle. Market Value: ${foundMecha!.marketValue} VSD.`]);
         toast({ title: "Mecha Loaded", description: `${foundMecha!.name} is ready for deployment.` });
+        // If opponent already selected, can enable battle
+        if (opponentInfo) setCanStartBattle(true);
       } else {
         setPlayerMecha(null);
         setPlayerMechaIdentified(false);
         setBattleLog(prev => [...prev, `Error: Mecha with ID '${targetId}' not found in your records.`]);
         toast({ variant: "destructive", title: "Load Failed", description: `Mecha with ID "${targetId}" not found.` });
+        setCanStartBattle(false);
       }
     }
   };
@@ -138,31 +139,32 @@ export default function BattlePage() {
     setPlayerMechaIdentified(false);
     setMechaIdCode('');
     setOpponentInfo(null); 
-    setBattleRequestStatus('idle');
+    setCanStartBattle(false);
     setBattleLog(prev => [...prev, "Player Mecha changed. Please identify your new Mecha."]);
   };
 
-  const resetBattleState = () => {
+  const resetOpponentState = () => {
     setOpponentInfo(null);
-    setBattleRequestStatus('idle');
+    setCanStartBattle(false);
     // Optionally clear battle log for the new opponent or keep it cumulative
   };
 
   const handleScanSuccess = (data: string) => {
-    resetBattleState();
+    resetOpponentState();
     if (data.startsWith("MechaProfile::")) {
       const mechaId = data.split("::")[1];
       setBattleLog(prev => [...prev, `Scanned Mecha Profile: ${mechaId}. Navigating...`]);
       router.push(`/mechas/${mechaId}`);
     } else {
       setOpponentInfo({ name: data, type: 'qr', id: data });
-      setBattleLog(prev => [...prev, `Selected opponent via QR: ${data}`]);
+      setBattleLog(prev => [...prev, `Selected opponent via QR: ${data}. You may need to "Pick a Fight" to engage.`]);
+      // Do not set canStartBattle here, player must "Pick a Fight"
     }
     setIsScannerOpen(false);
   };
 
   const handleChallengeSentinel = (sentinel: Mecha) => {
-    resetBattleState();
+    resetOpponentState();
     setOpponentInfo({ 
       name: sentinel.name, 
       type: 'sentinel', 
@@ -170,37 +172,24 @@ export default function BattlePage() {
       mechaClass: sentinel.coreClass,
       imageUrl: sentinel.imageUrl
     });
-    setBattleLog(prev => [...prev, `Selected HyperForge Sentinel: ${sentinel.name}`]);
-  };
-
-  const handleSendBattleRequest = () => {
-    if (!opponentInfo) return;
-    setBattleRequestStatus('pending');
-    setBattleLog(prev => [...prev, `Sending battle request to ${opponentInfo.name}...`]);
-    toast({ title: "Request Sent", description: `Waiting for ${opponentInfo.name} to respond.`});
-
-    startRequestTransition(() => {
-        setTimeout(() => {
-            const accepted = Math.random() > 0.3; // 70% chance of acceptance
-            if (accepted) {
-                setBattleRequestStatus('accepted');
-                setBattleLog(prev => [...prev, `${opponentInfo.name} accepted your battle request!`]);
-                toast({ title: "Request Accepted!", description: `Prepare for battle against ${opponentInfo.name}.` });
-            } else {
-                setBattleRequestStatus('declined');
-                setBattleLog(prev => [...prev, `${opponentInfo.name} declined your battle request.`]);
-                toast({ variant: "destructive", title: "Request Declined", description: `${opponentInfo.name} is not available for battle right now.` });
-            }
-        }, 2500);
-    });
+    setBattleLog(prev => [...prev, `Challenging HyperForge Sentinel: ${sentinel.name}`]);
+    if (playerMechaIdentified) {
+      setCanStartBattle(true);
+    }
   };
 
   const handlePickAFight = () => {
-    if (!opponentInfo) return;
-    setBattleRequestStatus('fight_picked');
+    if (!opponentInfo || opponentInfo.type !== 'qr') {
+        toast({ variant: "destructive", title: "Invalid Action", description: "Pick a Fight is for QR scanned opponents."});
+        return;
+    }
+    if (!playerMechaIdentified) {
+        toast({ variant: "destructive", title: "Identify Mecha", description: "Please load your Mecha first."});
+        return;
+    }
+    setCanStartBattle(true);
     setBattleLog(prev => [...prev, `You chose to pick a fight with ${opponentInfo.name} for ${PICK_A_FIGHT_COST} VSD (simulated).`]);
     toast({ title: "Fight Initiated!", description: `You are forcing a battle with ${opponentInfo.name}. Cost: ${PICK_A_FIGHT_COST} VSD (Simulated).` });
-    // In a real system, deduct VSD here.
   };
 
 
@@ -267,9 +256,9 @@ export default function BattlePage() {
       toast({ variant: "destructive", title: "Battle Error", description: "Please select an opponent." });
       return;
     }
-    if (battleRequestStatus !== 'accepted' && battleRequestStatus !== 'fight_picked') {
-      setBattleLog(prev => [...prev, "Error: Battle not authorized. Send a request or pick a fight."]);
-      toast({ variant: "destructive", title: "Battle Error", description: "Battle permission not granted." });
+    if (!canStartBattle) {
+      setBattleLog(prev => [...prev, "Error: Battle not authorized. Challenge a Sentinel or Pick a Fight."]);
+      toast({ variant: "destructive", title: "Battle Error", description: "Battle conditions not met." });
       return;
     }
     
@@ -303,19 +292,20 @@ export default function BattlePage() {
       date: new Date().toISOString(),
       mechaId: playerMecha.id,
       mechaName: playerMecha.name,
-      details: opponentInfo.type === 'sentinel' ? `Fought HyperForge Sentinel` : `Scanned Opponent Challenge`
+      details: opponentInfo.type === 'sentinel' ? `Challenged HyperForge Sentinel` : `Picked fight with scanned opponent`
     };
     saveBattleRecord(record);
-    setBattleRequestStatus('idle'); // Reset for next engagement
+    setCanStartBattle(false); 
+    // setOpponentInfo(null); // Optionally reset opponent after battle
   };
 
-  const playerDisplayMecha = playerMecha || { name: "Identify Your Mecha", imageUrl: "https://placehold.co/600x400.png", coreClass: "Unknown", marketValue: 0, id: '', rarity: 'Common', description: '' };
+  const playerDisplayMecha = playerMecha || { name: "Identify Your Mecha", imageUrl: "https://placehold.co/300x400.png", coreClass: "Unknown", marketValue: 0, id: '', rarity: 'Common', description: '' };
 
   return (
     <div className="space-y-8">
       <PageTitle
         title="Battle Hub"
-        subtitle="Identify your Mecha, then challenge opponents through requests or by initiating a fight."
+        subtitle="Identify your Mecha, then challenge opponents or pick a fight."
         icon={<Swords size={36} />}
       />
 
@@ -335,7 +325,7 @@ export default function BattlePage() {
                     <Input 
                       id="mechaIdCode" 
                       type="text" 
-                      placeholder="e.g., MECHA-XYZ-123 (Case Sensitive)" 
+                      placeholder="e.g., MECHA-XYZ-123" 
                       value={mechaIdCode}
                       onChange={(e) => setMechaIdCode(e.target.value)}
                       className="mt-1"
@@ -368,61 +358,31 @@ export default function BattlePage() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="space-y-2">
-                    <Button onClick={() => setIsScannerOpen(true)} className="w-full bg-accent hover:bg-accent/90" disabled={!playerMechaIdentified || isProcessingRequest}>
+                    <Button onClick={() => { resetOpponentState(); setIsScannerOpen(true); }} className="w-full bg-accent hover:bg-accent/90" disabled={!playerMechaIdentified}>
                         <QrCode className="mr-2 h-5 w-5" /> Scan Opponent QR
                     </Button>
-                     {/* Placeholder for challenging sentinels - assuming this sets opponentInfo */}
-                     {availableSentinels.length > 0 && (
-                        <Button onClick={() => handleChallengeSentinel(availableSentinels[0])} className="w-full" variant="outline" disabled={!playerMechaIdentified || isProcessingRequest}>
-                            Challenge First Sentinel (Demo)
-                        </Button>
-                     )}
                 </div>
 
-                {opponentInfo && playerMechaIdentified && battleRequestStatus === 'idle' && (
+                {opponentInfo && playerMechaIdentified && opponentInfo.type === 'qr' && !canStartBattle && (
                   <div className="pt-3 border-t border-border/50 mt-3 space-y-2">
                      <p className="text-sm text-center text-muted-foreground">Opponent: <span className="font-semibold text-foreground">{opponentInfo.name}</span></p>
-                    <Button onClick={handleSendBattleRequest} className="w-full bg-blue-600 hover:bg-blue-700" disabled={isProcessingRequest}>
-                      {isProcessingRequest && battleRequestStatus === 'pending' ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Send className="mr-2 h-5 w-5" />}
-                      Send Battle Request
-                    </Button>
-                    <Button onClick={handlePickAFight} className="w-full bg-orange-500 hover:bg-orange-600" disabled={isProcessingRequest}>
+                    <Button onClick={handlePickAFight} className="w-full bg-orange-500 hover:bg-orange-600">
                       <Coins className="mr-2 h-5 w-5" /> Pick a Fight ({PICK_A_FIGHT_COST} VSD)
                     </Button>
                   </div>
                 )}
 
-                {opponentInfo && playerMechaIdentified && battleRequestStatus === 'pending' && (
-                    <Alert variant="default" className="border-blue-500/30 bg-blue-500/10 mt-2 animate-pulse">
-                        <Loader2 className="h-5 w-5 text-blue-400 animate-spin" />
-                        <AlertTitle className="text-blue-300">Request Pending...</AlertTitle>
-                        <AlertDescription>
-                            Waiting for {opponentInfo.name} to respond to your battle request.
-                        </AlertDescription>
-                    </Alert>
-                )}
-                {opponentInfo && playerMechaIdentified && battleRequestStatus === 'accepted' && (
-                    <Alert variant="default" className="border-green-500/30 bg-green-500/10 mt-2">
+                {opponentInfo && playerMechaIdentified && opponentInfo.type === 'sentinel' && (
+                     <Alert variant="default" className="border-green-500/30 bg-green-500/10 mt-2">
                         <CheckCircle className="h-5 w-5 text-green-400" />
-                        <AlertTitle className="text-green-300">Request Accepted!</AlertTitle>
+                        <AlertTitle className="text-green-300">Sentinel Challenged!</AlertTitle>
                         <AlertDescription>
-                            {opponentInfo.name} is ready for battle.
+                            Ready to fight {opponentInfo.name}.
                         </AlertDescription>
                     </Alert>
                 )}
-                 {opponentInfo && playerMechaIdentified && battleRequestStatus === 'declined' && (
-                    <Alert variant="destructive" className="mt-2">
-                        <ShieldAlert className="h-5 w-5" />
-                        <AlertTitle>Request Declined</AlertTitle>
-                        <AlertDescription>
-                            {opponentInfo.name} declined. Try sending another request or pick a fight.
-                            <Button variant="link" size="sm" className="p-0 h-auto ml-1 text-xs" onClick={() => setBattleRequestStatus('idle')}>Try again?</Button>
-                        </AlertDescription>
-                    </Alert>
-                )}
-
-
-                {(battleRequestStatus === 'accepted' || battleRequestStatus === 'fight_picked') && playerMechaIdentified && opponentInfo && (
+                
+                {canStartBattle && playerMechaIdentified && opponentInfo && (
                    <Button onClick={simulateBattle} size="lg" className="w-full bg-primary hover:bg-primary/80 mt-4">
                       <Swords className="mr-2 h-5 w-5" /> Start Simulated Battle
                   </Button>
@@ -472,7 +432,7 @@ export default function BattlePage() {
               <div className="flex flex-col items-center text-center w-full sm:w-2/5">
                 <div className={`h-48 w-full sm:h-64 relative rounded-lg overflow-hidden bg-muted border-2 ${playerMechaIdentified ? 'border-blue-500/50' : 'border-muted'} shadow-lg`}>
                   <Image
-                    src={playerDisplayMecha.imageUrl || "https://placehold.co/600x400.png"}
+                    src={playerDisplayMecha.imageUrl || "https://placehold.co/300x400.png"}
                     alt={playerDisplayMecha.name}
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 33vw"
@@ -489,7 +449,7 @@ export default function BattlePage() {
               <div className="flex flex-col items-center text-center w-full sm:w-2/5">
                  <div className={`h-48 w-full sm:h-64 relative rounded-lg overflow-hidden bg-muted border-2 ${opponentInfo ? 'border-red-500/50' : 'border-muted'} shadow-lg`}>
                   <Image
-                    src={opponentInfo?.imageUrl || "https://placehold.co/600x400.png"}
+                    src={opponentInfo?.imageUrl || "https://placehold.co/300x400.png"}
                     alt={opponentInfo?.name || "Opponent"}
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 33vw"
@@ -520,7 +480,7 @@ export default function BattlePage() {
             <CardTitle className="font-headline text-xl flex items-center">
               <ShieldCheck className="mr-2 h-6 w-6 text-green-400" /> Challenge a HyperForge Sentinel (AI)
             </CardTitle>
-            <CardDescription>Hone your skills against AI-controlled Mechas from the HyperForge. (Requires Player Mecha to be identified)</CardDescription>
+            <CardDescription>Hone your skills against AI-controlled Mechas. (Requires Player Mecha to be identified)</CardDescription>
           </CardHeader>
           <CardContent>
             {availableSentinels.length > 0 ? (
@@ -536,7 +496,7 @@ export default function BattlePage() {
                         <CardDescription className="text-xs">{sentinel.coreClass} - {sentinel.rarity}</CardDescription>
                       </CardHeader>
                       <CardContent className="p-2 pt-0">
-                        <Button size="sm" variant="outline" className="w-full text-xs" onClick={() => handleChallengeSentinel(sentinel)} disabled={!playerMechaIdentified || isProcessingRequest}>
+                        <Button size="sm" variant="outline" className="w-full text-xs" onClick={() => handleChallengeSentinel(sentinel)} disabled={!playerMechaIdentified}>
                           <Bot className="mr-1.5 h-3 w-3" /> Challenge
                         </Button>
                       </CardContent>
@@ -560,6 +520,3 @@ export default function BattlePage() {
     </div>
   );
 }
-
-
-    
