@@ -60,6 +60,7 @@ export interface Mecha {
     syncRate: number;
     luck: number;
   };
+  marketValue: number; // Added marketValue
   voiceLines?: CustomVoiceLinesOutput;
   minted?: boolean;
   owner?: string;

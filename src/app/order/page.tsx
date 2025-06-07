@@ -10,14 +10,14 @@ import { OrderBook } from '@/components/exchange/OrderBook';
 import { TradeHistory } from '@/components/exchange/TradeHistory';
 import { OpenOrdersTable } from '@/components/exchange/OpenOrdersTable';
 import { Balances } from '@/components/exchange/Balances';
-import type { AssetPair, OrderBookEntry, TradeEntry, OpenOrderEntry, AssetBalance } from '@/lib/types';
+import type { AssetPair, OrderBookEntry, TradeEntry, OpenOrderEntry, AssetBalance, Mecha } from '@/lib/types';
 import { CandlestickChart, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-// Removed initialMockMechas import
 
 const VSD_ICON_URL = "https://indiemedia.llc/vsdlogo.jpg";
 const SOUL_ICON_URL = "https://placehold.co/32x32/A78BFA/4C1D95?text=S"; 
 const DEFAULT_MECHA_ICON_URL = "https://placehold.co/32x32/A5B4FC/312E81?text=M";
+const DEFAULT_MECHA_TOKEN_PRICE = 50; // Default VSD value for MECHA token
 
 export default function OrderPage() {
   const [selectedPair, setSelectedPair] = useState<AssetPair | null>(null);
@@ -34,31 +34,62 @@ export default function OrderPage() {
   
   useEffect(() => {
     if (isClient) {
-      const preferredMechaIconRaw = localStorage.getItem('preferredMechaTokenIcon');
       let mechaTokenIconUrl = DEFAULT_MECHA_ICON_URL;
       let mechaTokenAiHint = "mecha token symbol";
+      let mechaTokenPrice = DEFAULT_MECHA_TOKEN_PRICE;
 
-      if (preferredMechaIconRaw) {
+      // Prioritize lastForgedMecha for icon and price
+      const lastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
+      if (lastForgedMechaRaw) {
         try {
-          const preferredIconData = JSON.parse(preferredMechaIconRaw);
-          mechaTokenIconUrl = preferredIconData.imageUrl || DEFAULT_MECHA_ICON_URL;
-          mechaTokenAiHint = preferredIconData.name ? `${preferredIconData.name.toLowerCase()} mecha artwork` : "mecha token artwork";
+          const lastForgedMecha = JSON.parse(lastForgedMechaRaw) as Mecha;
+          if (lastForgedMecha.imageUrl) {
+             mechaTokenIconUrl = lastForgedMecha.imageUrl;
+             mechaTokenAiHint = `${lastForgedMecha.name.toLowerCase().replace(/\s+/g, '_')} mecha artwork`;
+          }
+          if (typeof lastForgedMecha.marketValue === 'number') {
+            mechaTokenPrice = lastForgedMecha.marketValue;
+          }
         } catch (e) {
-          console.error("Error parsing preferredMechaTokenIcon", e);
+          console.error("Error parsing lastForgedMecha for market value/icon", e);
+          // Fallback to preferredMechaTokenIcon if lastForgedMecha fails
+          const preferredMechaIconRaw = localStorage.getItem('preferredMechaTokenIcon');
+          if (preferredMechaIconRaw) {
+            try {
+              const preferredIconData = JSON.parse(preferredMechaIconRaw);
+              mechaTokenIconUrl = preferredIconData.imageUrl || DEFAULT_MECHA_ICON_URL;
+              mechaTokenAiHint = preferredIconData.name ? `${preferredIconData.name.toLowerCase().replace(/\s+/g, '_')} mecha artwork` : "mecha token artwork";
+            } catch (prefError) {
+              console.error("Error parsing preferredMechaTokenIcon", prefError);
+            }
+          }
+        }
+      } else {
+        // Fallback to preferredMechaTokenIcon if no lastForgedMecha
+        const preferredMechaIconRaw = localStorage.getItem('preferredMechaTokenIcon');
+        if (preferredMechaIconRaw) {
+          try {
+            const preferredIconData = JSON.parse(preferredMechaIconRaw);
+            mechaTokenIconUrl = preferredIconData.imageUrl || DEFAULT_MECHA_ICON_URL;
+            mechaTokenAiHint = preferredIconData.name ? `${preferredIconData.name.toLowerCase().replace(/\s+/g, '_')} mecha artwork` : "mecha token artwork";
+          } catch (e) {
+            console.error("Error parsing preferredMechaTokenIcon", e);
+          }
         }
       }
+
 
       const initialAssetPairs: AssetPair[] = [
         { 
           baseAsset: 'MECHA', 
           quoteAsset: 'VSD', 
           symbol: 'MECHA/VSD', 
-          lastPrice: 0, 
-          priceChangePercent: 0,
-          high24h: 0,
-          low24h: 0,
-          volume24hBase: 0,
-          volume24hQuote: 0,
+          lastPrice: mechaTokenPrice, 
+          priceChangePercent: 0, 
+          high24h: mechaTokenPrice * 1.05, 
+          low24h: mechaTokenPrice * 0.95, 
+          volume24hBase: Math.random() * 1000, 
+          volume24hQuote: Math.random() * 1000 * mechaTokenPrice, 
           baseAssetIconUrl: mechaTokenIconUrl,
           quoteAssetIconUrl: VSD_ICON_URL,
           baseAssetAiHint: mechaTokenAiHint,
@@ -68,12 +99,12 @@ export default function OrderPage() {
           baseAsset: 'SOUL', 
           quoteAsset: 'VSD', 
           symbol: 'SOUL/VSD', 
-          lastPrice: 0, 
+          lastPrice: 10.50, 
           priceChangePercent: 0,
-          high24h: 0,
-          low24h: 0,
-          volume24hBase: 0,
-          volume24hQuote: 0,
+          high24h: 11,
+          low24h: 10,
+          volume24hBase: Math.random() * 5000,
+          volume24hQuote: Math.random() * 5000 * 10.50,
           baseAssetIconUrl: SOUL_ICON_URL,
           quoteAssetIconUrl: VSD_ICON_URL,
           baseAssetAiHint: "soul token symbol",
@@ -92,7 +123,6 @@ export default function OrderPage() {
       ];
       setBalances(initialBalances);
       
-      // Initialize other data as empty
       setOrderBook({ bids: [], asks: [] });
       setTrades([]);
       setOpenOrders([]);
@@ -102,9 +132,8 @@ export default function OrderPage() {
 
   useEffect(() => {
     if (selectedPair) {
-      // Simulate fetching new data for the selected pair or just reset
-      setOrderBook({ bids: [], asks: [] }); // No mock generation
-      setTrades([]); // No mock generation
+      setOrderBook({ bids: [], asks: [] }); 
+      setTrades([]); 
     }
   }, [selectedPair]);
 
@@ -120,12 +149,39 @@ export default function OrderPage() {
   };
 
   const refreshData = () => {
-    // In a real app, this would re-fetch data. For now, it just resets to empty.
+    // Re-fetch MECHA token price and icon based on lastForgedMecha
+    let newMechaPrice = DEFAULT_MECHA_TOKEN_PRICE;
+    let newMechaIconUrl = DEFAULT_MECHA_ICON_URL;
+    let newMechaAiHint = "mecha token symbol";
+
+    const lastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
+    if (lastForgedMechaRaw) {
+        try {
+            const lastForgedMecha = JSON.parse(lastForgedMechaRaw) as Mecha;
+            if (typeof lastForgedMecha.marketValue === 'number') {
+                newMechaPrice = lastForgedMecha.marketValue;
+            }
+            if (lastForgedMecha.imageUrl) {
+                newMechaIconUrl = lastForgedMecha.imageUrl;
+                newMechaAiHint = `${lastForgedMecha.name.toLowerCase().replace(/\s+/g, '_')} mecha artwork`;
+            }
+        } catch (e) { /* ignore */ }
+    }
+
+    setAssetPairs(prevPairs => prevPairs.map(p => 
+        p.symbol === 'MECHA/VSD' ? { ...p, lastPrice: newMechaPrice, baseAssetIconUrl: newMechaIconUrl, baseAssetAiHint: newMechaAiHint } : p
+    ));
+    setSelectedPair(prevSelPair => 
+        prevSelPair && prevSelPair.symbol === 'MECHA/VSD' ? { ...prevSelPair, lastPrice: newMechaPrice, baseAssetIconUrl: newMechaIconUrl, baseAssetAiHint: newMechaAiHint } : prevSelPair
+    );
+    setBalances(prevBalances => prevBalances.map(b => 
+        b.asset === 'MECHA' ? { ...b, iconUrl: newMechaIconUrl, aiHint: newMechaAiHint } : b
+    ));
+
     if (selectedPair) {
         setOrderBook({ bids: [], asks: [] });
         setTrades([]);
     }
-    // Balances and open orders would also be re-fetched.
   };
   
   if (!isClient || !selectedPair) { 
@@ -159,7 +215,7 @@ export default function OrderPage() {
         </div>
 
         <div className="lg:col-span-6 space-y-4">
-          <PriceChartPlaceholder /> {/* This component uses its own internal mock data for display */}
+          <PriceChartPlaceholder /> 
           <OpenOrdersTable openOrders={openOrders} onCancelOrder={handleCancelOrder}/>
         </div>
 

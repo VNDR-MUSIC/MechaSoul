@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
-import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, ListCollapse, History } from 'lucide-react';
+import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, ListCollapse, History, DollarSign } from 'lucide-react';
 import { useState, useTransition, useEffect } from 'react';
 import { generateVoiceLines } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -32,6 +32,20 @@ const rarityColors: Record<Mecha['rarity'], string> = {
   "Founder's Legacy": 'bg-gradient-to-br from-purple-700 via-indigo-600 to-purple-800 text-yellow-300 border-2 border-yellow-400 shadow-lg hover:from-purple-600 hover:to-purple-700',
 };
 
+const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
+    if (!rarity) return 50;
+    switch (rarity) {
+      case 'Common': return 50;
+      case 'Rare': return 75;
+      case 'Epic': return 120;
+      case 'Legendary': return 200;
+      case 'Mythic': return 300;
+      case 'Oni': return 500;
+      case "Founder's Legacy": return 250;
+      default: return 50;
+    }
+  };
+
 
 export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsSheetProps) {
   const [currentMecha, setCurrentMecha] = useState<Mecha | null>(mecha);
@@ -41,8 +55,11 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
 
   useEffect(() => {
     if (mecha) {
-      // Ensure battleHistory is an array
-      setCurrentMecha({ ...mecha, battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [] });
+      setCurrentMecha({ 
+        ...mecha, 
+        battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
+        marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity)
+      });
     } else {
       setCurrentMecha(null);
     }
@@ -89,11 +106,10 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
 
   const handleShareOnX = () => {
     if (!currentMecha) return;
-    const text = `Check out my MechaSoul Bot: ${currentMecha.name}! Forged in the HyperForge Protocol.`;
+    const text = `Check out my MechaSoul Bot: ${currentMecha.name}! Forged in the HyperForge Protocol. Market Value: ${currentMecha.marketValue} VSD`;
     const url = window.location.href;
     const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
     window.open(twitterUrl, '_blank');
-    toast({ title: "Sharing on X", description: "Opened X/Twitter in a new tab." });
   };
 
   const handleCopyLink = () => {
@@ -138,6 +154,9 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
             <SheetDescription className="text-base text-muted-foreground flex items-center gap-2">
               <Cpu size={18} /> {currentMecha.coreClass}
             </SheetDescription>
+             <div className="text-sm text-accent font-semibold flex items-center gap-1 pt-1">
+                <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px" data-ai-hint="token currency" /> Market Value: {currentMecha.marketValue} VSD
+            </div>
           </SheetHeader>
 
           <div className="px-6 pb-6 space-y-6">
@@ -338,7 +357,7 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
               <div className="mt-4 flex flex-col sm:flex-row gap-2 justify-center">
                 <Button variant="outline" onClick={handleShareOnX} className="flex-1">
                   <Twitter className="mr-2 h-4 w-4 text-[#1DA1F2]" />
-                  Share on X
+                   Share on X
                 </Button>
                 <Button variant="outline" onClick={handleCopyLink} className="flex-1">
                   <ClipboardCopy className="mr-2 h-4 w-4" />

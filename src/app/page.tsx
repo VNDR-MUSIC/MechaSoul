@@ -4,8 +4,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useState, useEffect, useTransition } from 'react'; 
-import type { Mecha, Pilot, PilotVoiceLinesOutput } from '@/lib/types';
-// Removed initialMockMechas, mockPilots, mockLeaderboardData imports as they are now empty
+import type { Mecha, Pilot, PilotVoiceLinesOutput, LeaderboardEntry } from '@/lib/types';
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
@@ -44,13 +43,29 @@ const features = [
   },
 ];
 
-const ensureMechaDataIntegrity = (mecha: Mecha): Mecha => {
+const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
+  if (!rarity) return 50;
+  switch (rarity) {
+    case 'Common': return 50;
+    case 'Rare': return 75;
+    case 'Epic': return 120;
+    case 'Legendary': return 200;
+    case 'Mythic': return 300;
+    case 'Oni': return 500;
+    case "Founder's Legacy": return 250;
+    default: return 50;
+  }
+};
+
+const ensureMechaDataIntegrity = (mecha: Partial<Mecha> & {id: string; name: string; imageUrl: string; rarity: Mecha['rarity']; coreClass: string; description: string;}): Mecha => {
   return {
     ...mecha,
     qrCodeUrl: mecha.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mecha.id}`,
     backstory: mecha.backstory || "No detailed backstory available.",
     designPhilosophy: mecha.designPhilosophy || "Standard HyperForge construction.",
     battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
+    marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
+    stats: mecha.stats || { power: 50, armor: 50, speed: 50, syncRate: 50, luck: 50}, // Basic default stats
   };
 };
 
@@ -68,18 +83,18 @@ export default function HomePage() {
 
   const [isClient, setIsClient] = useState(false);
   const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
-  const [leaderboardEntries, setLeaderboardEntries] = useState<typeof mockLeaderboardData>([]);
+  const [leaderboardEntries, setLeaderboardEntries] = useState<LeaderboardEntry[]>([]);
 
 
   useEffect(() => {
     setIsClient(true);
     
-    // --- Mecha Showcase Logic ---
     let lastForged: Mecha | null = null;
     const storedLastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
     if (storedLastForgedMechaRaw) {
       try {
-        lastForged = ensureMechaDataIntegrity(JSON.parse(storedLastForgedMechaRaw) as Mecha);
+        const parsedMecha = JSON.parse(storedLastForgedMechaRaw) as Partial<Mecha> & {id: string; name: string; imageUrl: string; rarity: Mecha['rarity']; coreClass: string; description: string;};
+        lastForged = ensureMechaDataIntegrity(parsedMecha);
       } catch (e) {
         console.error("Error parsing lastForgedMecha from localStorage on homepage", e);
       }
@@ -89,7 +104,7 @@ export default function HomePage() {
     const storedRecentlyForgedMechasRaw = localStorage.getItem('recentlyForgedMechas');
     if (storedRecentlyForgedMechasRaw) {
       try {
-        const parsedRecentlyForged = JSON.parse(storedRecentlyForgedMechasRaw) as Mecha[];
+        const parsedRecentlyForged = JSON.parse(storedRecentlyForgedMechasRaw) as (Partial<Mecha> & {id: string; name: string; imageUrl: string; rarity: Mecha['rarity']; coreClass: string; description: string;})[];
         recentlyForged = parsedRecentlyForged.map(ensureMechaDataIntegrity);
       } catch (e) {
         console.error("Error parsing recentlyForgedMechas from localStorage on homepage", e);
@@ -103,10 +118,8 @@ export default function HomePage() {
     } else if (recentlyForged.length > 0) {
       mainDisplayMecha = recentlyForged[0];
     }
-    // No fallback to initialMockMechas
     setShowcasedMecha(mainDisplayMecha);
 
-    // Populate horizontalScrollMechas
     const scrollMechas: Mecha[] = [];
     const displayedIds = new Set<string>();
 
@@ -122,9 +135,7 @@ export default function HomePage() {
       }
     });
     
-    // No fallback to initialMockMechas for scroll
     const MAX_TOTAL_SCROLL_ITEMS = 7; 
-    // If you want to fill with *other* recently forged items not in MAX_RECENT_IN_SCROLL:
     recentlyForged.forEach(mc => {
       if (scrollMechas.length < MAX_TOTAL_SCROLL_ITEMS && !displayedIds.has(mc.id)) {
         scrollMechas.push(mc);
@@ -134,7 +145,6 @@ export default function HomePage() {
     setHorizontalScrollMechas(scrollMechas);
 
 
-    // --- Featured Pilot Logic ---
     let pilotToFeature: Pilot | null = null;
     const storedPilotRaw = localStorage.getItem('lastForgedPilot');
     if (storedPilotRaw) {
@@ -146,10 +156,7 @@ export default function HomePage() {
         pilotToFeature = null;
       }
     }
-    // No fallback to mockPilots
     setFeaturedPilot(pilotToFeature);
-
-    // Leaderboard data is now empty by default
     setLeaderboardEntries([]);
 
 
@@ -201,7 +208,6 @@ export default function HomePage() {
     setIsPilotSheetOpen(open);
     if (!open) {
       if (selectedPilotForSheet && featuredPilot && selectedPilotForSheet.id === featuredPilot.id) {
-         // If the featured pilot was updated in the sheet, reflect that.
         const storedPilotRaw = localStorage.getItem('lastForgedPilot');
         if (storedPilotRaw) {
             try {

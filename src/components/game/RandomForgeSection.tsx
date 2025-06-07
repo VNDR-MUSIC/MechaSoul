@@ -45,6 +45,19 @@ function getRandomRarity(): Mecha['rarity'] {
   return 'Common'; 
 }
 
+const getInitialMarketValueByRarity = (rarity: Mecha['rarity']): number => {
+  switch (rarity) {
+    case 'Common': return 50;
+    case 'Rare': return 75;
+    case 'Epic': return 120;
+    case 'Legendary': return 200;
+    case 'Mythic': return 300;
+    case 'Oni': return 500;
+    case "Founder's Legacy": return 250;
+    default: return 50;
+  }
+};
+
 const MAX_RECENT_FORGED_LOG = 7;
 
 export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps) {
@@ -63,11 +76,12 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
         });
         
         const mechaId = crypto.randomUUID();
+        const rarity = getRandomRarity();
         const newMecha: Mecha = {
           id: mechaId,
           name: result.botName,
           coreClass: mechaClasses[Math.floor(Math.random() * mechaClasses.length)],
-          rarity: getRandomRarity(), 
+          rarity: rarity, 
           description: result.description,
           backstory: result.backstory,
           designPhilosophy: result.designPhilosophy,
@@ -80,6 +94,7 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
             syncRate: Math.floor(Math.random() * 50) + 30,
             luck: Math.floor(Math.random() * 50) + 30,
           },
+          marketValue: getInitialMarketValueByRarity(rarity),
           battleHistory: [],
         };
 

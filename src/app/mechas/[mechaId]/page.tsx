@@ -8,7 +8,33 @@ import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { PageTitle } from '@/components/game/PageTitle';
 import { Bot, AlertTriangle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-// Removed initialMockMechas import
+
+const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
+  if (!rarity) return 50;
+  switch (rarity) {
+    case 'Common': return 50;
+    case 'Rare': return 75;
+    case 'Epic': return 120;
+    case 'Legendary': return 200;
+    case 'Mythic': return 300;
+    case 'Oni': return 500;
+    case "Founder's Legacy": return 250;
+    default: return 50;
+  }
+};
+
+const ensureMechaDataIntegrity = (mecha: Mecha): Mecha => {
+  return {
+    ...mecha,
+    pilot: mecha.pilot || undefined,
+    backstory: mecha.backstory || "No detailed backstory available.",
+    designPhilosophy: mecha.designPhilosophy || "Standard HyperForge construction.",
+    battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
+    qrCodeUrl: mecha.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mecha.id}`,
+    marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
+  };
+};
+
 
 export default function MechaDetailPage() {
   const router = useRouter();
@@ -29,49 +55,35 @@ export default function MechaDetailPage() {
 
     setIsLoading(true);
     let foundMecha: Mecha | null = null;
-    const storedForgedMechaRaw = localStorage.getItem('lastForgedMecha');
-    const recentlyForgedMechasRaw = localStorage.getItem('recentlyForgedMechas');
-
-    const allUserMechas: Mecha[] = [];
-
-    if (storedForgedMechaRaw) {
+    
+    // Check lastForgedMecha
+    const storedLastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
+    if (storedLastForgedMechaRaw) {
       try {
-        const forged = JSON.parse(storedForgedMechaRaw) as Mecha;
-        allUserMechas.push({
-            ...forged,
-            pilot: forged.pilot || undefined,
-            backstory: forged.backstory || "No detailed backstory available.",
-            designPhilosophy: forged.designPhilosophy || "Standard HyperForge construction.",
-            battleHistory: Array.isArray(forged.battleHistory) ? forged.battleHistory : [],
-            qrCodeUrl: forged.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forged.id}`,
-        });
+        const forged = JSON.parse(storedLastForgedMechaRaw) as Mecha;
+        if (forged.id === mechaId) {
+          foundMecha = ensureMechaDataIntegrity(forged);
+        }
       } catch (e) {
-        console.error("Error parsing forged mecha from localStorage", e);
+        console.error("Error parsing lastForgedMecha from localStorage", e);
       }
     }
     
-    if (recentlyForgedMechasRaw) {
-        try {
-            const recentlyForged = JSON.parse(recentlyForgedMechasRaw) as Mecha[];
-            recentlyForged.forEach(forged => {
-                if (!allUserMechas.find(m => m.id === forged.id)) { // Avoid duplicates
-                    allUserMechas.push({
-                        ...forged,
-                        pilot: forged.pilot || undefined,
-                        backstory: forged.backstory || "No detailed backstory available.",
-                        designPhilosophy: forged.designPhilosophy || "Standard HyperForge construction.",
-                        battleHistory: Array.isArray(forged.battleHistory) ? forged.battleHistory : [],
-                        qrCodeUrl: forged.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forged.id}`,
-                    });
-                }
-            });
-        } catch (e) {
-            console.error("Error parsing recently forged mechas from localStorage", e);
-        }
+    // If not found in lastForgedMecha, check recentlyForgedMechas
+    if (!foundMecha) {
+      const recentlyForgedMechasRaw = localStorage.getItem('recentlyForgedMechas');
+      if (recentlyForgedMechasRaw) {
+          try {
+              const recentlyForged = JSON.parse(recentlyForgedMechasRaw) as Mecha[];
+              const mechaFromRecent = recentlyForged.find(m => m.id === mechaId);
+              if (mechaFromRecent) {
+                foundMecha = ensureMechaDataIntegrity(mechaFromRecent);
+              }
+          } catch (e) {
+              console.error("Error parsing recently forged mechas from localStorage", e);
+          }
+      }
     }
-
-
-    foundMecha = allUserMechas.find(m => m.id === mechaId) || null;
 
     if (foundMecha) {
       setSelectedMecha(foundMecha);
@@ -85,9 +97,6 @@ export default function MechaDetailPage() {
   const handleSheetOpenChange = (open: boolean) => {
     setIsSheetOpen(open);
     if (!open) {
-      // Navigate back or to a default page if the sheet is closed
-      // Using router.back() might be too aggressive if the page was loaded directly
-      // Consider navigating to '/my-mechas' or '/forge'
       router.push('/my-mechas'); 
     }
   };

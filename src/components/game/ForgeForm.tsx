@@ -29,6 +29,19 @@ interface ForgeFormProps {
 
 const MAX_RECENT_FORGED_LOG = 7;
 
+const getInitialMarketValueByRarity = (rarity: Mecha['rarity']): number => {
+  switch (rarity) {
+    case 'Common': return 50;
+    case 'Rare': return 75;
+    case 'Epic': return 120;
+    case 'Legendary': return 200;
+    case 'Mythic': return 300;
+    case 'Oni': return 500;
+    case "Founder's Legacy": return 250;
+    default: return 50;
+  }
+};
+
 export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
   const [isForging, startForgingTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -53,11 +66,12 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
         const result: GenerateMechaBotOutput = await generateMechaDesign(input);
         
         const mechaId = crypto.randomUUID();
+        const rarity: Mecha['rarity'] = 'Epic'; // Custom forged mechas are at least Epic
         const newMecha: Mecha = {
           id: mechaId, 
           name: result.botName, 
           coreClass: 'Custom Build', 
-          rarity: 'Epic', // Custom forged mechas are at least Epic
+          rarity: rarity,
           description: result.description,
           backstory: result.backstory,
           designPhilosophy: result.designPhilosophy,
@@ -70,6 +84,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
             syncRate: Math.floor(Math.random() * 30) + 70,
             luck: Math.floor(Math.random() * 20) + 50,
           },
+          marketValue: getInitialMarketValueByRarity(rarity),
           battleHistory: [],
         };
         

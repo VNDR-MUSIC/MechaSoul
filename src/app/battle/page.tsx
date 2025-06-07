@@ -25,6 +25,20 @@ interface OpponentInfo {
   imageUrl?: string;
 }
 
+const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
+  if (!rarity) return 50; // Default for Mechas without rarity (should not happen)
+  switch (rarity) {
+    case 'Common': return 50;
+    case 'Rare': return 75;
+    case 'Epic': return 120;
+    case 'Legendary': return 200;
+    case 'Mythic': return 300;
+    case 'Oni': return 500;
+    case "Founder's Legacy": return 250;
+    default: return 50;
+  }
+};
+
 export default function BattlePage() {
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [opponentInfo, setOpponentInfo] = useState<OpponentInfo | null>(null);
@@ -42,7 +56,6 @@ export default function BattlePage() {
   useEffect(() => {
     setIsClient(true);
     if (typeof window !== 'undefined') {
-      // Sentinels would be fetched or loaded here. Currently empty due to mockData removal.
       setAvailableSentinels([]); 
     }
   }, []);
@@ -52,10 +65,14 @@ export default function BattlePage() {
       const storedMechaRaw = localStorage.getItem('lastForgedMecha');
       if (storedMechaRaw) {
         try {
-          const loadedMecha = JSON.parse(storedMechaRaw);
+          let loadedMecha = JSON.parse(storedMechaRaw) as Mecha;
+          // Ensure marketValue exists
+          if (typeof loadedMecha.marketValue !== 'number') {
+            loadedMecha.marketValue = getInitialMarketValueByRarity(loadedMecha.rarity);
+          }
           setPlayerMecha(loadedMecha);
           setPlayerMechaIdentified(true);
-          setBattleLog(prev => [...prev, `Player Mecha '${loadedMecha.name}' identified and ready for battle.`]);
+          setBattleLog(prev => [...prev, `Player Mecha '${loadedMecha.name}' identified and ready for battle. Market Value: ${loadedMecha.marketValue} VSD.`]);
           toast({ title: "Mecha Loaded", description: `${loadedMecha.name} is ready for deployment.` });
         } catch (e) {
           console.error("Error parsing player Mecha from localStorage", e);
@@ -67,13 +84,12 @@ export default function BattlePage() {
         setPlayerMechaIdentified(false);
       }
     }
-    // The mechaIdCode input is for UI concept now; actual lookup would use it.
   };
   
   const handleChangeMecha = () => {
     setPlayerMecha(null);
     setPlayerMechaIdentified(false);
-    setOpponentInfo(null); // Also reset opponent if changing player mecha
+    setOpponentInfo(null); 
     setBattleLog(prev => [...prev, "Player Mecha changed. Please identify your new Mecha."]);
   };
 
@@ -103,18 +119,31 @@ export default function BattlePage() {
   const saveBattleRecord = (record: BattleRecord) => {
     if (!playerMecha) return;
 
-    // Since playerMecha is already loaded and up-to-date from the "Load Mecha" step,
-    // we modify it directly and save it back.
     let mechaToUpdate = { ...playerMecha };
     if (!mechaToUpdate.battleHistory) {
       mechaToUpdate.battleHistory = [];
     }
-    mechaToUpdate.battleHistory.unshift(record);
+    mechaToUpdate.battleHistory.unshift(record); // Add new record to the beginning
     
-    localStorage.setItem('lastForgedMecha', JSON.stringify(mechaToUpdate)); // Save the updated mecha
-    setPlayerMecha(mechaToUpdate); // Update state to reflect new history instantly if sheet is open for this mecha
+    // Update market value
+    if (typeof mechaToUpdate.marketValue !== 'number') { // Should be initialized, but safeguard
+      mechaToUpdate.marketValue = getInitialMarketValueByRarity(mechaToUpdate.rarity);
+    }
+    switch (record.result) {
+      case 'Victory':
+        mechaToUpdate.marketValue += 10;
+        break;
+      case 'Draw':
+        mechaToUpdate.marketValue += 5;
+        break;
+      case 'Defeat':
+        mechaToUpdate.marketValue += 2;
+        break;
+    }
+
+    setPlayerMecha(mechaToUpdate); // Update state for current page to reflect new value
+    localStorage.setItem('lastForgedMecha', JSON.stringify(mechaToUpdate)); 
     
-    // Also update in 'recentlyForgedMechas' if it exists there
     const recentlyForgedRaw = localStorage.getItem('recentlyForgedMechas');
     if (recentlyForgedRaw) {
         try {
@@ -128,7 +157,7 @@ export default function BattlePage() {
             console.error("Error updating battle record in recentlyForgedMechas", e);
         }
     }
-    toast({ title: "Battle Record Saved", description: `History updated for ${mechaToUpdate.name}.` });
+    toast({ title: "Battle Record Saved", description: `History & Market Value updated for ${mechaToUpdate.name}. New Value: ${mechaToUpdate.marketValue} VSD.` });
   };
 
   const simulateBattle = () => {
@@ -154,11 +183,11 @@ export default function BattlePage() {
     setTimeout(() => {
       currentLog.push(`Critical maneuver by ${playerMecha.name}!`);
       if (battleResult === 'Victory') {
-        currentLog.push(`${playerMecha.name} emerges VICTORIOUS!`);
+        currentLog.push(`${playerMecha.name} emerges VICTORIOUS! Market Value Increased.`);
       } else if (battleResult === 'Defeat') {
-        currentLog.push(`${opponentInfo.name} has DEFEATED ${playerMecha.name}!`);
+        currentLog.push(`${opponentInfo.name} has DEFEATED ${playerMecha.name}! Market Value slightly increased.`);
       } else {
-        currentLog.push(`The battle ends in a DRAW!`);
+        currentLog.push(`The battle ends in a DRAW! Market Value increased.`);
       }
       currentLog.push(`--- Battle End ---`);
       setBattleLog(prev => [...prev, ...currentLog.slice(prev.length - battleLog.length)]);
@@ -179,7 +208,7 @@ export default function BattlePage() {
     }, 1500);
   };
 
-  const playerDisplayMecha = playerMecha || { name: "Identify Your Mecha", imageUrl: "https://placehold.co/600x400.png?text=PLAYER", coreClass: "Unknown" };
+  const playerDisplayMecha = playerMecha || { name: "Identify Your Mecha", imageUrl: "https://placehold.co/600x400.png?text=PLAYER", coreClass: "Unknown", marketValue: 0 };
 
   return (
     <div className="space-y-8">
@@ -191,7 +220,6 @@ export default function BattlePage() {
 
       <div className="grid md:grid-cols-3 gap-8 items-start">
         <div className="md:col-span-1 space-y-6">
-          {/* Step 1: Identify Player Mecha */}
           <Card className="bg-card/80 backdrop-blur-sm">
             <CardHeader>
               <CardTitle className="font-headline text-xl flex items-center">
@@ -222,7 +250,7 @@ export default function BattlePage() {
                   <UserCheck className="h-5 w-5 text-green-400" />
                   <AlertTitle className="text-green-300">Mecha Loaded: {playerMecha?.name}</AlertTitle>
                   <AlertDescription>
-                    Class: {playerMecha?.coreClass}. You can now select an opponent.
+                    Class: {playerMecha?.coreClass}. Value: {playerMecha?.marketValue} VSD.
                   </AlertDescription>
                   <Button variant="outline" size="sm" onClick={handleChangeMecha} className="mt-3 w-full text-xs border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive-foreground">
                     Change Mecha
@@ -232,7 +260,6 @@ export default function BattlePage() {
             </CardContent>
           </Card>
 
-          {/* Step 2: Engage Opponent (conditional) */}
           {playerMechaIdentified && (
             <Card className="bg-card/80 backdrop-blur-sm">
               <CardHeader>
@@ -308,7 +335,7 @@ export default function BattlePage() {
                   />
                 </div>
                 <h3 className="mt-2 font-semibold text-lg text-blue-400">{playerDisplayMecha.name}</h3>
-                <p className="text-xs text-muted-foreground">{playerDisplayMecha.coreClass}</p>
+                <p className="text-xs text-muted-foreground">{playerDisplayMecha.coreClass} (Value: {playerDisplayMecha.marketValue} VSD)</p>
               </div>
 
               <p className="text-4xl font-bold text-primary animate-pulse">VS</p>
@@ -340,7 +367,6 @@ export default function BattlePage() {
         </Card>
       </div>
 
-      {/* Challenge Sentinel Section (conditional) */}
       {playerMechaIdentified && (
         <Card className="bg-card/80 backdrop-blur-sm mt-8">
           <CardHeader>
@@ -387,4 +413,3 @@ export default function BattlePage() {
     </div>
   );
 }
-
