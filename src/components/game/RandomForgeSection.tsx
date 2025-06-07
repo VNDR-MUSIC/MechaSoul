@@ -15,15 +15,36 @@ interface RandomForgeSectionProps {
 }
 
 const randomPrompts = [
-  "A bulky, heavily armored Juggernaut Mecha with twin Gatling guns and a reinforced cockpit, designed for frontline assaults.",
-  "An agile Scout Mecha with advanced sensor arrays, optic camouflage, and energy daggers, specialized in reconnaissance and surgical strikes.",
-  "A majestic Aetherblade Mecha, adorned with flowing energy wings and wielding a giant plasma sword, embodying grace and immense power.",
-  "A rugged, battle-scarred Sniper Mecha, equipped with a long-range particle cannon and grappling hook for optimal positioning.",
-  "A mysterious Infiltrator Mecha with a shadowy aura, phase-shifting capabilities, and silent energy weapons, excelling in covert operations."
+  "A bulky, heavily armored Juggernaut Mecha with twin Gatling guns and a reinforced cockpit, designed for frontline assaults, GITS anime style.",
+  "An agile Scout Mecha with advanced sensor arrays, optic camouflage, and energy daggers, specialized in reconnaissance and surgical strikes, GITS anime style.",
+  "A majestic Aetherblade Mecha, adorned with flowing energy wings and wielding a giant plasma sword, embodying grace and immense power, GITS anime style.",
+  "A rugged, battle-scarred Sniper Mecha, equipped with a long-range particle cannon and grappling hook for optimal positioning, GITS anime style.",
+  "A mysterious Infiltrator Mecha with a shadowy aura, phase-shifting capabilities, and silent energy weapons, excelling in covert operations, GITS anime style."
 ];
 
-const mechaClasses = ['Juggernaut', 'Scout', 'Aetherblade', 'Sniper', 'Infiltrator'];
-const mechaRarities: Mecha['rarity'][] = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic'];
+const mechaClasses = ['Juggernaut', 'Scout', 'Aetherblade', 'Sniper', 'Infiltrator', 'Artillery', 'Support'];
+
+// Define rarities with weights for scarcity
+const raritiesWithWeights: { rarity: Mecha['rarity']; weight: number }[] = [
+  { rarity: 'Common', weight: 40 },
+  { rarity: 'Rare', weight: 30 },
+  { rarity: 'Epic', weight: 15 },
+  { rarity: 'Legendary', weight: 7 }, 
+  { rarity: 'Mythic', weight: 3 },  
+  { rarity: 'Oni', weight: 1 },     
+];
+
+function getRandomRarity(): Mecha['rarity'] {
+  const totalWeight = raritiesWithWeights.reduce((sum, r) => sum + r.weight, 0);
+  let randomNum = Math.random() * totalWeight;
+  for (const item of raritiesWithWeights) {
+    if (randomNum < item.weight) {
+      return item.rarity;
+    }
+    randomNum -= item.weight;
+  }
+  return 'Common'; // Fallback
+}
 
 
 export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps) {
@@ -36,10 +57,10 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
     startForgingTransition(async () => {
       try {
         const randomPrompt = randomPrompts[Math.floor(Math.random() * randomPrompts.length)];
-        const mechaName = `Unit ${Math.floor(Math.random() * 90000) + 10000}`; // Generate name first
+        const mechaName = `Unit ${Math.floor(Math.random() * 90000) + 10000}`;
         
         const result: GenerateMechaBotOutput = await generateMechaDesign({ 
-          designPrompt: randomPrompt,
+          designPrompt: randomPrompt, 
           botName: mechaName 
         });
         
@@ -48,12 +69,12 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
           id: mechaId,
           name: mechaName,
           coreClass: mechaClasses[Math.floor(Math.random() * mechaClasses.length)],
-          rarity: mechaRarities[Math.floor(Math.random() * mechaRarities.length)],
+          rarity: getRandomRarity(), 
           description: result.botDescription,
           imageUrl: result.botImage, 
-          qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`, // Standardized QR data
+          qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`,
            stats: { 
-            power: Math.floor(Math.random() * 50) + 30,
+            power: Math.floor(Math.random() * 50) + 30, 
             armor: Math.floor(Math.random() * 50) + 30,
             speed: Math.floor(Math.random() * 50) + 30,
             syncRate: Math.floor(Math.random() * 50) + 30,
@@ -61,13 +82,12 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
           }
         };
 
-        // Store the newly forged mecha in localStorage so it can be viewed across pages
         localStorage.setItem('lastForgedMecha', JSON.stringify(newMecha));
         
         onMechaGenerated(newMecha);
         toast({
           title: "Random Mecha Generated!",
-          description: `${newMecha.name} has arrived from the HyperForge.`,
+          description: `${newMecha.name} (${newMecha.rarity}) has arrived from the HyperForge.`,
         });
       } catch (err) {
         const errorMessage = (err as Error).message || "An unknown error occurred.";
@@ -86,12 +106,12 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
       <CardHeader>
         <CardTitle className="font-headline text-2xl flex items-center"><Dices className="mr-2 h-6 w-6 text-accent" />Random Generation</CardTitle>
         <CardDescription>
-          Summon a Mecha with random traits and appearance. This option costs <span className="font-bold text-accent">25 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" />VSD</span>.
+          Summon a Mecha with random traits and appearance. This option costs <span className="font-bold text-accent">25 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD</span>.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm text-muted-foreground">
-          Test your luck and see what the HyperForge bestows upon you! Each randomly generated Mecha comes with a unique set of stats and a distinct visual design.
+          Test your luck and see what the HyperForge bestows upon you! Each randomly generated Mecha comes with a unique set of stats, a distinct visual design, and a specific rarity.
         </p>
         
         {error && (
