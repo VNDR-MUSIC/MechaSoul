@@ -42,12 +42,16 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
     setError(null);
     startForgingTransition(async () => {
       try {
-        const result: GenerateMechaBotOutput = await generateMechaDesign({ designPrompt: data.designPrompt });
+        const mechaName = `Forge Unit ${Math.floor(Math.random() * 90000) + 10000}`; // Generate name first
+        const result: GenerateMechaBotOutput = await generateMechaDesign({ 
+          designPrompt: data.designPrompt,
+          botName: mechaName 
+        });
         
         const mechaId = crypto.randomUUID();
         const newMecha: Mecha = {
           id: mechaId, 
-          name: `Forged Mecha ${Math.floor(Math.random() * 1000)}`, 
+          name: mechaName, 
           coreClass: 'Custom Build', 
           rarity: 'Epic', 
           description: result.botDescription,

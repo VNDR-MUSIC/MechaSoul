@@ -36,12 +36,17 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
     startForgingTransition(async () => {
       try {
         const randomPrompt = randomPrompts[Math.floor(Math.random() * randomPrompts.length)];
-        const result: GenerateMechaBotOutput = await generateMechaDesign({ designPrompt: randomPrompt });
+        const mechaName = `Unit ${Math.floor(Math.random() * 90000) + 10000}`; // Generate name first
+        
+        const result: GenerateMechaBotOutput = await generateMechaDesign({ 
+          designPrompt: randomPrompt,
+          botName: mechaName 
+        });
         
         const mechaId = crypto.randomUUID();
         const newMecha: Mecha = {
           id: mechaId,
-          name: `Unit-${Math.floor(Math.random() * 9000) + 1000}`,
+          name: mechaName,
           coreClass: mechaClasses[Math.floor(Math.random() * mechaClasses.length)],
           rarity: mechaRarities[Math.floor(Math.random() * mechaRarities.length)],
           description: result.botDescription,

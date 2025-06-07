@@ -15,6 +15,7 @@ const GenerateMechaBotInputSchema = z.object({
   designPrompt: z
     .string()
     .describe('A detailed description of the desired Mecha Soul Bot design.'),
+  botName: z.string().optional().describe('The name of the Mecha Soul Bot.'),
 });
 export type GenerateMechaBotInput = z.infer<typeof GenerateMechaBotInputSchema>;
 
@@ -28,44 +29,39 @@ const GenerateMechaBotOutputSchema = z.object({
 });
 export type GenerateMechaBotOutput = z.infer<typeof GenerateMechaBotOutputSchema>;
 
+// Schema for the text description generation part
+const MechaBotDescriptionOutputSchema = z.object({
+  botDescription: z.string().describe('A detailed text description of the Mecha Soul Bot.'),
+});
+
 export async function generateMechaBot(input: GenerateMechaBotInput): Promise<GenerateMechaBotOutput> {
   return generateMechaBotFlow(input);
 }
 
-const mechaBotDesignPrompt = ai.definePrompt({
-  name: 'mechaBotDesignPrompt',
-  input: {schema: GenerateMechaBotInputSchema},
-  output: {schema: GenerateMechaBotOutputSchema},
-  prompt: `You are an AI assistant specialized in generating Mecha Soul Bot designs.
+// Prompt for generating the text description of the Mecha
+const mechaBotTextDescriptionPrompt = ai.definePrompt({
+  name: 'mechaBotTextDescriptionPrompt',
+  input: {schema: z.object({
+    designPrompt: GenerateMechaBotInputSchema.shape.designPrompt,
+    botName: GenerateMechaBotInputSchema.shape.botName,
+  })},
+  output: {schema: MechaBotDescriptionOutputSchema},
+  prompt: `You are an AI assistant specialized in generating descriptions for Mecha Soul Bot designs.
+An image of the Mecha has already been generated based on the design prompt and its name.
+{{#if botName}}The Mecha is named '{{{botName}}}'.{{/if}}
+Design Prompt: {{{designPrompt}}}
 
-  Based on the provided description, create a unique and visually stunning Mecha Soul Bot design in the style of Japanese animation.
-
-  Description: {{{designPrompt}}}
-
-  Output a detailed description of the bot along with a data URI containing the generated image of the Mecha Soul Bot. Ensure that the botImage contains the correct MIME type and base64 encoding of the image.
-  The botDescription will describe the generated image.
-
-  Here is an example of the data URI format:
-  data:<mimetype>;base64,<encoded_data>
-  `, // Modified prompt to include detailed instructions for data URI
+Based on the design prompt{{#if botName}} and the name '{{{botName}}}'{{/if}}, provide a compelling and detailed description of the Mecha Soul Bot.
+Focus on its appearance, potential abilities hinted at by the design, and its overall aura.
+The description should complement an already generated image. Do not mention image generation in your response.
+Output only the botDescription.
+`,
   config: {
     safetySettings: [
-      {
-        category: 'HARM_CATEGORY_HATE_SPEECH',
-        threshold: 'BLOCK_ONLY_HIGH',
-      },
-      {
-        category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
-        threshold: 'BLOCK_NONE',
-      },
-      {
-        category: 'HARM_CATEGORY_HARASSMENT',
-        threshold: 'BLOCK_MEDIUM_AND_ABOVE',
-      },
-      {
-        category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
-        threshold: 'BLOCK_LOW_AND_ABOVE',
-      },
+      { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
+      { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+      { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+      { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_LOW_AND_ABOVE' },
     ],
   },
 });
@@ -76,25 +72,37 @@ const generateMechaBotFlow = ai.defineFlow(
     inputSchema: GenerateMechaBotInputSchema,
     outputSchema: GenerateMechaBotOutputSchema,
   },
-  async input => {
+  async (input: GenerateMechaBotInput) => {
+    let imagePromptText = `Generate an anime-style Mecha Soul Bot based on the following description: ${input.designPrompt}. The Mecha should look visually stunning and detailed. Set it against a dramatic, slightly darkened atmospheric background to make the Mecha stand out.`;
+    if (input.botName) {
+      imagePromptText = `Generate an anime-style Mecha Soul Bot named '${input.botName}' based on the following description: ${input.designPrompt}. Try to visually incorporate the name '${input.botName}' subtly on the Mecha, like a small insignia, logo, or designation text. The Mecha should look visually stunning and detailed. Set it against a dramatic, slightly darkened atmospheric background to make the Mecha stand out.`;
+    }
+
     const {media} = await ai.generate({
       model: 'googleai/gemini-2.0-flash-exp',
-      prompt: [
-        {text: `Generate an image of a Mecha Soul Bot, based on the following description: ${input.designPrompt}`},
-      ],
+      prompt: [{text: imagePromptText}],
       config: {
         responseModalities: ['TEXT', 'IMAGE'],
+         safetySettings: [ // Safety settings for image generation
+            { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
+            { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+            { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+            { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_LOW_AND_ABOVE' },
+        ],
       },
     });
 
-    const botDescription = (await mechaBotDesignPrompt({
+    // Generate the text description
+    const descriptionResult = await mechaBotTextDescriptionPrompt({
       designPrompt: input.designPrompt,
-      botImage: media.url,
-    })) as any;
+      botName: input.botName,
+    });
+    
+    const botDescription = descriptionResult.output?.botDescription || "A mysterious Mecha forged in the digital ether.";
 
     return {
       botImage: media.url,
-      botDescription: botDescription.output.botDescription,
+      botDescription: botDescription,
     };
   }
 );
