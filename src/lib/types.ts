@@ -1,4 +1,13 @@
 
+export interface Pilot {
+  id: string;
+  name: string;
+  species: 'Human' | 'Alien Humanoid' | 'AI Construct';
+  avatarUrl?: string; // URL or base64 data URI
+  backstory?: string;
+  pronouns?: string; // e.g., "She/Her", "They/Them"
+}
+
 export interface Mecha {
   id: string;
   name: string;
@@ -23,6 +32,7 @@ export interface Mecha {
   };
   minted?: boolean;
   owner?: string; // Wallet address
+  pilot?: Pilot; // Optional pilot information
 }
 
 export interface LeaderboardEntry {

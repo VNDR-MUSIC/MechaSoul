@@ -21,11 +21,11 @@ export default function MechaDetailPage() {
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    setIsClient(true); // Ensure client-side specific code runs after mount
+    setIsClient(true); 
   }, []);
 
   useEffect(() => {
-    if (!isClient || !mechaId) return; // Wait for client and mechaId
+    if (!isClient || !mechaId) return; 
 
     setIsLoading(true);
     let allMechas = [...initialMockMechas];
@@ -34,17 +34,26 @@ export default function MechaDetailPage() {
     if (storedForgedMecha) {
       try {
         const forged = JSON.parse(storedForgedMecha) as Mecha;
-        // Ensure QR code for forged mecha is also in the new format if it's being added
+        
         if (!forged.qrCodeUrl || !forged.qrCodeUrl.includes('MechaProfile::')) {
             forged.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forged.id}`;
         }
+        // Ensure pilot data is at least an empty object if not present for the forged mecha
+        if (forged.pilot === undefined) forged.pilot = undefined;
+
         if (!allMechas.find(m => m.id === forged.id)) {
           allMechas = [forged, ...allMechas];
+        } else {
+          // If it exists, update it, ensuring pilot structure is maintained
+           allMechas = allMechas.map(m => m.id === forged.id ? { ...forged, pilot: forged.pilot || undefined } : m);
         }
       } catch (e) {
         console.error("Error parsing forged mecha from localStorage", e);
       }
     }
+    
+    // Ensure all mechas in the combined list have at least an undefined pilot if not present
+    allMechas = allMechas.map(m => ({ ...m, pilot: m.pilot || undefined }));
 
     const foundMecha = allMechas.find(m => m.id === mechaId);
     
@@ -60,7 +69,6 @@ export default function MechaDetailPage() {
   const handleSheetOpenChange = (open: boolean) => {
     setIsSheetOpen(open);
     if (!open) {
-      // Brief delay to allow sheet animation to complete before navigation
       setTimeout(() => router.back(), 300); 
     }
   };
@@ -98,7 +106,6 @@ export default function MechaDetailPage() {
         isOpen={isSheetOpen}
         onOpenChange={handleSheetOpenChange}
       />
-      {/* Add a subtle hint that the main content is behind the sheet if sheet is open */}
       {isSheetOpen && (
         <div className="mt-8 text-center text-muted-foreground/70 italic">
           <p>Viewing details for {selectedMecha.name}. Close the side panel to return.</p>

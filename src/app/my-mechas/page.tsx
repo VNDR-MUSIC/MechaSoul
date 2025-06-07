@@ -10,7 +10,7 @@ import { Bot, Info, PlusCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { initialMockMechas } from '@/lib/mockData'; // Import from new location
+import { initialMockMechas } from '@/lib/mockData'; 
 
 export default function MyMechasPage() {
   const [myMechas, setMyMechas] = useState<Mecha[]>([]);
@@ -30,17 +30,21 @@ export default function MyMechasPage() {
               if (!forged.qrCodeUrl || !forged.qrCodeUrl.includes('MechaProfile::')) {
                 forged.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forged.id}`;
               }
-              
+              // Ensure pilot data is at least an empty object if not present, to avoid issues
+              if (forged.pilot === undefined) forged.pilot = undefined;
+
               const existingIndex = currentMechas.findIndex(m => m.id === forged.id);
               if (existingIndex !== -1) {
-                currentMechas[existingIndex] = forged; // Update if exists (e.g. minted status changed)
+                currentMechas[existingIndex] = forged; 
               } else {
-                currentMechas = [forged, ...currentMechas]; // Add if new
+                currentMechas = [forged, ...currentMechas]; 
               }
           } catch (e) {
               console.error("Error parsing forged mecha from localStorage", e);
           }
       }
+      // Ensure all mechas have at least an undefined pilot if not present
+      currentMechas = currentMechas.map(m => ({ ...m, pilot: m.pilot || undefined }));
       setMyMechas(currentMechas);
     };
     loadMechas();
@@ -102,8 +106,8 @@ export default function MyMechasPage() {
           isOpen={isSheetOpen}
           onOpenChange={(open) => {
             setIsSheetOpen(open);
-            if (!open) {
-              // When sheet closes, selectedMecha might have been updated (e.g., minted and stats boosted)
+            if (!open && selectedMecha) { 
+              // When sheet closes, selectedMecha might have been updated (e.g., minted, voice lines, pilot).
               // We need to reflect this change in the myMechas list.
               setMyMechas(prevMechas => 
                 prevMechas.map(m => 

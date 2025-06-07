@@ -6,7 +6,7 @@ import type { Mecha } from '@/lib/types';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Shield, Zap, Cpu, BarChartBig, Star, QrCode } from 'lucide-react';
+import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode } from 'lucide-react'; // Added UserCircle
 import { cn } from '@/lib/utils';
 
 interface MechaCardProps {
@@ -45,7 +45,7 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
             className={cn(
               "absolute top-2 right-2 text-xs font-bold",
               rarityColors[mecha.rarity] || rarityColors.Common,
-              mecha.rarity !== "Founder's Legacy" ? "text-white" : "" // Specific text color handled by rarityColors for Founder's Legacy
+              mecha.rarity !== "Founder's Legacy" ? "text-white" : "" 
             )}
           >
             {mecha.rarity}
@@ -54,8 +54,14 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
         <CardTitle className="font-headline text-xl truncate text-primary group-hover:text-accent transition-colors">
           {mecha.name}
         </CardTitle>
-        <CardDescription className="text-sm text-muted-foreground flex items-center gap-1">
+        <CardDescription className="text-sm text-muted-foreground flex items-center gap-2">
           <Cpu size={14} /> {mecha.coreClass}
+          {mecha.pilot && (
+            <>
+              <span className="mx-1">|</span>
+              <UserCircle size={14} /> {mecha.pilot.name} ({mecha.pilot.species})
+            </>
+          )}
         </CardDescription>
       </CardHeader>
       <CardContent className="p-4 pt-0 flex-grow">

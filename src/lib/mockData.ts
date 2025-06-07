@@ -1,5 +1,40 @@
 
-import type { Mecha, LeaderboardEntry } from './types';
+import type { Mecha, LeaderboardEntry, Pilot } from './types';
+
+export const mockPilots: Pilot[] = [
+  {
+    id: 'pilot-001',
+    name: 'Kaelen "Wraith" Vorr',
+    species: 'Human',
+    avatarUrl: 'https://placehold.co/100x100.png',
+    backstory: 'A former corporate enforcer from Neo-Kyoto, Kaelen is a master of stealth and precision strikes. Haunted by a past betrayal, they seek redemption in the HyperForge arenas.',
+    pronouns: 'They/Them',
+  },
+  {
+    id: 'pilot-002',
+    name: 'Commander Eva Rostova',
+    species: 'Human',
+    avatarUrl: 'https://placehold.co/100x100.png',
+    backstory: 'A decorated veteran of the Outer Rim conflicts, Eva is a brilliant tactician and an inspiring leader. She pilots heavily armored Mechas, preferring direct engagement.',
+    pronouns: 'She/Her',
+  },
+  {
+    id: 'pilot-003',
+    name: 'Xylar Nes',
+    species: 'Alien Humanoid',
+    avatarUrl: 'https://placehold.co/100x100.png',
+    backstory: 'Hailing from the crystalline world of Xylos, Xylar possesses a unique connection to energy fields, allowing for enhanced Mecha synchronization. Their species is known for their calm demeanor and sharp intellect.',
+    pronouns: 'He/Him',
+  },
+   {
+    id: 'pilot-004',
+    name: 'Unit 734 (Callsign: "Oracle")',
+    species: 'AI Construct',
+    avatarUrl: 'https://placehold.co/100x100.png',
+    backstory: 'A sentient AI that gained self-awareness during the Data Wars. Oracle pilots experimental Mechas, capable of processing combat data at incredible speeds and predicting enemy movements.',
+    pronouns: 'It/Its',
+  }
+];
 
 export const initialMockMechas: Mecha[] = [
   {
@@ -12,7 +47,8 @@ export const initialMockMechas: Mecha[] = [
     qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::mecha-001',
     stats: { power: 97, armor: 102, speed: 30, syncRate: 60, luck: 50 }, // Boosted: power 90+7, armor 95+7
     minted: true,
-    owner: '0x1234...AbCd'
+    owner: '0x1234...AbCd',
+    pilot: mockPilots[1], // Commander Eva Rostova
   },
   {
     id: 'mecha-002',
@@ -24,6 +60,7 @@ export const initialMockMechas: Mecha[] = [
     qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::mecha-002',
     stats: { power: 75, armor: 50, speed: 90, syncRate: 70, luck: 65 },
     minted: false,
+    pilot: mockPilots[0], // Kaelen "Wraith" Vorr
   },
   {
     id: 'mecha-003',
@@ -44,6 +81,7 @@ export const initialMockMechas: Mecha[] = [
     imageUrl: 'https://placehold.co/300x400.png',
     qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::mecha-004',
     stats: { power: 88, armor: 60, speed: 85, syncRate: 90, luck: 70 },
+    pilot: mockPilots[2], // Xylar Nes
   },
   {
     id: 'mecha-005',
@@ -97,7 +135,8 @@ export const initialMockMechas: Mecha[] = [
     qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::mecha-009',
     stats: { power: 107, armor: 97, speed: 75, syncRate: 95, luck: 75 }, // Boosted: power 100+7, armor 90+7
     minted: true,
-    owner: '0x9ABC...DeFg'
+    owner: '0x9ABC...DeFg',
+    pilot: mockPilots[3] // Unit 734 "Oracle"
   },
   {
     id: 'legacy-brentwood',
