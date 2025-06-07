@@ -116,12 +116,12 @@ export default function HomePage() {
 
       <section className="w-full max-w-5xl mx-auto animate-slideUp animation-delay-300">
          <Image 
-            src="https://placehold.co/1200x600.png" 
-            alt="Epic Mecha Battle Scene" 
+            src="https://storage.googleapis.com/project-pinball-dev/clean_shot_of_Mecha_Soul_Bot__Concept_Art_Illustration_Hyper_detailed__Cyberpunk__White_and_Red_Armor__Combat_Pose__Hyper_Realistic__8k_Ultra_HD__Cinematic__Dramatic_Lighting__Canon_EOS_R_ISO_100_Shutter_Speed_1_250_F_2.2_Lens_EF_50mm_f_1.8_STM__Sony_Alpha_a7_III__Epic_Scale__God_Rays__Unreal_Engine_5__Octane_Render__High_Quality__Low_Angle_Shot.jpg" 
+            alt="Epic Mecha Hero" 
             width={1200} 
             height={600} 
             className="rounded-xl shadow-2xl object-cover"
-            data-ai-hint="mecha battle GITS"
+            data-ai-hint="mecha hero"
             priority
           />
       </section>
