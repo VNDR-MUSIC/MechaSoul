@@ -10,7 +10,7 @@ import { Bot, Info, PlusCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { initialMockMechas } from '@/lib/mockData'; 
+// initialMockMechas is no longer used here directly for display
 
 export default function MyMechasPage() {
   const [myMechas, setMyMechas] = useState<Mecha[]>([]);
@@ -22,7 +22,7 @@ export default function MyMechasPage() {
     setIsClient(true);
     const loadMechas = () => {
       const storedForgedMechaRaw = localStorage.getItem('lastForgedMecha');
-      let currentMechas = [...initialMockMechas]; 
+      const userForgedMechas: Mecha[] = []; 
 
       if (storedForgedMechaRaw) {
           try {
@@ -30,25 +30,19 @@ export default function MyMechasPage() {
               if (!forged.qrCodeUrl || !forged.qrCodeUrl.includes('MechaProfile::')) {
                 forged.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forged.id}`;
               }
-              // Ensure pilot data is at least an empty object if not present, to avoid issues
               if (forged.pilot === undefined) forged.pilot = undefined;
-
-              const existingIndex = currentMechas.findIndex(m => m.id === forged.id);
-              if (existingIndex !== -1) {
-                currentMechas[existingIndex] = forged; 
-              } else {
-                currentMechas = [forged, ...currentMechas]; 
-              }
+              userForgedMechas.push(forged);
           } catch (e) {
-              console.error("Error parsing forged mecha from localStorage", e);
+              console.error("Error parsing forged mecha from localStorage on My Mechas page", e);
           }
       }
-      // Ensure all mechas have at least an undefined pilot if not present
-      currentMechas = currentMechas.map(m => ({ ...m, pilot: m.pilot || undefined }));
-      setMyMechas(currentMechas);
+      setMyMechas(userForgedMechas);
     };
-    loadMechas();
-  }, []);
+    
+    if (isClient) {
+        loadMechas();
+    }
+  }, [isClient]);
 
 
   const viewMechaDetails = (mecha: Mecha) => {
@@ -107,8 +101,6 @@ export default function MyMechasPage() {
           onOpenChange={(open) => {
             setIsSheetOpen(open);
             if (!open && selectedMecha) { 
-              // When sheet closes, selectedMecha might have been updated (e.g., minted, voice lines, pilot).
-              // We need to reflect this change in the myMechas list.
               setMyMechas(prevMechas => 
                 prevMechas.map(m => 
                   m.id === selectedMecha.id ? { ...selectedMecha } : m

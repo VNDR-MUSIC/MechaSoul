@@ -47,6 +47,7 @@ export default function HomePage() {
     setIsClient(true);
     const loadRecentMechas = () => {
       const displayMechas: Mecha[] = [];
+      const maxDisplayCount = 3; // Show up to 3 mechas
       const storedForgedMechaRaw = localStorage.getItem('lastForgedMecha');
       let forgedMechaFromStorage: Mecha | null = null;
 
@@ -55,7 +56,6 @@ export default function HomePage() {
           forgedMechaFromStorage = JSON.parse(storedForgedMechaRaw) as Mecha;
           if (forgedMechaFromStorage) {
             forgedMechaFromStorage.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forgedMechaFromStorage.id}`;
-            // Add the latest forged mecha first
             displayMechas.push(forgedMechaFromStorage);
           }
         } catch (e) {
@@ -64,22 +64,27 @@ export default function HomePage() {
         }
       }
 
-      // Add mock mechas, ensuring no duplicates with the forged one if its ID matches a mock mecha's ID
-      initialMockMechas.forEach(mockMecha => {
-        // Only add if it's not the one we just pushed from localStorage (if any)
-        if (!forgedMechaFromStorage || mockMecha.id !== forgedMechaFromStorage.id) {
-          // And ensure it's not already in displayMechas for other reasons (though less likely here)
-          if (!displayMechas.find(m => m.id === mockMecha.id)) {
-             displayMechas.push(mockMecha);
+      // Add a few distinct mock mechas (non-Founder's Legacy) if space allows
+      const mockMechasToConsider = initialMockMechas.filter(
+          (m) => m.rarity !== "Founder's Legacy"
+      );
+
+      for (const mockMecha of mockMechasToConsider) {
+          if (displayMechas.length >= maxDisplayCount) break;
+          // Ensure it's not the one we already added from localStorage and not already in displayMechas
+          if ((!forgedMechaFromStorage || mockMecha.id !== forgedMechaFromStorage.id) && 
+              !displayMechas.find(m => m.id === mockMecha.id)) {
+              displayMechas.push(mockMecha);
           }
-        }
-      });
+      }
       
-      setRecentMechas(displayMechas.slice(0, 9));
+      setRecentMechas(displayMechas);
     };
 
-    loadRecentMechas();
-  }, []);
+    if (isClient) {
+      loadRecentMechas();
+    }
+  }, [isClient]);
 
   const viewMechaDetails = (mecha: Mecha) => {
     // For homepage, clicking card might navigate or open a modal
@@ -115,7 +120,7 @@ export default function HomePage() {
       {isClient && recentMechas.length > 0 && (
         <section className="w-full max-w-7xl mx-auto pt-12 animate-slideUp animation-delay-450">
           <h3 className="font-headline text-3xl md:text-4xl font-semibold mb-12 flex items-center justify-center">
-            <Bot className="mr-3 h-8 w-8 text-primary" /> Recently Forged Mechas
+            <Bot className="mr-3 h-8 w-8 text-primary" /> Showcase Mechas
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-6">
             {recentMechas.map((mecha) => (
@@ -129,11 +134,32 @@ export default function HomePage() {
           </div>
            <div className="mt-12 text-center">
             <Button asChild variant="outline" size="lg" className="border-accent text-accent hover:bg-accent hover:text-accent-foreground">
-                <Link href="/my-mechas">View All Mechas <Users className="ml-2 h-5 w-5" /></Link>
+                <Link href="/my-mechas">View My Hangar <Users className="ml-2 h-5 w-5" /></Link>
             </Button>
           </div>
         </section>
       )}
+      
+      {isClient && !recentMechas.length && (
+         <section className="w-full max-w-4xl mx-auto pt-12 animate-slideUp animation-delay-450">
+            <Card className="bg-card/70 backdrop-blur-md">
+                <CardHeader>
+                    <CardTitle className="font-headline text-2xl flex items-center justify-center">
+                        <Bot className="mr-3 h-8 w-8 text-primary" /> Your Hangar Awaits
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="text-center">
+                    <p className="text-muted-foreground mb-4">
+                        No Mechas forged yet. Head to the Forge to create your first warrior!
+                    </p>
+                    <Button asChild size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground">
+                        <Link href="/forge">Go to Forge <Sparkles className="ml-2 h-5 w-5" /></Link>
+                    </Button>
+                </CardContent>
+            </Card>
+        </section>
+      )}
+
 
       {isClient && mockLeaderboardData.length > 0 && (
          <section className="w-full max-w-4xl mx-auto pt-12 animate-slideUp animation-delay-500">
