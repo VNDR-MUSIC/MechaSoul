@@ -3,7 +3,7 @@ export interface Mecha {
   id: string;
   name: string;
   coreClass: string;
-  rarity: 'Common' | 'Rare' | 'Epic' | 'Legendary' | 'Mythic' | 'Oni';
+  rarity: 'Common' | 'Rare' | 'Epic' | 'Legendary' | 'Mythic' | 'Oni' | "Founder's Legacy";
   description: string;
   imageUrl: string; // URL or base64 data URI
   qrCodeUrl: string; // URL or base64 data URI for QR code

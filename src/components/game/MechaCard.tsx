@@ -22,11 +22,11 @@ const rarityColors: Record<Mecha['rarity'], string> = {
   Legendary: 'bg-orange-500 hover:bg-orange-600',
   Mythic: 'bg-red-600 hover:bg-red-700',
   Oni: 'bg-black hover:bg-gray-900 text-red-400 border border-red-500',
+  "Founder's Legacy": 'bg-gradient-to-br from-purple-700 via-indigo-600 to-purple-800 text-yellow-300 border-2 border-yellow-400 shadow-lg hover:from-purple-600 hover:to-purple-700',
 };
 
 export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
   
-  // Simple shimmer effect using pseudo-elements or background gradient
   const holographicStyle = "relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent";
 
   return (
@@ -39,13 +39,13 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
             layout="fill"
             objectFit="cover"
             className="transform group-hover:scale-105 transition-transform duration-300"
-            data-ai-hint="mecha GITS"
+            data-ai-hint={mecha.rarity === "Founder's Legacy" ? `${mecha.name.toLowerCase().replace(/\s/g, '_')} GITS anime style founder legacy` : "mecha GITS"}
           />
            <Badge 
             className={cn(
               "absolute top-2 right-2 text-xs font-bold",
               rarityColors[mecha.rarity] || rarityColors.Common,
-              "text-white"
+              mecha.rarity !== "Founder's Legacy" ? "text-white" : "" // Specific text color handled by rarityColors for Founder's Legacy
             )}
           >
             {mecha.rarity}

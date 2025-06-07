@@ -98,6 +98,42 @@ export const initialMockMechas: Mecha[] = [
     stats: { power: 107, armor: 97, speed: 75, syncRate: 95, luck: 75 }, // Boosted: power 100+7, armor 90+7
     minted: true,
     owner: '0x9ABC...DeFg'
+  },
+  {
+    id: 'legacy-brentwood',
+    name: 'The Brentwood Apex',
+    coreClass: 'Apex Commander',
+    rarity: "Founder's Legacy",
+    description: 'A Mecha of unparalleled strategic insight and commanding presence, The Brentwood Apex is forged from cosmic alloys. Its systems hum with ancient knowledge, capable of outthinking any adversary and leading its allies to certain victory. Its armor shimmers with ethereal light, a beacon of hope and power.',
+    imageUrl: 'https://placehold.co/400x600.png',
+    qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::legacy-brentwood',
+    stats: { power: 150, armor: 140, speed: 120, syncRate: 145, luck: 130 },
+    minted: true,
+    owner: "Preston Johnson's Legacy"
+  },
+  {
+    id: 'legacy-trenton',
+    name: 'The Trenton Vanguard',
+    coreClass: 'Chrono Striker',
+    rarity: "Founder's Legacy",
+    description: 'The Trenton Vanguard moves like a phantom, manipulating temporal fields to outmaneuver foes. Its sleek, obsidian frame is adorned with circuits that pulse with captured chronitons, allowing it to deliver devastating strikes from impossible angles. A master of hit-and-run tactics and unparalleled innovation.',
+    imageUrl: 'https://placehold.co/400x600.png',
+    qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::legacy-trenton',
+    stats: { power: 140, armor: 120, speed: 150, syncRate: 140, luck: 135 },
+    minted: true,
+    owner: "Preston Johnson's Legacy"
+  },
+  {
+    id: 'legacy-maxwell',
+    name: 'The Maxwell Lumina',
+    coreClass: 'Celestial Guardian',
+    rarity: "Founder's Legacy",
+    description: 'Radiating an aura of unyielding resolve, The Maxwell Lumina stands as a bastion against the encroaching darkness. Its crystalline armor refracts light into dazzling displays of power, inspiring allies and demoralizing enemies. It wields a shield that can absorb any blow and a spear that pierces the veil of reality. A true leader on the battlefield.',
+    imageUrl: 'https://placehold.co/400x600.png',
+    qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::legacy-maxwell',
+    stats: { power: 130, armor: 150, speed: 125, syncRate: 135, luck: 140 },
+    minted: true,
+    owner: "Preston Johnson's Legacy"
   }
 ];
 
