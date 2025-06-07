@@ -185,14 +185,12 @@ export default function HomePage() {
           <div className="flex flex-col lg:flex-row gap-8 items-start">
             {/* Left: Main Showcased Mecha */}
             {showcasedMecha && (
-              <div className="lg:w-[400px] w-full mx-auto lg:mx-0 flex-shrink-0">
-                <div className="p-2 rounded-xl border-4 border-primary/60 shadow-xl shadow-primary/20 bg-card/30 transform hover:scale-[1.02] transition-transform duration-300">
-                  <MechaCard
-                    mecha={showcasedMecha}
-                    onViewDetails={viewMechaDetailsOnPage}
-                    className="w-full h-full" 
-                  />
-                </div>
+              <div className="lg:min-w-[380px] lg:w-[35%] w-full mx-auto lg:mx-0 flex-shrink-0 p-3 rounded-xl border-4 border-primary/50 shadow-2xl shadow-primary/30 bg-card/50 backdrop-blur-sm transform hover:scale-[1.01] transition-transform duration-300">
+                <MechaCard
+                  mecha={showcasedMecha}
+                  onViewDetails={viewMechaDetailsOnPage}
+                  className="w-full h-full" 
+                />
               </div>
             )}
 
@@ -340,3 +338,5 @@ export default function HomePage() {
     </div>
   );
 }
+
+    
