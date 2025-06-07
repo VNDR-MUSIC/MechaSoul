@@ -12,7 +12,7 @@ import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { TopLeaderboardCard } from '@/components/game/TopLeaderboardCard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { Sparkles, Gamepad2, Trophy, ShieldCheck, CandlestickChart, Users, Bot, UserCircle, Loader2, PlayCircle, Info } from 'lucide-react'; // Added ShieldCheck, CandlestickChart
+import { Sparkles, Gamepad2, Trophy, ShieldCheck, CandlestickChart, Users, Bot, UserCircle, Loader2, PlayCircle, Info } from 'lucide-react';
 import { generatePilotVoiceLines as callGeneratePilotVoiceLinesServerAction } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
 import { mockLeaderboardData } from '@/lib/mockData';
@@ -63,6 +63,7 @@ export default function HomePage() {
   useEffect(() => {
     setIsClient(true);
     
+    // --- Mecha Showcase Logic ---
     let forgedMechaFromStorage: Mecha | null = null;
     const storedForgedMechaRaw = localStorage.getItem('lastForgedMecha');
     if (storedForgedMechaRaw) {
@@ -87,7 +88,6 @@ export default function HomePage() {
     if (forgedMechaFromStorage) {
       mainDisplayMecha = forgedMechaFromStorage;
     } else if (mockCandidates.length > 0) {
-      // Fallback to a random mock candidate if no forged mecha
       mainDisplayMecha = mockCandidates[Math.floor(Math.random() * mockCandidates.length)]; 
     }
     setShowcasedMecha(mainDisplayMecha);
@@ -101,10 +101,27 @@ export default function HomePage() {
     });
     setHorizontalScrollMechas(othersForHorizontalScroll);
 
-    if (mockPilots.length > 0) {
+    // --- Featured Pilot Logic ---
+    let pilotToFeature: Pilot | null = null;
+    const storedPilotRaw = localStorage.getItem('lastForgedPilot');
+    if (storedPilotRaw) {
+      try {
+        pilotToFeature = JSON.parse(storedPilotRaw) as Pilot;
+        // Ensure voiceLines are properly handled (e.g., initialized if not present)
+        pilotToFeature.voiceLines = pilotToFeature.voiceLines || undefined;
+      } catch (e) {
+        console.error("Error parsing lastForgedPilot from localStorage on homepage", e);
+        pilotToFeature = null;
+      }
+    }
+
+    if (pilotToFeature) {
+      setFeaturedPilot(pilotToFeature);
+    } else if (mockPilots.length > 0) { // Fallback to random mock pilot
       const randomIndex = Math.floor(Math.random() * mockPilots.length);
       setFeaturedPilot(mockPilots[randomIndex]);
     }
+
 
     return () => {
       if (audioPlayer) {
@@ -153,7 +170,9 @@ export default function HomePage() {
   const handlePilotSheetOpenChange = (open: boolean) => {
     setIsPilotSheetOpen(open);
     if (!open) {
-      if (selectedPilotForSheet && featuredPilot && selectedPilotForSheet.id === featuredPilot.id && selectedPilotForSheet.voiceLines) {
+      // If the pilot sheet is closed, and the pilot in the sheet was the featured pilot,
+      // update the featuredPilot state to reflect any changes (e.g. newly generated voice lines).
+      if (selectedPilotForSheet && featuredPilot && selectedPilotForSheet.id === featuredPilot.id) {
         setFeaturedPilot(selectedPilotForSheet); 
       }
       setSelectedPilotForSheet(null);
@@ -177,15 +196,21 @@ export default function HomePage() {
         
         updatedPilotWithAudio = { ...targetPilot, voiceLines: result };
         
+        // Update the state for the pilot being viewed in the sheet
         if (selectedPilotForSheet && selectedPilotForSheet.id === updatedPilotWithAudio.id) {
            setSelectedPilotForSheet(updatedPilotWithAudio); 
         }
+        // Update the state for the pilot featured on the homepage card
         if (featuredPilot && featuredPilot.id === updatedPilotWithAudio.id) {
            setFeaturedPilot(updatedPilotWithAudio); 
         }
+        // Update localStorage as well
+        localStorage.setItem('lastForgedPilot', JSON.stringify(updatedPilotWithAudio));
+
         toast({ title: "Pilot Voice Audio Generated!", description: `${targetPilot.name} is ready to communicate!` });
       } catch (error) {
         toast({ variant: "destructive", title: "Error Generating Pilot Audio", description: (error as Error).message });
+        updatedPilotWithAudio = undefined;
       }
     });
     return updatedPilotWithAudio; 
@@ -391,3 +416,4 @@ export default function HomePage() {
   );
 }
 
+    

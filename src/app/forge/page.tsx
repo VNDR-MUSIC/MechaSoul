@@ -62,13 +62,16 @@ export default function ForgePage() {
     setLastGeneratedPilot(null); 
     setIsMechaSheetOpen(true);
     setIsPilotSheetOpen(false);
+    // Note: lastForgedMecha is saved to localStorage within ForgeForm/RandomForgeSection
   };
 
   const handlePilotGenerated = (newPilot: Pilot) => {
-    setLastGeneratedPilot({...newPilot, voiceLines: undefined }); 
+    // Ensure voiceLines is undefined initially as they are generated separately
+    const pilotForState = { ...newPilot, voiceLines: undefined };
+    setLastGeneratedPilot(pilotForState);
+    localStorage.setItem('lastForgedPilot', JSON.stringify(pilotForState)); // Save initial pilot
     setLastGeneratedMecha(null); 
     setIsPilotSheetOpen(false); 
-    // setIsPilotSheetOpen(true); // Optionally open sheet right away for pilot
     setIsMechaSheetOpen(false);
   };
 
@@ -86,7 +89,7 @@ export default function ForgePage() {
     const targetPilot = pilotToUpdate || lastGeneratedPilot;
     if (!targetPilot) return;
 
-    let updatedPilot: Pilot | void;
+    let updatedPilotWithAudio: Pilot | undefined;
     startPilotVoicesTransition(async () => {
       try {
         const result = await callGeneratePilotVoiceLines({
@@ -94,18 +97,20 @@ export default function ForgePage() {
           pilotSpecies: targetPilot.species,
           pilotDescription: targetPilot.backstory || "A skilled pilot.",
         });
-        updatedPilot = { ...targetPilot, voiceLines: result };
+        updatedPilotWithAudio = { ...targetPilot, voiceLines: result };
         
-        if (lastGeneratedPilot && lastGeneratedPilot.id === (updatedPilot as Pilot).id) {
-            setLastGeneratedPilot(updatedPilot as Pilot);
+        if (lastGeneratedPilot && lastGeneratedPilot.id === updatedPilotWithAudio.id) {
+            setLastGeneratedPilot(updatedPilotWithAudio);
+            localStorage.setItem('lastForgedPilot', JSON.stringify(updatedPilotWithAudio)); // Update localStorage with voice lines
         }
         
         toast({ title: "Pilot Voice Audio Generated!", description: `${targetPilot.name} is ready to communicate!` });
       } catch (error) {
         toast({ variant: "destructive", title: "Error Generating Pilot Audio", description: (error as Error).message });
+        updatedPilotWithAudio = undefined; // Ensure it's undefined on error
       }
     });
-     return updatedPilot;
+     return updatedPilotWithAudio; // This will be a promise that resolves after transition
   };
 
 
@@ -271,7 +276,6 @@ export default function ForgePage() {
           onOpenChange={(open) => {
             setIsMechaSheetOpen(open);
             if (!open) {
-                // setLastGeneratedMecha(null); // Potentially clear if not needed after closing
                 if(audioPlayer) audioPlayer.pause();
             }
           }}
@@ -288,6 +292,9 @@ export default function ForgePage() {
           onGenerateVoiceLines={async () => { 
             if (lastGeneratedPilot) {
               const updatedPilotResult = await handleGeneratePilotVoices(lastGeneratedPilot);
+              // The PilotDetailsSheet will receive the updated pilot through its props if re-rendered
+              // or manage its own state based on the promise.
+              // For now, we rely on setLastGeneratedPilot to update the prop.
               return updatedPilotResult; 
             }
           }} 
@@ -297,3 +304,5 @@ export default function ForgePage() {
     </div>
   );
 }
+
+    
