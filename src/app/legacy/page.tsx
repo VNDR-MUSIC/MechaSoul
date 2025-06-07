@@ -3,12 +3,14 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { MechaCard } from '@/components/game/MechaCard';
-import { initialMockMechas } from '@/lib/mockData';
+// Removed initialMockMechas import
 import type { Mecha } from '@/lib/types';
-import { Gift, Heart } from 'lucide-react';
-import { useRouter } from 'next/navigation'; // Used for potential navigation from card clicks
+import { Gift, Heart, Info } from 'lucide-react'; // Added Info icon
+import { useRouter } from 'next/navigation';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { useState, useEffect } from 'react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'; // Added Alert components
+
 
 export default function LegacyPage() {
   const router = useRouter();
@@ -17,11 +19,10 @@ export default function LegacyPage() {
   const [legacyMechas, setLegacyMechas] = useState<Mecha[]>([]);
 
   useEffect(() => {
-    // Filter for only Founder's Legacy Mechas
-    const foundersMechas = initialMockMechas.filter(
-      (mecha) => mecha.rarity === "Founder's Legacy"
-    );
-    setLegacyMechas(foundersMechas);
+    // Since initialMockMechas is now empty, this will result in an empty array.
+    // The "Founder's Legacy" Mechas were part of mock data.
+    // If they need to be hardcoded or fetched differently, this logic would change.
+    setLegacyMechas([]); 
   }, []);
 
 
@@ -72,7 +73,13 @@ export default function LegacyPage() {
           ))}
         </div>
       ) : (
-        <p className="text-center text-muted-foreground text-lg mt-12">Loading Legacy Mechas...</p>
+         <Alert variant="default" className="mt-12 border-accent/30 bg-accent/10">
+          <Info className="h-5 w-5 text-accent" />
+          <AlertTitle className="text-accent">No Legacy Mechas Displayed</AlertTitle>
+          <AlertDescription>
+            The Founder's Legacy Mechas were special pre-defined units. As all mock data has been cleared, they are not currently shown. This section remains as a tribute.
+          </AlertDescription>
+        </Alert>
       )}
       
       {selectedMecha && (

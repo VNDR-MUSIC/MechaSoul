@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useState, useEffect, useTransition } from 'react'; 
 import type { Mecha, Pilot, PilotVoiceLinesOutput } from '@/lib/types';
-import { initialMockMechas, mockPilots } from '@/lib/mockData';
+// Removed initialMockMechas, mockPilots, mockLeaderboardData imports as they are now empty
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
@@ -15,7 +15,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Sparkles, Gamepad2, Trophy, ShieldCheck, CandlestickChart, Users, Bot, UserCircle, Loader2, PlayCircle, Info } from 'lucide-react';
 import { generatePilotVoiceLines as callGeneratePilotVoiceLinesServerAction } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
-import { mockLeaderboardData } from '@/lib/mockData';
 
 
 const features = [
@@ -69,6 +68,8 @@ export default function HomePage() {
 
   const [isClient, setIsClient] = useState(false);
   const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
+  const [leaderboardEntries, setLeaderboardEntries] = useState<typeof mockLeaderboardData>([]);
+
 
   useEffect(() => {
     setIsClient(true);
@@ -96,17 +97,13 @@ export default function HomePage() {
     }
 
     let mainDisplayMecha: Mecha | null = null;
-    const mockCandidates = initialMockMechas
-      .filter(m => m.rarity !== "Founder's Legacy")
-      .map(ensureMechaDataIntegrity);
 
     if (lastForged) {
       mainDisplayMecha = lastForged;
     } else if (recentlyForged.length > 0) {
       mainDisplayMecha = recentlyForged[0];
-    } else if (mockCandidates.length > 0) {
-      mainDisplayMecha = mockCandidates[Math.floor(Math.random() * mockCandidates.length)]; 
     }
+    // No fallback to initialMockMechas
     setShowcasedMecha(mainDisplayMecha);
 
     // Populate horizontalScrollMechas
@@ -117,7 +114,6 @@ export default function HomePage() {
       displayedIds.add(mainDisplayMecha.id);
     }
 
-    // Add next 2-3 most recent from 'recentlyForged' (excluding the main one already shown)
     const MAX_RECENT_IN_SCROLL = 3;
     recentlyForged.forEach(mecha => {
       if (scrollMechas.length < MAX_RECENT_IN_SCROLL && !displayedIds.has(mecha.id)) {
@@ -126,9 +122,10 @@ export default function HomePage() {
       }
     });
     
-    // Fill the rest with mock Mechas
-    const MAX_TOTAL_SCROLL_ITEMS = 7; // Total items desired in scroll
-    mockCandidates.forEach(mc => {
+    // No fallback to initialMockMechas for scroll
+    const MAX_TOTAL_SCROLL_ITEMS = 7; 
+    // If you want to fill with *other* recently forged items not in MAX_RECENT_IN_SCROLL:
+    recentlyForged.forEach(mc => {
       if (scrollMechas.length < MAX_TOTAL_SCROLL_ITEMS && !displayedIds.has(mc.id)) {
         scrollMechas.push(mc);
         displayedIds.add(mc.id);
@@ -149,13 +146,12 @@ export default function HomePage() {
         pilotToFeature = null;
       }
     }
+    // No fallback to mockPilots
+    setFeaturedPilot(pilotToFeature);
 
-    if (pilotToFeature) {
-      setFeaturedPilot(pilotToFeature);
-    } else if (mockPilots.length > 0) {
-      const randomIndex = Math.floor(Math.random() * mockPilots.length);
-      setFeaturedPilot(mockPilots[randomIndex]);
-    }
+    // Leaderboard data is now empty by default
+    setLeaderboardEntries([]);
+
 
     return () => {
       if (audioPlayer) {
@@ -205,7 +201,14 @@ export default function HomePage() {
     setIsPilotSheetOpen(open);
     if (!open) {
       if (selectedPilotForSheet && featuredPilot && selectedPilotForSheet.id === featuredPilot.id) {
-        setFeaturedPilot(selectedPilotForSheet); 
+         // If the featured pilot was updated in the sheet, reflect that.
+        const storedPilotRaw = localStorage.getItem('lastForgedPilot');
+        if (storedPilotRaw) {
+            try {
+                const updatedPilot = JSON.parse(storedPilotRaw) as Pilot;
+                if(updatedPilot.id === featuredPilot.id) setFeaturedPilot(updatedPilot);
+            } catch (e) { console.error("Error updating featured pilot from localStorage", e)}
+        }
       }
       setSelectedPilotForSheet(null);
       if (audioPlayer) audioPlayer.pause();
@@ -270,7 +273,7 @@ export default function HomePage() {
       
       <section className="w-full max-w-7xl mx-auto pt-12 animate-slideUp animation-delay-450">
         <h3 className="font-headline text-3xl md:text-4xl font-semibold mb-12 flex items-center justify-center">
-          <Bot className="mr-3 h-8 w-8 text-primary" /> Latest Creation & Hangar Highlights
+          <Bot className="mr-3 h-8 w-8 text-primary" /> Your Latest Creation & Hangar Highlights
         </h3>
         {isClient && (showcasedMecha || horizontalScrollMechas.length > 0) ? (
           <div className="flex flex-col lg:flex-row gap-8 items-start">
@@ -318,7 +321,12 @@ export default function HomePage() {
                   </Button>
               </CardContent>
           </Card>
-        ) : null}
+        ) : (
+          <div className="text-center py-10">
+            <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />
+            <p className="text-muted-foreground mt-4">Loading Your Creations...</p>
+          </div>
+        )}
          <div className="mt-12 text-center">
           <Button asChild variant="outline" size="lg" className="border-accent text-accent hover:bg-accent hover:text-accent-foreground">
               <Link href="/my-mechas">View My Hangar <Users className="ml-2 h-5 w-5" /></Link>
@@ -376,11 +384,30 @@ export default function HomePage() {
               </Card>
          </section>
       )}
+      {isClient && !featuredPilot && (
+          <section className="w-full max-w-2xl mx-auto pt-12 animate-slideUp animation-delay-400">
+            <Card className="bg-card/70 backdrop-blur-md">
+              <CardHeader>
+                  <CardTitle className="font-headline text-2xl flex items-center justify-center">
+                      <UserCircle className="mr-3 h-8 w-8 text-accent" /> Recruit a Pilot
+                  </CardTitle>
+              </CardHeader>
+              <CardContent className="text-center">
+                  <p className="text-muted-foreground mb-4">
+                      No Pilots recruited yet. Visit the Forge to find a commander for your Mecha!
+                  </p>
+                  <Button asChild size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground">
+                      <Link href="/forge">Recruit Pilot <Sparkles className="ml-2 h-5 w-5" /></Link>
+                  </Button>
+              </CardContent>
+          </Card>
+        </section>
+      )}
 
 
-      {isClient && mockLeaderboardData.length > 0 && (
+      {isClient && (
          <section className="w-full max-w-4xl mx-auto pt-12 animate-slideUp animation-delay-500">
-           <TopLeaderboardCard entries={mockLeaderboardData.slice(0,3)} />
+           <TopLeaderboardCard entries={leaderboardEntries} />
          </section>
       )}
 

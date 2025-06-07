@@ -1,7 +1,7 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { Leaderboard } from '@/components/game/Leaderboard';
-import { mockLeaderboardData } from '@/lib/mockData'; // Updated import
+// Removed mockLeaderboardData import
 import { Trophy, ShieldCheck, BarChart } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 
@@ -46,7 +46,7 @@ export default function ChampionshipPage() {
         ))}
       </div>
       
-      <Leaderboard entries={mockLeaderboardData} />
+      <Leaderboard entries={[]} /> {/* Pass empty array since mock data is removed */}
 
       <Card className="mt-12 bg-card/70 backdrop-blur-md">
         <CardHeader>

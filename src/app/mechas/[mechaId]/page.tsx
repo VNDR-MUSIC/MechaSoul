@@ -8,7 +8,7 @@ import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { PageTitle } from '@/components/game/PageTitle';
 import { Bot, AlertTriangle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { initialMockMechas } from '@/lib/mockData';
+// Removed initialMockMechas import
 
 export default function MechaDetailPage() {
   const router = useRouter();
@@ -28,42 +28,50 @@ export default function MechaDetailPage() {
     if (!isClient || !mechaId) return;
 
     setIsLoading(true);
-    let allMechas = [...initialMockMechas.map(m => ({...m, battleHistory: Array.isArray(m.battleHistory) ? m.battleHistory : []}))];
+    let foundMecha: Mecha | null = null;
     const storedForgedMechaRaw = localStorage.getItem('lastForgedMecha');
+    const recentlyForgedMechasRaw = localStorage.getItem('recentlyForgedMechas');
+
+    const allUserMechas: Mecha[] = [];
 
     if (storedForgedMechaRaw) {
       try {
         const forged = JSON.parse(storedForgedMechaRaw) as Mecha;
-
-        if (!forged.qrCodeUrl || !forged.qrCodeUrl.includes('MechaProfile::')) {
-            forged.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forged.id}`;
-        }
-        if (forged.pilot === undefined) forged.pilot = undefined;
-        if (forged.backstory === undefined) forged.backstory = "No detailed backstory available.";
-        if (forged.designPhilosophy === undefined) forged.designPhilosophy = "Standard HyperForge construction.";
-        if (forged.battleHistory === undefined) forged.battleHistory = [];
-
-
-        const existingIndex = allMechas.findIndex(m => m.id === forged.id);
-        if (existingIndex !== -1) {
-           allMechas[existingIndex] = { ...forged, pilot: forged.pilot || undefined, backstory: forged.backstory, designPhilosophy: forged.designPhilosophy, battleHistory: Array.isArray(forged.battleHistory) ? forged.battleHistory : [] };
-        } else {
-          allMechas = [{...forged, battleHistory: Array.isArray(forged.battleHistory) ? forged.battleHistory : []}, ...allMechas];
-        }
+        allUserMechas.push({
+            ...forged,
+            pilot: forged.pilot || undefined,
+            backstory: forged.backstory || "No detailed backstory available.",
+            designPhilosophy: forged.designPhilosophy || "Standard HyperForge construction.",
+            battleHistory: Array.isArray(forged.battleHistory) ? forged.battleHistory : [],
+            qrCodeUrl: forged.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forged.id}`,
+        });
       } catch (e) {
         console.error("Error parsing forged mecha from localStorage", e);
       }
     }
+    
+    if (recentlyForgedMechasRaw) {
+        try {
+            const recentlyForged = JSON.parse(recentlyForgedMechasRaw) as Mecha[];
+            recentlyForged.forEach(forged => {
+                if (!allUserMechas.find(m => m.id === forged.id)) { // Avoid duplicates
+                    allUserMechas.push({
+                        ...forged,
+                        pilot: forged.pilot || undefined,
+                        backstory: forged.backstory || "No detailed backstory available.",
+                        designPhilosophy: forged.designPhilosophy || "Standard HyperForge construction.",
+                        battleHistory: Array.isArray(forged.battleHistory) ? forged.battleHistory : [],
+                        qrCodeUrl: forged.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forged.id}`,
+                    });
+                }
+            });
+        } catch (e) {
+            console.error("Error parsing recently forged mechas from localStorage", e);
+        }
+    }
 
-    allMechas = allMechas.map(m => ({
-        ...m,
-        pilot: m.pilot || undefined,
-        backstory: m.backstory || "No detailed backstory available.",
-        designPhilosophy: m.designPhilosophy || "Standard HyperForge construction.",
-        battleHistory: Array.isArray(m.battleHistory) ? m.battleHistory : [],
-    }));
 
-    const foundMecha = allMechas.find(m => m.id === mechaId);
+    foundMecha = allUserMechas.find(m => m.id === mechaId) || null;
 
     if (foundMecha) {
       setSelectedMecha(foundMecha);
@@ -77,7 +85,10 @@ export default function MechaDetailPage() {
   const handleSheetOpenChange = (open: boolean) => {
     setIsSheetOpen(open);
     if (!open) {
-      setTimeout(() => router.back(), 300);
+      // Navigate back or to a default page if the sheet is closed
+      // Using router.back() might be too aggressive if the page was loaded directly
+      // Consider navigating to '/my-mechas' or '/forge'
+      router.push('/my-mechas'); 
     }
   };
 
@@ -94,7 +105,7 @@ export default function MechaDetailPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[calc(100vh-200px)] text-center">
         <PageTitle title="Mecha Not Found" icon={<AlertTriangle size={36} className="text-destructive" />} />
-        <p className="text-muted-foreground">The Mecha with ID "{mechaId}" could not be found.</p>
+        <p className="text-muted-foreground">The Mecha with ID "{mechaId}" could not be found in your records.</p>
         <Button onClick={() => router.push('/my-mechas')} className="mt-6">
           Go to My Mechas
         </Button>

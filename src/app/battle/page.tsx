@@ -11,7 +11,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import Image from 'next/image';
 import type { Mecha, BattleRecord } from '@/lib/types';
-import { initialMockMechas } from '@/lib/mockData';
+// Removed initialMockMechas import
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -32,6 +32,7 @@ export default function BattlePage() {
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
   const [playerMecha, setPlayerMecha] = useState<Mecha | null>(null);
+  const [availableSentinels, setAvailableSentinels] = useState<Mecha[]>([]);
 
   useEffect(() => {
     setIsClient(true);
@@ -44,6 +45,9 @@ export default function BattlePage() {
           console.error("Error parsing player Mecha from localStorage", e);
         }
       }
+      // In a real app, Sentinels might be fetched from a backend.
+      // For now, with initialMockMechas empty, this list will be empty.
+      setAvailableSentinels([]); 
     }
   }, []);
 
@@ -81,11 +85,9 @@ export default function BattlePage() {
           if (!mechaToUpdate.battleHistory) {
             mechaToUpdate.battleHistory = [];
           }
-          // Add to the beginning of the array and limit history size if needed
           mechaToUpdate.battleHistory.unshift(record);
-          // mechaToUpdate.battleHistory = mechaToUpdate.battleHistory.slice(0, 20); // Optional: limit history size
           localStorage.setItem('lastForgedMecha', JSON.stringify(mechaToUpdate));
-          setPlayerMecha(mechaToUpdate); // Update local state if needed
+          setPlayerMecha(mechaToUpdate); 
           toast({ title: "Battle Record Saved", description: `History updated for ${mechaToUpdate.name}.` });
         }
       } catch (e) {
@@ -108,7 +110,6 @@ export default function BattlePage() {
     const results: BattleRecord['result'][] = ['Victory', 'Defeat', 'Draw'];
     const battleResult = results[Math.floor(Math.random() * results.length)];
     
-    // Simulate turns
     let currentLog = [`${playerMechaName} engages ${opponentInfo.name}!`];
     setTimeout(() => setBattleLog(prev => [...prev, `${playerMechaName} attacks! Deals ${Math.floor(Math.random() * 50) + 10} damage.`]), 500);
     setTimeout(() => setBattleLog(prev => [...prev, `${opponentInfo.name} retaliates! Deals ${Math.floor(Math.random() * 50) + 10} damage.`]), 1000);
@@ -140,8 +141,6 @@ export default function BattlePage() {
       }
 
     }, 1500);
-
-
   };
 
   const playerDisplayMecha = playerMecha || { name: "Your Default Mecha", imageUrl: "https://placehold.co/300x200.png?text=PLAYER" };
@@ -155,7 +154,6 @@ export default function BattlePage() {
       />
 
       <div className="grid md:grid-cols-3 gap-8 items-start">
-        {/* Left Column: Actions & Battle Log */}
         <div className="md:col-span-1 space-y-6">
           <Card className="bg-card/80 backdrop-blur-sm">
             <CardHeader>
@@ -204,14 +202,12 @@ export default function BattlePage() {
           </Card>
         </div>
 
-        {/* Center Column: Battle Arena */}
         <Card className="md:col-span-2 bg-card/80 backdrop-blur-sm">
           <CardHeader>
             <CardTitle className="font-headline text-2xl text-center">Battle Arena</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex flex-col sm:flex-row items-center justify-around gap-4 p-4">
-              {/* Player Mecha */}
               <div className="flex flex-col items-center text-center w-full sm:w-2/5">
                 <div className="h-48 w-full sm:h-64 relative rounded-lg overflow-hidden bg-muted border-2 border-blue-500/50 shadow-lg">
                   <Image
@@ -228,7 +224,6 @@ export default function BattlePage() {
 
               <p className="text-4xl font-bold text-primary animate-pulse">VS</p>
 
-              {/* Opponent Mecha */}
               <div className="flex flex-col items-center text-center w-full sm:w-2/5">
                  <div className={`h-48 w-full sm:h-64 relative rounded-lg overflow-hidden bg-muted border-2 ${opponentInfo ? 'border-red-500/50' : 'border-muted'} shadow-lg`}>
                   <Image
@@ -264,10 +259,10 @@ export default function BattlePage() {
           <CardDescription>Hone your skills against AI-controlled Mechas from the HyperForge.</CardDescription>
         </CardHeader>
         <CardContent>
-          {initialMockMechas.filter(m => m.rarity !== "Founder's Legacy").length > 0 ? (
+          {availableSentinels.length > 0 ? (
             <ScrollArea className="w-full">
               <div className="flex space-x-4 pb-4">
-                {initialMockMechas.filter(m => m.rarity !== "Founder's Legacy").slice(0, 5).map(sentinel => (
+                {availableSentinels.slice(0, 5).map(sentinel => (
                   <Card key={sentinel.id} className="w-[200px] flex-shrink-0 bg-muted/30 hover:shadow-lg">
                     <CardHeader className="p-2">
                        <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-2">
@@ -286,7 +281,7 @@ export default function BattlePage() {
               </div>
             </ScrollArea>
           ) : (
-            <p className="text-muted-foreground">No HyperForge Sentinels available for challenge currently.</p>
+            <p className="text-muted-foreground">No HyperForge Sentinels available for challenge currently. More may be added as you forge Mechas or via updates.</p>
           )}
         </CardContent>
       </Card>

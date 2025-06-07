@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import type { Mecha } from '@/lib/types';
-import { initialMockMechas } from '@/lib/mockData';
+// Removed initialMockMechas import
 import Link from 'next/link';
 import Image from 'next/image';
 
@@ -17,26 +17,25 @@ export default function Footer() {
 
   useEffect(() => {
     if (isClient) { 
-      let currentMechas = [...initialMockMechas];
-      const storedForgedMechaRaw = localStorage.getItem('lastForgedMecha');
+      const allMechaIds = new Set<string>();
+      const storedLastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
+      const storedRecentlyForgedMechasRaw = localStorage.getItem('recentlyForgedMechas');
 
-      if (storedForgedMechaRaw) {
+      if (storedLastForgedMechaRaw) {
         try {
-          const forged = JSON.parse(storedForgedMechaRaw) as Mecha;
-          if (!currentMechas.find(m => m.id === forged.id)) {
-            currentMechas.push(forged);
-          }
+          const forged = JSON.parse(storedLastForgedMechaRaw) as Mecha;
+          allMechaIds.add(forged.id);
         } catch (e) {
           console.error("Error parsing lastForgedMecha from localStorage in Footer", e);
         }
       }
-      const allMechaIds = new Set<string>();
-      initialMockMechas.forEach(m => allMechaIds.add(m.id));
-      if (storedForgedMechaRaw) {
+      if (storedRecentlyForgedMechasRaw) {
         try {
-          const forged = JSON.parse(storedForgedMechaRaw) as Mecha;
-          allMechaIds.add(forged.id); 
-        } catch (e) {/* error already logged */}
+          const recentlyForged = JSON.parse(storedRecentlyForgedMechasRaw) as Mecha[];
+          recentlyForged.forEach(m => allMechaIds.add(m.id));
+        } catch (e) {
+          console.error("Error parsing recentlyForgedMechas from localStorage in Footer", e);
+        }
       }
       setMechaCount(allMechaIds.size);
     }
@@ -64,9 +63,9 @@ export default function Footer() {
                 The Vision
              </Link>.
             </p>
-            {isClient && mechaCount > 0 && ( 
+            {isClient && ( 
                 <p className="text-xs text-muted-foreground/70 mt-1">
-                Registered Mechas: {mechaCount}
+                Registered Mechas: {mechaCount > 0 ? mechaCount : '0'}
                 </p>
             )}
         </div>
@@ -107,5 +106,3 @@ export default function Footer() {
     </footer>
   );
 }
-
-    

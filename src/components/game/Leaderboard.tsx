@@ -1,10 +1,13 @@
+
 "use client";
 
 import type { LeaderboardEntry } from '@/lib/types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Crown, Shield, Star, TrendingUp } from 'lucide-react';
+import { Crown, Shield, Star, TrendingUp, ListChecks } from 'lucide-react'; // Added ListChecks for empty state
+import { Card, CardContent } from '@/components/ui/card';
+
 
 interface LeaderboardProps {
   entries: LeaderboardEntry[];
@@ -28,7 +31,17 @@ const tierColorMap = {
 
 export function Leaderboard({ entries }: LeaderboardProps) {
   if (!entries || entries.length === 0) {
-    return <p className="text-muted-foreground text-center py-8">The leaderboard is currently empty. Be the first to make your mark!</p>;
+    return (
+      <Card className="bg-card/70 backdrop-blur-md">
+        <CardContent className="p-6 text-center">
+          <ListChecks className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <p className="text-lg font-semibold text-foreground">Leaderboard Awaiting Combatants</p>
+          <p className="text-muted-foreground mt-2">
+            The leaderboard is currently empty. Engage in battles to make your mark and climb the ranks!
+          </p>
+        </CardContent>
+      </Card>
+    );
   }
 
   return (
