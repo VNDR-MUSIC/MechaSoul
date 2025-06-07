@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageTitle } from '@/components/game/PageTitle';
 import { Sparkles, Dices, Bot, User, UserPlus, UserRoundPlus, Loader2, Volume2, Eye, PlayCircle, HelpCircle, GalleryHorizontal } from 'lucide-react';
 import { MechaCard } from '@/components/game/MechaCard';
-import { PilotCard } from '@/components/game/PilotCard'; // New
+import { PilotCard } from '@/components/game/PilotCard'; 
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
 import type { Mecha, Pilot, PilotVoiceLinesOutput } from '@/lib/types';
@@ -21,8 +21,10 @@ import { useToast } from "@/hooks/use-toast";
 import { generatePilotVoiceLines as callGeneratePilotVoiceLines } from '@/lib/actions';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useBackgroundVideo } from '@/contexts/BackgroundVideoContext'; // Import the context hook
 
 const MAX_GALLERY_ITEMS = 12;
+const PILOT_FORGE_VIDEO_URL = "https://indiemedia.llc/MechaSoul/bg3.mp4";
 
 export default function ForgePage() {
   const [forgeType, setForgeType] = useState<'mecha' | 'pilot'>('mecha');
@@ -36,6 +38,32 @@ export default function ForgePage() {
   const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
   const [galleryItems, setGalleryItems] = useState<(Mecha | Pilot)[]>([]);
   const [isClient, setIsClient] = useState(false);
+
+  const { setOverrideVideoUrl } = useBackgroundVideo();
+
+  useEffect(() => {
+    setIsClient(true);
+    // Set initial video based on default forgeType
+    if (forgeType === 'pilot') {
+      setOverrideVideoUrl(PILOT_FORGE_VIDEO_URL);
+    } else {
+      setOverrideVideoUrl(null);
+    }
+
+    // Cleanup function to reset video when navigating away from forge page
+    return () => {
+      setOverrideVideoUrl(null);
+    };
+  }, []); // Empty dependency array for mount/unmount
+
+  useEffect(() => {
+    // Effect to change video when forgeType (tab) changes
+    if (forgeType === 'pilot') {
+      setOverrideVideoUrl(PILOT_FORGE_VIDEO_URL);
+    } else {
+      setOverrideVideoUrl(null);
+    }
+  }, [forgeType, setOverrideVideoUrl]);
 
 
   const loadGalleryItems = () => {
@@ -58,17 +86,6 @@ export default function ForgePage() {
       } catch (e) { console.error("Error parsing recentlyForgedPilots", e); }
     }
     
-    // Add creation timestamp for sorting if not present (retroactively)
-    const allItems = [
-        ...mechas.map(m => ({ ...m, type: 'mecha', createdAt: m.id.includes('legacy') ? 0 : (JSON.parse(localStorage.getItem('lastForgedMecha') || '{}').id === m.id ? Date.now() : Date.now() - Math.random() * 10000000) })), // Crude sort for existing
-        ...pilots.map(p => ({ ...p, type: 'pilot', createdAt: (JSON.parse(localStorage.getItem('lastForgedPilot') || '{}').id === p.id ? Date.now() : Date.now() - Math.random() * 10000000) }))
-    ];
-
-    // Sort by "creation time" (newest first based on array order from localStorage)
-    // Since unshift is used, the items are already newest first. We just combine and slice.
-    const combined = [...mechas, ...pilots]; // This needs better sorting if exact time matters. For now, assumes arrays are ordered.
-    
-    // A simple way to interleave and get recency:
     const recentMechas = mechas.slice(0, Math.ceil(MAX_GALLERY_ITEMS / 2));
     const recentPilots = pilots.slice(0, Math.floor(MAX_GALLERY_ITEMS / 2));
     
@@ -83,25 +100,20 @@ export default function ForgePage() {
   };
   
   useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  useEffect(() => {
     if(isClient){
       loadGalleryItems();
     }
-    // Cleanup audio player on component unmount
     return () => {
       if (audioPlayer) {
         audioPlayer.pause();
         setAudioPlayer(null);
       }
     };
-  }, [isClient, audioPlayer]); // audioPlayer dependency added for cleanup
+  }, [isClient]); 
 
   const playAudio = (audioUrl?: string) => {
     if (audioPlayer) {
-      audioPlayer.pause(); // Stop any currently playing audio
+      audioPlayer.pause(); 
     }
     if (audioUrl) {
       const newAudio = new Audio(audioUrl);
@@ -120,7 +132,7 @@ export default function ForgePage() {
     setLastGeneratedPilot(null); 
     setIsMechaSheetOpen(true);
     setIsPilotSheetOpen(false);
-    loadGalleryItems(); // Refresh gallery
+    loadGalleryItems(); 
   };
 
   const handlePilotGenerated = (newPilot: Pilot) => {
@@ -129,7 +141,7 @@ export default function ForgePage() {
     setLastGeneratedMecha(null); 
     setIsPilotSheetOpen(false); 
     setIsMechaSheetOpen(false);
-    loadGalleryItems(); // Refresh gallery
+    loadGalleryItems(); 
   };
 
   const viewMechaDetails = (mecha: Mecha) => {
@@ -159,7 +171,6 @@ export default function ForgePage() {
         if (lastGeneratedPilot && lastGeneratedPilot.id === updatedPilotWithAudio.id) {
             setLastGeneratedPilot(updatedPilotWithAudio);
             localStorage.setItem('lastForgedPilot', JSON.stringify(updatedPilotWithAudio)); 
-             // Update recentlyForgedPilots if the ID matches an item there
             const recentPilotsRaw = localStorage.getItem('recentlyForgedPilots');
             if (recentPilotsRaw) {
                 let recentPilotsList = JSON.parse(recentPilotsRaw) as Pilot[];
@@ -172,7 +183,7 @@ export default function ForgePage() {
         }
         
         toast({ title: "Pilot Voice Audio Generated!", description: `${targetPilot.name} is ready to communicate!` });
-        loadGalleryItems(); // Refresh gallery as pilot data might have changed
+        loadGalleryItems(); 
       } catch (error) {
         toast({ variant: "destructive", title: "Error Generating Pilot Audio", description: (error as Error).message });
         updatedPilotWithAudio = undefined; 
@@ -201,7 +212,13 @@ export default function ForgePage() {
         icon={getForgeIcon()}
       />
 
-      <Tabs value={forgeType} onValueChange={(value) => setForgeType(value as 'mecha' | 'pilot')} className="w-full">
+      <Tabs 
+        value={forgeType} 
+        onValueChange={(value) => {
+          setForgeType(value as 'mecha' | 'pilot');
+        }} 
+        className="w-full"
+      >
         <TabsList className="grid w-full grid-cols-2 md:w-1/2 mx-auto mb-8">
           <TabsTrigger 
             value="mecha" 
@@ -268,7 +285,6 @@ export default function ForgePage() {
         </TabsContent>
       </Tabs>
 
-      {/* Last Generated Section */}
       {(lastGeneratedMecha || lastGeneratedPilot) && (
         <section className="mt-12">
           <h2 className="font-headline text-2xl md:text-3xl font-semibold mb-6 flex items-center">
@@ -338,7 +354,6 @@ export default function ForgePage() {
         </section>
       )}
 
-      {/* Forge Gallery Section */}
       {isClient && (
         <section className="mt-12">
           <h2 className="font-headline text-2xl md:text-3xl font-semibold mb-6 flex items-center">
@@ -354,7 +369,7 @@ export default function ForgePage() {
             <ScrollArea className="w-full">
                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 pb-4">
                     {galleryItems.map((item) => {
-                    if ('coreClass' in item) { // It's a Mecha
+                    if ('coreClass' in item) { 
                         return (
                         <MechaCard
                             key={`gallery-mecha-${item.id}`}
@@ -363,7 +378,7 @@ export default function ForgePage() {
                             className="w-full flex-shrink-0" 
                         />
                         );
-                    } else if ('species' in item) { // It's a Pilot
+                    } else if ('species' in item) { 
                         return (
                         <PilotCard
                             key={`gallery-pilot-${item.id}`}
