@@ -82,7 +82,7 @@ export default function HiddenAgendaPage() {
                   Imagine a generation growing up understanding market forces, the potential of AI, and the principles of digital assets, not through dry textbooks, but through the thrill of forging their ultimate Mecha and mastering an in-game economy. This is education disguised as play, fostering skills for a rapidly evolving world.
                 </p>
               </div>
-              <Image src="https://placehold.co/600x400.png" alt="Futuristic Learning Environment" width={600} height={400} className="rounded-lg shadow-md" data-ai-hint="education future tech" />
+              <Image src="https://placehold.co/600x400.png" alt="Futuristic Learning Environment" width={600} height={400} className="rounded-lg shadow-md" data-ai-hint="education tech" />
             </div>
           </CardContent>
         </Card>

@@ -73,13 +73,16 @@ export function OrderForm({ assetPair, balances }: OrderFormProps) {
     setTotal('');
   };
 
-  const baseAssetBalance = balances.find(b => b.asset === assetPair.baseAsset)?.available || 0;
-  const quoteAssetBalance = balances.find(b => b.asset === assetPair.quoteAsset)?.available || 0;
+  const baseAssetBalanceInfo = balances.find(b => b.asset === assetPair.baseAsset);
+  const quoteAssetBalanceInfo = balances.find(b => b.asset === assetPair.quoteAsset);
+
+  const baseAssetBalance = baseAssetBalanceInfo?.available || 0;
+  const quoteAssetBalance = quoteAssetBalanceInfo?.available || 0;
   
-  const baseAssetIconUrl = balances.find(b => b.asset === assetPair.baseAsset)?.iconUrl;
-  const quoteAssetIconUrl = balances.find(b => b.asset === assetPair.quoteAsset)?.iconUrl;
-  const isBaseAssetPlaceholder = !baseAssetIconUrl || baseAssetIconUrl.startsWith('https://placehold.co');
-  const isQuoteAssetPlaceholder = !quoteAssetIconUrl || quoteAssetIconUrl.startsWith('https://placehold.co');
+  const baseAssetIconUrl = baseAssetBalanceInfo?.iconUrl || "https://placehold.co/12x12.png";
+  const quoteAssetIconUrl = quoteAssetBalanceInfo?.iconUrl || "https://placehold.co/12x12.png";
+  const baseAssetAiHint = baseAssetBalanceInfo?.aiHint || "token symbol";
+  const quoteAssetAiHint = quoteAssetBalanceInfo?.aiHint || "token symbol";
 
 
   return (
@@ -168,14 +171,14 @@ export function OrderForm({ assetPair, balances }: OrderFormProps) {
                 <span>Avbl ({assetPair.baseAsset}):</span>
                 <span className="flex items-center">
                     {baseAssetBalance.toFixed(4)}
-                    {baseAssetIconUrl && <Image src={baseAssetIconUrl} alt={assetPair.baseAsset} width={12} height={12} className="ml-1 rounded-full" data-ai-hint={isBaseAssetPlaceholder ? "token symbol" : `${assetPair.baseAsset.toLowerCase()} token artwork`}/>}
+                    <Image src={baseAssetIconUrl} alt={assetPair.baseAsset} width={12} height={12} className="ml-1 rounded-full" data-ai-hint={baseAssetAiHint}/>
                 </span>
             </div>
             <div className="flex justify-between">
                 <span>Avbl ({assetPair.quoteAsset}):</span>
                 <span className="flex items-center">
                     {quoteAssetBalance.toFixed(assetPair.quoteAsset === 'VSD' ? 2 : 4)}
-                    {quoteAssetIconUrl && <Image src={quoteAssetIconUrl} alt={assetPair.quoteAsset} width={12} height={12} className="ml-1 rounded-full" data-ai-hint={isQuoteAssetPlaceholder ? "token symbol" : (assetPair.quoteAsset === 'VSD' ? "token currency" : `${assetPair.quoteAsset.toLowerCase()} token`)}/>}
+                    <Image src={quoteAssetIconUrl} alt={assetPair.quoteAsset} width={12} height={12} className="ml-1 rounded-full" data-ai-hint={quoteAssetAiHint}/>
                 </span>
             </div>
           </div>
@@ -188,4 +191,3 @@ export function OrderForm({ assetPair, balances }: OrderFormProps) {
     </Card>
   );
 }
-

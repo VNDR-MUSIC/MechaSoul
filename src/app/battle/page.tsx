@@ -208,7 +208,7 @@ export default function BattlePage() {
     }, 1500);
   };
 
-  const playerDisplayMecha = playerMecha || { name: "Identify Your Mecha", imageUrl: "https://placehold.co/600x400.png?text=PLAYER", coreClass: "Unknown", marketValue: 0 };
+  const playerDisplayMecha = playerMecha || { name: "Identify Your Mecha", imageUrl: "https://placehold.co/600x400.png", coreClass: "Unknown", marketValue: 0 };
 
   return (
     <div className="space-y-8">
@@ -327,11 +327,11 @@ export default function BattlePage() {
               <div className="flex flex-col items-center text-center w-full sm:w-2/5">
                 <div className={`h-48 w-full sm:h-64 relative rounded-lg overflow-hidden bg-muted border-2 ${playerMechaIdentified ? 'border-blue-500/50' : 'border-muted'} shadow-lg`}>
                   <Image
-                    src={playerDisplayMecha.imageUrl || "https://placehold.co/600x400.png?text=Player"}
+                    src={playerDisplayMecha.imageUrl || "https://placehold.co/600x400.png"}
                     alt={playerDisplayMecha.name}
                     layout="fill"
                     objectFit="cover"
-                    data-ai-hint="player mecha battle"
+                    data-ai-hint="player mecha"
                   />
                 </div>
                 <h3 className="mt-2 font-semibold text-lg text-blue-400">{playerDisplayMecha.name}</h3>
@@ -343,11 +343,11 @@ export default function BattlePage() {
               <div className="flex flex-col items-center text-center w-full sm:w-2/5">
                  <div className={`h-48 w-full sm:h-64 relative rounded-lg overflow-hidden bg-muted border-2 ${opponentInfo ? 'border-red-500/50' : 'border-muted'} shadow-lg`}>
                   <Image
-                    src={opponentInfo?.imageUrl || "https://placehold.co/600x400.png?text=Opponent"}
+                    src={opponentInfo?.imageUrl || "https://placehold.co/600x400.png"}
                     alt={opponentInfo?.name || "Opponent"}
                     layout="fill"
                     objectFit="cover"
-                    data-ai-hint="opponent mecha battle"
+                    data-ai-hint="opponent mecha"
                   />
                 </div>
                 <h3 className="mt-2 font-semibold text-lg text-red-400">{opponentInfo?.name || "Awaiting Opponent"}</h3>
@@ -383,7 +383,7 @@ export default function BattlePage() {
                     <Card key={sentinel.id} className="w-[200px] flex-shrink-0 bg-muted/30 hover:shadow-lg">
                       <CardHeader className="p-2">
                          <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-2">
-                          <Image src={sentinel.imageUrl} alt={sentinel.name} layout="fill" objectFit="cover" data-ai-hint={`${sentinel.coreClass} mecha AI`}/>
+                          <Image src={sentinel.imageUrl} alt={sentinel.name} layout="fill" objectFit="cover" data-ai-hint="sentinel mecha"/>
                         </div>
                         <CardTitle className="text-sm font-semibold truncate">{sentinel.name}</CardTitle>
                         <CardDescription className="text-xs">{sentinel.coreClass} - {sentinel.rarity}</CardDescription>

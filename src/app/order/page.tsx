@@ -15,8 +15,8 @@ import { CandlestickChart, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const VSD_ICON_URL = "https://indiemedia.llc/vsdlogo.jpg";
-const SOUL_ICON_URL = "https://placehold.co/32x32/A78BFA/4C1D95?text=S"; 
-const DEFAULT_MECHA_ICON_URL = "https://placehold.co/32x32/A5B4FC/312E81?text=M";
+const SOUL_ICON_URL = "https://placehold.co/32x32.png"; 
+const DEFAULT_MECHA_ICON_URL = "https://placehold.co/32x32.png";
 const DEFAULT_MECHA_TOKEN_PRICE = 50; // Default VSD value for MECHA token
 
 export default function OrderPage() {
@@ -35,7 +35,7 @@ export default function OrderPage() {
   useEffect(() => {
     if (isClient) {
       let mechaTokenIconUrl = DEFAULT_MECHA_ICON_URL;
-      let mechaTokenAiHint = "mecha token symbol";
+      let mechaTokenAiHint = "mecha token";
       let mechaTokenPrice = DEFAULT_MECHA_TOKEN_PRICE;
 
       // Prioritize lastForgedMecha for icon and price
@@ -45,33 +45,31 @@ export default function OrderPage() {
           const lastForgedMecha = JSON.parse(lastForgedMechaRaw) as Mecha;
           if (lastForgedMecha.imageUrl) {
              mechaTokenIconUrl = lastForgedMecha.imageUrl;
-             mechaTokenAiHint = `${lastForgedMecha.name.toLowerCase().replace(/\s+/g, '_')} mecha artwork`;
+             mechaTokenAiHint = "mecha token"; // Keep it generic for the token itself
           }
           if (typeof lastForgedMecha.marketValue === 'number') {
             mechaTokenPrice = lastForgedMecha.marketValue;
           }
         } catch (e) {
           console.error("Error parsing lastForgedMecha for market value/icon", e);
-          // Fallback to preferredMechaTokenIcon if lastForgedMecha fails
           const preferredMechaIconRaw = localStorage.getItem('preferredMechaTokenIcon');
           if (preferredMechaIconRaw) {
             try {
               const preferredIconData = JSON.parse(preferredMechaIconRaw);
               mechaTokenIconUrl = preferredIconData.imageUrl || DEFAULT_MECHA_ICON_URL;
-              mechaTokenAiHint = preferredIconData.name ? `${preferredIconData.name.toLowerCase().replace(/\s+/g, '_')} mecha artwork` : "mecha token artwork";
+              mechaTokenAiHint = "mecha token";
             } catch (prefError) {
               console.error("Error parsing preferredMechaTokenIcon", prefError);
             }
           }
         }
       } else {
-        // Fallback to preferredMechaTokenIcon if no lastForgedMecha
         const preferredMechaIconRaw = localStorage.getItem('preferredMechaTokenIcon');
         if (preferredMechaIconRaw) {
           try {
             const preferredIconData = JSON.parse(preferredMechaIconRaw);
             mechaTokenIconUrl = preferredIconData.imageUrl || DEFAULT_MECHA_ICON_URL;
-            mechaTokenAiHint = preferredIconData.name ? `${preferredIconData.name.toLowerCase().replace(/\s+/g, '_')} mecha artwork` : "mecha token artwork";
+            mechaTokenAiHint = "mecha token";
           } catch (e) {
             console.error("Error parsing preferredMechaTokenIcon", e);
           }
@@ -107,7 +105,7 @@ export default function OrderPage() {
           volume24hQuote: Math.random() * 5000 * 10.50,
           baseAssetIconUrl: SOUL_ICON_URL,
           quoteAssetIconUrl: VSD_ICON_URL,
-          baseAssetAiHint: "soul token symbol",
+          baseAssetAiHint: "soul token",
           quoteAssetAiHint: "token currency",
          },
       ];
@@ -119,7 +117,7 @@ export default function OrderPage() {
       const initialBalances: AssetBalance[] = [
         { asset: 'VSD', total: 0, available: 0, iconUrl: VSD_ICON_URL, aiHint: "token currency" },
         { asset: 'MECHA', total: 0, available: 0, iconUrl: mechaTokenIconUrl, aiHint: mechaTokenAiHint },
-        { asset: 'SOUL', total: 0, available: 0, iconUrl: SOUL_ICON_URL, aiHint: "soul token symbol" },
+        { asset: 'SOUL', total: 0, available: 0, iconUrl: SOUL_ICON_URL, aiHint: "soul token" },
       ];
       setBalances(initialBalances);
       
@@ -149,10 +147,9 @@ export default function OrderPage() {
   };
 
   const refreshData = () => {
-    // Re-fetch MECHA token price and icon based on lastForgedMecha
     let newMechaPrice = DEFAULT_MECHA_TOKEN_PRICE;
     let newMechaIconUrl = DEFAULT_MECHA_ICON_URL;
-    let newMechaAiHint = "mecha token symbol";
+    let newMechaAiHint = "mecha token";
 
     const lastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
     if (lastForgedMechaRaw) {
@@ -163,7 +160,7 @@ export default function OrderPage() {
             }
             if (lastForgedMecha.imageUrl) {
                 newMechaIconUrl = lastForgedMecha.imageUrl;
-                newMechaAiHint = `${lastForgedMecha.name.toLowerCase().replace(/\s+/g, '_')} mecha artwork`;
+                newMechaAiHint = "mecha token";
             }
         } catch (e) { /* ignore */ }
     }

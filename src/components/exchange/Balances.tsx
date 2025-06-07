@@ -29,17 +29,8 @@ export function Balances({ balances }: BalancesProps) {
             </TableHeader>
             <TableBody>
               {balances.map((balance) => {
-                const iconSrc = balance.iconUrl || `https://placehold.co/32x32.png?text=${balance.asset.charAt(0)}`;
-                const isPlaceholderIcon = !balance.iconUrl || balance.iconUrl.startsWith('https://placehold.co');
-                let aiHint = "token symbol";
-                if (balance.asset === 'VSD' && !isPlaceholderIcon) {
-                  aiHint = "token currency";
-                } else if (balance.asset === 'MECHA' && !isPlaceholderIcon) {
-                  aiHint = "mecha token artwork";
-                } else if (balance.asset === 'SOUL' && !isPlaceholderIcon) {
-                    aiHint = "soul token symbol";
-                }
-
+                const iconSrc = balance.iconUrl || `https://placehold.co/16x16.png`;
+                
                 return (
                   <TableRow key={balance.asset} className="hover:bg-muted/10 h-7">
                     <TableCell className="p-1 flex items-center gap-1.5 text-foreground/90">
@@ -49,7 +40,7 @@ export function Balances({ balances }: BalancesProps) {
                         width={16} 
                         height={16} 
                         className="rounded-full" 
-                        data-ai-hint={aiHint} 
+                        data-ai-hint={balance.aiHint || "token symbol"} 
                       />
                       {balance.asset}
                     </TableCell>

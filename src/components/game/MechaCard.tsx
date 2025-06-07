@@ -39,7 +39,7 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
             layout="fill"
             objectFit="cover"
             className="transform group-hover:scale-105 transition-transform duration-300"
-            data-ai-hint={mecha.rarity === "Founder's Legacy" ? `${mecha.name.toLowerCase().replace(/\s/g, '_')} GITS anime style founder legacy` : "mecha GITS"}
+            data-ai-hint={mecha.rarity === "Founder's Legacy" ? "founder legacy" : "mecha gits"}
           />
            <Badge 
             className={cn(

@@ -26,22 +26,21 @@ const speciesIcon = (species: Pilot['species']) => {
 export function PilotCard({ pilot, onViewDetails, className }: PilotCardProps) {
   
   const holographicStyle = "relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent";
+  const pilotSpeciesHint = pilot.species.toLowerCase().split(' ')[0];
 
   return (
     <Card className={cn("bg-card/70 backdrop-blur-md shadow-xl hover:shadow-accent/30 transition-all duration-300 flex flex-col group", holographicStyle, className)}>
       <CardHeader className="p-4">
-        {pilot.avatarUrl && (
-          <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-3">
-            <Image
-              src={pilot.avatarUrl}
-              alt={pilot.name}
-              layout="fill"
-              objectFit="cover"
-              className="transform group-hover:scale-105 transition-transform duration-300"
-              data-ai-hint={`${pilot.species.toLowerCase()} pilot GITS anime`}
-            />
-          </div>
-        )}
+        <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-3">
+          <Image
+            src={pilot.avatarUrl || "https://placehold.co/300x400.png"}
+            alt={pilot.name}
+            layout="fill"
+            objectFit="cover"
+            className="transform group-hover:scale-105 transition-transform duration-300"
+            data-ai-hint={pilot.avatarUrl ? `${pilotSpeciesHint} pilot` : "pilot avatar"}
+          />
+        </div>
         <CardTitle className="font-headline text-xl truncate text-accent group-hover:text-primary transition-colors">
           {pilot.name}
         </CardTitle>

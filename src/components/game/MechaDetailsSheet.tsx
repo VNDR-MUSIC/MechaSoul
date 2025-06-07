@@ -142,7 +142,7 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                 alt={currentMecha.name}
                 layout="fill"
                 objectFit="cover"
-                data-ai-hint="mecha detail GITS portrait"
+                data-ai-hint="mecha portrait"
               />
               <Badge
                 className={`absolute top-2 right-2 text-sm font-bold ${rarityColors[currentMecha.rarity] || 'bg-gray-500'} ${currentMecha.rarity !== "Founder's Legacy" ? "text-white" : ""}`}
@@ -201,14 +201,23 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                     <UserCircle size={20} className="text-accent" /> Pilot Information
                   </h4>
                   <div className="flex items-start gap-4">
-                    {currentMecha.pilot.avatarUrl && (
+                    {currentMecha.pilot.avatarUrl ? (
                       <Image
                         src={currentMecha.pilot.avatarUrl}
                         alt={currentMecha.pilot.name}
                         width={80}
                         height={100}
                         className="rounded-md border object-cover aspect-[4/5]"
-                        data-ai-hint={`${currentMecha.pilot.species.toLowerCase()} pilot GITS anime`}
+                        data-ai-hint={`${currentMecha.pilot.species.toLowerCase().split(' ')[0]} pilot`}
+                      />
+                    ) : (
+                       <Image
+                        src="https://placehold.co/80x100.png"
+                        alt="Pilot Avatar Placeholder"
+                        width={80}
+                        height={100}
+                        className="rounded-md border object-cover aspect-[4/5]"
+                        data-ai-hint="pilot avatar"
                       />
                     )}
                     <div className="text-sm space-y-1">

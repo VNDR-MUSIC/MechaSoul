@@ -52,7 +52,7 @@ export function QRScannerModal({ isOpen, onOpenChange, onScanSuccess }: QRScanne
                 layout="fill"
                 objectFit="cover"
                 className="opacity-20"
-                data-ai-hint="camera anime"
+                data-ai-hint="camera view"
             />
             <div className="absolute inset-0 border-4 border-dashed border-accent/50 rounded-lg m-4"></div>
           </div>

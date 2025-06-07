@@ -73,6 +73,7 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange, o
     }
   };
 
+  const pilotSpeciesHint = currentPilot.species.toLowerCase().split(' ')[0];
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => {
@@ -88,7 +89,7 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange, o
                 alt={currentPilot.name}
                 layout="fill"
                 objectFit="cover"
-                data-ai-hint={`${currentPilot.species.toLowerCase()} pilot portrait GITS anime`}
+                data-ai-hint={`${pilotSpeciesHint} pilot`}
               />
             </div>
             <SheetTitle className="font-headline text-3xl text-accent">{currentPilot.name}</SheetTitle>
