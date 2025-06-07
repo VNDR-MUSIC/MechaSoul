@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useState, useEffect, useTransition } from 'react'; 
 import type { Mecha } from '@/lib/types';
-import { initialMockMechas, mockPilots } from '@/lib/mockData';
+import { initialMockMechas, mockPilots, mockLeaderboardData } from '@/lib/mockData'; // Added mockLeaderboardData
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
@@ -79,19 +79,22 @@ export default function HomePage() {
     }
 
     let mainDisplayMecha: Mecha | null = null;
+    // Use all initialMockMechas that are not Founder's Legacy as candidates
     const mockCandidates = initialMockMechas.filter(m => m.rarity !== "Founder's Legacy");
 
     if (forgedMechaFromStorage) {
       mainDisplayMecha = forgedMechaFromStorage;
     } else if (mockCandidates.length > 0) {
+      // Fallback to the first mock candidate if no user-forged mecha
       mainDisplayMecha = mockCandidates[0]; 
     }
     setShowcasedMecha(mainDisplayMecha);
 
+    // Populate horizontal scroll, ensuring no duplicates with mainDisplayMecha
     const othersForHorizontalScroll: Mecha[] = [];
     mockCandidates.forEach(mc => {
-      if (mainDisplayMecha && mc.id === mainDisplayMecha.id) return; 
-      if (othersForHorizontalScroll.length < 6) { 
+      if (mainDisplayMecha && mc.id === mainDisplayMecha.id) return; // Skip if it's the one already showcased
+      if (othersForHorizontalScroll.length < 6) { // Show up to 6 other mechas
         othersForHorizontalScroll.push(mc);
       }
     });
@@ -124,6 +127,7 @@ export default function HomePage() {
   const handlePilotSheetOpenChange = (open: boolean) => {
     setIsPilotSheetOpen(open);
     if (!open) {
+      // If the sheet is closed and it was the featured pilot, update the featuredPilot state in case voice lines were generated
       if (selectedPilotForSheet && featuredPilot && selectedPilotForSheet.id === featuredPilot.id && selectedPilotForSheet.voiceLines) {
         setFeaturedPilot(selectedPilotForSheet); 
       }
@@ -132,7 +136,7 @@ export default function HomePage() {
   };
 
   const handleGenerateFeaturedPilotVoices = async () => {
-    if (!selectedPilotForSheet) return;
+    if (!selectedPilotForSheet) return; // Should operate on the pilot in the sheet
     startFeaturedPilotVoicesTransition(async () => {
       try {
         const result = await callGeneratePilotVoiceLinesServerAction({
@@ -140,8 +144,11 @@ export default function HomePage() {
           pilotSpecies: selectedPilotForSheet.species,
           pilotDescription: selectedPilotForSheet.backstory || "A skilled pilot.",
         });
+        // Update the pilot currently in the sheet's state
         const updatedPilot = { ...selectedPilotForSheet, voiceLines: result };
         setSelectedPilotForSheet(updatedPilot); 
+        
+        // If the pilot in the sheet is also the featured pilot on the page, update that too
         if (featuredPilot && featuredPilot.id === updatedPilot.id) {
            setFeaturedPilot(updatedPilot); 
         }
