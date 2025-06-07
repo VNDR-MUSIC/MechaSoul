@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
-import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen } from 'lucide-react';
+import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy } from 'lucide-react';
 import { useState, useTransition, useEffect } from 'react';
 import { generateVoiceLines } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -81,6 +81,26 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
     }
   };
 
+  const handleShareOnX = () => {
+    if (!currentMecha) return;
+    const text = `Check out my MechaSoul Bot: ${currentMecha.name}! Forged in the HyperForge Protocol.`;
+    const url = window.location.href; // Assumes current page is shareable link for the Mecha
+    const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
+    window.open(twitterUrl, '_blank');
+    toast({ title: "Sharing on X", description: "Opened X/Twitter in a new tab." });
+  };
+
+  const handleCopyLink = () => {
+    if (!currentMecha) return;
+    const url = window.location.href;
+    navigator.clipboard.writeText(url).then(() => {
+      toast({ title: "Link Copied!", description: "Mecha profile link copied to clipboard." });
+    }).catch(err => {
+      console.error('Failed to copy: ', err);
+      toast({ variant: "destructive", title: "Copy Failed", description: "Could not copy link to clipboard." });
+    });
+  };
+
 
   if (!currentMecha) return null;
 
@@ -101,7 +121,7 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                 data-ai-hint="mecha detail GITS portrait"
               />
               <Badge 
-                className={`absolute top-2 right-2 text-sm font-bold ${rarityColors[currentMecha.rarity] || 'bg-gray-500'} text-white`}
+                className={`absolute top-2 right-2 text-sm font-bold ${rarityColors[currentMecha.rarity] || 'bg-gray-500'} ${currentMecha.rarity !== "Founder's Legacy" ? "text-white" : ""}`}
               >
                 {currentMecha.rarity}
               </Badge>
@@ -258,7 +278,7 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
             <Separator />
 
             <div>
-              <h4 className="font-semibold text-lg mb-2 text-foreground">QR Code</h4>
+              <h4 className="font-semibold text-lg mb-2 text-foreground">QR Code & Sharing</h4>
               <div className="flex justify-center p-2 bg-white rounded-md w-32 h-32 mx-auto">
                 <Image
                   src={currentMecha.qrCodeUrl || "https://placehold.co/128x128.png"}
@@ -267,6 +287,18 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                   height={128}
                   data-ai-hint="qr code"
                 />
+              </div>
+              <div className="mt-4 flex flex-col sm:flex-row gap-2 justify-center">
+                <Button variant="outline" onClick={handleShareOnX} className="flex-1">
+                  <Twitter className="mr-2 h-4 w-4 text-[#1DA1F2]" />
+                  Share on X
+                  <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="ml-2 h-4 w-4" data-ai-hint="token currency" />
+                </Button>
+                <Button variant="outline" onClick={handleCopyLink} className="flex-1">
+                  <ClipboardCopy className="mr-2 h-4 w-4" />
+                  Copy Link
+                  <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="ml-2 h-4 w-4" data-ai-hint="token currency" />
+                </Button>
               </div>
             </div>
           </div>
@@ -281,3 +313,5 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
     </Sheet>
   );
 }
+
+    
