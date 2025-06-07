@@ -1,83 +1,162 @@
+
 "use client";
 
 import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageTitle } from '@/components/game/PageTitle';
-import { Sparkles, Dices, Bot } from 'lucide-react';
+import { Sparkles, Dices, Bot, User, UserPlus, UserRoundPlus } from 'lucide-react'; // Added User icons
 import { MechaCard } from '@/components/game/MechaCard';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
-import type { Mecha } from '@/lib/types';
+import type { Mecha, Pilot } from '@/lib/types';
 import { ForgeForm } from '@/components/game/ForgeForm';
 import { RandomForgeSection } from '@/components/game/RandomForgeSection';
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { CustomPilotForgeForm } from '@/components/game/CustomPilotForgeForm';
+import { RandomPilotForgeSection } from '@/components/game/RandomPilotForgeSection';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import Image from 'next/image';
 
 export default function ForgePage() {
-  const [generatedMechas, setGeneratedMechas] = useState<Mecha[]>([]);
-  const [selectedMecha, setSelectedMecha] = useState<Mecha | null>(null);
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [forgeType, setForgeType] = useState<'mecha' | 'pilot'>('mecha');
+  const [lastGeneratedMecha, setLastGeneratedMecha] = useState<Mecha | null>(null);
+  const [lastGeneratedPilot, setLastGeneratedPilot] = useState<Pilot | null>(null);
+  
+  const [isMechaSheetOpen, setIsMechaSheetOpen] = useState(false);
 
   const handleMechaGenerated = (newMecha: Mecha) => {
-    setGeneratedMechas(prev => [newMecha, ...prev].slice(0, 5)); // Keep last 5
-    setSelectedMecha(newMecha); // Optionally auto-select the new Mecha
-    setIsSheetOpen(true);
+    setLastGeneratedMecha(newMecha);
+    setLastGeneratedPilot(null); // Clear pilot if mecha was generated
+    setIsMechaSheetOpen(true);
+  };
+
+  const handlePilotGenerated = (newPilot: Pilot) => {
+    setLastGeneratedPilot(newPilot);
+    setLastGeneratedMecha(null); // Clear mecha if pilot was generated
+    setIsMechaSheetOpen(false); // Ensure mecha sheet is closed
   };
 
   const viewMechaDetails = (mecha: Mecha) => {
-    setSelectedMecha(mecha);
-    setIsSheetOpen(true);
+    setLastGeneratedMecha(mecha);
+    setIsMechaSheetOpen(true);
   };
+
+  const getForgeIcon = () => {
+    if (forgeType === 'mecha') return <Sparkles size={36} />;
+    return <UserPlus size={36} />;
+  }
+
+  const getForgeSubtitle = () => {
+    if (forgeType === 'mecha') return "Create your ultimate battle bot. Choose random generation or custom design.";
+    return "Recruit or design a skilled pilot for your Mecha roster.";
+  }
 
   return (
     <div className="space-y-8">
       <PageTitle 
-        title="Mecha Forge" 
-        subtitle="Create your ultimate battle bot. Choose random generation or custom design."
-        icon={<Sparkles size={36} />}
+        title={forgeType === 'mecha' ? "Mecha Forge" : "Pilot Hangar"}
+        subtitle={getForgeSubtitle()}
+        icon={getForgeIcon()}
       />
 
-      <Tabs defaultValue="random" className="w-full">
+      <Tabs value={forgeType} onValueChange={(value) => setForgeType(value as 'mecha' | 'pilot')} className="w-full">
         <TabsList className="grid w-full grid-cols-2 md:w-1/2 mx-auto mb-8">
-          <TabsTrigger value="random" className="py-3 text-base">
-            <Dices className="mr-2 h-5 w-5" /> Random Generation
+          <TabsTrigger value="mecha" className="py-3 text-base data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
+            <Bot className="mr-2 h-5 w-5" /> Forge Mecha
           </TabsTrigger>
-          <TabsTrigger value="custom" className="py-3 text-base">
-            <Sparkles className="mr-2 h-5 w-5" /> Custom Forge
+          <TabsTrigger value="pilot" className="py-3 text-base data-[state=active]:bg-accent/10 data-[state=active]:text-accent">
+            <User className="mr-2 h-5 w-5" /> Forge Pilot
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="random">
-          <RandomForgeSection onMechaGenerated={handleMechaGenerated} />
+
+        <TabsContent value="mecha">
+          <Tabs defaultValue="random" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 md:w-1/2 mx-auto mb-8">
+              <TabsTrigger value="random" className="py-3 text-sm md:text-base">
+                <Dices className="mr-2 h-5 w-5" /> Random Generation
+              </TabsTrigger>
+              <TabsTrigger value="custom" className="py-3 text-sm md:text-base">
+                <Sparkles className="mr-2 h-5 w-5" /> Custom Forge
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="random">
+              <RandomForgeSection onMechaGenerated={handleMechaGenerated} />
+            </TabsContent>
+            <TabsContent value="custom">
+              <ForgeForm onMechaGenerated={handleMechaGenerated} />
+            </TabsContent>
+          </Tabs>
         </TabsContent>
-        <TabsContent value="custom">
-          <ForgeForm onMechaGenerated={handleMechaGenerated} />
+
+        <TabsContent value="pilot">
+           <Tabs defaultValue="random" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 md:w-1/2 mx-auto mb-8">
+              <TabsTrigger value="random" className="py-3 text-sm md:text-base">
+                <UserRoundPlus className="mr-2 h-5 w-5" /> Random Recruitment
+              </TabsTrigger>
+              <TabsTrigger value="custom" className="py-3 text-sm md:text-base">
+                <UserPlus className="mr-2 h-5 w-5" /> Custom Design
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="random">
+              <RandomPilotForgeSection onPilotGenerated={handlePilotGenerated} />
+            </TabsContent>
+            <TabsContent value="custom">
+              <CustomPilotForgeForm onPilotGenerated={handlePilotGenerated} />
+            </TabsContent>
+          </Tabs>
         </TabsContent>
       </Tabs>
 
-      {generatedMechas.length > 0 && (
+      {(lastGeneratedMecha || lastGeneratedPilot) && (
         <section className="mt-12">
           <h2 className="font-headline text-2xl md:text-3xl font-semibold mb-6 flex items-center">
-            <Bot className="mr-3 h-7 w-7 text-primary" /> Recently Forged Mechas
+            {lastGeneratedMecha ? <Bot className="mr-3 h-7 w-7 text-primary" /> : <User className="mr-3 h-7 w-7 text-accent" />}
+            Last Generated {lastGeneratedMecha ? 'Mecha' : 'Pilot'}
           </h2>
-          <ScrollArea className="w-full whitespace-nowrap rounded-md">
-            <div className="flex w-max space-x-6 pb-4">
-              {generatedMechas.map((mecha) => (
-                <MechaCard 
-                  key={mecha.id} 
-                  mecha={mecha} 
-                  onViewDetails={viewMechaDetails}
-                  className="w-[280px] sm:w-[300px] md:w-[320px] flex-shrink-0"
-                />
-              ))}
-            </div>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+          <div className="flex justify-center">
+            {lastGeneratedMecha && (
+              <MechaCard 
+                mecha={lastGeneratedMecha} 
+                onViewDetails={viewMechaDetails}
+                className="w-[280px] sm:w-[300px] md:w-[320px]"
+              />
+            )}
+            {lastGeneratedPilot && (
+              <Card className="w-[280px] sm:w-[300px] md:w-[320px] bg-card/80 backdrop-blur-sm p-4">
+                <CardHeader className="p-0 items-center">
+                   {lastGeneratedPilot.avatarUrl && (
+                    <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-3 w-full">
+                      <Image
+                        src={lastGeneratedPilot.avatarUrl}
+                        alt={lastGeneratedPilot.name}
+                        layout="fill"
+                        objectFit="cover"
+                        data-ai-hint={`${lastGeneratedPilot.species.toLowerCase()} pilot GITS anime`}
+                      />
+                    </div>
+                  )}
+                  <CardTitle className="font-headline text-xl truncate text-accent">
+                    {lastGeneratedPilot.name}
+                  </CardTitle>
+                  <CardDescription className="text-sm text-muted-foreground">
+                    {lastGeneratedPilot.species} - {lastGeneratedPilot.pronouns}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="p-0 pt-2">
+                  <p className="text-xs text-muted-foreground/80 line-clamp-4">
+                    {lastGeneratedPilot.backstory}
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+          </div>
         </section>
       )}
 
-      {selectedMecha && (
+      {lastGeneratedMecha && (
         <MechaDetailsSheet
-          mecha={selectedMecha}
-          isOpen={isSheetOpen}
-          onOpenChange={setIsSheetOpen}
+          mecha={lastGeneratedMecha}
+          isOpen={isMechaSheetOpen}
+          onOpenChange={setIsMechaSheetOpen}
         />
       )}
     </div>

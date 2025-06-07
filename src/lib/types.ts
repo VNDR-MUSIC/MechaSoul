@@ -44,11 +44,17 @@ export interface LeaderboardEntry {
   playerAvatar?: string; // URL to avatar image
 }
 
+// Input for mecha-soul-bot-design.ts
+export type { GenerateMechaBotInput } from '@/ai/flows/mecha-soul-bot-design';
+
 // Output from mecha-soul-bot-design.ts
 export interface GenerateMechaBotOutput {
   botImage: string; // data URI
   botDescription: string;
 }
+
+// Input for custom-voice-lines.ts
+export type { CustomVoiceLinesInput } from '@/ai/flows/custom-voice-lines';
 
 // Output from custom-voice-lines.ts
 export interface CustomVoiceLinesOutput {
@@ -58,6 +64,17 @@ export interface CustomVoiceLinesOutput {
   voiceLineOnMiss: string;
   voiceLineOnDefend: string;
 }
+
+// Input for pilot-generation-flow.ts
+export interface PilotGenerationInput {
+  pilotDescription?: string;
+  pilotNameSuggestion?: string;
+  speciesPreference?: 'Human' | 'Alien Humanoid' | 'AI Construct' | 'Any';
+}
+
+// Output from pilot-generation-flow.ts (matches the Pilot type, minus ID which is client-generated)
+export type PilotGenerationOutput = Omit<Pilot, 'id'>;
+
 
 // Types for Exchange/Order Page
 export interface OrderBookEntry {
