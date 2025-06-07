@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useState, useEffect, useTransition } from 'react'; // Added useTransition
+import { useState, useEffect, useTransition } from 'react'; 
 import type { Mecha } from '@/lib/types';
 import { initialMockMechas, mockLeaderboardData, mockPilots } from '@/lib/mockData';
 import { MechaCard } from '@/components/game/MechaCard';
@@ -54,7 +54,7 @@ export default function HomePage() {
   const [featuredPilot, setFeaturedPilot] = useState<Pilot | null>(null);
   const [selectedPilotForSheet, setSelectedPilotForSheet] = useState<Pilot | null>(null);
   const [isPilotSheetOpen, setIsPilotSheetOpen] = useState(false);
-  const [isLoadingFeaturedPilotVoices, startFeaturedPilotVoicesTransition] = useTransition(); // Changed from useState to useTransition
+  const [isLoadingFeaturedPilotVoices, startFeaturedPilotVoicesTransition] = useTransition();
   const { toast } = useToast();
 
   const [isClient, setIsClient] = useState(false);
@@ -69,7 +69,6 @@ export default function HomePage() {
       try {
         forgedMechaFromStorage = JSON.parse(storedForgedMechaRaw) as Mecha;
         if (forgedMechaFromStorage) {
-          // Ensure QR code URL is correctly formatted
            if (!forgedMechaFromStorage.qrCodeUrl || !forgedMechaFromStorage.qrCodeUrl.includes('MechaProfile::')) {
               forgedMechaFromStorage.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forgedMechaFromStorage.id}`;
            }
@@ -86,14 +85,14 @@ export default function HomePage() {
     if (forgedMechaFromStorage) {
       mainDisplayMecha = forgedMechaFromStorage;
     } else if (mockCandidates.length > 0) {
-      mainDisplayMecha = mockCandidates[0]; // Fallback to first mock if no user-forged
+      mainDisplayMecha = mockCandidates[0]; 
     }
     setShowcasedMecha(mainDisplayMecha);
 
     const othersForHorizontalScroll: Mecha[] = [];
     mockCandidates.forEach(mc => {
-      if (mainDisplayMecha && mc.id === mainDisplayMecha.id) return; // Don't duplicate the main showcased mecha
-      if (othersForHorizontalScroll.length < 6) { // Show up to 6 other mechas
+      if (mainDisplayMecha && mc.id === mainDisplayMecha.id) return; 
+      if (othersForHorizontalScroll.length < 6) { 
         othersForHorizontalScroll.push(mc);
       }
     });
@@ -128,7 +127,7 @@ export default function HomePage() {
     setIsPilotSheetOpen(open);
     if (!open) {
       if (selectedPilotForSheet && featuredPilot && selectedPilotForSheet.id === featuredPilot.id && selectedPilotForSheet.voiceLines) {
-        setFeaturedPilot(selectedPilotForSheet); // Ensure featured pilot is updated if voice lines were generated in sheet
+        setFeaturedPilot(selectedPilotForSheet); 
       }
       setSelectedPilotForSheet(null);
     }
@@ -184,9 +183,8 @@ export default function HomePage() {
         </h3>
         {isClient && (showcasedMecha || horizontalScrollMechas.length > 0) ? (
           <div className="flex flex-col lg:flex-row gap-8 items-start">
-            {/* Left: Main Showcased Mecha */}
             {showcasedMecha && (
-              <div className="lg:min-w-[380px] lg:w-[35%] w-full mx-auto lg:mx-0 flex-shrink-0 p-3 rounded-xl border-4 border-primary/50 shadow-2xl shadow-primary/30 bg-card/50 backdrop-blur-sm transform hover:scale-[1.01] transition-transform duration-300">
+              <div className="lg:min-w-[380px] lg:w-[35%] w-full mx-auto lg:mx-0 flex-shrink-0 p-3 rounded-xl border-4 border-primary/50 shadow-2xl shadow-primary/60 bg-card/50 backdrop-blur-sm ring-4 ring-primary/30 transform hover:scale-[1.01] transition-transform duration-300">
                 <MechaCard
                   mecha={showcasedMecha}
                   onViewDetails={viewMechaDetailsOnPage}
@@ -195,7 +193,6 @@ export default function HomePage() {
               </div>
             )}
 
-            {/* Right: Horizontal scroll of other Mechas */}
             {horizontalScrollMechas.length > 0 && (
               <div className="flex-grow min-w-0 w-full lg:max-w-none">
                 <h4 className="font-headline text-xl md:text-2xl font-semibold mb-4 text-center lg:text-left">
@@ -339,5 +336,7 @@ export default function HomePage() {
     </div>
   );
 }
+
+    
 
     
