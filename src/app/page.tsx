@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useTransition } from 'react'; // Added useTransition
 import type { Mecha } from '@/lib/types';
 import { initialMockMechas, mockLeaderboardData, mockPilots } from '@/lib/mockData';
 import { MechaCard } from '@/components/game/MechaCard';
@@ -54,7 +54,7 @@ export default function HomePage() {
   const [featuredPilot, setFeaturedPilot] = useState<Pilot | null>(null);
   const [selectedPilotForSheet, setSelectedPilotForSheet] = useState<Pilot | null>(null);
   const [isPilotSheetOpen, setIsPilotSheetOpen] = useState(false);
-  const [isLoadingFeaturedPilotVoices, setIsLoadingFeaturedPilotVoices] = useState(false);
+  const [isLoadingFeaturedPilotVoices, startFeaturedPilotVoicesTransition] = useTransition(); // Changed from useState to useTransition
   const { toast } = useToast();
 
   const [isClient, setIsClient] = useState(false);
@@ -69,7 +69,10 @@ export default function HomePage() {
       try {
         forgedMechaFromStorage = JSON.parse(storedForgedMechaRaw) as Mecha;
         if (forgedMechaFromStorage) {
-          forgedMechaFromStorage.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forgedMechaFromStorage.id}`;
+          // Ensure QR code URL is correctly formatted
+           if (!forgedMechaFromStorage.qrCodeUrl || !forgedMechaFromStorage.qrCodeUrl.includes('MechaProfile::')) {
+              forgedMechaFromStorage.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forgedMechaFromStorage.id}`;
+           }
         }
       } catch (e) {
         console.error("Error parsing forged mecha from localStorage on homepage", e);
@@ -78,19 +81,19 @@ export default function HomePage() {
     }
 
     let mainDisplayMecha: Mecha | null = null;
-    const othersForHorizontalScroll: Mecha[] = [];
     const mockCandidates = initialMockMechas.filter(m => m.rarity !== "Founder's Legacy");
 
     if (forgedMechaFromStorage) {
       mainDisplayMecha = forgedMechaFromStorage;
     } else if (mockCandidates.length > 0) {
-      mainDisplayMecha = mockCandidates[0];
+      mainDisplayMecha = mockCandidates[0]; // Fallback to first mock if no user-forged
     }
     setShowcasedMecha(mainDisplayMecha);
 
+    const othersForHorizontalScroll: Mecha[] = [];
     mockCandidates.forEach(mc => {
-      if (mainDisplayMecha && mc.id === mainDisplayMecha.id) return; 
-      if (othersForHorizontalScroll.length < 3) { 
+      if (mainDisplayMecha && mc.id === mainDisplayMecha.id) return; // Don't duplicate the main showcased mecha
+      if (othersForHorizontalScroll.length < 6) { // Show up to 6 other mechas
         othersForHorizontalScroll.push(mc);
       }
     });
@@ -124,9 +127,8 @@ export default function HomePage() {
   const handlePilotSheetOpenChange = (open: boolean) => {
     setIsPilotSheetOpen(open);
     if (!open) {
-      // If the pilot details were updated (e.g., voice lines), ensure the featuredPilot state reflects this.
-      if (selectedPilotForSheet && featuredPilot && selectedPilotForSheet.id === featuredPilot.id) {
-        setFeaturedPilot(selectedPilotForSheet);
+      if (selectedPilotForSheet && featuredPilot && selectedPilotForSheet.id === featuredPilot.id && selectedPilotForSheet.voiceLines) {
+        setFeaturedPilot(selectedPilotForSheet); // Ensure featured pilot is updated if voice lines were generated in sheet
       }
       setSelectedPilotForSheet(null);
     }
@@ -134,24 +136,23 @@ export default function HomePage() {
 
   const handleGenerateFeaturedPilotVoices = async () => {
     if (!selectedPilotForSheet) return;
-    setIsLoadingFeaturedPilotVoices(true);
-    try {
-      const result = await callGeneratePilotVoiceLinesServerAction({
-        pilotName: selectedPilotForSheet.name,
-        pilotSpecies: selectedPilotForSheet.species,
-        pilotDescription: selectedPilotForSheet.backstory || "A skilled pilot.",
-      });
-      const updatedPilot = { ...selectedPilotForSheet, voiceLines: result };
-      setSelectedPilotForSheet(updatedPilot); // Update the pilot in the sheet
-      if (featuredPilot && featuredPilot.id === updatedPilot.id) {
-         setFeaturedPilot(updatedPilot); // Update the main featured pilot if it's the same one
+    startFeaturedPilotVoicesTransition(async () => {
+      try {
+        const result = await callGeneratePilotVoiceLinesServerAction({
+          pilotName: selectedPilotForSheet.name,
+          pilotSpecies: selectedPilotForSheet.species,
+          pilotDescription: selectedPilotForSheet.backstory || "A skilled pilot.",
+        });
+        const updatedPilot = { ...selectedPilotForSheet, voiceLines: result };
+        setSelectedPilotForSheet(updatedPilot); 
+        if (featuredPilot && featuredPilot.id === updatedPilot.id) {
+           setFeaturedPilot(updatedPilot); 
+        }
+        toast({ title: "Pilot Voice Profile Generated!", description: `${selectedPilotForSheet.name} is ready to communicate!` });
+      } catch (error) {
+        toast({ variant: "destructive", title: "Error Generating Pilot Voices", description: (error as Error).message });
       }
-      toast({ title: "Pilot Voice Profile Generated!", description: `${selectedPilotForSheet.name} is ready to communicate!` });
-    } catch (error) {
-      toast({ variant: "destructive", title: "Error Generating Pilot Voices", description: (error as Error).message });
-    } finally {
-      setIsLoadingFeaturedPilotVoices(false);
-    }
+    });
   };
 
 
@@ -198,7 +199,7 @@ export default function HomePage() {
             {horizontalScrollMechas.length > 0 && (
               <div className="flex-grow min-w-0 w-full lg:max-w-none">
                 <h4 className="font-headline text-xl md:text-2xl font-semibold mb-4 text-center lg:text-left">
-                  More Recent Forges
+                  Explore More Forges
                 </h4>
                 <div className="flex space-x-4 overflow-x-auto pb-4 pt-2 scrollbar-thin scrollbar-thumb-primary/40 scrollbar-track-transparent scrollbar-thumb-rounded-full">
                   {horizontalScrollMechas.map((mecha) => (
