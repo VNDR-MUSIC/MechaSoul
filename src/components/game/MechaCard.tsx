@@ -39,7 +39,7 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
             layout="fill"
             objectFit="cover"
             className="transform group-hover:scale-105 transition-transform duration-300"
-            data-ai-hint="mecha robot"
+            data-ai-hint="mecha GITS"
           />
            <Badge 
             className={cn(

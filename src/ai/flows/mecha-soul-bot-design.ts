@@ -46,13 +46,13 @@ const mechaBotTextDescriptionPrompt = ai.definePrompt({
     botName: GenerateMechaBotInputSchema.shape.botName,
   })},
   output: {schema: MechaBotDescriptionOutputSchema},
-  prompt: `You are an AI assistant specialized in generating descriptions for Mecha Soul Bot designs.
+  prompt: `You are an AI assistant specialized in generating descriptions for Mecha Soul Bot designs in a style reminiscent of Ghost in the Shell.
 An image of the Mecha has already been generated based on the design prompt and its name.
 {{#if botName}}The Mecha is named '{{{botName}}}'.{{/if}}
 Design Prompt: {{{designPrompt}}}
 
 Based on the design prompt{{#if botName}} and the name '{{{botName}}}'{{/if}}, provide a compelling and detailed description of the Mecha Soul Bot.
-Focus on its appearance, potential abilities hinted at by the design, and its overall aura.
+Focus on its appearance, potential abilities hinted at by the design, and its overall aura, evoking a mature, cyberpunk, Ghost in the Shell aesthetic.
 The description should complement an already generated image. Do not mention image generation in your response.
 Output only the botDescription.
 `,
@@ -73,9 +73,9 @@ const generateMechaBotFlow = ai.defineFlow(
     outputSchema: GenerateMechaBotOutputSchema,
   },
   async (input: GenerateMechaBotInput) => {
-    let imagePromptText = `Generate an anime-style Mecha Soul Bot based on the following description: ${input.designPrompt}. The Mecha should look visually stunning and detailed. Set it against a dramatic, slightly darkened atmospheric background to make the Mecha stand out.`;
+    let imagePromptText = `Generate an image of a Mecha Soul Bot in a distinct Ghost in the Shell (GITS) Japanese animation style. Description: ${input.designPrompt}. The Mecha should look visually stunning, detailed, and fit a mature cyberpunk aesthetic. Set it against a dramatic, slightly darkened atmospheric background to make the Mecha stand out.`;
     if (input.botName) {
-      imagePromptText = `Generate an anime-style Mecha Soul Bot named '${input.botName}' based on the following description: ${input.designPrompt}. Try to visually incorporate the name '${input.botName}' subtly on the Mecha, like a small insignia, logo, or designation text. The Mecha should look visually stunning and detailed. Set it against a dramatic, slightly darkened atmospheric background to make the Mecha stand out.`;
+      imagePromptText = `Generate an image of a Mecha Soul Bot named '${input.botName}' in a distinct Ghost in the Shell (GITS) Japanese animation style. Description: ${input.designPrompt}. Attempt to subtly incorporate the name '${input.botName}' as a small insignia, logo, or designation text on the Mecha if possible. The Mecha should look visually stunning, detailed, and fit a mature cyberpunk aesthetic. Set it against a dramatic, slightly darkened atmospheric background to make the Mecha stand out.`;
     }
 
     const {media} = await ai.generate({
@@ -98,7 +98,7 @@ const generateMechaBotFlow = ai.defineFlow(
       botName: input.botName,
     });
     
-    const botDescription = descriptionResult.output?.botDescription || "A mysterious Mecha forged in the digital ether.";
+    const botDescription = descriptionResult.output?.botDescription || "A mysterious Mecha forged in the digital ether, its design echoing a gritty cyberpunk future.";
 
     return {
       botImage: media.url,

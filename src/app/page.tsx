@@ -1,9 +1,15 @@
 
+"use client";
+
 import Link from 'next/link';
+import Image from 'next/image';
+import { useState, useEffect } from 'react';
+import type { Mecha } from '@/lib/types';
+import { initialMockMechas } from '@/lib/mockData';
+import { MechaCard } from '@/components/game/MechaCard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Sparkles, Gamepad2, Trophy, QrCode, Zap, Users } from 'lucide-react';
-import Image from 'next/image';
+import { Sparkles, Gamepad2, Trophy, QrCode, Zap, Users, Bot } from 'lucide-react';
 
 const features = [
   {
@@ -33,6 +39,57 @@ const features = [
 ];
 
 export default function HomePage() {
+  const [recentMechas, setRecentMechas] = useState<Mecha[]>([]);
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+    const loadRecentMechas = () => {
+      let combinedMechas: Mecha[] = [];
+      const storedForgedMecha = localStorage.getItem('lastForgedMecha');
+
+      if (storedForgedMecha) {
+        try {
+          const forged = JSON.parse(storedForgedMecha) as Mecha;
+          // Ensure QR code for forged mecha is also in the new format
+          forged.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forged.id}`;
+          combinedMechas.push(forged);
+        } catch (e) {
+          console.error("Error parsing forged mecha from localStorage", e);
+        }
+      }
+      
+      // Add initial mock mechas, ensuring no duplicates with the forged one
+      initialMockMechas.forEach(mockMecha => {
+        if (!combinedMechas.find(m => m.id === mockMecha.id)) {
+          combinedMechas.push(mockMecha);
+        }
+      });
+      
+      // Sort by ID as a proxy for recency if no real timestamp (newest first)
+      // This is a simple sort; a real app would use creation timestamps
+      combinedMechas.sort((a, b) => {
+        if (a.id === storedForgedMecha) return -1; // forged is newest
+        if (b.id === storedForgedMecha) return 1;
+        // Simple string sort for mock data, can be improved
+        return b.id.localeCompare(a.id); 
+      });
+
+      setRecentMechas(combinedMechas.slice(0, 9));
+    };
+
+    loadRecentMechas();
+  }, []);
+
+  const viewMechaDetails = (mecha: Mecha) => {
+    // For homepage, clicking card might navigate or open a modal
+    // For now, we'll just log it, actual navigation can be added if needed
+    console.log("View details for:", mecha.name);
+    // Example navigation: router.push(`/mechas/${mecha.id}`);
+    // Needs `useRouter` from `next/navigation`
+  };
+
+
   return (
     <div className="flex flex-col items-center text-center space-y-12 py-8 md:py-16">
       <section className="w-full max-w-4xl mx-auto animate-fadeIn">
@@ -62,10 +119,34 @@ export default function HomePage() {
             width={1200} 
             height={600} 
             className="rounded-xl shadow-2xl object-cover"
-            data-ai-hint="mecha battle"
+            data-ai-hint="mecha battle GITS"
             priority
           />
       </section>
+      
+      {isClient && recentMechas.length > 0 && (
+        <section className="w-full max-w-7xl mx-auto pt-12 animate-slideUp animation-delay-450">
+          <h3 className="font-headline text-3xl md:text-4xl font-semibold mb-12 flex items-center justify-center">
+            <Bot className="mr-3 h-8 w-8 text-primary" /> Recently Forged Mechas
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-6">
+            {recentMechas.map((mecha) => (
+              <MechaCard 
+                key={mecha.id} 
+                mecha={mecha} 
+                onViewDetails={viewMechaDetails}
+                className="h-full" // Ensure cards take full height in grid cell
+              />
+            ))}
+          </div>
+           <div className="mt-12 text-center">
+            <Button asChild variant="outline" size="lg" className="border-accent text-accent hover:bg-accent hover:text-accent-foreground">
+                <Link href="/my-mechas">View All Mechas <Users className="ml-2 h-5 w-5" /></Link>
+            </Button>
+          </div>
+        </section>
+      )}
+
 
       <section className="w-full max-w-6xl mx-auto pt-12 animate-slideUp animation-delay-600">
         <h3 className="font-headline text-3xl md:text-4xl font-semibold mb-12">Core Features</h3>

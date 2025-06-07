@@ -68,7 +68,7 @@ export default function BattlePage() {
                 alt="Battle Arena"
                 layout="fill"
                 objectFit="cover"
-                data-ai-hint="futuristic arena"
+                data-ai-hint="arena anime GITS"
               />
               <p className="z-10 text-2xl font-bold text-white bg-black/50 p-4 rounded">VS</p>
             </div>

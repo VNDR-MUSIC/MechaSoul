@@ -19,7 +19,7 @@ export function PriceChartPlaceholder() {
             width={600} 
             height={300} 
             className="opacity-50 rounded-md"
-            data-ai-hint="candlestick chart"
+            data-ai-hint="chart anime"
             />
           <p className="mt-2">Price chart will be displayed here.</p>
         </div>

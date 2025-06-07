@@ -60,7 +60,7 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                 alt={mecha.name}
                 layout="fill"
                 objectFit="cover"
-                data-ai-hint="mecha detail"
+                data-ai-hint="mecha detail GITS"
               />
               <Badge 
                 className={`absolute top-2 right-2 text-sm font-bold ${rarityColors[mecha.rarity]} text-white`}
