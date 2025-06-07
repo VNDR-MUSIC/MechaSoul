@@ -28,13 +28,14 @@ export default function RootLayout({
           loop
           muted
           playsInline
-          className="fixed top-0 left-0 w-full h-full object-cover -z-10"
+          className="fixed top-0 left-0 w-full h-full object-cover -z-20"
           src="https://indiemedia.llc/MechaSoul/bg1.mp4"
           type="video/mp4"
         >
           Your browser does not support the video tag.
         </video>
-        <MainLayout>
+        <div className="fixed inset-0 bg-black/80 -z-10" /> {/* Video Overlay */}
+        <MainLayout className="relative z-0"> {/* Ensure MainLayout is above overlay */}
           {children}
         </MainLayout>
         <Toaster />
