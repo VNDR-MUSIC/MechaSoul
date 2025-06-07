@@ -12,7 +12,7 @@ import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { TopLeaderboardCard } from '@/components/game/TopLeaderboardCard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { Sparkles, Gamepad2, Trophy, QrCode, Zap, Users, Bot, UserCircle, Loader2, PlayCircle } from 'lucide-react';
+import { Sparkles, Gamepad2, Trophy, ShieldCheck, CandlestickChart, Users, Bot, UserCircle, Loader2, PlayCircle, Info } from 'lucide-react'; // Added ShieldCheck, CandlestickChart
 import { generatePilotVoiceLines as callGeneratePilotVoiceLinesServerAction } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
 import { mockLeaderboardData } from '@/lib/mockData';
@@ -21,27 +21,27 @@ import { mockLeaderboardData } from '@/lib/mockData';
 const features = [
   {
     icon: <Sparkles className="h-8 w-8 text-accent" />,
-    title: 'Mecha Forge',
-    description: 'Generate unique Mecha Bots with AI or custom design your ultimate warrior.',
+    title: 'AI-Powered Creation',
+    description: "Design unique Mechas & Pilots using advanced AI, or let fate decide with random generation. Customize every detail to forge your legend.",
     link: '/forge',
   },
   {
-    icon: <QrCode className="h-8 w-8 text-accent" />,
-    title: 'QR Battle Engine',
-    description: 'Scan Mechas to view profiles, initiate battles, and unlock exclusive content.',
-    link: '/battle',
-  },
-  {
-    icon: <Trophy className="h-8 w-8 text-accent" />,
-    title: 'Championship System',
-    description: 'Climb the ranks on the live Championship Board and win legendary prizes.',
-    link: '/championship',
-  },
-  {
-    icon: <Zap className="h-8 w-8 text-accent" />,
-    title: 'NFT Minting',
-    description: 'Optionally mint your Mechas as NFTs for true ownership and market trading.',
+    icon: <ShieldCheck className="h-8 w-8 text-accent" />,
+    title: 'Own Your Assets (NFTs)',
+    description: "Mint your prized Mechas as NFTs on the blockchain for verifiable ownership, stat boosts, and the potential to trade on future marketplaces.",
     link: '/my-mechas',
+  },
+  {
+    icon: <CandlestickChart className="h-8 w-8 text-accent" />,
+    title: 'Simulated Token Exchange',
+    description: "Experience a dynamic marketplace. Trade conceptual MECHA & SOUL tokens against VSD, learn market mechanics, and strategize your portfolio.",
+    link: '/order',
+  },
+  {
+    icon: <Gamepad2 className="h-8 w-8 text-accent" />,
+    title: 'Engage & Explore',
+    description: "Dive into the MechaSoul universe. Scan QR codes to view profiles, (conceptually) battle rivals, and uncover rich lore.",
+    link: '/battle',
   },
 ];
 
@@ -72,7 +72,6 @@ export default function HomePage() {
            if (!forgedMechaFromStorage.qrCodeUrl || !forgedMechaFromStorage.qrCodeUrl.includes('MechaProfile::')) {
               forgedMechaFromStorage.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forgedMechaFromStorage.id}`;
            }
-           // Ensure new fields are present or defaulted for older stored objects
            if (forgedMechaFromStorage.backstory === undefined) forgedMechaFromStorage.backstory = "No detailed backstory available.";
            if (forgedMechaFromStorage.designPhilosophy === undefined) forgedMechaFromStorage.designPhilosophy = "Standard HyperForge construction.";
         }
@@ -88,14 +87,15 @@ export default function HomePage() {
     if (forgedMechaFromStorage) {
       mainDisplayMecha = forgedMechaFromStorage;
     } else if (mockCandidates.length > 0) {
-      mainDisplayMecha = mockCandidates[0]; 
+      // Fallback to a random mock candidate if no forged mecha
+      mainDisplayMecha = mockCandidates[Math.floor(Math.random() * mockCandidates.length)]; 
     }
     setShowcasedMecha(mainDisplayMecha);
 
     const othersForHorizontalScroll: Mecha[] = [];
     mockCandidates.forEach(mc => {
       if (mainDisplayMecha && mc.id === mainDisplayMecha.id) return; 
-      if (othersForHorizontalScroll.length < 6) { // Show up to 6 in horizontal scroll
+      if (othersForHorizontalScroll.length < 6) { 
         othersForHorizontalScroll.push(mc);
       }
     });
@@ -202,21 +202,21 @@ export default function HomePage() {
           HyperForge Protocol
         </h2>
         <p className="mt-6 text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-          Build. Battle. Ascend. Dive into the next evolution of collectible battle games. Forge your destiny with AI-powered Mechas, blockchain ownership, and immersive gameplay.
+          Forge unique AI-powered Mechas & Pilots. Claim true ownership with NFTs, explore a dynamic simulated market, and battle for glory.
         </p>
         <div className="mt-10 flex flex-col sm:flex-row justify-center gap-4">
           <Button asChild size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg transform hover:scale-105 transition-transform duration-200">
-            <Link href="/forge">Forge Your Mecha <Sparkles className="ml-2 h-5 w-5" /></Link>
+            <Link href="/forge">Forge Your Legend <Sparkles className="ml-2 h-5 w-5" /></Link>
           </Button>
           <Button asChild variant="outline" size="lg" className="border-accent text-accent hover:bg-accent hover:text-accent-foreground shadow-lg transform hover:scale-105 transition-transform duration-200">
-            <Link href="/championship">View Rankings <Trophy className="ml-2 h-5 w-5" /></Link>
+            <Link href="/how-it-works">Explore the Ecosystem <Info className="ml-2 h-5 w-5" /></Link>
           </Button>
         </div>
       </section>
       
       <section className="w-full max-w-7xl mx-auto pt-12 animate-slideUp animation-delay-450">
         <h3 className="font-headline text-3xl md:text-4xl font-semibold mb-12 flex items-center justify-center">
-          <Bot className="mr-3 h-8 w-8 text-primary" /> Showcase Mechas
+          <Bot className="mr-3 h-8 w-8 text-primary" /> Latest Creation & Hangar Highlights
         </h3>
         {isClient && (showcasedMecha || horizontalScrollMechas.length > 0) ? (
           <div className="flex flex-col lg:flex-row gap-8 items-start">
@@ -275,7 +275,7 @@ export default function HomePage() {
       {isClient && featuredPilot && (
          <section className="w-full max-w-2xl mx-auto pt-12 animate-slideUp animation-delay-400">
             <h3 className="font-headline text-3xl md:text-4xl font-semibold mb-8 flex items-center justify-center">
-                <UserCircle className="mr-3 h-8 w-8 text-accent" /> Featured Pilot
+                <UserCircle className="mr-3 h-8 w-8 text-accent" /> Meet Your Commanders
             </h3>
             <Card className="bg-card/80 backdrop-blur-sm shadow-lg hover:shadow-accent/20 transition-shadow flex flex-col md:flex-row items-center md:items-start gap-4 md:gap-6 p-4">
                 {featuredPilot.avatarUrl && (
@@ -358,9 +358,9 @@ export default function HomePage() {
       <section className="w-full max-w-4xl mx-auto py-16 animate-fadeIn animation-delay-900">
         <h3 className="font-headline text-3xl md:text-4xl font-semibold mb-6">Join the Revolution</h3>
         <p className="text-lg text-muted-foreground mb-8">
-          Connect your wallet, start forging your Mecha army, and prepare for epic battles. The HyperForge Protocol awaits your command.
+          Connect your wallet, start forging your Mecha army, engage in the simulated economy, and prepare for epic battles. The HyperForge Protocol awaits your command.
         </p>
-        <Button size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground shadow-lg transform hover:scale-105 transition-transform duration-200">
+        <Button asChild size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground shadow-lg transform hover:scale-105 transition-transform duration-200">
           <Link href="/forge">Get Started Now</Link>
         </Button>
       </section>
@@ -390,3 +390,4 @@ export default function HomePage() {
     </div>
   );
 }
+
