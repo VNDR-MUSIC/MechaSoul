@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
-import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle } from 'lucide-react'; // Added UserCircle
+import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { generateVoiceLines } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -42,8 +42,8 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
       try {
         const result = await generateVoiceLines({ mechaDescription: mecha.description, battleCrySuggestion: `A mighty roar for ${mecha.name}!` });
         setVoiceLines(result);
-        if (mecha) { // Ensure mecha is not null
-          mecha.voiceLines = result; // Persist voice lines on the mecha object for the session
+        if (mecha) { 
+          mecha.voiceLines = result; 
         }
         toast({ title: "Voice Lines Generated!", description: `${mecha.name} is ready to speak!` });
       } catch (error) {
@@ -155,7 +155,19 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                   <p><strong>On Hit:</strong> <span className="text-muted-foreground">{(voiceLines || mecha.voiceLines)?.voiceLineOnHit}</span></p>
                   <p><strong>On Miss:</strong> <span className="text-muted-foreground">{(voiceLines || mecha.voiceLines)?.voiceLineOnMiss}</span></p>
                   <p><strong>On Defend:</strong> <span className="text-muted-foreground">{(voiceLines || mecha.voiceLines)?.voiceLineOnDefend}</span></p>
-                   <Button variant="outline" size="sm" className="mt-2" onClick={() => alert(`Playing: ${(voiceLines || mecha.voiceLines)?.battleCry}`)}>
+                   <Button 
+                     variant="outline" 
+                     size="sm" 
+                     className="mt-2" 
+                     onClick={() => {
+                       const currentLines = voiceLines || mecha.voiceLines;
+                       if (currentLines?.battleCry) {
+                         alert(`Simulating Playback:\n"${currentLines.battleCry}"`);
+                       } else {
+                         alert("No battle cry generated yet.");
+                       }
+                     }}
+                    >
                     <Volume2 className="mr-2 h-4 w-4"/> Test Battle Cry
                   </Button>
                 </div>
