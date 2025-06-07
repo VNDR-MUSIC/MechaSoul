@@ -9,6 +9,7 @@ import { BackgroundVideoContext } from '@/contexts/BackgroundVideoContext'; // I
 const videoSources = [
   "https://indiemedia.llc/MechaSoul/bg1.mp4",
   "https://indiemedia.llc/MechaSoul/bg2.mp4",
+  "https://indiemedia.llc/MechaSoul/bg3.mp4", // Added the new video
 ];
 
 export default function AppClientLayout({
