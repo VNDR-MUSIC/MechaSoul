@@ -8,18 +8,18 @@ import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
 import { UserCircle, Volume2, Loader2, Sparkles, Binary, Users2, Brain } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast'; // Re-added useToast as it might be used internally later or by consuming components.
+import { useToast } from '@/hooks/use-toast'; 
 
 interface PilotDetailsSheetProps {
   pilot: Pilot | null;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onGenerateVoiceLines: () => Promise<void>; // To allow triggering voice generation from sheet
+  onGenerateVoiceLines: () => Promise<void>; 
   isLoadingVoiceLines: boolean;
 }
 
 export function PilotDetailsSheet({ pilot, isOpen, onOpenChange, onGenerateVoiceLines, isLoadingVoiceLines }: PilotDetailsSheetProps) {
-  const { toast } = useToast(); // Keep for potential future use within the sheet
+  const { toast } = useToast(); 
 
   if (!pilot) return null;
 
@@ -29,6 +29,22 @@ export function PilotDetailsSheet({ pilot, isOpen, onOpenChange, onGenerateVoice
       case 'Alien Humanoid': return <Brain size={18} className="text-green-400" />;
       case 'AI Construct': return <Binary size={18} className="text-purple-400" />;
       default: return <UserCircle size={18} />;
+    }
+  };
+
+  const handleTestSignaturePhrase = () => {
+    if (pilot.voiceLines?.signaturePhrase) {
+      toast({
+        title: "Simulating Audio Playback",
+        description: `Playing signature phrase for ${pilot.name}: "${pilot.voiceLines.signaturePhrase}"`,
+      });
+      console.log(`Simulating ElevenLabs playback for Pilot ${pilot.name}: "${pilot.voiceLines.signaturePhrase}"`);
+    } else {
+      toast({
+        variant: "default",
+        title: "No Voice Line",
+        description: `No signature phrase generated yet for ${pilot.name}. Try generating the voice profile.`,
+      });
     }
   };
 
@@ -88,13 +104,7 @@ export function PilotDetailsSheet({ pilot, isOpen, onOpenChange, onGenerateVoice
                     variant="outline" 
                     size="sm" 
                     className="mt-2" 
-                    onClick={() => {
-                      if (pilot.voiceLines?.signaturePhrase) {
-                        alert(`Simulating Playback for ${pilot.name}:\n"${pilot.voiceLines.signaturePhrase}"`);
-                      } else {
-                        alert("No signature phrase generated yet.");
-                      }
-                    }}
+                    onClick={handleTestSignaturePhrase}
                   >
                     <Volume2 className="mr-2 h-4 w-4"/> Test Signature Phrase
                   </Button>
@@ -111,4 +121,3 @@ export function PilotDetailsSheet({ pilot, isOpen, onOpenChange, onGenerateVoice
     </Sheet>
   );
 }
-

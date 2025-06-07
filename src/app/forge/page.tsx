@@ -86,6 +86,22 @@ export default function ForgePage() {
     return "Recruit or design a skilled pilot to unlock your Mecha's true potential.";
   }
 
+  const handleTestPilotPhrase = () => {
+    if (lastGeneratedPilot?.voiceLines?.signaturePhrase) {
+      toast({
+        title: "Simulating Audio Playback",
+        description: `Playing signature phrase for ${lastGeneratedPilot.name}: "${lastGeneratedPilot.voiceLines.signaturePhrase}"`,
+      });
+      console.log(`Simulating ElevenLabs playback for Pilot ${lastGeneratedPilot.name}: "${lastGeneratedPilot.voiceLines.signaturePhrase}"`);
+    } else if (lastGeneratedPilot) {
+       toast({
+        variant: "default",
+        title: "No Voice Line",
+        description: `No signature phrase generated yet for ${lastGeneratedPilot.name}. Try generating the voice profile.`,
+      });
+    }
+  };
+
   return (
     <div className="space-y-8">
       <PageTitle 
@@ -201,7 +217,7 @@ export default function ForgePage() {
                           variant="outline" 
                           size="sm" 
                           className="w-full mt-1 text-xs py-1 h-auto border-accent/50 text-accent hover:bg-accent/10 hover:text-accent-foreground"
-                          onClick={() => alert(`Simulating Playback for ${lastGeneratedPilot.name}:\n"${lastGeneratedPilot.voiceLines?.signaturePhrase}"`)}
+                          onClick={handleTestPilotPhrase}
                          >
                           <Volume2 className="mr-1 h-3 w-3"/> Test Phrase
                         </Button>

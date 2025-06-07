@@ -52,6 +52,24 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
     });
   };
 
+  const handleTestBattleCry = () => {
+    if (!mecha) return;
+    const currentLines = voiceLines || mecha.voiceLines;
+    if (currentLines?.battleCry) {
+      toast({
+        title: "Simulating Audio Playback",
+        description: `Playing battle cry for ${mecha.name}: "${currentLines.battleCry}"`,
+      });
+      console.log(`Simulating ElevenLabs playback for Mecha ${mecha.name}: "${currentLines.battleCry}"`);
+    } else {
+      toast({
+        variant: "default",
+        title: "No Voice Line",
+        description: `No battle cry generated yet for ${mecha.name}. Try generating voice lines.`,
+      });
+    }
+  };
+
   if (!mecha) return null;
 
   return (
@@ -165,14 +183,7 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                      variant="outline" 
                      size="sm" 
                      className="mt-2" 
-                     onClick={() => {
-                       const currentLines = voiceLines || mecha.voiceLines;
-                       if (currentLines?.battleCry) {
-                         alert(`Simulating Playback:\n"${currentLines.battleCry}"`);
-                       } else {
-                         alert("No battle cry generated yet.");
-                       }
-                     }}
+                     onClick={handleTestBattleCry}
                     >
                     <Volume2 className="mr-2 h-4 w-4"/> Test Battle Cry
                   </Button>
@@ -207,4 +218,3 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
     </Sheet>
   );
 }
-
