@@ -5,13 +5,13 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useState, useEffect, useTransition } from 'react'; 
 import type { Mecha } from '@/lib/types';
-import { initialMockMechas, mockLeaderboardData, mockPilots } from '@/lib/mockData';
+import { initialMockMechas, mockPilots } from '@/lib/mockData';
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { TopLeaderboardCard } from '@/components/game/TopLeaderboardCard';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Sparkles, Gamepad2, Trophy, QrCode, Zap, Users, Bot, UserCircle, Loader2, Volume2 } from 'lucide-react';
 import type { Pilot, PilotVoiceLinesOutput } from '@/lib/types';
 import { generatePilotVoiceLines as callGeneratePilotVoiceLinesServerAction } from '@/lib/actions';
@@ -62,7 +62,6 @@ export default function HomePage() {
   useEffect(() => {
     setIsClient(true);
     
-    // Load Mechas
     let forgedMechaFromStorage: Mecha | null = null;
     const storedForgedMechaRaw = localStorage.getItem('lastForgedMecha');
     if (storedForgedMechaRaw) {
@@ -98,7 +97,6 @@ export default function HomePage() {
     });
     setHorizontalScrollMechas(othersForHorizontalScroll);
 
-    // Load Featured Pilot
     if (mockPilots.length > 0) {
       const randomIndex = Math.floor(Math.random() * mockPilots.length);
       setFeaturedPilot(mockPilots[randomIndex]);
@@ -184,7 +182,7 @@ export default function HomePage() {
         {isClient && (showcasedMecha || horizontalScrollMechas.length > 0) ? (
           <div className="flex flex-col lg:flex-row gap-8 items-start">
             {showcasedMecha && (
-              <div className="lg:min-w-[380px] lg:w-[35%] w-full mx-auto lg:mx-0 flex-shrink-0 p-3 rounded-xl border-4 border-primary/50 shadow-2xl shadow-primary/60 bg-card/50 backdrop-blur-sm ring-4 ring-primary/30 transform hover:scale-[1.01] transition-transform duration-300">
+              <div className="lg:min-w-[380px] lg:w-[35%] w-full mx-auto lg:mx-0 flex-shrink-0 p-3 rounded-xl border-4 border-primary/50 shadow-2xl shadow-primary/60 bg-card/50 backdrop-blur-sm ring-primary animate-pulse-ring transform hover:scale-[1.01] transition-transform duration-300">
                 <MechaCard
                   mecha={showcasedMecha}
                   onViewDetails={viewMechaDetailsOnPage}
@@ -236,40 +234,42 @@ export default function HomePage() {
       </section>
       
       {isClient && featuredPilot && (
-         <section className="w-full max-w-md mx-auto pt-12 animate-slideUp animation-delay-400">
+         <section className="w-full max-w-2xl mx-auto pt-12 animate-slideUp animation-delay-400">
             <h3 className="font-headline text-3xl md:text-4xl font-semibold mb-8 flex items-center justify-center">
                 <UserCircle className="mr-3 h-8 w-8 text-accent" /> Featured Pilot
             </h3>
-            <Card className="bg-card/80 backdrop-blur-sm p-4 space-y-3 shadow-lg hover:shadow-accent/20 transition-shadow">
-                <CardHeader className="p-0 items-center">
-                   {featuredPilot.avatarUrl && (
-                    <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-3 w-full max-w-[250px] mx-auto">
-                      <Image
-                        src={featuredPilot.avatarUrl}
-                        alt={featuredPilot.name}
-                        layout="fill"
-                        objectFit="cover"
-                        data-ai-hint={`${featuredPilot.species.toLowerCase()} pilot GITS anime`}
-                      />
-                    </div>
-                  )}
-                  <CardTitle className="font-headline text-xl truncate text-accent">
-                    {featuredPilot.name}
-                  </CardTitle>
-                  <CardDescription className="text-sm text-muted-foreground">
-                    {featuredPilot.species} {featuredPilot.pronouns ? `- ${featuredPilot.pronouns}` : ''}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="p-0 space-y-2">
-                  <p className="text-xs text-muted-foreground/90 italic line-clamp-2">
-                    Trait: {featuredPilot.pilotTrait}
-                  </p>
-                  <div className="flex flex-col space-y-2 pt-2 border-t border-border/50 mt-2">
-                    <Button variant="outline" size="sm" onClick={() => viewPilotDetailsOnPage(featuredPilot)} className="w-full text-xs py-2 h-auto">
+            <Card className="bg-card/80 backdrop-blur-sm shadow-lg hover:shadow-accent/20 transition-shadow flex flex-col md:flex-row items-center md:items-start gap-4 md:gap-6 p-4">
+                {featuredPilot.avatarUrl && (
+                  <div className="w-full md:w-1/3 lg:w-1/4 flex-shrink-0 aspect-[3/4] relative rounded-md overflow-hidden self-center md:self-start shadow-md">
+                    <Image
+                      src={featuredPilot.avatarUrl}
+                      alt={featuredPilot.name}
+                      layout="fill"
+                      objectFit="cover"
+                      data-ai-hint={`${featuredPilot.species.toLowerCase()} pilot GITS anime`}
+                    />
+                  </div>
+                )}
+                <div className="w-full md:w-2/3 lg:w-3/4 flex flex-col text-center md:text-left">
+                  <CardHeader className="p-2">
+                    <CardTitle className="font-headline text-2xl truncate text-accent">
+                      {featuredPilot.name}
+                    </CardTitle>
+                    <CardDescription className="text-md text-muted-foreground">
+                      {featuredPilot.species} {featuredPilot.pronouns ? `- ${featuredPilot.pronouns}` : ''}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="p-2 flex-grow">
+                    <p className="text-sm text-muted-foreground/90 italic mb-3">
+                     "{featuredPilot.pilotTrait}"
+                    </p>
+                  </CardContent>
+                  <CardFooter className="p-2 flex justify-center md:justify-start">
+                     <Button variant="outline" size="sm" onClick={() => viewPilotDetailsOnPage(featuredPilot)} className="w-full md:w-auto text-sm py-2 h-auto border-accent text-accent hover:bg-accent/10 hover:text-accent-foreground">
                         View Full Details
                     </Button>
-                  </div>
-                </CardContent>
+                  </CardFooter>
+                </div>
               </Card>
          </section>
       )}
