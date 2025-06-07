@@ -4,9 +4,10 @@
 import { useState, useTransition } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageTitle } from '@/components/game/PageTitle';
-import { Sparkles, Dices, Bot, User, UserPlus, UserRoundPlus, Loader2, Volume2 } from 'lucide-react';
+import { Sparkles, Dices, Bot, User, UserPlus, UserRoundPlus, Loader2, Volume2, Eye } from 'lucide-react'; // Added Eye
 import { MechaCard } from '@/components/game/MechaCard';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
+import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet'; // Added
 import type { Mecha, Pilot, PilotVoiceLinesOutput } from '@/lib/types';
 import { ForgeForm } from '@/components/game/ForgeForm';
 import { RandomForgeSection } from '@/components/game/RandomForgeSection';
@@ -24,24 +25,32 @@ export default function ForgePage() {
   const [lastGeneratedPilot, setLastGeneratedPilot] = useState<Pilot | null>(null);
   
   const [isMechaSheetOpen, setIsMechaSheetOpen] = useState(false);
+  const [isPilotSheetOpen, setIsPilotSheetOpen] = useState(false); // Added
   const [isLoadingPilotVoices, startPilotVoicesTransition] = useTransition();
   const { toast } = useToast();
 
   const handleMechaGenerated = (newMecha: Mecha) => {
     setLastGeneratedMecha(newMecha);
-    setLastGeneratedPilot(null);
+    setLastGeneratedPilot(null); // Clear pilot when mecha is generated
     setIsMechaSheetOpen(true);
+    setIsPilotSheetOpen(false);
   };
 
   const handlePilotGenerated = (newPilot: Pilot) => {
-    setLastGeneratedPilot({...newPilot, voiceLines: undefined }); // Ensure voice lines are initially undefined
-    setLastGeneratedMecha(null);
+    setLastGeneratedPilot({...newPilot, voiceLines: undefined }); 
+    setLastGeneratedMecha(null); // Clear mecha when pilot is generated
+    setIsPilotSheetOpen(false); // Don't auto-open sheet, let user click
     setIsMechaSheetOpen(false);
   };
 
   const viewMechaDetails = (mecha: Mecha) => {
     setLastGeneratedMecha(mecha);
     setIsMechaSheetOpen(true);
+  };
+
+  const viewPilotDetails = (pilot: Pilot) => { // Added
+    setLastGeneratedPilot(pilot);
+    setIsPilotSheetOpen(true);
   };
 
   const handleGeneratePilotVoices = async () => {
@@ -53,7 +62,12 @@ export default function ForgePage() {
           pilotSpecies: lastGeneratedPilot.species,
           pilotDescription: lastGeneratedPilot.backstory || "A skilled pilot.",
         });
-        setLastGeneratedPilot(prev => prev ? { ...prev, voiceLines: result } : null);
+        const updatedPilot = { ...lastGeneratedPilot, voiceLines: result };
+        setLastGeneratedPilot(updatedPilot);
+        // If this pilot is also in the sheet, update it there too
+        if (isPilotSheetOpen) {
+            // This requires PilotDetailsSheet to accept pilot updates or for ForgePage to control its pilot prop directly
+        }
         toast({ title: "Pilot Voice Profile Generated!", description: `${lastGeneratedPilot.name} is ready to communicate!` });
       } catch (error) {
         toast({ variant: "destructive", title: "Error Generating Pilot Voices", description: (error as Error).message });
@@ -170,28 +184,32 @@ export default function ForgePage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="p-0 space-y-2">
-                  <p className="text-xs text-muted-foreground/80 line-clamp-3">
-                    {lastGeneratedPilot.backstory}
+                  <p className="text-xs text-muted-foreground/90 italic line-clamp-2">
+                    Trait: {lastGeneratedPilot.pilotTrait}
                   </p>
-                  {!lastGeneratedPilot.voiceLines ? (
-                    <Button onClick={handleGeneratePilotVoices} disabled={isLoadingPilotVoices} className="w-full bg-accent/80 hover:bg-accent/70 text-accent-foreground text-xs py-2 h-auto" size="sm">
-                      {isLoadingPilotVoices ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
-                      Generate Voice Profile
-                    </Button>
-                  ) : (
-                    <div className="text-xs space-y-1 pt-2 border-t border-border/50 mt-2">
-                      <p><strong>Phrase:</strong> <span className="text-muted-foreground italic">"{lastGeneratedPilot.voiceLines.signaturePhrase}"</span></p>
-                      <p><strong>Comms:</strong> <span className="text-muted-foreground italic">{lastGeneratedPilot.voiceLines.commsEffectDescription}</span></p>
-                       <Button 
-                        variant="outline" 
-                        size="sm" 
-                        className="mt-1 text-xs py-1 h-auto border-accent/50 text-accent hover:bg-accent/10 hover:text-accent-foreground"
-                        onClick={() => alert(`Simulating Playback for ${lastGeneratedPilot.name}:\n"${lastGeneratedPilot.voiceLines?.signaturePhrase}"`)}
-                       >
-                        <Volume2 className="mr-1 h-3 w-3"/> Test Phrase
+                  <div className="flex flex-col space-y-2 pt-2 border-t border-border/50 mt-2">
+                    {!lastGeneratedPilot.voiceLines ? (
+                      <Button onClick={handleGeneratePilotVoices} disabled={isLoadingPilotVoices} className="w-full bg-accent/80 hover:bg-accent/70 text-accent-foreground text-xs py-2 h-auto" size="sm">
+                        {isLoadingPilotVoices ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
+                        Generate Voice Profile
                       </Button>
-                    </div>
-                  )}
+                    ) : (
+                      <div className="text-xs space-y-1">
+                        <p><strong>Phrase:</strong> <span className="text-muted-foreground italic">"{lastGeneratedPilot.voiceLines.signaturePhrase}"</span></p>
+                         <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="w-full mt-1 text-xs py-1 h-auto border-accent/50 text-accent hover:bg-accent/10 hover:text-accent-foreground"
+                          onClick={() => alert(`Simulating Playback for ${lastGeneratedPilot.name}:\n"${lastGeneratedPilot.voiceLines?.signaturePhrase}"`)}
+                         >
+                          <Volume2 className="mr-1 h-3 w-3"/> Test Phrase
+                        </Button>
+                      </div>
+                    )}
+                     <Button variant="outline" size="sm" onClick={() => viewPilotDetails(lastGeneratedPilot!)} className="w-full text-xs py-2 h-auto">
+                        <Eye className="mr-2 h-4 w-4" /> View Full Details
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
             )}
@@ -199,11 +217,28 @@ export default function ForgePage() {
         </section>
       )}
 
-      {lastGeneratedMecha && (
+      {lastGeneratedMecha && isMechaSheetOpen && (
         <MechaDetailsSheet
           mecha={lastGeneratedMecha}
           isOpen={isMechaSheetOpen}
-          onOpenChange={setIsMechaSheetOpen}
+          onOpenChange={(open) => {
+            setIsMechaSheetOpen(open);
+            if (!open) setLastGeneratedMecha(null); // Optional: clear on close
+          }}
+        />
+      )}
+      {lastGeneratedPilot && isPilotSheetOpen && ( // Added
+        <PilotDetailsSheet
+          pilot={lastGeneratedPilot}
+          isOpen={isPilotSheetOpen}
+          onOpenChange={(open) => {
+            setIsPilotSheetOpen(open);
+            // If sheet is closed, we might want to update lastGeneratedPilot if voice lines were generated inside the sheet
+            // For now, voice line generation for pilot is handled on the ForgePage card itself.
+            // If not open, optionally clear the pilot: if (!open) setLastGeneratedPilot(null);
+          }}
+          onGenerateVoiceLines={handleGeneratePilotVoices} // Pass the handler
+          isLoadingVoiceLines={isLoadingPilotVoices} // Pass loading state
         />
       )}
     </div>

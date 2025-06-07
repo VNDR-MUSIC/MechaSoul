@@ -39,6 +39,7 @@ const PilotOutputSchema = z.object({
   avatarUrl: z.string().describe('A data URI containing the generated portrait image of the Pilot, in base64 format. GITS Japanese animation style.'),
   backstory: z.string().describe('A brief backstory or biographical information for the pilot.'),
   pronouns: z.string().describe('The pronouns the pilot uses (e.g., She/Her, They/Them, He/Him, It/Its).'),
+  pilotTrait: z.string().describe('A key trait or specialization of the pilot, describing how they might enhance a Mecha or their unique combat style (e.g., "Sharpshooter: Increased critical hit chance with ranged weapons.", "Cybernetic Reflexes: Enhances Mecha speed and evasion slightly.").'),
 });
 export type PilotGenerationOutput = z.infer<typeof PilotOutputSchema>;
 
@@ -59,6 +60,7 @@ const pilotTextDetailsPrompt = ai.definePrompt({
     name: PilotOutputSchema.shape.name,
     backstory: PilotOutputSchema.shape.backstory,
     pronouns: PilotOutputSchema.shape.pronouns,
+    pilotTrait: PilotOutputSchema.shape.pilotTrait,
   })},
   prompt: `You are an AI assistant specialized in creating compelling character profiles for Mecha pilots in a Ghost in the Shell (GITS) Japanese animation style.
 An avatar image for this pilot has already been generated.
@@ -71,9 +73,10 @@ Based on the provided species, optional name suggestion, and design details, gen
 - A unique and fitting full name. If a name suggestion is provided, you can adapt it or use it as inspiration.
 - A brief, engaging backstory (2-3 sentences).
 - Suggested pronouns (e.g., She/Her, They/Them, He/Him, It/Its).
+- A key "Pilot Trait" or specialization (1 sentence). This trait should describe a distinct characteristic, skill, or how they might enhance a Mecha they pilot (e.g., "Expert Tactician: Mechas piloted by this individual gain improved critical hit targeting systems." or "Resilient Commander: Slightly increases the armor integrity of any Mecha under their command." or "Zero-G Ace: Exhibits unparalleled maneuverability in low-gravity environments.").
 
 The tone should be consistent with a mature, cyberpunk, GITS aesthetic.
-Output only the name, backstory, and pronouns. Do not mention image generation or the avatar.
+Output only the name, backstory, pronouns, and pilotTrait. Do not mention image generation or the avatar.
 `,
   config: {
     safetySettings: [
@@ -133,6 +136,7 @@ const pilotGenerationFlow = ai.defineFlow(
     const pilotName = textDetailsResult.output?.name || (input.pilotNameSuggestion || `${chosenSpecies} Pilot ${Math.floor(Math.random() * 1000)}`);
     const backstory = textDetailsResult.output?.backstory || `A skilled ${chosenSpecies} pilot with a mysterious past.`;
     const pronouns = textDetailsResult.output?.pronouns || (chosenSpecies === 'AI Construct' ? 'It/Its' : 'They/Them');
+    const pilotTrait = textDetailsResult.output?.pilotTrait || `A uniquely skilled ${chosenSpecies} with remarkable adaptability.`;
 
     return {
       name: pilotName,
@@ -140,6 +144,8 @@ const pilotGenerationFlow = ai.defineFlow(
       avatarUrl: avatarUrl,
       backstory: backstory,
       pronouns: pronouns,
+      pilotTrait: pilotTrait,
     };
   }
 );
+

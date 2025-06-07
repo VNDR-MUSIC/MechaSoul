@@ -1,4 +1,12 @@
 
+export interface PilotVoiceLinesOutput {
+  signaturePhrase: string;
+  selectionQuote: string;
+  damageQuote: string;
+  victoryQuote: string;
+  commsEffectDescription: string;
+}
+
 export interface Pilot {
   id: string;
   name: string;
@@ -6,7 +14,8 @@ export interface Pilot {
   avatarUrl?: string; // URL or base64 data URI
   backstory?: string;
   pronouns?: string; // e.g., "She/Her", "They/Them"
-  voiceLines?: PilotVoiceLinesOutput; // Added
+  pilotTrait: string; // Describes their special ability or enhancement
+  voiceLines?: PilotVoiceLinesOutput;
 }
 
 export interface Mecha {
@@ -24,7 +33,7 @@ export interface Mecha {
     syncRate: number;
     luck: number;
   };
-  voiceLines?: CustomVoiceLinesOutput; // This was MechaVoiceLinesOutput, assuming CustomVoiceLinesOutput is the correct one
+  voiceLines?: CustomVoiceLinesOutput;
   minted?: boolean;
   owner?: string; // Wallet address
   pilot?: Pilot; // Optional pilot information
@@ -67,7 +76,7 @@ export interface PilotGenerationInput {
   speciesPreference?: 'Human' | 'Alien Humanoid' | 'AI Construct' | 'Any';
 }
 
-// Output from pilot-generation-flow.ts (matches the Pilot type, minus ID which is client-generated)
+// Output from pilot-generation-flow.ts
 export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines'>;
 
 
@@ -76,15 +85,6 @@ export interface PilotVoiceLinesInput {
   pilotName: string;
   pilotSpecies: 'Human' | 'Alien Humanoid' | 'AI Construct';
   pilotDescription: string; // A brief description or backstory to inform voice style
-}
-
-// Output from pilot-voice-lines-flow.ts
-export interface PilotVoiceLinesOutput {
-  signaturePhrase: string;
-  selectionQuote: string;
-  damageQuote: string;
-  victoryQuote: string;
-  commsEffectDescription: string;
 }
 
 
@@ -134,3 +134,4 @@ export interface AssetPair {
   volume24hBase?: number; // Volume in base asset
   volume24hQuote?: number; // Volume in quote asset
 }
+

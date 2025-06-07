@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
-import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle } from 'lucide-react';
+import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { generateVoiceLines } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -107,6 +107,12 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                       <p><strong>Name:</strong> <span className="text-muted-foreground">{mecha.pilot.name}</span></p>
                       <p><strong>Species:</strong> <span className="text-muted-foreground">{mecha.pilot.species}</span></p>
                       {mecha.pilot.pronouns && <p><strong>Pronouns:</strong> <span className="text-muted-foreground">{mecha.pilot.pronouns}</span></p>}
+                      {mecha.pilot.pilotTrait && (
+                        <p className="flex items-start">
+                          <Sparkles size={16} className="mr-1.5 text-yellow-400 shrink-0 mt-0.5" />
+                          <strong>Trait:</strong> <span className="text-muted-foreground italic ml-1">{mecha.pilot.pilotTrait}</span>
+                        </p>
+                      )}
                       {mecha.pilot.backstory && <p><strong>Bio:</strong> <span className="text-muted-foreground italic">{mecha.pilot.backstory}</span></p>}
                     </div>
                   </div>
@@ -141,11 +147,11 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
             <Separator />
 
             <div>
-              <h4 className="font-semibold text-lg mb-3 text-foreground">Audio Profile</h4>
+              <h4 className="font-semibold text-lg mb-3 text-foreground">Audio Profile (Mecha)</h4>
               {!voiceLines && !mecha.voiceLines && (
                 <Button onClick={handleGenerateVoiceLines} disabled={isLoadingVoiceLines} className="w-full bg-accent hover:bg-accent/90">
                   {isLoadingVoiceLines ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
-                  Generate Voice Lines
+                  Generate Mecha Voice Lines
                 </Button>
               )}
               {(voiceLines || mecha.voiceLines) && (
@@ -201,3 +207,4 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
     </Sheet>
   );
 }
+
