@@ -4,10 +4,10 @@
 import { useState, useTransition } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageTitle } from '@/components/game/PageTitle';
-import { Sparkles, Dices, Bot, User, UserPlus, UserRoundPlus, Loader2, Volume2, Eye } from 'lucide-react'; // Added Eye
+import { Sparkles, Dices, Bot, User, UserPlus, UserRoundPlus, Loader2, Volume2, Eye } from 'lucide-react';
 import { MechaCard } from '@/components/game/MechaCard';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
-import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet'; // Added
+import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
 import type { Mecha, Pilot, PilotVoiceLinesOutput } from '@/lib/types';
 import { ForgeForm } from '@/components/game/ForgeForm';
 import { RandomForgeSection } from '@/components/game/RandomForgeSection';
@@ -25,21 +25,21 @@ export default function ForgePage() {
   const [lastGeneratedPilot, setLastGeneratedPilot] = useState<Pilot | null>(null);
   
   const [isMechaSheetOpen, setIsMechaSheetOpen] = useState(false);
-  const [isPilotSheetOpen, setIsPilotSheetOpen] = useState(false); // Added
+  const [isPilotSheetOpen, setIsPilotSheetOpen] = useState(false);
   const [isLoadingPilotVoices, startPilotVoicesTransition] = useTransition();
   const { toast } = useToast();
 
   const handleMechaGenerated = (newMecha: Mecha) => {
     setLastGeneratedMecha(newMecha);
-    setLastGeneratedPilot(null); // Clear pilot when mecha is generated
+    setLastGeneratedPilot(null); 
     setIsMechaSheetOpen(true);
     setIsPilotSheetOpen(false);
   };
 
   const handlePilotGenerated = (newPilot: Pilot) => {
     setLastGeneratedPilot({...newPilot, voiceLines: undefined }); 
-    setLastGeneratedMecha(null); // Clear mecha when pilot is generated
-    setIsPilotSheetOpen(false); // Don't auto-open sheet, let user click
+    setLastGeneratedMecha(null); 
+    setIsPilotSheetOpen(false); 
     setIsMechaSheetOpen(false);
   };
 
@@ -48,7 +48,7 @@ export default function ForgePage() {
     setIsMechaSheetOpen(true);
   };
 
-  const viewPilotDetails = (pilot: Pilot) => { // Added
+  const viewPilotDetails = (pilot: Pilot) => { 
     setLastGeneratedPilot(pilot);
     setIsPilotSheetOpen(true);
   };
@@ -64,9 +64,10 @@ export default function ForgePage() {
         });
         const updatedPilot = { ...lastGeneratedPilot, voiceLines: result };
         setLastGeneratedPilot(updatedPilot);
-        // If this pilot is also in the sheet, update it there too
+        
         if (isPilotSheetOpen) {
-            // This requires PilotDetailsSheet to accept pilot updates or for ForgePage to control its pilot prop directly
+            // This might be needed if PilotDetailsSheet holds its own copy of pilot
+            // For now, we assume it re-renders with the updated lastGeneratedPilot from props
         }
         toast({ title: "Pilot Voice Profile Generated!", description: `${lastGeneratedPilot.name} is ready to communicate!` });
       } catch (error) {
@@ -97,13 +98,13 @@ export default function ForgePage() {
         <TabsList className="grid w-full grid-cols-2 md:w-1/2 mx-auto mb-8">
           <TabsTrigger 
             value="mecha" 
-            className="py-3 text-base data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-primary/30 data-[state=active]:shadow-md"
+            className="py-3 text-base transition-all duration-200 ease-out data-[state=inactive]:opacity-70 data-[state=active]:opacity-100 data-[state=active]:font-semibold data-[state=active]:bg-primary/20 data-[state=active]:text-primary data-[state=active]:shadow-lg data-[state=active]:shadow-primary/40 data-[state=active]:scale-105"
           >
             <Bot className="mr-2 h-5 w-5" /> Forge Mecha
           </TabsTrigger>
           <TabsTrigger 
             value="pilot" 
-            className="py-3 text-base data-[state=active]:bg-accent/10 data-[state=active]:text-accent data-[state=active]:shadow-accent/20 data-[state=active]:shadow"
+            className="py-3 text-base transition-all duration-200 ease-out data-[state=inactive]:opacity-70 data-[state=active]:opacity-100 data-[state=active]:font-semibold data-[state=active]:bg-accent/20 data-[state=active]:text-accent data-[state=active]:shadow-lg data-[state=active]:shadow-accent/30 data-[state=active]:scale-105"
           >
             <User className="mr-2 h-5 w-5" /> Forge Pilot
           </TabsTrigger>
@@ -223,22 +224,20 @@ export default function ForgePage() {
           isOpen={isMechaSheetOpen}
           onOpenChange={(open) => {
             setIsMechaSheetOpen(open);
-            if (!open) setLastGeneratedMecha(null); // Optional: clear on close
+            if (!open) setLastGeneratedMecha(null); 
           }}
         />
       )}
-      {lastGeneratedPilot && isPilotSheetOpen && ( // Added
+      {lastGeneratedPilot && isPilotSheetOpen && ( 
         <PilotDetailsSheet
           pilot={lastGeneratedPilot}
           isOpen={isPilotSheetOpen}
           onOpenChange={(open) => {
             setIsPilotSheetOpen(open);
-            // If sheet is closed, we might want to update lastGeneratedPilot if voice lines were generated inside the sheet
-            // For now, voice line generation for pilot is handled on the ForgePage card itself.
-            // If not open, optionally clear the pilot: if (!open) setLastGeneratedPilot(null);
+            
           }}
-          onGenerateVoiceLines={handleGeneratePilotVoices} // Pass the handler
-          isLoadingVoiceLines={isLoadingPilotVoices} // Pass loading state
+          onGenerateVoiceLines={handleGeneratePilotVoices} 
+          isLoadingVoiceLines={isLoadingPilotVoices} 
         />
       )}
     </div>
