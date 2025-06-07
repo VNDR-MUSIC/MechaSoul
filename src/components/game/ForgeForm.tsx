@@ -57,7 +57,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
           id: mechaId, 
           name: result.botName, 
           coreClass: 'Custom Build', 
-          rarity: 'Epic',
+          rarity: 'Epic', // Custom forged mechas are at least Epic
           description: result.description,
           backstory: result.backstory,
           designPhilosophy: result.designPhilosophy,
@@ -90,6 +90,12 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
         const trimmedRecentlyForged = uniqueRecentlyForged.slice(0, MAX_RECENT_FORGED_LOG);
         localStorage.setItem('recentlyForgedMechas', JSON.stringify(trimmedRecentlyForged));
 
+        // Store preferred icon if valuable
+        if (['Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"].includes(newMecha.rarity)) {
+            localStorage.setItem('preferredMechaTokenIcon', JSON.stringify({ imageUrl: newMecha.imageUrl, name: newMecha.name }));
+        }
+
+
         onMechaGenerated(newMecha);
         toast({
           title: "Mecha Forged!",
@@ -113,7 +119,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
       <CardHeader>
         <CardTitle className="font-headline text-2xl flex items-center"><Sparkles className="mr-2 h-6 w-6 text-accent" />Custom Forge</CardTitle>
         <CardDescription>
-          Design your unique Mecha by providing a detailed description. This premium option costs <span className="font-bold text-accent">7 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" />VSD</span>.
+          Design your unique Mecha by providing a detailed description. This premium option costs <span className="font-bold text-accent">7<Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD</span>.
         </CardDescription>
       </CardHeader>
       <CardContent>

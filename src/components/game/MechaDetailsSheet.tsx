@@ -339,12 +339,10 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                 <Button variant="outline" onClick={handleShareOnX} className="flex-1">
                   <Twitter className="mr-2 h-4 w-4 text-[#1DA1F2]" />
                   Share on X
-                  <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="ml-2 h-4 w-4" data-ai-hint="token currency" />
                 </Button>
                 <Button variant="outline" onClick={handleCopyLink} className="flex-1">
                   <ClipboardCopy className="mr-2 h-4 w-4" />
                   Copy Link
-                  <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="ml-2 h-4 w-4" data-ai-hint="token currency" />
                 </Button>
               </div>
             </div>
