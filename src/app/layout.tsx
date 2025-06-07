@@ -1,8 +1,7 @@
 
 import type { Metadata } from 'next';
 import './globals.css';
-import { Toaster } from "@/components/ui/toaster";
-import MainLayout from '@/components/layout/MainLayout';
+import AppClientLayout from './AppClientLayout'; // Import the new client component
 
 export const metadata: Metadata = {
   title: 'MechaSoul Forge',
@@ -23,22 +22,9 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased min-h-screen flex flex-col">
-        <video
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="fixed top-0 left-0 w-full h-full object-cover -z-20"
-          src="https://indiemedia.llc/MechaSoul/bg1.mp4"
-          type="video/mp4"
-        >
-          Your browser does not support the video tag.
-        </video>
-        <div className="fixed inset-0 bg-black/80 -z-10" /> {/* Video Overlay */}
-        <MainLayout className="relative z-0"> {/* Ensure MainLayout is above overlay */}
+        <AppClientLayout>
           {children}
-        </MainLayout>
-        <Toaster />
+        </AppClientLayout>
       </body>
     </html>
   );
