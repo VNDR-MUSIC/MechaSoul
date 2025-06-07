@@ -11,8 +11,6 @@ interface BalancesProps {
   balances: AssetBalance[];
 }
 
-const VSD_ICON_URL = "https://indiemedia.llc/vsdlogo.jpg";
-
 export function Balances({ balances }: BalancesProps) {
   return (
     <Card className="bg-card/70 backdrop-blur-md">
@@ -30,24 +28,36 @@ export function Balances({ balances }: BalancesProps) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {balances.map((balance) => (
-                <TableRow key={balance.asset} className="hover:bg-muted/10 h-7">
-                  <TableCell className="p-1 flex items-center gap-1.5 text-foreground/90">
-                    {balance.asset === 'VSD' ? (
-                      <Image src={VSD_ICON_URL} alt="VSD" width={16} height={16} className="rounded-full" data-ai-hint="token currency" />
-                    ) : balance.iconUrl ? (
-                      <Image src={balance.iconUrl} alt={balance.asset} width={16} height={16} className="rounded-full" data-ai-hint="token asset" />
-                    ) : (
-                      <div className="w-4 h-4 bg-muted rounded-full flex items-center justify-center text-xs text-muted-foreground">
-                        {balance.asset.charAt(0)}
-                      </div>
-                    )}
-                    {balance.asset}
-                  </TableCell>
-                  <TableCell className="p-1 text-right text-foreground/80">{balance.total.toFixed(balance.asset === 'VSD' ? 2 : 4)}</TableCell>
-                  <TableCell className="p-1 text-right text-foreground/80">{balance.available.toFixed(balance.asset === 'VSD' ? 2 : 4)}</TableCell>
-                </TableRow>
-              ))}
+              {balances.map((balance) => {
+                const iconSrc = balance.iconUrl || `https://placehold.co/32x32.png?text=${balance.asset.charAt(0)}`;
+                const isPlaceholderIcon = !balance.iconUrl || balance.iconUrl.startsWith('https://placehold.co');
+                let aiHint = "token symbol";
+                if (balance.asset === 'VSD' && !isPlaceholderIcon) {
+                  aiHint = "token currency";
+                } else if (balance.asset === 'MECHA' && !isPlaceholderIcon) {
+                  aiHint = "mecha token artwork";
+                } else if (balance.asset === 'SOUL' && !isPlaceholderIcon) {
+                    aiHint = "soul token symbol";
+                }
+
+                return (
+                  <TableRow key={balance.asset} className="hover:bg-muted/10 h-7">
+                    <TableCell className="p-1 flex items-center gap-1.5 text-foreground/90">
+                      <Image 
+                        src={iconSrc} 
+                        alt={balance.asset} 
+                        width={16} 
+                        height={16} 
+                        className="rounded-full" 
+                        data-ai-hint={aiHint} 
+                      />
+                      {balance.asset}
+                    </TableCell>
+                    <TableCell className="p-1 text-right text-foreground/80">{balance.total.toFixed(balance.asset === 'VSD' ? 2 : 4)}</TableCell>
+                    <TableCell className="p-1 text-right text-foreground/80">{balance.available.toFixed(balance.asset === 'VSD' ? 2 : 4)}</TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </ScrollArea>

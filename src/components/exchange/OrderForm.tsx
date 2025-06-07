@@ -75,7 +75,11 @@ export function OrderForm({ assetPair, balances }: OrderFormProps) {
 
   const baseAssetBalance = balances.find(b => b.asset === assetPair.baseAsset)?.available || 0;
   const quoteAssetBalance = balances.find(b => b.asset === assetPair.quoteAsset)?.available || 0;
-  const vsdIcon = "https://indiemedia.llc/vsdlogo.jpg";
+  
+  const baseAssetIconUrl = balances.find(b => b.asset === assetPair.baseAsset)?.iconUrl;
+  const quoteAssetIconUrl = balances.find(b => b.asset === assetPair.quoteAsset)?.iconUrl;
+  const isBaseAssetPlaceholder = !baseAssetIconUrl || baseAssetIconUrl.startsWith('https://placehold.co');
+  const isQuoteAssetPlaceholder = !quoteAssetIconUrl || quoteAssetIconUrl.startsWith('https://placehold.co');
 
 
   return (
@@ -162,13 +166,16 @@ export function OrderForm({ assetPair, balances }: OrderFormProps) {
           <div className="text-xs text-muted-foreground mb-3 space-y-1">
             <div className="flex justify-between">
                 <span>Avbl ({assetPair.baseAsset}):</span>
-                <span>{baseAssetBalance.toFixed(4)}</span>
+                <span className="flex items-center">
+                    {baseAssetBalance.toFixed(4)}
+                    {baseAssetIconUrl && <Image src={baseAssetIconUrl} alt={assetPair.baseAsset} width={12} height={12} className="ml-1 rounded-full" data-ai-hint={isBaseAssetPlaceholder ? "token symbol" : `${assetPair.baseAsset.toLowerCase()} token artwork`}/>}
+                </span>
             </div>
             <div className="flex justify-between">
                 <span>Avbl ({assetPair.quoteAsset}):</span>
                 <span className="flex items-center">
                     {quoteAssetBalance.toFixed(assetPair.quoteAsset === 'VSD' ? 2 : 4)}
-                    {assetPair.quoteAsset === 'VSD' && <Image src={vsdIcon} alt="VSD" width={12} height={12} className="ml-1" />}
+                    {quoteAssetIconUrl && <Image src={quoteAssetIconUrl} alt={assetPair.quoteAsset} width={12} height={12} className="ml-1 rounded-full" data-ai-hint={isQuoteAssetPlaceholder ? "token symbol" : (assetPair.quoteAsset === 'VSD' ? "token currency" : `${assetPair.quoteAsset.toLowerCase()} token`)}/>}
                 </span>
             </div>
           </div>

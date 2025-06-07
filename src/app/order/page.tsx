@@ -13,7 +13,12 @@ import { Balances } from '@/components/exchange/Balances';
 import type { AssetPair, OrderBookEntry, TradeEntry, OpenOrderEntry, AssetBalance } from '@/lib/types';
 import { CandlestickChart, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
+import { initialMockMechas } from '@/lib/mockData'; // Import to use Mecha image
+
+const VSD_ICON_URL = "https://indiemedia.llc/vsdlogo.jpg";
+const SOUL_ICON_URL = "https://placehold.co/32x32/A78BFA/4C1D95?text=S"; // Distinct SOUL token icon
+const MECHA_TOKEN_ICON_URL = initialMockMechas[0]?.imageUrl || "https://placehold.co/32x32/A5B4FC/312E81?text=M";
+
 
 const mockAssetPairs: AssetPair[] = [
   { 
@@ -25,7 +30,9 @@ const mockAssetPairs: AssetPair[] = [
     high24h: 155.20,
     low24h: 148.50,
     volume24hBase: 120500,
-    volume24hQuote: 18150375
+    volume24hQuote: 18150375,
+    baseAssetIconUrl: MECHA_TOKEN_ICON_URL,
+    quoteAssetIconUrl: VSD_ICON_URL,
   },
   { 
     baseAsset: 'SOUL', 
@@ -36,7 +43,9 @@ const mockAssetPairs: AssetPair[] = [
     high24h: 26.00,
     low24h: 24.80,
     volume24hBase: 500000,
-    volume24hQuote: 12550000
+    volume24hQuote: 12550000,
+    baseAssetIconUrl: SOUL_ICON_URL,
+    quoteAssetIconUrl: VSD_ICON_URL,
    },
 ];
 
@@ -74,9 +83,9 @@ const generateMockTrades = (count: number = 30, midPrice: number): TradeEntry[] 
 };
 
 const mockBalances: AssetBalance[] = [
-  { asset: 'VSD', total: 10000, available: 8500.50, iconUrl: "https://indiemedia.llc/vsdlogo.jpg" },
-  { asset: 'MECHA', total: 50, available: 45.1234, iconUrl: "https://placehold.co/32x32.png?text=M" },
-  { asset: 'SOUL', total: 200, available: 150.9876, iconUrl: "https://placehold.co/32x32.png?text=S" },
+  { asset: 'VSD', total: 10000, available: 8500.50, iconUrl: VSD_ICON_URL },
+  { asset: 'MECHA', total: 50, available: 45.1234, iconUrl: MECHA_TOKEN_ICON_URL },
+  { asset: 'SOUL', total: 200, available: 150.9876, iconUrl: SOUL_ICON_URL },
 ];
 
 const mockOpenOrders: OpenOrderEntry[] = [

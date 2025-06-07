@@ -145,7 +145,9 @@ export interface AssetPair {
   high24h?: number;
   low24h?: number;
   volume24hBase?: number; 
-  volume24hQuote?: number; 
+  volume24hQuote?: number;
+  baseAssetIconUrl?: string;
+  quoteAssetIconUrl?: string;
 }
 
 // Helper type for ElevenLabs TTS
