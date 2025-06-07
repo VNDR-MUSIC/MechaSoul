@@ -1,3 +1,4 @@
+
 export interface Mecha {
   id: string;
   name: string;
@@ -46,4 +47,51 @@ export interface CustomVoiceLinesOutput {
   voiceLineOnHit: string;
   voiceLineOnMiss: string;
   voiceLineOnDefend: string;
+}
+
+// Types for Exchange/Order Page
+export interface OrderBookEntry {
+  price: number;
+  size: number;
+  total?: number; // Cumulative size
+  type: 'bid' | 'ask';
+}
+
+export interface TradeEntry {
+  id: string;
+  price: number;
+  size: number;
+  time: string; // ISO string or formatted
+  side: 'buy' | 'sell';
+}
+
+export interface OpenOrderEntry {
+  id: string;
+  pair: string; // e.g., "MECHA/VSD"
+  side: 'buy' | 'sell';
+  type: 'limit' | 'market';
+  price: number;
+  amount: number;
+  filledAmount: number;
+  status: 'open' | 'partially_filled' | 'filled' | 'cancelled';
+  createdAt: string;
+}
+
+export interface AssetBalance {
+  asset: string; // e.g., "VSD", "MECHA"
+  total: number;
+  available: number;
+  iconUrl?: string; // Optional URL for asset icon
+}
+
+export interface AssetPair {
+  baseAsset: string; // e.g., "MECHA"
+  quoteAsset: string; // e.g., "VSD"
+  symbol: string; // e.g., "MECHA/VSD"
+  lastPrice?: number;
+  priceChangePercent?: number; // 24h change (e.g., 2.5 for +2.5%, -1.0 for -1.0%)
+  high24h?: number;
+  low24h?: number;
+  volume24hBase?: number; // Volume in base asset
+  volume24hQuote?: number; // Volume in quote asset
 }

@@ -1,5 +1,6 @@
+
 import Link from 'next/link';
-import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot } from 'lucide-react';
+import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart } from 'lucide-react';
 import WalletConnectButton from '@/components/game/WalletConnectButton';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -9,6 +10,7 @@ import { MechaSoulLogo } from '@/components/icons/MechaSoulLogo';
 const navItems = [
   { href: '/forge', label: 'Forge', icon: <Sparkles className="h-5 w-5" /> },
   { href: '/battle', label: 'Battle', icon: <Gamepad2 className="h-5 w-5" /> },
+  { href: '/order', label: 'Order', icon: <CandlestickChart className="h-5 w-5" /> },
   { href: '/championship', label: 'Championship', icon: <Trophy className="h-5 w-5" /> },
   { href: '/my-mechas', label: 'My Mechas', icon: <Bot className="h-5 w-5" /> },
 ];
