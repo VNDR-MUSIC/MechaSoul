@@ -13,8 +13,8 @@ const navItems = [
   { href: '/order', label: 'Order', icon: <CandlestickChart className="h-5 w-5" /> },
   { href: '/championship', label: 'Championship', icon: <Trophy className="h-5 w-5" /> },
   { href: '/my-mechas', label: 'My Mechas', icon: <Bot className="h-5 w-5" /> },
-  { href: '/profile', label: 'Profile', icon: <UserIcon className="h-5 w-5" /> }, // Added Profile link
-  { href: '/legacy', label: 'Legacy', icon: <Gift className="h-5 w-5" /> },
+  { href: '/profile', label: 'Profile', icon: <UserIcon className="h-5 w-5" /> },
+  // { href: '/legacy', label: 'Legacy', icon: <Gift className="h-5 w-5" /> }, // Removed Legacy from header
   { href: '/how-it-works', label: 'How It Works', icon: <Info className="h-5 w-5" /> },
   { href: '/faq', label: 'FAQ', icon: <HelpCircle className="h-5 w-5" /> },
 ];

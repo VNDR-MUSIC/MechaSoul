@@ -3,7 +3,6 @@
 
 import { useState, useEffect } from 'react';
 import type { Mecha } from '@/lib/types';
-// Removed initialMockMechas import
 import Link from 'next/link';
 import Image from 'next/image';
 
@@ -61,6 +60,10 @@ export default function Footer() {
             © {new Date().getFullYear()} MechaSoul: HyperForge Protocol. All rights reserved.{' '}
              <Link href="/hidden-agenda" className="font-medium underline underline-offset-4 hover:text-primary">
                 The Vision
+             </Link>
+             {' | '}
+             <Link href="/legacy" className="font-medium underline underline-offset-4 hover:text-primary">
+                Founder's Legacy
              </Link>.
             </p>
             {isClient && ( 

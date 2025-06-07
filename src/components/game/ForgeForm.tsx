@@ -134,7 +134,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
       <CardHeader>
         <CardTitle className="font-headline text-2xl flex items-center"><Sparkles className="mr-2 h-6 w-6 text-accent" />Custom Forge</CardTitle>
         <CardDescription>
-          Design your unique Mecha by providing a detailed description. This premium option costs <span className="font-bold text-accent">7<Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD</span>.
+          Design your unique Mecha by providing a detailed description. This premium option costs <span className="font-bold text-accent">7 VSD</span>.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -175,12 +175,9 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
           )}
 
           <Button type="submit" className="w-full text-lg py-6 bg-primary hover:bg-primary/90" disabled={isForging}>
-            {isForging ? (
-              <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-            ) : (
-              <Sparkles className="mr-2 h-6 w-6" />
-            )}
-            Forge Mecha
+            <Sparkles className="mr-2 h-6 w-6" />
+            {isForging ? 'Forging...' : 'Forge Mecha'}
+            <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={20} height={20} className="ml-2 h-5 w-5" data-ai-hint="token currency" />
           </Button>
         </form>
       </CardContent>

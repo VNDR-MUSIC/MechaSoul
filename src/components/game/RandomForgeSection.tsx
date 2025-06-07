@@ -15,14 +15,19 @@ interface RandomForgeSectionProps {
 }
 
 const randomPrompts = [
-  "A bulky, heavily armored Juggernaut Mecha with twin Gatling guns and a reinforced cockpit, designed for frontline assaults, GITS anime style.",
-  "An agile Scout Mecha with advanced sensor arrays, optic camouflage, and energy daggers, specialized in reconnaissance and surgical strikes, GITS anime style.",
-  "A majestic Aetherblade Mecha, adorned with flowing energy wings and wielding a giant plasma sword, embodying grace and immense power, GITS anime style.",
-  "A rugged, battle-scarred Sniper Mecha, equipped with a long-range particle cannon and grappling hook for optimal positioning, GITS anime style.",
-  "A mysterious Infiltrator Mecha with a shadowy aura, phase-shifting capabilities, and silent energy weapons, excelling in covert operations, GITS anime style."
+  "A bulky, heavily armored Juggernaut Mecha resembling a futuristic battle tank, with twin plasma cannons and reinforced treads, GITS anime style.",
+  "An agile Scout Mecha designed like a sleek fighter jet with transformable wings, advanced sensor arrays, and energy daggers, GITS anime style.",
+  "A colossal Titan-class Mecha, built for siege warfare, with massive shoulder-mounted artillery and a fortress-like torso, GITS anime style.",
+  "A compact, spider-like Infiltrator Mecha with multiple optic sensors, capable of wall-climbing and deploying EMP charges, GITS anime style.",
+  "A majestic Phoenix-themed Mecha with fiery energy wings, wielding a solar-powered lance, radiating intense heat, GITS anime style.",
+  "A heavily-modified industrial Mecha, now a walking arsenal with salvaged weaponry, hydraulic claws, and a rugged, utilitarian look, GITS anime style.",
+  "A tiny, insectoid Drone Mecha, designed for swarming tactics, equipped with a miniaturized laser and a surprisingly potent explosive charge, GITS anime style.",
+  "A Quadrupedal Mecha resembling a mechanical wolf, built for speed and agility in rough terrain, with a railgun mounted on its back, GITS anime style.",
+  "A Support Mecha with large shield generators, repair drones, and defensive particle barriers, designed to protect allies, GITS anime style.",
+  "An Artillery Mecha shaped like a mobile rocket platform, capable of launching devastating long-range barrages, GITS anime style."
 ];
 
-const mechaClasses = ['Juggernaut', 'Scout', 'Aetherblade', 'Sniper', 'Infiltrator', 'Artillery', 'Support'];
+const mechaClasses = ['Juggernaut', 'Scout', 'Aetherblade', 'Sniper', 'Infiltrator', 'Artillery', 'Support', 'Titan', 'Drone Swarm', 'Quadruped'];
 
 const raritiesWithWeights: { rarity: Mecha['rarity']; weight: number }[] = [
   { rarity: 'Common', weight: 40 },
@@ -142,7 +147,7 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
       <CardHeader>
         <CardTitle className="font-headline text-2xl flex items-center"><Dices className="mr-2 h-6 w-6 text-accent" />Random Generation</CardTitle>
         <CardDescription>
-          Summon a Mecha with random traits and appearance. This option costs <span className="font-bold text-accent">7<Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD</span>.
+          Summon a Mecha with random traits and appearance. This option costs <span className="font-bold text-accent">7 VSD</span>.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -158,12 +163,9 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
         )}
 
         <Button onClick={handleRandomForge} className="w-full text-lg py-6 bg-accent hover:bg-accent/90" disabled={isForging}>
-          {isForging ? (
-            <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-          ) : (
-            <Dices className="mr-2 h-6 w-6" />
-          )}
+          <Dices className="mr-2 h-6 w-6" />
           Generate Random Mecha
+          <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={20} height={20} className="ml-2 h-5 w-5" data-ai-hint="token currency" />
         </Button>
       </CardContent>
     </Card>

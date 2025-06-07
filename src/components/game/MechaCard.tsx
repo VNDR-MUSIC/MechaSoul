@@ -29,6 +29,21 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
   
   const holographicStyle = "relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent";
 
+  let aiHint = "mecha gits"; // Default hint
+  if (mecha.rarity === "Founder's Legacy") {
+    if (mecha.id.includes("BRENTWOOD")) aiHint = "guardian mecha";
+    else if (mecha.id.includes("TRENTON")) aiHint = "jet mecha";
+    else if (mecha.id.includes("MAXWELL")) aiHint = "tank mecha";
+    else aiHint = "founder legacy";
+  } else if (mecha.coreClass?.toLowerCase().includes("tank") || mecha.description?.toLowerCase().includes("tank")) {
+    aiHint = "mecha tank";
+  } else if (mecha.coreClass?.toLowerCase().includes("jet") || mecha.description?.toLowerCase().includes("jet") || mecha.coreClass?.toLowerCase().includes("sky")) {
+    aiHint = "mecha jet";
+  } else if (mecha.coreClass?.toLowerCase().includes("drone") || mecha.description?.toLowerCase().includes("tiny")) {
+    aiHint = "mecha drone";
+  }
+
+
   return (
     <Card className={cn("bg-card/70 backdrop-blur-md shadow-xl hover:shadow-primary/30 transition-all duration-300 flex flex-col group", holographicStyle, className)}>
       <CardHeader className="p-4">
@@ -39,7 +54,7 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
             layout="fill"
             objectFit="cover"
             className="transform group-hover:scale-105 transition-transform duration-300"
-            data-ai-hint={mecha.rarity === "Founder's Legacy" ? "founder legacy" : "mecha gits"}
+            data-ai-hint={aiHint}
           />
            <Badge 
             className={cn(

@@ -89,7 +89,7 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
       <CardHeader>
         <CardTitle className="font-headline text-2xl flex items-center"><UserRoundPlus className="mr-2 h-6 w-6 text-accent" />Random Pilot Recruitment</CardTitle>
         <CardDescription>
-          Recruit a pilot with random traits and appearance. Cost: <span className="font-bold text-accent">3<Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD</span>.
+          Recruit a pilot with random traits and appearance. Cost: <span className="font-bold text-accent">3 VSD</span>.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -105,12 +105,9 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
         )}
 
         <Button onClick={handleRandomForge} className="w-full text-lg py-6 bg-accent hover:bg-accent/90" disabled={isForging}>
-          {isForging ? (
-            <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-          ) : (
-            <Dices className="mr-2 h-6 w-6" />
-          )}
+          <Dices className="mr-2 h-6 w-6" />
           Recruit Random Pilot
+          <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={20} height={20} className="ml-2 h-5 w-5" data-ai-hint="token currency" />
         </Button>
       </CardContent>
     </Card>
