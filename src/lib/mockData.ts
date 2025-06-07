@@ -8,9 +8,9 @@ export const initialMockMechas: Mecha[] = [
     coreClass: 'Juggernaut',
     rarity: 'Legendary',
     description: 'A heavily armored guardian in a GITS anime style, capable of withstanding immense damage. Its primary weapon is a gauss cannon.',
-    imageUrl: 'https://placehold.co/300x400.png', // data-ai-hint="mecha GITS" applied in MechaCard
+    imageUrl: 'https://placehold.co/300x400.png', 
     qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::mecha-001',
-    stats: { power: 90, armor: 95, speed: 30, syncRate: 60, luck: 50 },
+    stats: { power: 97, armor: 102, speed: 30, syncRate: 60, luck: 50 }, // Boosted: power 90+7, armor 95+7
     minted: true,
     owner: '0x1234...AbCd'
   },
@@ -20,7 +20,7 @@ export const initialMockMechas: Mecha[] = [
     coreClass: 'Infiltrator',
     rarity: 'Epic',
     description: 'An agile assassin with GITS anime aesthetics, excelling in covert operations and swift takedowns. Uses energy daggers.',
-    imageUrl: 'https://placehold.co/300x400.png', // data-ai-hint="mecha GITS" applied in MechaCard
+    imageUrl: 'https://placehold.co/300x400.png', 
     qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::mecha-002',
     stats: { power: 75, armor: 50, speed: 90, syncRate: 70, luck: 65 },
     minted: false,
@@ -31,7 +31,7 @@ export const initialMockMechas: Mecha[] = [
     coreClass: 'Sniper',
     rarity: 'Rare',
     description: 'A long-range specialist with advanced targeting systems, rendered in GITS anime style. Prefers aerial combat.',
-    imageUrl: 'https://placehold.co/300x400.png', // data-ai-hint="mecha GITS" applied in MechaCard
+    imageUrl: 'https://placehold.co/300x400.png', 
     qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::mecha-003',
     stats: { power: 80, armor: 40, speed: 70, syncRate: 75, luck: 55 },
   },
@@ -83,7 +83,7 @@ export const initialMockMechas: Mecha[] = [
     description: 'A walking arsenal bristling with cannons and missile pods, in a robust GITS anime style.',
     imageUrl: 'https://placehold.co/300x400.png',
     qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::mecha-008',
-    stats: { power: 92, armor: 85, speed: 35, syncRate: 65, luck: 50 },
+    stats: { power: 99, armor: 92, speed: 35, syncRate: 65, luck: 50 }, // Boosted: power 92+7, armor 85+7
     minted: true,
     owner: '0x5678...EfGh'
   },
@@ -95,7 +95,7 @@ export const initialMockMechas: Mecha[] = [
     description: 'A demonic-looking mecha of immense power, styled with traditional Japanese Oni motifs blended with GITS anime tech.',
     imageUrl: 'https://placehold.co/300x400.png',
     qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::mecha-009',
-    stats: { power: 100, armor: 90, speed: 75, syncRate: 95, luck: 75 },
+    stats: { power: 107, armor: 97, speed: 75, syncRate: 95, luck: 75 }, // Boosted: power 100+7, armor 90+7
     minted: true,
     owner: '0x9ABC...DeFg'
   }

@@ -20,24 +20,30 @@ export default function MyMechasPage() {
 
   useEffect(() => {
     setIsClient(true);
-    // In a real app, fetch user's mechas. For now, use mock data.
-    // Add some randomly generated ones if localstorage indicates some were forged
-    const storedForgedMecha = localStorage.getItem('lastForgedMecha');
-    let currentMechas = [...initialMockMechas]; // Use imported mock data
+    const loadMechas = () => {
+      const storedForgedMechaRaw = localStorage.getItem('lastForgedMecha');
+      let currentMechas = [...initialMockMechas]; 
 
-    if (storedForgedMecha) {
-        try {
-            const forged = JSON.parse(storedForgedMecha) as Mecha;
-             // Ensure QR code for forged mecha is also in the new format
-            forged.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forged.id}`;
-            if (!currentMechas.find(m => m.id === forged.id)) {
-                 currentMechas = [forged, ...currentMechas];
-            }
-        } catch (e) {
-            console.error("Error parsing forged mecha from localStorage", e);
-        }
-    }
-    setMyMechas(currentMechas);
+      if (storedForgedMechaRaw) {
+          try {
+              const forged = JSON.parse(storedForgedMechaRaw) as Mecha;
+              if (!forged.qrCodeUrl || !forged.qrCodeUrl.includes('MechaProfile::')) {
+                forged.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forged.id}`;
+              }
+              
+              const existingIndex = currentMechas.findIndex(m => m.id === forged.id);
+              if (existingIndex !== -1) {
+                currentMechas[existingIndex] = forged; // Update if exists (e.g. minted status changed)
+              } else {
+                currentMechas = [forged, ...currentMechas]; // Add if new
+              }
+          } catch (e) {
+              console.error("Error parsing forged mecha from localStorage", e);
+          }
+      }
+      setMyMechas(currentMechas);
+    };
+    loadMechas();
   }, []);
 
 
@@ -46,7 +52,6 @@ export default function MyMechasPage() {
     setIsSheetOpen(true);
   };
   
-  // This is to avoid hydration mismatch with localStorage access for WalletConnectButton or similar.
   if (!isClient) {
     return (
       <div className="flex justify-center items-center h-64">
@@ -98,12 +103,13 @@ export default function MyMechasPage() {
           onOpenChange={(open) => {
             setIsSheetOpen(open);
             if (!open) {
-              // Potentially refresh the list if mecha data (e.g., minted status) changed
-              // For now, just close. A real app might refetch or update state.
-              const foundMecha = myMechas.find(m => m.id === selectedMecha.id);
-              if (foundMecha && selectedMecha.minted !== undefined && foundMecha.minted !== selectedMecha.minted) {
-                 setMyMechas(prev => prev.map(m => m.id === selectedMecha.id ? {...m, minted: selectedMecha.minted} : m));
-              }
+              // When sheet closes, selectedMecha might have been updated (e.g., minted and stats boosted)
+              // We need to reflect this change in the myMechas list.
+              setMyMechas(prevMechas => 
+                prevMechas.map(m => 
+                  m.id === selectedMecha.id ? { ...selectedMecha } : m
+                )
+              );
             }
           }}
         />
