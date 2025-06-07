@@ -6,6 +6,7 @@ export interface Pilot {
   avatarUrl?: string; // URL or base64 data URI
   backstory?: string;
   pronouns?: string; // e.g., "She/Her", "They/Them"
+  voiceLines?: PilotVoiceLinesOutput; // Added
 }
 
 export interface Mecha {
@@ -23,13 +24,7 @@ export interface Mecha {
     syncRate: number;
     luck: number;
   };
-  voiceLines?: {
-    battleCry: string;
-    weaponSound: string;
-    onHit: string;
-    onMiss: string;
-    onDefend: string;
-  };
+  voiceLines?: CustomVoiceLinesOutput; // This was MechaVoiceLinesOutput, assuming CustomVoiceLinesOutput is the correct one
   minted?: boolean;
   owner?: string; // Wallet address
   pilot?: Pilot; // Optional pilot information
@@ -53,10 +48,10 @@ export interface GenerateMechaBotOutput {
   botDescription: string;
 }
 
-// Input for custom-voice-lines.ts
+// Input for custom-voice-lines.ts (for Mechas)
 export type { CustomVoiceLinesInput } from '@/ai/flows/custom-voice-lines';
 
-// Output from custom-voice-lines.ts
+// Output from custom-voice-lines.ts (for Mechas)
 export interface CustomVoiceLinesOutput {
   battleCry: string;
   weaponSound: string;
@@ -73,7 +68,24 @@ export interface PilotGenerationInput {
 }
 
 // Output from pilot-generation-flow.ts (matches the Pilot type, minus ID which is client-generated)
-export type PilotGenerationOutput = Omit<Pilot, 'id'>;
+export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines'>;
+
+
+// Input for pilot-voice-lines-flow.ts
+export interface PilotVoiceLinesInput {
+  pilotName: string;
+  pilotSpecies: 'Human' | 'Alien Humanoid' | 'AI Construct';
+  pilotDescription: string; // A brief description or backstory to inform voice style
+}
+
+// Output from pilot-voice-lines-flow.ts
+export interface PilotVoiceLinesOutput {
+  signaturePhrase: string;
+  selectionQuote: string;
+  damageQuote: string;
+  victoryQuote: string;
+  commsEffectDescription: string;
+}
 
 
 // Types for Exchange/Order Page
