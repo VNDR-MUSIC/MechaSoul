@@ -59,10 +59,16 @@ export default function ForgePage() {
 
       <Tabs value={forgeType} onValueChange={(value) => setForgeType(value as 'mecha' | 'pilot')} className="w-full">
         <TabsList className="grid w-full grid-cols-2 md:w-1/2 mx-auto mb-8">
-          <TabsTrigger value="mecha" className="py-3 text-base data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
+          <TabsTrigger 
+            value="mecha" 
+            className="py-3 text-base data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-primary/30 data-[state=active]:shadow-md"
+          >
             <Bot className="mr-2 h-5 w-5" /> Forge Mecha
           </TabsTrigger>
-          <TabsTrigger value="pilot" className="py-3 text-base data-[state=active]:bg-accent/10 data-[state=active]:text-accent">
+          <TabsTrigger 
+            value="pilot" 
+            className="py-3 text-base data-[state=active]:bg-accent/10 data-[state=active]:text-accent data-[state=active]:shadow-accent/20 data-[state=active]:shadow"
+          >
             <User className="mr-2 h-5 w-5" /> Forge Pilot
           </TabsTrigger>
         </TabsList>
@@ -162,5 +168,3 @@ export default function ForgePage() {
     </div>
   );
 }
-
-    
