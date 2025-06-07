@@ -108,3 +108,4 @@ export function OrderBook({ bids, asks, assetPairSymbol }: OrderBookProps) {
     </Card>
   );
 }
+

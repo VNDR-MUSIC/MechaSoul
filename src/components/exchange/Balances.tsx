@@ -34,9 +34,9 @@ export function Balances({ balances }: BalancesProps) {
                 <TableRow key={balance.asset} className="hover:bg-muted/10 h-7">
                   <TableCell className="p-1 flex items-center gap-1.5 text-foreground/90">
                     {balance.asset === 'VSD' ? (
-                      <Image src={VSD_ICON_URL} alt="VSD" width={16} height={16} className="rounded-full" />
+                      <Image src={VSD_ICON_URL} alt="VSD" width={16} height={16} className="rounded-full" data-ai-hint="token currency" />
                     ) : balance.iconUrl ? (
-                      <Image src={balance.iconUrl} alt={balance.asset} width={16} height={16} className="rounded-full" />
+                      <Image src={balance.iconUrl} alt={balance.asset} width={16} height={16} className="rounded-full" data-ai-hint="token asset" />
                     ) : (
                       <div className="w-4 h-4 bg-muted rounded-full flex items-center justify-center text-xs text-muted-foreground">
                         {balance.asset.charAt(0)}
@@ -55,3 +55,4 @@ export function Balances({ balances }: BalancesProps) {
     </Card>
   );
 }
+

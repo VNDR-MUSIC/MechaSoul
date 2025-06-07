@@ -93,3 +93,4 @@ export function OpenOrdersTable({ openOrders, onCancelOrder }: OpenOrdersTablePr
     </Card>
   );
 }
+

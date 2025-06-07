@@ -67,3 +67,4 @@ export function AssetPairSelector({ assetPairs, selectedPair, onPairChange }: As
     </Card>
   );
 }
+

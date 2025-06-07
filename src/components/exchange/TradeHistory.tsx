@@ -47,3 +47,4 @@ export function TradeHistory({ trades, assetPairSymbol }: TradeHistoryProps) {
     </Card>
   );
 }
+

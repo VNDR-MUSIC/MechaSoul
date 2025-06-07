@@ -54,7 +54,6 @@ export function OrderForm({ assetPair, balances }: OrderFormProps) {
         setAmount(value); // For market buy, total IS the amount in quote asset
     } else if (orderType === 'market' && activeTab === 'sell' && price && value) {
         // This case is a bit ambiguous for market sell total. Usually it's just amount of base.
-        // Let's assume if they fill total on market sell, it implies amount of base * market_price.
         // For now, we'll just set amount directly.
     } else {
         // setAmount(''); // Avoid clearing amount if price is not set yet
@@ -182,3 +181,4 @@ export function OrderForm({ assetPair, balances }: OrderFormProps) {
     </Card>
   );
 }
+

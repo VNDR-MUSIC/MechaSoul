@@ -152,3 +152,4 @@ export interface AssetPair {
 export interface TextToSpeechOutput {
     audioDataUri: string; // Will store base64 audio data URI
 }
+
