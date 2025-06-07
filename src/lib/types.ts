@@ -16,11 +16,11 @@ export interface Pilot {
   id: string;
   name: string;
   species: Species;
-  avatarUrl?: string;
+  avatarUrl?: string; // Will be omitted in QR export
   backstory?: string;
   pronouns?: string;
   pilotTrait: string;
-  voiceLines?: PilotVoiceLinesOutput;
+  voiceLines?: PilotVoiceLinesOutput; // Will be omitted in QR export
 }
 
 export interface CustomVoiceLinesOutput {
@@ -51,8 +51,8 @@ export interface Mecha {
   description: string;
   backstory?: string;
   designPhilosophy?: string;
-  imageUrl: string;
-  qrCodeUrl: string;
+  imageUrl: string; // Will be omitted in QR export
+  qrCodeUrl: string; // Will be omitted in QR export
   stats?: {
     speed: number;
     power: number;
@@ -60,13 +60,26 @@ export interface Mecha {
     syncRate: number;
     luck: number;
   };
-  marketValue: number; // Added marketValue
-  voiceLines?: CustomVoiceLinesOutput;
+  marketValue: number;
+  voiceLines?: CustomVoiceLinesOutput; // Will be omitted in QR export
   minted?: boolean;
   owner?: string;
-  pilot?: Pilot;
+  pilot?: Pilot; // Pilot data within Mecha will also be sanitized for QR
   battleHistory?: BattleRecord[];
 }
+
+// For QR Export - sanitized versions
+export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'voiceLines'>;
+export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'voiceLines' | 'pilot'> & {
+  pilot?: SanitizedPilot; // Ensure pilot within Mecha is also sanitized
+};
+
+export interface HangarData {
+  mechas: SanitizedMecha[];
+  pilots: SanitizedPilot[];
+  exportTimestamp: string;
+}
+
 
 export interface LeaderboardEntry {
   rank: number;

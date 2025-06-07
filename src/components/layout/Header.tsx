@@ -1,9 +1,9 @@
 
 import Link from 'next/link';
-import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, Gift } from 'lucide-react';
+import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, Gift, User as UserIcon } from 'lucide-react'; // Added UserIcon
 import WalletConnectButton from '@/components/game/WalletConnectButton';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'; // Added SheetHeader, SheetTitle
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Menu } from 'lucide-react';
 import { MechaSoulLogo } from '@/components/icons/MechaSoulLogo';
 
@@ -13,6 +13,7 @@ const navItems = [
   { href: '/order', label: 'Order', icon: <CandlestickChart className="h-5 w-5" /> },
   { href: '/championship', label: 'Championship', icon: <Trophy className="h-5 w-5" /> },
   { href: '/my-mechas', label: 'My Mechas', icon: <Bot className="h-5 w-5" /> },
+  { href: '/profile', label: 'Profile', icon: <UserIcon className="h-5 w-5" /> }, // Added Profile link
   { href: '/legacy', label: 'Legacy', icon: <Gift className="h-5 w-5" /> },
   { href: '/how-it-works', label: 'How It Works', icon: <Info className="h-5 w-5" /> },
   { href: '/faq', label: 'FAQ', icon: <HelpCircle className="h-5 w-5" /> },
@@ -53,7 +54,6 @@ export default function Header() {
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-[300px] sm:w-[350px] bg-background p-6">
-              {/* Added SheetTitle for accessibility, visually hidden */}
               <SheetHeader className="sr-only">
                 <SheetTitle>Main Navigation Menu</SheetTitle>
               </SheetHeader>
@@ -85,4 +85,3 @@ export default function Header() {
     </header>
   );
 }
-
