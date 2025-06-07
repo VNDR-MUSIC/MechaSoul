@@ -1,13 +1,13 @@
+
 'use server';
 
 /**
- * @fileOverview This file defines a Genkit flow for generating custom voice lines for Mecha Soul bots using ElevenLabs.
- *
- * The flow takes a description of the Mecha and generates unique voice lines, enhancing the bot's personality and battle immersion.
+ * @fileOverview This file defines a Genkit flow for generating custom voice lines for Mecha Soul bots.
+ * The flow produces textual content intended for use with a voice synthesis and sound effect generation service like ElevenLabs.
  *
  * @exports generateCustomVoiceLines - An async function to generate custom voice lines for a Mecha.
  * @exports CustomVoiceLinesInput - The input type for the generateCustomVoiceLines function.
- * @exports CustomVoiceLinesOutput - The output type for the generateCustomVoiceLines function.
+ * @exports CustomVoiceLinesOutput - The output type for the generateCustomVoiceLines function, containing text for synthesis.
  */
 
 import {ai} from '@/ai/genkit';
@@ -21,17 +21,17 @@ const CustomVoiceLinesInputSchema = z.object({
   battleCrySuggestion: z
     .string()
     .optional()
-    .describe('Suggested battle cry for the Mecha.  If not provided, one will be generated.'),
+    .describe('Suggested battle cry for the Mecha. If not provided, one will be generated.'),
 });
 export type CustomVoiceLinesInput = z.infer<typeof CustomVoiceLinesInputSchema>;
 
 // Define the output schema
 const CustomVoiceLinesOutputSchema = z.object({
-  battleCry: z.string().describe('The generated battle cry for the Mecha.'),
-  weaponSound: z.string().describe('A description of the sound its weapon makes.'),
-  voiceLineOnHit: z.string().describe('A voice line the mecha says when it hits an opponent.'),
-  voiceLineOnMiss: z.string().describe('A voice line the mecha says when it misses an opponent.'),
-  voiceLineOnDefend: z.string().describe('A voice line the mecha says when it defends an attack.'),
+  battleCry: z.string().describe('The text of the battle cry, suitable for voice synthesis.'),
+  weaponSound: z.string().describe('A detailed textual description of the sound its weapon makes, intended for a sound generation service.'),
+  voiceLineOnHit: z.string().describe('The text of a voice line for when the mecha hits an opponent, suitable for voice synthesis.'),
+  voiceLineOnMiss: z.string().describe('The text of a voice line for when the mecha misses an opponent, suitable for voice synthesis.'),
+  voiceLineOnDefend: z.string().describe('The text of a voice line for when the mecha defends an attack, suitable for voice synthesis.'),
 });
 export type CustomVoiceLinesOutput = z.infer<typeof CustomVoiceLinesOutputSchema>;
 
@@ -39,23 +39,25 @@ export type CustomVoiceLinesOutput = z.infer<typeof CustomVoiceLinesOutputSchema
 const generateSoundEffectDescription = ai.defineTool(
   {
     name: 'generateSoundEffectDescription',
-    description: 'Generates a description of a sound effect based on the given mecha description.',
+    description: 'Generates a detailed textual description of a sound effect based on the given mecha description, intended for a sound generation service.',
     inputSchema: z.object({
       mechaDescription: z
         .string()
         .describe('A detailed description of the Mecha, including its class, origin, and personality.'),
-      soundType: z.enum(['weapon']).describe('The type of sound effect to generate.'),
+      soundType: z.enum(['weapon']).describe('The type of sound effect to generate (e.g., weapon firing, footsteps, thrusters).'),
     }),
-    outputSchema: z.string().describe('A description of the sound effect.'),
+    outputSchema: z.string().describe('A rich description of the sound effect, providing enough detail for a sound generation service to synthesize it.'),
   },
   async input => {
     const {mechaDescription, soundType} = input;
-    // In a real application, this would call an actual service or API.
-    // For now, we'll just return a placeholder based on the soundType.
+    // In a real application, this tool's function body would be the place
+    // to integrate the ElevenLabs API call if you were generating audio directly,
+    // or to further refine the description if ElevenLabs needs a specific format.
+    // For now, it returns a descriptive placeholder.
     if (soundType === 'weapon') {
-      return `A powerful ${mechaDescription} weapon sound.`;
+      return `The sound of a high-energy plasma cannon firing from a ${mechaDescription.toLowerCase().includes('class') ? '' : 'class '} ${mechaDescription}, characterized by a sharp crackle, a deep hum, and a powerful impact resonance.`;
     }
-    return 'A generic sound effect description.';
+    return `A generic, but distinct, mechanical sound effect suitable for a ${mechaDescription}.`;
   }
 );
 
@@ -65,26 +67,23 @@ const customVoiceLinesPrompt = ai.definePrompt({
   input: {schema: CustomVoiceLinesInputSchema},
   output: {schema: CustomVoiceLinesOutputSchema},
   tools: [generateSoundEffectDescription],
-  prompt: `You are an AI specializing in generating voice lines and sound effects for Mecha Soul battle bots.
+  prompt: `You are an AI specializing in crafting compelling voice lines and detailed sound effect descriptions for Mecha Soul battle bots, intended for use with advanced audio generation services.
 
-Given the following description of a Mecha, generate unique voice lines and sound effects that fit its personality and style.
+Given the following description of a Mecha, generate unique voice lines (as text) and a textual description for its weapon sound that fit its personality and style.
 
 Mecha Description: {{{mechaDescription}}}
 
-{% if battleCrySuggestion %}Suggested Battle Cry: {{{battleCrySuggestion}}}\n{% endif %}
+{{#if battleCrySuggestion}}Suggested Battle Cry: {{{battleCrySuggestion}}}{{/if}}
 
-Based on the mecha description, and suggested battle cry, create the following:
+Based on the mecha description, and any suggested battle cry, create the following:
 
-*   A battle cry for the mecha.
-*   A description of the sound its weapon makes, using the generateSoundEffectDescription tool.
-*   A voice line the mecha says when it hits an opponent.
-*   A voice line the mecha says when it misses an opponent.
-*   A voice line the mecha says when it defends an attack.
+*   A battle cry for the mecha (text for voice synthesis).
+*   A detailed textual description of the sound its primary weapon makes, using the 'generateSoundEffectDescription' tool. This description should be rich enough for a sound synthesis engine.
+*   A voice line (text for voice synthesis) the mecha says when it hits an opponent.
+*   A voice line (text for voice synthesis) the mecha says when it misses an opponent.
+*   A voice line (text for voice synthesis) the mecha says when it defends an attack.
 
-Ensure the voice lines and sound effects are consistent with the Mecha's description and battle cry.
-
-Consider the mecha's class, origin, and personality when generating the voice lines and sound effects.
-
+Ensure the voice lines and sound effect descriptions are consistent with the Mecha's class, origin, and personality. The output should be raw text, ready for processing by a text-to-speech or sound generation API.
 
 Output format: JSON
 `,
@@ -104,11 +103,14 @@ const customVoiceLinesFlow = ai.defineFlow(
 );
 
 /**
- * Generates custom voice lines for a Mecha Soul bot.
+ * Generates custom voice lines (textual content) for a Mecha Soul bot,
+ * intended for use with a voice synthesis and sound effect generation service.
  *
  * @param input - The input data for generating voice lines.
- * @returns The generated voice lines and sound effects.
+ * @returns The generated voice lines and sound effect descriptions as text.
  */
 export async function generateCustomVoiceLines(input: CustomVoiceLinesInput): Promise<CustomVoiceLinesOutput> {
   return customVoiceLinesFlow(input);
 }
+
+    
