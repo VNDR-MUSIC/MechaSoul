@@ -5,21 +5,22 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { PageTitle } from '@/components/game/PageTitle';
-import { QrCode, Swords, ShieldAlert, Info, Bot, ShieldCheck } from 'lucide-react';
+import { QrCode, Swords, ShieldAlert, Info, Bot, ShieldCheck, Fingerprint, UserCheck, LogIn } from 'lucide-react';
 import { QRScannerModal } from '@/components/game/QRScannerModal';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import Image from 'next/image';
 import type { Mecha, BattleRecord } from '@/lib/types';
-// Removed initialMockMechas import
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 interface OpponentInfo {
   name: string;
   type: 'qr' | 'sentinel';
-  id?: string; // Sentinel ID or QR data
+  id?: string;
   mechaClass?: string;
   imageUrl?: string;
 }
@@ -31,25 +32,50 @@ export default function BattlePage() {
   const router = useRouter();
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
+  
   const [playerMecha, setPlayerMecha] = useState<Mecha | null>(null);
+  const [playerMechaIdentified, setPlayerMechaIdentified] = useState(false);
+  const [mechaIdCode, setMechaIdCode] = useState('');
+
   const [availableSentinels, setAvailableSentinels] = useState<Mecha[]>([]);
 
   useEffect(() => {
     setIsClient(true);
     if (typeof window !== 'undefined') {
-      const storedMechaRaw = localStorage.getItem('lastForgedMecha');
-      if (storedMechaRaw) {
-        try {
-          setPlayerMecha(JSON.parse(storedMechaRaw));
-        } catch (e) {
-          console.error("Error parsing player Mecha from localStorage", e);
-        }
-      }
-      // In a real app, Sentinels might be fetched from a backend.
-      // For now, with initialMockMechas empty, this list will be empty.
+      // Sentinels would be fetched or loaded here. Currently empty due to mockData removal.
       setAvailableSentinels([]); 
     }
   }, []);
+
+  const handleLoadPlayerMecha = () => {
+    if (typeof window !== 'undefined') {
+      const storedMechaRaw = localStorage.getItem('lastForgedMecha');
+      if (storedMechaRaw) {
+        try {
+          const loadedMecha = JSON.parse(storedMechaRaw);
+          setPlayerMecha(loadedMecha);
+          setPlayerMechaIdentified(true);
+          setBattleLog(prev => [...prev, `Player Mecha '${loadedMecha.name}' identified and ready for battle.`]);
+          toast({ title: "Mecha Loaded", description: `${loadedMecha.name} is ready for deployment.` });
+        } catch (e) {
+          console.error("Error parsing player Mecha from localStorage", e);
+          toast({ variant: "destructive", title: "Load Failed", description: "Could not load your Mecha data." });
+          setPlayerMechaIdentified(false);
+        }
+      } else {
+        toast({ variant: "destructive", title: "No Mecha Found", description: "No forged Mecha data found in your local storage." });
+        setPlayerMechaIdentified(false);
+      }
+    }
+    // The mechaIdCode input is for UI concept now; actual lookup would use it.
+  };
+  
+  const handleChangeMecha = () => {
+    setPlayerMecha(null);
+    setPlayerMechaIdentified(false);
+    setOpponentInfo(null); // Also reset opponent if changing player mecha
+    setBattleLog(prev => [...prev, "Player Mecha changed. Please identify your new Mecha."]);
+  };
 
   const handleScanSuccess = (data: string) => {
     if (data.startsWith("MechaProfile::")) {
@@ -77,48 +103,60 @@ export default function BattlePage() {
   const saveBattleRecord = (record: BattleRecord) => {
     if (!playerMecha) return;
 
-    const storedMechaRaw = localStorage.getItem('lastForgedMecha');
-    if (storedMechaRaw) {
-      try {
-        let mechaToUpdate: Mecha = JSON.parse(storedMechaRaw);
-        if (mechaToUpdate.id === playerMecha.id) { // Ensure it's the correct mecha
-          if (!mechaToUpdate.battleHistory) {
-            mechaToUpdate.battleHistory = [];
-          }
-          mechaToUpdate.battleHistory.unshift(record);
-          localStorage.setItem('lastForgedMecha', JSON.stringify(mechaToUpdate));
-          setPlayerMecha(mechaToUpdate); 
-          toast({ title: "Battle Record Saved", description: `History updated for ${mechaToUpdate.name}.` });
-        }
-      } catch (e) {
-        console.error("Error saving battle record to localStorage", e);
-      }
+    // Since playerMecha is already loaded and up-to-date from the "Load Mecha" step,
+    // we modify it directly and save it back.
+    let mechaToUpdate = { ...playerMecha };
+    if (!mechaToUpdate.battleHistory) {
+      mechaToUpdate.battleHistory = [];
     }
+    mechaToUpdate.battleHistory.unshift(record);
+    
+    localStorage.setItem('lastForgedMecha', JSON.stringify(mechaToUpdate)); // Save the updated mecha
+    setPlayerMecha(mechaToUpdate); // Update state to reflect new history instantly if sheet is open for this mecha
+    
+    // Also update in 'recentlyForgedMechas' if it exists there
+    const recentlyForgedRaw = localStorage.getItem('recentlyForgedMechas');
+    if (recentlyForgedRaw) {
+        try {
+            let recentlyForged: Mecha[] = JSON.parse(recentlyForgedRaw);
+            const index = recentlyForged.findIndex(m => m.id === mechaToUpdate.id);
+            if (index !== -1) {
+                recentlyForged[index] = mechaToUpdate;
+                localStorage.setItem('recentlyForgedMechas', JSON.stringify(recentlyForged));
+            }
+        } catch (e) {
+            console.error("Error updating battle record in recentlyForgedMechas", e);
+        }
+    }
+    toast({ title: "Battle Record Saved", description: `History updated for ${mechaToUpdate.name}.` });
   };
 
   const simulateBattle = () => {
-    if (!opponentInfo) {
-      setBattleLog(prev => [...prev, "Error: No opponent selected for battle."]);
+    if (!playerMechaIdentified || !playerMecha) {
+      setBattleLog(prev => [...prev, "Error: Player Mecha not identified."]);
+      toast({ variant: "destructive", title: "Battle Error", description: "Please load your Mecha first." });
       return;
     }
-
-    const playerMechaName = playerMecha?.name || "Your Mecha";
-    const playerMechaId = playerMecha?.id || "player-default";
+    if (!opponentInfo) {
+      setBattleLog(prev => [...prev, "Error: No opponent selected for battle."]);
+      toast({ variant: "destructive", title: "Battle Error", description: "Please select an opponent." });
+      return;
+    }
     
-    setBattleLog(prev => [...prev, `--- Battle Start: ${playerMechaName} vs ${opponentInfo.name} ---`]);
+    setBattleLog(prev => [...prev, `--- Battle Start: ${playerMecha.name} vs ${opponentInfo.name} ---`]);
     
     const results: BattleRecord['result'][] = ['Victory', 'Defeat', 'Draw'];
     const battleResult = results[Math.floor(Math.random() * results.length)];
     
-    let currentLog = [`${playerMechaName} engages ${opponentInfo.name}!`];
-    setTimeout(() => setBattleLog(prev => [...prev, `${playerMechaName} attacks! Deals ${Math.floor(Math.random() * 50) + 10} damage.`]), 500);
+    let currentLog = [`${playerMecha.name} engages ${opponentInfo.name}!`];
+    setTimeout(() => setBattleLog(prev => [...prev, `${playerMecha.name} attacks! Deals ${Math.floor(Math.random() * 50) + 10} damage.`]), 500);
     setTimeout(() => setBattleLog(prev => [...prev, `${opponentInfo.name} retaliates! Deals ${Math.floor(Math.random() * 50) + 10} damage.`]), 1000);
     setTimeout(() => {
-      currentLog.push(`Critical maneuver by ${playerMechaName}!`);
+      currentLog.push(`Critical maneuver by ${playerMecha.name}!`);
       if (battleResult === 'Victory') {
-        currentLog.push(`${playerMechaName} emerges VICTORIOUS!`);
+        currentLog.push(`${playerMecha.name} emerges VICTORIOUS!`);
       } else if (battleResult === 'Defeat') {
-        currentLog.push(`${opponentInfo.name} has DEFEATED ${playerMechaName}!`);
+        currentLog.push(`${opponentInfo.name} has DEFEATED ${playerMecha.name}!`);
       } else {
         currentLog.push(`The battle ends in a DRAW!`);
       }
@@ -132,53 +170,104 @@ export default function BattlePage() {
         opponentMechaClass: opponentInfo.type === 'sentinel' ? opponentInfo.mechaClass : 'Unknown Class',
         result: battleResult,
         date: new Date().toISOString(),
-        mechaId: playerMechaId,
-        mechaName: playerMechaName,
+        mechaId: playerMecha.id,
+        mechaName: playerMecha.name,
         details: opponentInfo.type === 'sentinel' ? `Fought HyperForge Sentinel` : `Scanned Opponent Challenge`
       };
-      if (playerMecha) {
-         saveBattleRecord(record);
-      }
+      saveBattleRecord(record);
 
     }, 1500);
   };
 
-  const playerDisplayMecha = playerMecha || { name: "Your Default Mecha", imageUrl: "https://placehold.co/300x200.png?text=PLAYER" };
+  const playerDisplayMecha = playerMecha || { name: "Identify Your Mecha", imageUrl: "https://placehold.co/600x400.png?text=PLAYER", coreClass: "Unknown" };
 
   return (
     <div className="space-y-8">
       <PageTitle
         title="Battle Hub"
-        subtitle="Scan QR codes or challenge AI Sentinels to test your mettle."
+        subtitle="Identify your Mecha, then scan QR codes or challenge AI Sentinels."
         icon={<Swords size={36} />}
       />
 
       <div className="grid md:grid-cols-3 gap-8 items-start">
         <div className="md:col-span-1 space-y-6">
+          {/* Step 1: Identify Player Mecha */}
           <Card className="bg-card/80 backdrop-blur-sm">
             <CardHeader>
-              <CardTitle className="font-headline text-xl">Engage Opponent</CardTitle>
+              <CardTitle className="font-headline text-xl flex items-center">
+                <Fingerprint className="mr-2 h-6 w-6 text-primary" /> 1. Identify Your Mecha
+              </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
-              <Button onClick={() => setIsScannerOpen(true)} className="w-full bg-accent hover:bg-accent/90">
-                <QrCode className="mr-2 h-5 w-5" /> Scan Challenge QR
-              </Button>
-              {opponentInfo && (
-                 <Button onClick={simulateBattle} size="lg" className="w-full bg-primary hover:bg-primary/80 mt-2">
-                    <Swords className="mr-2 h-5 w-5" /> Start Simulated Battle
-                </Button>
-              )}
-              {opponentInfo && (
-                <Alert variant="default" className="border-primary/30 bg-primary/10 mt-2">
-                  <ShieldAlert className="h-5 w-5 text-primary" />
-                  <AlertTitle className="text-primary">Opponent: {opponentInfo.name}</AlertTitle>
+            <CardContent className="space-y-4">
+              {!playerMechaIdentified ? (
+                <>
+                  <div>
+                    <Label htmlFor="mechaIdCode" className="text-sm">Enter Your Mecha ID Code (Conceptual)</Label>
+                    <Input 
+                      id="mechaIdCode" 
+                      type="text" 
+                      placeholder="e.g., MECHA-XYZ-123" 
+                      value={mechaIdCode}
+                      onChange={(e) => setMechaIdCode(e.target.value)}
+                      className="mt-1"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">For now, this loads your last forged Mecha.</p>
+                  </div>
+                  <Button onClick={handleLoadPlayerMecha} className="w-full bg-primary hover:bg-primary/90">
+                    <LogIn className="mr-2 h-5 w-5" /> Load Mecha
+                  </Button>
+                </>
+              ) : (
+                <Alert variant="default" className="border-green-500/30 bg-green-500/10">
+                  <UserCheck className="h-5 w-5 text-green-400" />
+                  <AlertTitle className="text-green-300">Mecha Loaded: {playerMecha?.name}</AlertTitle>
                   <AlertDescription>
-                    {opponentInfo.type === 'qr' ? `Scanned QR Challenge.` : `Challenging Sentinel: ${opponentInfo.mechaClass || 'Unknown Class'}`}
+                    Class: {playerMecha?.coreClass}. You can now select an opponent.
                   </AlertDescription>
+                  <Button variant="outline" size="sm" onClick={handleChangeMecha} className="mt-3 w-full text-xs border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive-foreground">
+                    Change Mecha
+                  </Button>
                 </Alert>
               )}
             </CardContent>
           </Card>
+
+          {/* Step 2: Engage Opponent (conditional) */}
+          {playerMechaIdentified && (
+            <Card className="bg-card/80 backdrop-blur-sm">
+              <CardHeader>
+                <CardTitle className="font-headline text-xl">2. Engage Opponent</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button onClick={() => setIsScannerOpen(true)} className="w-full bg-accent hover:bg-accent/90" disabled={!playerMechaIdentified}>
+                  <QrCode className="mr-2 h-5 w-5" /> Scan Challenge QR
+                </Button>
+                {opponentInfo && playerMechaIdentified && (
+                   <Button onClick={simulateBattle} size="lg" className="w-full bg-primary hover:bg-primary/80 mt-2">
+                      <Swords className="mr-2 h-5 w-5" /> Start Simulated Battle
+                  </Button>
+                )}
+                {opponentInfo && (
+                  <Alert variant="default" className="border-primary/30 bg-primary/10 mt-2">
+                    <ShieldAlert className="h-5 w-5 text-primary" />
+                    <AlertTitle className="text-primary">Opponent: {opponentInfo.name}</AlertTitle>
+                    <AlertDescription>
+                      {opponentInfo.type === 'qr' ? `Scanned QR Challenge.` : `Challenging Sentinel: ${opponentInfo.mechaClass || 'Unknown Class'}`}
+                    </AlertDescription>
+                  </Alert>
+                )}
+                 {!opponentInfo && (
+                    <Alert variant="default" className="border-accent/30 bg-accent/10 mt-4">
+                        <Info className="h-5 w-5 text-accent" />
+                        <AlertTitle className="text-accent">Awaiting Opponent</AlertTitle>
+                        <AlertDescription>
+                            Scan a QR or select a Sentinel to challenge.
+                        </AlertDescription>
+                    </Alert>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           <Card className="bg-card/80 backdrop-blur-sm">
             <CardHeader>
@@ -188,7 +277,7 @@ export default function BattlePage() {
               {battleLog.length === 0 ? (
                 <p className="text-muted-foreground text-sm">No battle actions yet.</p>
               ) : (
-                <ScrollArea className="h-60 ">
+                <ScrollArea className="h-60">
                   <div className="space-y-1">
                   {battleLog.map((log, index) => (
                     <p key={index} className="text-xs font-mono text-muted-foreground animate-fadeIn">
@@ -209,7 +298,7 @@ export default function BattlePage() {
           <CardContent className="space-y-4">
             <div className="flex flex-col sm:flex-row items-center justify-around gap-4 p-4">
               <div className="flex flex-col items-center text-center w-full sm:w-2/5">
-                <div className="h-48 w-full sm:h-64 relative rounded-lg overflow-hidden bg-muted border-2 border-blue-500/50 shadow-lg">
+                <div className={`h-48 w-full sm:h-64 relative rounded-lg overflow-hidden bg-muted border-2 ${playerMechaIdentified ? 'border-blue-500/50' : 'border-muted'} shadow-lg`}>
                   <Image
                     src={playerDisplayMecha.imageUrl || "https://placehold.co/600x400.png?text=Player"}
                     alt={playerDisplayMecha.name}
@@ -219,7 +308,7 @@ export default function BattlePage() {
                   />
                 </div>
                 <h3 className="mt-2 font-semibold text-lg text-blue-400">{playerDisplayMecha.name}</h3>
-                <p className="text-xs text-muted-foreground">{playerMecha?.coreClass || 'Default Class'}</p>
+                <p className="text-xs text-muted-foreground">{playerDisplayMecha.coreClass}</p>
               </div>
 
               <p className="text-4xl font-bold text-primary animate-pulse">VS</p>
@@ -235,15 +324,15 @@ export default function BattlePage() {
                   />
                 </div>
                 <h3 className="mt-2 font-semibold text-lg text-red-400">{opponentInfo?.name || "Awaiting Opponent"}</h3>
-                 <p className="text-xs text-muted-foreground">{opponentInfo?.mechaClass || (opponentInfo ? 'Unknown Class' : 'Scan or Select')}</p>
+                 <p className="text-xs text-muted-foreground">{opponentInfo?.mechaClass || (opponentInfo ? 'Unknown Class' : (playerMechaIdentified ? 'Select Opponent' : 'Identify Mecha First'))}</p>
               </div>
             </div>
-             {!opponentInfo && (
-                <Alert variant="default" className="border-accent/30 bg-accent/10 mt-4">
-                  <Info className="h-5 w-5 text-accent" />
-                  <AlertTitle className="text-accent">Awaiting Engagement</AlertTitle>
+             {!playerMechaIdentified && (
+                <Alert variant="default" className="border-primary/30 bg-primary/10 mt-4">
+                  <Info className="h-5 w-5 text-primary" />
+                  <AlertTitle className="text-primary">Load Your Mecha</AlertTitle>
                   <AlertDescription>
-                    Scan an opponent's challenge QR or select a HyperForge Sentinel to initiate a battle.
+                    Please identify your Mecha using the form on the left to enable battle options.
                   </AlertDescription>
                 </Alert>
             )}
@@ -251,40 +340,43 @@ export default function BattlePage() {
         </Card>
       </div>
 
-      <Card className="bg-card/80 backdrop-blur-sm mt-8">
-        <CardHeader>
-          <CardTitle className="font-headline text-xl flex items-center">
-            <ShieldCheck className="mr-2 h-6 w-6 text-green-400" /> Challenge a HyperForge Sentinel (AI)
-          </CardTitle>
-          <CardDescription>Hone your skills against AI-controlled Mechas from the HyperForge.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {availableSentinels.length > 0 ? (
-            <ScrollArea className="w-full">
-              <div className="flex space-x-4 pb-4">
-                {availableSentinels.slice(0, 5).map(sentinel => (
-                  <Card key={sentinel.id} className="w-[200px] flex-shrink-0 bg-muted/30 hover:shadow-lg">
-                    <CardHeader className="p-2">
-                       <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-2">
-                        <Image src={sentinel.imageUrl} alt={sentinel.name} layout="fill" objectFit="cover" data-ai-hint={`${sentinel.coreClass} mecha AI`}/>
-                      </div>
-                      <CardTitle className="text-sm font-semibold truncate">{sentinel.name}</CardTitle>
-                      <CardDescription className="text-xs">{sentinel.coreClass} - {sentinel.rarity}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="p-2 pt-0">
-                      <Button size="sm" variant="outline" className="w-full text-xs" onClick={() => handleChallengeSentinel(sentinel)}>
-                        <Bot className="mr-1.5 h-3 w-3" /> Challenge
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </ScrollArea>
-          ) : (
-            <p className="text-muted-foreground">No HyperForge Sentinels available for challenge currently. More may be added as you forge Mechas or via updates.</p>
-          )}
-        </CardContent>
-      </Card>
+      {/* Challenge Sentinel Section (conditional) */}
+      {playerMechaIdentified && (
+        <Card className="bg-card/80 backdrop-blur-sm mt-8">
+          <CardHeader>
+            <CardTitle className="font-headline text-xl flex items-center">
+              <ShieldCheck className="mr-2 h-6 w-6 text-green-400" /> Challenge a HyperForge Sentinel (AI)
+            </CardTitle>
+            <CardDescription>Hone your skills against AI-controlled Mechas from the HyperForge. (Requires Player Mecha to be identified)</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {availableSentinels.length > 0 ? (
+              <ScrollArea className="w-full">
+                <div className="flex space-x-4 pb-4">
+                  {availableSentinels.slice(0, 5).map(sentinel => (
+                    <Card key={sentinel.id} className="w-[200px] flex-shrink-0 bg-muted/30 hover:shadow-lg">
+                      <CardHeader className="p-2">
+                         <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-2">
+                          <Image src={sentinel.imageUrl} alt={sentinel.name} layout="fill" objectFit="cover" data-ai-hint={`${sentinel.coreClass} mecha AI`}/>
+                        </div>
+                        <CardTitle className="text-sm font-semibold truncate">{sentinel.name}</CardTitle>
+                        <CardDescription className="text-xs">{sentinel.coreClass} - {sentinel.rarity}</CardDescription>
+                      </CardHeader>
+                      <CardContent className="p-2 pt-0">
+                        <Button size="sm" variant="outline" className="w-full text-xs" onClick={() => handleChallengeSentinel(sentinel)} disabled={!playerMechaIdentified}>
+                          <Bot className="mr-1.5 h-3 w-3" /> Challenge
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </ScrollArea>
+            ) : (
+              <p className="text-muted-foreground">No HyperForge Sentinels available for challenge currently. More may be added as you forge Mechas or via updates.</p>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
 
       <QRScannerModal
@@ -295,3 +387,4 @@ export default function BattlePage() {
     </div>
   );
 }
+
