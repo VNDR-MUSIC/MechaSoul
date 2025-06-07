@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle } from 'lucide-react';
 import WalletConnectButton from '@/components/game/WalletConnectButton';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'; // Added SheetHeader, SheetTitle
 import { Menu } from 'lucide-react';
 import { MechaSoulLogo } from '@/components/icons/MechaSoulLogo';
 
@@ -52,6 +52,10 @@ export default function Header() {
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-[300px] sm:w-[350px] bg-background p-6">
+              {/* Added SheetTitle for accessibility, visually hidden */}
+              <SheetHeader className="sr-only">
+                <SheetTitle>Main Navigation Menu</SheetTitle>
+              </SheetHeader>
               <div className="flex flex-col space-y-6 h-full">
                 <Link href="/" className="flex items-center space-x-2 mb-4">
                    <MechaSoulLogo className="h-8 w-auto text-primary" />
