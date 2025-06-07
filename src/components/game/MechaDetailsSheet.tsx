@@ -8,8 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
-import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles } from 'lucide-react';
-import { useState, useTransition } from 'react';
+import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle } from 'lucide-react';
+import { useState, useTransition, useEffect } from 'react';
 import { generateVoiceLines } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { NftMintControls } from './NftMintControls';
@@ -32,78 +32,93 @@ const rarityColors: Record<Mecha['rarity'], string> = {
 
 
 export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsSheetProps) {
-  const [voiceLines, setVoiceLines] = useState<CustomVoiceLinesOutput | null>(mecha?.voiceLines || null);
+  const [currentMecha, setCurrentMecha] = useState<Mecha | null>(mecha);
   const [isLoadingVoiceLines, startVoiceLinesTransition] = useTransition();
   const { toast } = useToast();
+  const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    setCurrentMecha(mecha);
+  }, [mecha]);
+  
+  useEffect(() => {
+    // Cleanup audio player on component unmount or when modal closes
+    return () => {
+      if (audioPlayer) {
+        audioPlayer.pause();
+        setAudioPlayer(null);
+      }
+    };
+  }, [audioPlayer, isOpen]);
+
 
   const handleGenerateVoiceLines = async () => {
-    if (!mecha) return;
+    if (!currentMecha) return;
     startVoiceLinesTransition(async () => {
       try {
-        const result = await generateVoiceLines({ mechaDescription: mecha.description, battleCrySuggestion: `A mighty roar for ${mecha.name}!` });
-        setVoiceLines(result);
-        if (mecha) { 
-          mecha.voiceLines = result; 
-        }
-        toast({ title: "Voice Lines Generated!", description: `${mecha.name} is ready to speak!` });
+        const result = await generateVoiceLines({ mechaDescription: currentMecha.description, battleCrySuggestion: `A mighty roar for ${currentMecha.name}!` });
+        setCurrentMecha(prev => prev ? { ...prev, voiceLines: result } : null);
+        toast({ title: "Voice Lines & Audio Generated!", description: `${currentMecha.name} is ready to speak!` });
       } catch (error) {
-        toast({ variant: "destructive", title: "Error", description: (error as Error).message });
+        toast({ variant: "destructive", title: "Error Generating Audio", description: (error as Error).message });
       }
     });
   };
 
-  const handleTestBattleCry = () => {
-    if (!mecha) return;
-    const currentLines = voiceLines || mecha.voiceLines;
-    if (currentLines?.battleCry) {
-      toast({
-        title: "Simulating Audio Playback",
-        description: `Playing battle cry for ${mecha.name}: "${currentLines.battleCry}"`,
+  const playAudio = (audioUrl?: string) => {
+    if (audioPlayer) {
+      audioPlayer.pause(); // Stop any currently playing audio
+    }
+    if (audioUrl) {
+      const newAudio = new Audio(audioUrl);
+      setAudioPlayer(newAudio); // Store new audio player instance
+      newAudio.play().catch(e => {
+        console.error("Error playing audio:", e);
+        toast({ variant: "destructive", title: "Playback Error", description: "Could not play audio."});
       });
-      console.log(`Simulating ElevenLabs playback for Mecha ${mecha.name}: "${currentLines.battleCry}"`);
     } else {
-      toast({
-        variant: "default",
-        title: "No Voice Line",
-        description: `No battle cry generated yet for ${mecha.name}. Try generating voice lines.`,
-      });
+      toast({ variant: "default", title: "No Audio", description: "No audio data available for this line."});
     }
   };
 
-  if (!mecha) return null;
+
+  if (!currentMecha) return null;
 
   return (
-    <Sheet open={isOpen} onOpenChange={onOpenChange}>
+    <Sheet open={isOpen} onOpenChange={(open) => {
+      onOpenChange(open);
+      if (!open && audioPlayer) audioPlayer.pause(); // Stop audio when sheet closes
+    }}>
       <SheetContent className="sm:max-w-lg w-full flex flex-col p-0" side="right">
         <ScrollArea className="flex-grow">
           <SheetHeader className="p-6">
             <div className="relative aspect-video w-full rounded-lg overflow-hidden mb-4">
               <Image
-                src={mecha.imageUrl || "https://placehold.co/400x225.png"}
-                alt={mecha.name}
+                src={currentMecha.imageUrl || "https://placehold.co/400x225.png"}
+                alt={currentMecha.name}
                 layout="fill"
                 objectFit="cover"
                 data-ai-hint="mecha detail GITS"
               />
               <Badge 
-                className={`absolute top-2 right-2 text-sm font-bold ${rarityColors[mecha.rarity] || 'bg-gray-500'} text-white`}
+                className={`absolute top-2 right-2 text-sm font-bold ${rarityColors[currentMecha.rarity] || 'bg-gray-500'} text-white`}
               >
-                {mecha.rarity}
+                {currentMecha.rarity}
               </Badge>
             </div>
-            <SheetTitle className="font-headline text-3xl text-primary">{mecha.name}</SheetTitle>
+            <SheetTitle className="font-headline text-3xl text-primary">{currentMecha.name}</SheetTitle>
             <SheetDescription className="text-base text-muted-foreground flex items-center gap-2">
-              <Cpu size={18} /> {mecha.coreClass}
+              <Cpu size={18} /> {currentMecha.coreClass}
             </SheetDescription>
           </SheetHeader>
           
           <div className="px-6 pb-6 space-y-6">
             <div>
               <h4 className="font-semibold text-lg mb-2 text-foreground">Description</h4>
-              <p className="text-sm text-muted-foreground">{mecha.description}</p>
+              <p className="text-sm text-muted-foreground">{currentMecha.description}</p>
             </div>
 
-            {mecha.pilot && (
+            {currentMecha.pilot && (
               <>
                 <Separator />
                 <div>
@@ -111,34 +126,34 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                     <UserCircle size={20} className="text-accent" /> Pilot Information
                   </h4>
                   <div className="flex items-start gap-4">
-                    {mecha.pilot.avatarUrl && (
+                    {currentMecha.pilot.avatarUrl && (
                       <Image
-                        src={mecha.pilot.avatarUrl}
-                        alt={mecha.pilot.name}
+                        src={currentMecha.pilot.avatarUrl}
+                        alt={currentMecha.pilot.name}
                         width={80}
                         height={80}
                         className="rounded-md border"
-                        data-ai-hint={`${mecha.pilot.species.toLowerCase()} pilot GITS anime`}
+                        data-ai-hint={`${currentMecha.pilot.species.toLowerCase()} pilot GITS anime`}
                       />
                     )}
                     <div className="text-sm space-y-1">
-                      <p><strong>Name:</strong> <span className="text-muted-foreground">{mecha.pilot.name}</span></p>
-                      <p><strong>Species:</strong> <span className="text-muted-foreground">{mecha.pilot.species}</span></p>
-                      {mecha.pilot.pronouns && <p><strong>Pronouns:</strong> <span className="text-muted-foreground">{mecha.pilot.pronouns}</span></p>}
-                      {mecha.pilot.pilotTrait && (
+                      <p><strong>Name:</strong> <span className="text-muted-foreground">{currentMecha.pilot.name}</span></p>
+                      <p><strong>Species:</strong> <span className="text-muted-foreground">{currentMecha.pilot.species}</span></p>
+                      {currentMecha.pilot.pronouns && <p><strong>Pronouns:</strong> <span className="text-muted-foreground">{currentMecha.pilot.pronouns}</span></p>}
+                      {currentMecha.pilot.pilotTrait && (
                         <p className="flex items-start">
                           <Sparkles size={16} className="mr-1.5 text-yellow-400 shrink-0 mt-0.5" />
-                          <strong>Trait:</strong> <span className="text-muted-foreground italic ml-1">{mecha.pilot.pilotTrait}</span>
+                          <strong>Trait:</strong> <span className="text-muted-foreground italic ml-1">{currentMecha.pilot.pilotTrait}</span>
                         </p>
                       )}
-                      {mecha.pilot.backstory && <p><strong>Bio:</strong> <span className="text-muted-foreground italic">{mecha.pilot.backstory}</span></p>}
+                      {currentMecha.pilot.backstory && <p><strong>Bio:</strong> <span className="text-muted-foreground italic">{currentMecha.pilot.backstory}</span></p>}
                     </div>
                   </div>
                 </div>
               </>
             )}
 
-            {mecha.stats && (
+            {currentMecha.stats && (
               <>
                 <Separator />
                 <div>
@@ -154,7 +169,7 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                           {statKey === 'Luck' && <Star size={16} className="mr-2 text-purple-400" />}
                           {statKey}:
                         </span>
-                        <span className="font-medium text-foreground">{mecha.stats?.[statKey.toLowerCase() as keyof Mecha['stats']]}</span>
+                        <span className="font-medium text-foreground">{currentMecha.stats?.[statKey.toLowerCase() as keyof Mecha['stats']]}</span>
                       </div>
                     ))}
                   </div>
@@ -166,34 +181,58 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
 
             <div>
               <h4 className="font-semibold text-lg mb-3 text-foreground">Audio Profile (Mecha)</h4>
-              {!voiceLines && !mecha.voiceLines && (
+              {!currentMecha.voiceLines?.battleCryAudioUrl && (
                 <Button onClick={handleGenerateVoiceLines} disabled={isLoadingVoiceLines} className="w-full bg-accent hover:bg-accent/90">
                   {isLoadingVoiceLines ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
-                  Generate Mecha Voice Lines
+                  Generate Mecha Voice Audio
                 </Button>
               )}
-              {(voiceLines || mecha.voiceLines) && (
+              {currentMecha.voiceLines && (
                 <div className="space-y-2 text-sm">
-                  <p><strong>Battle Cry:</strong> <span className="text-muted-foreground">{(voiceLines || mecha.voiceLines)?.battleCry}</span></p>
-                  <p><strong>Weapon Sound:</strong> <span className="text-muted-foreground">{(voiceLines || mecha.voiceLines)?.weaponSound}</span></p>
-                  <p><strong>On Hit:</strong> <span className="text-muted-foreground">{(voiceLines || mecha.voiceLines)?.voiceLineOnHit}</span></p>
-                  <p><strong>On Miss:</strong> <span className="text-muted-foreground">{(voiceLines || mecha.voiceLines)?.voiceLineOnMiss}</span></p>
-                  <p><strong>On Defend:</strong> <span className="text-muted-foreground">{(voiceLines || mecha.voiceLines)?.voiceLineOnDefend}</span></p>
-                   <Button 
-                     variant="outline" 
-                     size="sm" 
-                     className="mt-2" 
-                     onClick={handleTestBattleCry}
-                    >
-                    <Volume2 className="mr-2 h-4 w-4"/> Test Battle Cry
-                  </Button>
+                  {currentMecha.voiceLines.battleCryAudioUrl && (
+                    <div className="flex items-center justify-between">
+                      <p><strong>Battle Cry</strong></p>
+                      <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.voiceLines?.battleCryAudioUrl)}> <PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
+                    </div>
+                  )}
+                  {currentMecha.voiceLines.voiceLineOnHitAudioUrl && (
+                     <div className="flex items-center justify-between">
+                        <p><strong>On Hit</strong></p>
+                        <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.voiceLines?.voiceLineOnHitAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
+                    </div>
+                  )}
+                  {currentMecha.voiceLines.voiceLineOnMissAudioUrl && (
+                     <div className="flex items-center justify-between">
+                        <p><strong>On Miss</strong></p>
+                        <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.voiceLines?.voiceLineOnMissAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
+                    </div>
+                  )}
+                  {currentMecha.voiceLines.voiceLineOnDefendAudioUrl && (
+                     <div className="flex items-center justify-between">
+                        <p><strong>On Defend</strong></p>
+                        <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.voiceLines?.voiceLineOnDefendAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
+                    </div>
+                  )}
+                  {currentMecha.voiceLines.weaponSoundDescription && (
+                    <p><strong>Weapon Sound (Desc):</strong> <span className="text-muted-foreground italic">{currentMecha.voiceLines.weaponSoundDescription}</span></p>
+                  )}
+                  {currentMecha.voiceLines.battleCryAudioUrl && isLoadingVoiceLines && ( // Show loader only if we are re-generating
+                    <div className="flex items-center text-muted-foreground">
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Regenerating audio...
+                    </div>
+                  )}
+                  {currentMecha.voiceLines.battleCryAudioUrl && !isLoadingVoiceLines && (
+                     <Button variant="ghost" size="sm" onClick={handleGenerateVoiceLines} className="text-accent hover:text-accent/80 mt-1 w-full">
+                       <Volume2 className="mr-2 h-4 w-4" /> Re-generate All Audio
+                     </Button>
+                  )}
                 </div>
               )}
             </div>
 
             <Separator />
             
-            <NftMintControls mecha={mecha} />
+            <NftMintControls mecha={currentMecha} />
 
             <Separator />
 
@@ -201,8 +240,8 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
               <h4 className="font-semibold text-lg mb-2 text-foreground">QR Code</h4>
               <div className="flex justify-center p-2 bg-white rounded-md w-32 h-32 mx-auto">
                 <Image
-                  src={mecha.qrCodeUrl || "https://placehold.co/128x128.png"}
-                  alt={`${mecha.name} QR Code`}
+                  src={currentMecha.qrCodeUrl || "https://placehold.co/128x128.png"}
+                  alt={`${currentMecha.name} QR Code`}
                   width={128}
                   height={128}
                   data-ai-hint="qr code"
@@ -212,7 +251,10 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
           </div>
         </ScrollArea>
         <SheetFooter className="p-6 border-t bg-background">
-          <Button variant="outline" onClick={() => onOpenChange(false)} className="w-full">Close</Button>
+          <Button variant="outline" onClick={() => {
+            onOpenChange(false);
+            if (audioPlayer) audioPlayer.pause();
+          }} className="w-full">Close</Button>
         </SheetFooter>
       </SheetContent>
     </Sheet>

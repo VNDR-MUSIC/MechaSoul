@@ -1,21 +1,29 @@
 
 export interface PilotVoiceLinesOutput {
-  signaturePhrase: string;
-  selectionQuote: string;
-  damageQuote: string;
-  victoryQuote: string;
-  commsEffectDescription: string;
+  signaturePhraseAudioUrl: string; // Data URI for audio
+  selectionQuoteAudioUrl: string;   // Data URI for audio
+  damageQuoteAudioUrl: string;      // Data URI for audio
+  victoryQuoteAudioUrl: string;     // Data URI for audio
+  commsEffectDescription: string; // Textual description for SFX
 }
 
 export interface Pilot {
   id: string;
   name: string;
   species: 'Human' | 'Alien Humanoid' | 'AI Construct';
-  avatarUrl?: string; // URL or base64 data URI
+  avatarUrl?: string; 
   backstory?: string;
-  pronouns?: string; // e.g., "She/Her", "They/Them"
-  pilotTrait: string; // Describes their special ability or enhancement
+  pronouns?: string; 
+  pilotTrait: string; 
   voiceLines?: PilotVoiceLinesOutput;
+}
+
+export interface CustomVoiceLinesOutput {
+  battleCryAudioUrl: string;        // Data URI for audio
+  weaponSoundDescription: string; // Textual description for SFX
+  voiceLineOnHitAudioUrl: string;   // Data URI for audio
+  voiceLineOnMissAudioUrl: string;  // Data URI for audio
+  voiceLineOnDefendAudioUrl: string;// Data URI for audio
 }
 
 export interface Mecha {
@@ -24,8 +32,8 @@ export interface Mecha {
   coreClass: string;
   rarity: 'Common' | 'Rare' | 'Epic' | 'Legendary' | 'Mythic' | 'Oni' | "Founder's Legacy";
   description: string;
-  imageUrl: string; // URL or base64 data URI
-  qrCodeUrl: string; // URL or base64 data URI for QR code
+  imageUrl: string; 
+  qrCodeUrl: string; 
   stats?: {
     speed: number;
     power: number;
@@ -35,8 +43,8 @@ export interface Mecha {
   };
   voiceLines?: CustomVoiceLinesOutput;
   minted?: boolean;
-  owner?: string; // Wallet address
-  pilot?: Pilot; // Optional pilot information
+  owner?: string; 
+  pilot?: Pilot; 
 }
 
 export interface LeaderboardEntry {
@@ -45,7 +53,7 @@ export interface LeaderboardEntry {
   mechaName: string;
   tier: 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Oni Class';
   points: number;
-  playerAvatar?: string; // URL to avatar image
+  playerAvatar?: string; 
 }
 
 // Input for mecha-soul-bot-design.ts
@@ -58,16 +66,11 @@ export interface GenerateMechaBotOutput {
 }
 
 // Input for custom-voice-lines.ts (for Mechas)
-export type { CustomVoiceLinesInput } from '@/ai/flows/custom-voice-lines';
-
-// Output from custom-voice-lines.ts (for Mechas)
-export interface CustomVoiceLinesOutput {
-  battleCry: string;
-  weaponSound: string;
-  voiceLineOnHit: string;
-  voiceLineOnMiss: string;
-  voiceLineOnDefend: string;
+export interface CustomVoiceLinesInput {
+  mechaDescription: string;
+  battleCrySuggestion?: string;
 }
+
 
 // Input for pilot-generation-flow.ts
 export interface PilotGenerationInput {
@@ -84,7 +87,7 @@ export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines'>;
 export interface PilotVoiceLinesInput {
   pilotName: string;
   pilotSpecies: 'Human' | 'Alien Humanoid' | 'AI Construct';
-  pilotDescription: string; // A brief description or backstory to inform voice style
+  pilotDescription: string; 
 }
 
 
@@ -92,7 +95,7 @@ export interface PilotVoiceLinesInput {
 export interface OrderBookEntry {
   price: number;
   size: number;
-  total?: number; // Cumulative size
+  total?: number; 
   type: 'bid' | 'ask';
 }
 
@@ -100,13 +103,13 @@ export interface TradeEntry {
   id: string;
   price: number;
   size: number;
-  time: string; // ISO string or formatted
+  time: string; 
   side: 'buy' | 'sell';
 }
 
 export interface OpenOrderEntry {
   id: string;
-  pair: string; // e.g., "MECHA/VSD"
+  pair: string; 
   side: 'buy' | 'sell';
   type: 'limit' | 'market';
   price: number;
@@ -117,21 +120,25 @@ export interface OpenOrderEntry {
 }
 
 export interface AssetBalance {
-  asset: string; // e.g., "VSD", "MECHA"
+  asset: string; 
   total: number;
   available: number;
-  iconUrl?: string; // Optional URL for asset icon
+  iconUrl?: string; 
 }
 
 export interface AssetPair {
-  baseAsset: string; // e.g., "MECHA"
-  quoteAsset: string; // e.g., "VSD"
-  symbol: string; // e.g., "MECHA/VSD"
+  baseAsset: string; 
+  quoteAsset: string; 
+  symbol: string; 
   lastPrice?: number;
-  priceChangePercent?: number; // 24h change (e.g., 2.5 for +2.5%, -1.0 for -1.0%)
+  priceChangePercent?: number; 
   high24h?: number;
   low24h?: number;
-  volume24hBase?: number; // Volume in base asset
-  volume24hQuote?: number; // Volume in quote asset
+  volume24hBase?: number; 
+  volume24hQuote?: number; 
 }
 
+// Helper type for ElevenLabs TTS
+export interface TextToSpeechOutput {
+    audioDataUri: string; // Will store base64 audio data URI
+}

@@ -4,18 +4,18 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useState, useEffect, useTransition } from 'react'; 
-import type { Mecha } from '@/lib/types';
-import { initialMockMechas, mockPilots, mockLeaderboardData } from '@/lib/mockData'; // Added mockLeaderboardData
+import type { Mecha, Pilot, PilotVoiceLinesOutput } from '@/lib/types';
+import { initialMockMechas, mockPilots } from '@/lib/mockData';
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { TopLeaderboardCard } from '@/components/game/TopLeaderboardCard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { Sparkles, Gamepad2, Trophy, QrCode, Zap, Users, Bot, UserCircle, Loader2, Volume2 } from 'lucide-react';
-import type { Pilot, PilotVoiceLinesOutput } from '@/lib/types';
+import { Sparkles, Gamepad2, Trophy, QrCode, Zap, Users, Bot, UserCircle, Loader2, PlayCircle } from 'lucide-react';
 import { generatePilotVoiceLines as callGeneratePilotVoiceLinesServerAction } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
+import { mockLeaderboardData } from '@/lib/mockData';
 
 
 const features = [
@@ -58,6 +58,7 @@ export default function HomePage() {
   const { toast } = useToast();
 
   const [isClient, setIsClient] = useState(false);
+  const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     setIsClient(true);
@@ -79,22 +80,19 @@ export default function HomePage() {
     }
 
     let mainDisplayMecha: Mecha | null = null;
-    // Use all initialMockMechas that are not Founder's Legacy as candidates
     const mockCandidates = initialMockMechas.filter(m => m.rarity !== "Founder's Legacy");
 
     if (forgedMechaFromStorage) {
       mainDisplayMecha = forgedMechaFromStorage;
     } else if (mockCandidates.length > 0) {
-      // Fallback to the first mock candidate if no user-forged mecha
       mainDisplayMecha = mockCandidates[0]; 
     }
     setShowcasedMecha(mainDisplayMecha);
 
-    // Populate horizontal scroll, ensuring no duplicates with mainDisplayMecha
     const othersForHorizontalScroll: Mecha[] = [];
     mockCandidates.forEach(mc => {
-      if (mainDisplayMecha && mc.id === mainDisplayMecha.id) return; // Skip if it's the one already showcased
-      if (othersForHorizontalScroll.length < 6) { // Show up to 6 other mechas
+      if (mainDisplayMecha && mc.id === mainDisplayMecha.id) return; 
+      if (othersForHorizontalScroll.length < 6) { 
         othersForHorizontalScroll.push(mc);
       }
     });
@@ -105,7 +103,32 @@ export default function HomePage() {
       setFeaturedPilot(mockPilots[randomIndex]);
     }
 
-  }, [isClient]);
+     // Cleanup audio player on component unmount
+    return () => {
+      if (audioPlayer) {
+        audioPlayer.pause();
+        setAudioPlayer(null);
+      }
+    };
+
+  }, [isClient]); // Removed audioPlayer from deps to avoid re-running on its change
+
+  const playAudio = (audioUrl?: string) => {
+    if (audioPlayer) {
+      audioPlayer.pause(); 
+    }
+    if (audioUrl) {
+      const newAudio = new Audio(audioUrl);
+      setAudioPlayer(newAudio);
+      newAudio.play().catch(e => {
+        console.error("Error playing audio:", e);
+        toast({ variant: "destructive", title: "Playback Error", description: "Could not play audio."});
+      });
+    } else {
+      toast({ variant: "default", title: "No Audio", description: "No audio data available for this line."});
+    }
+  };
+
 
   const viewMechaDetailsOnPage = (mecha: Mecha) => {
     setSelectedMechaForSheet(mecha);
@@ -116,6 +139,7 @@ export default function HomePage() {
     setIsMechaSheetOpen(open);
     if (!open) {
         setSelectedMechaForSheet(null);
+        if (audioPlayer) audioPlayer.pause();
     }
   };
 
@@ -127,36 +151,42 @@ export default function HomePage() {
   const handlePilotSheetOpenChange = (open: boolean) => {
     setIsPilotSheetOpen(open);
     if (!open) {
-      // If the sheet is closed and it was the featured pilot, update the featuredPilot state in case voice lines were generated
       if (selectedPilotForSheet && featuredPilot && selectedPilotForSheet.id === featuredPilot.id && selectedPilotForSheet.voiceLines) {
         setFeaturedPilot(selectedPilotForSheet); 
       }
       setSelectedPilotForSheet(null);
+      if (audioPlayer) audioPlayer.pause();
     }
   };
 
-  const handleGenerateFeaturedPilotVoices = async () => {
-    if (!selectedPilotForSheet) return; // Should operate on the pilot in the sheet
+  const handleGenerateFeaturedPilotVoices = async (pilotId: string): Promise<Pilot | void> => {
+    const targetPilot = selectedPilotForSheet?.id === pilotId ? selectedPilotForSheet : featuredPilot?.id === pilotId ? featuredPilot : null;
+    if (!targetPilot) return;
+
+    let updatedPilotWithAudio: Pilot | undefined;
+
     startFeaturedPilotVoicesTransition(async () => {
       try {
         const result = await callGeneratePilotVoiceLinesServerAction({
-          pilotName: selectedPilotForSheet.name,
-          pilotSpecies: selectedPilotForSheet.species,
-          pilotDescription: selectedPilotForSheet.backstory || "A skilled pilot.",
+          pilotName: targetPilot.name,
+          pilotSpecies: targetPilot.species,
+          pilotDescription: targetPilot.backstory || "A skilled pilot.",
         });
-        // Update the pilot currently in the sheet's state
-        const updatedPilot = { ...selectedPilotForSheet, voiceLines: result };
-        setSelectedPilotForSheet(updatedPilot); 
         
-        // If the pilot in the sheet is also the featured pilot on the page, update that too
-        if (featuredPilot && featuredPilot.id === updatedPilot.id) {
-           setFeaturedPilot(updatedPilot); 
+        updatedPilotWithAudio = { ...targetPilot, voiceLines: result };
+        
+        if (selectedPilotForSheet && selectedPilotForSheet.id === updatedPilotWithAudio.id) {
+           setSelectedPilotForSheet(updatedPilotWithAudio); 
         }
-        toast({ title: "Pilot Voice Profile Generated!", description: `${selectedPilotForSheet.name} is ready to communicate!` });
+        if (featuredPilot && featuredPilot.id === updatedPilotWithAudio.id) {
+           setFeaturedPilot(updatedPilotWithAudio); 
+        }
+        toast({ title: "Pilot Voice Audio Generated!", description: `${targetPilot.name} is ready to communicate!` });
       } catch (error) {
-        toast({ variant: "destructive", title: "Error Generating Pilot Voices", description: (error as Error).message });
+        toast({ variant: "destructive", title: "Error Generating Pilot Audio", description: (error as Error).message });
       }
     });
+    return updatedPilotWithAudio; // May be undefined if transition is ongoing
   };
 
 
@@ -270,6 +300,16 @@ export default function HomePage() {
                     <p className="text-sm text-muted-foreground/90 italic mb-3">
                      "{featuredPilot.pilotTrait}"
                     </p>
+                    {featuredPilot.voiceLines?.signaturePhraseAudioUrl && (
+                        <Button 
+                            variant="link" 
+                            size="sm" 
+                            className="text-accent p-0 h-auto text-xs"
+                            onClick={() => playAudio(featuredPilot.voiceLines?.signaturePhraseAudioUrl)}
+                        >
+                            <PlayCircle className="mr-1 h-4 w-4"/> Listen to Signature Phrase
+                        </Button>
+                    )}
                   </CardContent>
                   <CardFooter className="p-2 flex justify-center md:justify-start">
                      <Button variant="outline" size="sm" onClick={() => viewPilotDetailsOnPage(featuredPilot)} className="w-full md:w-auto text-sm py-2 h-auto border-accent text-accent hover:bg-accent/10 hover:text-accent-foreground">
@@ -336,14 +376,16 @@ export default function HomePage() {
           pilot={selectedPilotForSheet}
           isOpen={isPilotSheetOpen}
           onOpenChange={handlePilotSheetOpenChange}
-          onGenerateVoiceLines={handleGenerateFeaturedPilotVoices} 
+          onGenerateVoiceLines={async () => { // Ensure the pilot ID is passed if needed by sheet
+            if(selectedPilotForSheet) {
+             const updatedPilot = await handleGenerateFeaturedPilotVoices(selectedPilotForSheet.id);
+             // This component will update `selectedPilotForSheet` via its own state if `handleGenerateFeaturedPilotVoices` successfully updates it
+             return updatedPilot;
+            }
+          }} 
           isLoadingVoiceLines={isLoadingFeaturedPilotVoices} 
         />
       )}
     </div>
   );
 }
-
-    
-
-    

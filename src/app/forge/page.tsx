@@ -1,10 +1,10 @@
 
 "use client";
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, useEffect } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageTitle } from '@/components/game/PageTitle';
-import { Sparkles, Dices, Bot, User, UserPlus, UserRoundPlus, Loader2, Volume2, Eye } from 'lucide-react';
+import { Sparkles, Dices, Bot, User, UserPlus, UserRoundPlus, Loader2, Volume2, Eye, PlayCircle } from 'lucide-react';
 import { MechaCard } from '@/components/game/MechaCard';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
@@ -28,6 +28,33 @@ export default function ForgePage() {
   const [isPilotSheetOpen, setIsPilotSheetOpen] = useState(false);
   const [isLoadingPilotVoices, startPilotVoicesTransition] = useTransition();
   const { toast } = useToast();
+  const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    // Cleanup audio player on component unmount
+    return () => {
+      if (audioPlayer) {
+        audioPlayer.pause();
+        setAudioPlayer(null);
+      }
+    };
+  }, [audioPlayer]);
+
+  const playAudio = (audioUrl?: string) => {
+    if (audioPlayer) {
+      audioPlayer.pause(); // Stop any currently playing audio
+    }
+    if (audioUrl) {
+      const newAudio = new Audio(audioUrl);
+      setAudioPlayer(newAudio);
+      newAudio.play().catch(e => {
+        console.error("Error playing audio:", e);
+        toast({ variant: "destructive", title: "Playback Error", description: "Could not play audio."});
+      });
+    } else {
+      toast({ variant: "default", title: "No Audio", description: "No audio data available for this line."});
+    }
+  };
 
   const handleMechaGenerated = (newMecha: Mecha) => {
     setLastGeneratedMecha(newMecha);
@@ -40,6 +67,7 @@ export default function ForgePage() {
     setLastGeneratedPilot({...newPilot, voiceLines: undefined }); 
     setLastGeneratedMecha(null); 
     setIsPilotSheetOpen(false); 
+    // setIsPilotSheetOpen(true); // Optionally open sheet right away for pilot
     setIsMechaSheetOpen(false);
   };
 
@@ -53,28 +81,36 @@ export default function ForgePage() {
     setIsPilotSheetOpen(true);
   };
 
-  const handleGeneratePilotVoices = async () => {
-    if (!lastGeneratedPilot) return;
+  const handleGeneratePilotVoices = async (pilotToUpdate?: Pilot) => {
+    const targetPilot = pilotToUpdate || lastGeneratedPilot;
+    if (!targetPilot) return;
+
     startPilotVoicesTransition(async () => {
       try {
         const result = await callGeneratePilotVoiceLines({
-          pilotName: lastGeneratedPilot.name,
-          pilotSpecies: lastGeneratedPilot.species,
-          pilotDescription: lastGeneratedPilot.backstory || "A skilled pilot.",
+          pilotName: targetPilot.name,
+          pilotSpecies: targetPilot.species,
+          pilotDescription: targetPilot.backstory || "A skilled pilot.",
         });
-        const updatedPilot = { ...lastGeneratedPilot, voiceLines: result };
-        setLastGeneratedPilot(updatedPilot);
+        const updatedPilot = { ...targetPilot, voiceLines: result };
         
-        if (isPilotSheetOpen) {
-            // This might be needed if PilotDetailsSheet holds its own copy of pilot
-            // For now, we assume it re-renders with the updated lastGeneratedPilot from props
+        if (lastGeneratedPilot && lastGeneratedPilot.id === updatedPilot.id) {
+            setLastGeneratedPilot(updatedPilot);
         }
-        toast({ title: "Pilot Voice Profile Generated!", description: `${lastGeneratedPilot.name} is ready to communicate!` });
+        
+        // If the PilotDetailsSheet is open and showing this pilot, it will need to re-render.
+        // We pass the updated pilot to the sheet through its props if it's open.
+        // If the sheet manages its own state copy, this might need a more direct update mechanism or key change.
+        // For now, relying on prop update for PilotDetailsSheet if it receives `pilot` as prop.
+
+        toast({ title: "Pilot Voice Audio Generated!", description: `${targetPilot.name} is ready to communicate!` });
+        return updatedPilot; // Return updated pilot for PilotDetailsSheet
       } catch (error) {
-        toast({ variant: "destructive", title: "Error Generating Pilot Voices", description: (error as Error).message });
+        toast({ variant: "destructive", title: "Error Generating Pilot Audio", description: (error as Error).message });
       }
     });
   };
+
 
   const getForgeIcon = () => {
     if (forgeType === 'mecha') return <Sparkles size={36} />;
@@ -86,21 +122,6 @@ export default function ForgePage() {
     return "Recruit or design a skilled pilot to unlock your Mecha's true potential.";
   }
 
-  const handleTestPilotPhrase = () => {
-    if (lastGeneratedPilot?.voiceLines?.signaturePhrase) {
-      toast({
-        title: "Simulating Audio Playback",
-        description: `Playing signature phrase for ${lastGeneratedPilot.name}: "${lastGeneratedPilot.voiceLines.signaturePhrase}"`,
-      });
-      console.log(`Simulating ElevenLabs playback for Pilot ${lastGeneratedPilot.name}: "${lastGeneratedPilot.voiceLines.signaturePhrase}"`);
-    } else if (lastGeneratedPilot) {
-       toast({
-        variant: "default",
-        title: "No Voice Line",
-        description: `No signature phrase generated yet for ${lastGeneratedPilot.name}. Try generating the voice profile.`,
-      });
-    }
-  };
 
   return (
     <div className="space-y-8">
@@ -205,21 +226,21 @@ export default function ForgePage() {
                     Trait: {lastGeneratedPilot.pilotTrait}
                   </p>
                   <div className="flex flex-col space-y-2 pt-2 border-t border-border/50 mt-2">
-                    {!lastGeneratedPilot.voiceLines ? (
-                      <Button onClick={handleGeneratePilotVoices} disabled={isLoadingPilotVoices} className="w-full bg-accent/80 hover:bg-accent/70 text-accent-foreground text-xs py-2 h-auto" size="sm">
+                    {!lastGeneratedPilot.voiceLines?.signaturePhraseAudioUrl ? (
+                      <Button onClick={() => handleGeneratePilotVoices()} disabled={isLoadingPilotVoices} className="w-full bg-accent/80 hover:bg-accent/70 text-accent-foreground text-xs py-2 h-auto" size="sm">
                         {isLoadingPilotVoices ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
-                        Generate Voice Profile
+                        Generate Voice Audio
                       </Button>
                     ) : (
                       <div className="text-xs space-y-1">
-                        <p><strong>Phrase:</strong> <span className="text-muted-foreground italic">"{lastGeneratedPilot.voiceLines.signaturePhrase}"</span></p>
+                        <p><strong>Phrase Audio:</strong> <span className="text-muted-foreground italic">Ready</span></p>
                          <Button 
                           variant="outline" 
                           size="sm" 
                           className="w-full mt-1 text-xs py-1 h-auto border-accent/50 text-accent hover:bg-accent/10 hover:text-accent-foreground"
-                          onClick={handleTestPilotPhrase}
+                          onClick={() => playAudio(lastGeneratedPilot.voiceLines?.signaturePhraseAudioUrl)}
                          >
-                          <Volume2 className="mr-1 h-3 w-3"/> Test Phrase
+                          <PlayCircle className="mr-1 h-3 w-3"/> Play Phrase
                         </Button>
                       </div>
                     )}
@@ -240,7 +261,10 @@ export default function ForgePage() {
           isOpen={isMechaSheetOpen}
           onOpenChange={(open) => {
             setIsMechaSheetOpen(open);
-            if (!open) setLastGeneratedMecha(null); 
+            if (!open) {
+                // setLastGeneratedMecha(null); // Potentially clear if not needed after closing
+                if(audioPlayer) audioPlayer.pause();
+            }
           }}
         />
       )}
@@ -250,9 +274,16 @@ export default function ForgePage() {
           isOpen={isPilotSheetOpen}
           onOpenChange={(open) => {
             setIsPilotSheetOpen(open);
-            
+            if(!open && audioPlayer) audioPlayer.pause();
           }}
-          onGenerateVoiceLines={handleGeneratePilotVoices} 
+          onGenerateVoiceLines={async () => { // Match expected signature from PilotDetailsSheet
+            if (lastGeneratedPilot) {
+              const updatedPilot = await handleGeneratePilotVoices(lastGeneratedPilot);
+              // If PilotDetailsSheet needs the updated pilot directly, it should be returned here
+              // or PilotDetailsSheet should refetch/rely on lastGeneratedPilot state updating.
+              return updatedPilot; 
+            }
+          }} 
           isLoadingVoiceLines={isLoadingPilotVoices} 
         />
       )}
