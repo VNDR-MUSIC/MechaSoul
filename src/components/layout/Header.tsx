@@ -1,6 +1,6 @@
 
 import Link from 'next/link';
-import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart } from 'lucide-react';
+import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle } from 'lucide-react';
 import WalletConnectButton from '@/components/game/WalletConnectButton';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -13,6 +13,8 @@ const navItems = [
   { href: '/order', label: 'Order', icon: <CandlestickChart className="h-5 w-5" /> },
   { href: '/championship', label: 'Championship', icon: <Trophy className="h-5 w-5" /> },
   { href: '/my-mechas', label: 'My Mechas', icon: <Bot className="h-5 w-5" /> },
+  { href: '/how-it-works', label: 'How It Works', icon: <Info className="h-5 w-5" /> },
+  { href: '/faq', label: 'FAQ', icon: <HelpCircle className="h-5 w-5" /> },
 ];
 
 export default function Header() {
@@ -24,7 +26,7 @@ export default function Header() {
           <span className="font-headline text-xl font-bold text-foreground">MechaSoul Forge</span>
         </Link>
 
-        <nav className="hidden md:flex items-center space-x-6 text-sm font-medium">
+        <nav className="hidden lg:flex items-center space-x-6 text-sm font-medium">
           {navItems.map((item) => (
             <Link
               key={item.label}
@@ -41,7 +43,7 @@ export default function Header() {
           <WalletConnectButton />
         </div>
 
-        <div className="md:hidden">
+        <div className="lg:hidden">
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon">
@@ -49,22 +51,24 @@ export default function Header() {
                 <span className="sr-only">Toggle Menu</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[300px] sm:w-[400px] bg-background p-6">
-              <div className="flex flex-col space-y-6">
+            <SheetContent side="right" className="w-[300px] sm:w-[350px] bg-background p-6">
+              <div className="flex flex-col space-y-6 h-full">
                 <Link href="/" className="flex items-center space-x-2 mb-4">
                    <MechaSoulLogo className="h-8 w-auto text-primary" />
                   <span className="font-headline text-xl font-bold">MechaSoul Forge</span>
                 </Link>
-                {navItems.map((item) => (
-                  <Link
-                    key={item.label}
-                    href={item.href}
-                    className="text-lg font-medium transition-colors hover:text-primary flex items-center gap-3 py-2"
-                  >
-                    {item.icon}
-                    {item.label}
-                  </Link>
-                ))}
+                <nav className="flex flex-col space-y-3">
+                  {navItems.map((item) => (
+                    <Link
+                      key={item.label}
+                      href={item.href}
+                      className="text-lg font-medium transition-colors hover:text-primary flex items-center gap-3 py-2"
+                    >
+                      {item.icon}
+                      {item.label}
+                    </Link>
+                  ))}
+                </nav>
                 <div className="mt-auto pt-6">
                   <WalletConnectButton />
                 </div>
