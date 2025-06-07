@@ -1,5 +1,5 @@
 
-import type { z } from 'zod'; // <--- ADDED THIS LINE
+import { z } from 'zod'; 
 
 export const SpeciesEnum = z.enum(['Human', 'Alien Humanoid', 'AI Construct']);
 export type Species = z.infer<typeof SpeciesEnum>;
