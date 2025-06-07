@@ -5,8 +5,9 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import type { Mecha } from '@/lib/types';
-import { initialMockMechas } from '@/lib/mockData';
+import { initialMockMechas, mockLeaderboardData } from '@/lib/mockData';
 import { MechaCard } from '@/components/game/MechaCard';
+import { TopLeaderboardCard } from '@/components/game/TopLeaderboardCard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Sparkles, Gamepad2, Trophy, QrCode, Zap, Users, Bot } from 'lucide-react';
@@ -46,32 +47,33 @@ export default function HomePage() {
     setIsClient(true);
     const loadRecentMechas = () => {
       let combinedMechas: Mecha[] = [];
-      const storedForgedMecha = localStorage.getItem('lastForgedMecha');
+      const storedForgedMechaRaw = localStorage.getItem('lastForgedMecha');
+      let forgedMechaFromStorage: Mecha | null = null;
 
-      if (storedForgedMecha) {
+      if (storedForgedMechaRaw) {
         try {
-          const forged = JSON.parse(storedForgedMecha) as Mecha;
-          // Ensure QR code for forged mecha is also in the new format
-          forged.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forged.id}`;
-          combinedMechas.push(forged);
+          forgedMechaFromStorage = JSON.parse(storedForgedMechaRaw) as Mecha;
+          if (forgedMechaFromStorage) { // Check if parsing was successful
+            forgedMechaFromStorage.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forgedMechaFromStorage.id}`;
+            combinedMechas.push(forgedMechaFromStorage);
+          }
         } catch (e) {
           console.error("Error parsing forged mecha from localStorage", e);
+          forgedMechaFromStorage = null; // Ensure it's null if parsing failed
         }
       }
       
-      // Add initial mock mechas, ensuring no duplicates with the forged one
       initialMockMechas.forEach(mockMecha => {
         if (!combinedMechas.find(m => m.id === mockMecha.id)) {
           combinedMechas.push(mockMecha);
         }
       });
       
-      // Sort by ID as a proxy for recency if no real timestamp (newest first)
-      // This is a simple sort; a real app would use creation timestamps
       combinedMechas.sort((a, b) => {
-        if (a.id === storedForgedMecha) return -1; // forged is newest
-        if (b.id === storedForgedMecha) return 1;
-        // Simple string sort for mock data, can be improved
+        if (forgedMechaFromStorage) {
+          if (a.id === forgedMechaFromStorage.id) return -1; 
+          if (b.id === forgedMechaFromStorage.id) return 1;
+        }
         return b.id.localeCompare(a.id); 
       });
 
@@ -135,7 +137,7 @@ export default function HomePage() {
                 key={mecha.id} 
                 mecha={mecha} 
                 onViewDetails={viewMechaDetails}
-                className="h-full" // Ensure cards take full height in grid cell
+                className="h-full" 
               />
             ))}
           </div>
@@ -145,6 +147,12 @@ export default function HomePage() {
             </Button>
           </div>
         </section>
+      )}
+
+      {isClient && mockLeaderboardData.length > 0 && (
+         <section className="w-full max-w-4xl mx-auto pt-12 animate-slideUp animation-delay-500">
+           <TopLeaderboardCard entries={mockLeaderboardData.slice(0,3)} />
+         </section>
       )}
 
 
