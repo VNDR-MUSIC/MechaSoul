@@ -46,7 +46,7 @@ export default function ForgePage() {
 
   const getForgeSubtitle = () => {
     if (forgeType === 'mecha') return "Create your ultimate battle bot. Choose random generation or custom design.";
-    return "Recruit or design a skilled pilot for your Mecha roster.";
+    return "Recruit or design a skilled pilot to unlock your Mecha's true potential.";
   }
 
   return (
@@ -162,3 +162,5 @@ export default function ForgePage() {
     </div>
   );
 }
+
+    

@@ -1,7 +1,7 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Info, Sparkles, QrCode, CandlestickChart, Trophy, ShieldCheck, Bot } from 'lucide-react';
+import { Info, Sparkles, QrCode, CandlestickChart, Trophy, ShieldCheck, Bot, UserPlus } from 'lucide-react';
 import Image from 'next/image';
 
 export default function HowItWorksPage() {
@@ -35,6 +35,32 @@ export default function HowItWorksPage() {
                 <p>For those with a specific vision, the Custom Forge allows you to guide the AI. Provide a detailed text prompt describing your desired Mecha's appearance, style, features, and even weaponry. The AI will then interpret your prompt to generate a bespoke Mecha design and description. This is the premium way to craft a bot that truly reflects your style.</p>
               </div>
               <Image src="https://placehold.co/600x400.png" alt="Mecha Forging Process" width={600} height={400} className="rounded-lg shadow-md" data-ai-hint="forge creation GITS" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-card/80 backdrop-blur-md">
+          <CardHeader>
+            <CardTitle className="font-headline text-2xl flex items-center gap-2"><UserPlus className="text-accent" />The Pilot Hangar: Commanders of Steel</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6 text-muted-foreground">
+            <div className="grid md:grid-cols-2 gap-6 items-center">
+                 <Image src="https://placehold.co/600x400.png" alt="Pilot Roster" width={600} height={400} className="rounded-lg shadow-md order-last md:order-first" data-ai-hint="pilot lineup GITS anime" />
+              <div>
+                <p className="mb-2">A Mecha is a formidable weapon, but a Pilot is its heart and soul. In the Pilot Hangar (found under the Forge tab), you can recruit or design the skilled individuals who will command your Mecha roster.</p>
+                <p className="mb-4">Pilots bring unique personalities, backstories, and potentially tactical advantages to your Mechas. They come from diverse backgrounds:</p>
+                <ul className="list-disc list-inside space-y-1 pl-4 mb-4">
+                  <li><strong>Humans:</strong> Battle-scarred veterans, prodigious young talents, or cunning strategists from the sprawling megacities.</li>
+                  <li><strong>Alien Humanoids:</strong> Beings from distant worlds, possessing unique physiologies or cultural approaches to combat that can offer unconventional tactics.</li>
+                  <li><strong>AI Constructs:</strong> Sophisticated artificial intelligences, ranging from emotionless tactical processors to emergent personalities with their own digital "souls".</li>
+                </ul>
+                <p className="mb-2">Like Mechas, Pilots can be acquired through:</p>
+                <h3 className="font-semibold text-lg text-foreground mb-1">1. Random Recruitment (Cost: 15 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
+                <p className="mb-3">Acquire a pilot with a randomly generated appearance, species, name, and backstory.</p>
+                <h3 className="font-semibold text-lg text-foreground mb-1">2. Custom Design (Cost: 75 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
+                <p>Provide a detailed description to the AI to generate a pilot tailored to your specifications, including their look, personality, and preferred species.</p>
+                <p className="mt-3">A skilled pilot, well-matched with their Mecha, can be the difference between victory and defeat. Building a diverse and capable pilot roster is crucial for success in the HyperForge Protocol.</p>
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -126,3 +152,5 @@ export default function HowItWorksPage() {
     </div>
   );
 }
+
+    
