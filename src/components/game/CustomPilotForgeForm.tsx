@@ -29,6 +29,8 @@ interface CustomPilotForgeFormProps {
   onPilotGenerated: (pilot: Pilot) => void;
 }
 
+const MAX_RECENT_PILOTS_LOG = 15;
+
 export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormProps) {
   const [isForging, startForgingTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -58,8 +60,25 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
         const newPilot: Pilot = {
           id: pilotId,
           ...result,
+          // voiceLines initially undefined
         };
         
+        // Update recentlyForgedPilots log
+        let currentRecentlyForged: Pilot[] = [];
+        const storedRecently = localStorage.getItem('recentlyForgedPilots');
+        if (storedRecently) {
+          try {
+            currentRecentlyForged = JSON.parse(storedRecently) as Pilot[];
+          } catch (e) { console.error("Error parsing recentlyForgedPilots from localStorage", e); }
+        }
+        currentRecentlyForged.unshift(newPilot);
+        const uniqueRecentlyForged = currentRecentlyForged.filter((pilot, index, self) =>
+          index === self.findIndex((p) => p.id === pilot.id)
+        );
+        const trimmedRecentlyForged = uniqueRecentlyForged.slice(0, MAX_RECENT_PILOTS_LOG);
+        localStorage.setItem('recentlyForgedPilots', JSON.stringify(trimmedRecentlyForged));
+        localStorage.setItem('lastForgedPilot', JSON.stringify(newPilot)); // Also update lastForgedPilot
+
         onPilotGenerated(newPilot);
         toast({
           title: "Pilot Generated!",

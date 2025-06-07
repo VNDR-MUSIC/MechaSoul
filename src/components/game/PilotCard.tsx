@@ -1,0 +1,71 @@
+
+'use client';
+
+import Image from 'next/image';
+import type { Pilot } from '@/lib/types';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { UserCircle, Sparkles, Users2, Brain, Binary, Eye } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface PilotCardProps {
+  pilot: Pilot;
+  onViewDetails?: (pilot: Pilot) => void;
+  className?: string;
+}
+
+const speciesIcon = (species: Pilot['species']) => {
+  switch(species) {
+    case 'Human': return <Users2 size={14} className="text-blue-400" />;
+    case 'Alien Humanoid': return <Brain size={14} className="text-green-400" />;
+    case 'AI Construct': return <Binary size={14} className="text-purple-400" />;
+    default: return <UserCircle size={14} />;
+  }
+};
+
+export function PilotCard({ pilot, onViewDetails, className }: PilotCardProps) {
+  
+  const holographicStyle = "relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent";
+
+  return (
+    <Card className={cn("bg-card/70 backdrop-blur-md shadow-xl hover:shadow-accent/30 transition-all duration-300 flex flex-col group", holographicStyle, className)}>
+      <CardHeader className="p-4">
+        {pilot.avatarUrl && (
+          <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-3">
+            <Image
+              src={pilot.avatarUrl}
+              alt={pilot.name}
+              layout="fill"
+              objectFit="cover"
+              className="transform group-hover:scale-105 transition-transform duration-300"
+              data-ai-hint={`${pilot.species.toLowerCase()} pilot GITS anime`}
+            />
+          </div>
+        )}
+        <CardTitle className="font-headline text-xl truncate text-accent group-hover:text-primary transition-colors">
+          {pilot.name}
+        </CardTitle>
+        <CardDescription className="text-sm text-muted-foreground flex items-center gap-1.5">
+          {speciesIcon(pilot.species)} {pilot.species} {pilot.pronouns ? `(${pilot.pronouns})` : ''}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="p-4 pt-0 flex-grow">
+        <p className="text-xs text-muted-foreground/90 italic line-clamp-2">
+          Trait: {pilot.pilotTrait}
+        </p>
+        {pilot.backstory && (
+            <p className="text-xs text-muted-foreground/80 line-clamp-3 mt-2">
+             {pilot.backstory}
+            </p>
+        )}
+      </CardContent>
+      <CardFooter className="p-4 pt-2">
+        {onViewDetails && (
+          <Button variant="outline" size="sm" onClick={() => onViewDetails(pilot)} className="border-accent text-accent hover:bg-accent hover:text-accent-foreground w-full">
+            <Eye className="mr-2 h-4 w-4" /> View Details
+          </Button>
+        )}
+      </CardFooter>
+    </Card>
+  );
+}

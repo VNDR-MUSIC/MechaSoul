@@ -23,6 +23,7 @@ const randomPilotDescriptions = [
 ];
 const speciesOptions: PilotGenerationInput['speciesPreference'][] = ['Human', 'Alien Humanoid', 'AI Construct'];
 
+const MAX_RECENT_PILOTS_LOG = 15;
 
 export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSectionProps) {
   const [isForging, startForgingTransition] = useTransition();
@@ -47,8 +48,25 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
         const newPilot: Pilot = {
           id: pilotId,
           ...result,
+          // voiceLines initially undefined
         };
         
+        // Update recentlyForgedPilots log
+        let currentRecentlyForged: Pilot[] = [];
+        const storedRecently = localStorage.getItem('recentlyForgedPilots');
+        if (storedRecently) {
+          try {
+            currentRecentlyForged = JSON.parse(storedRecently) as Pilot[];
+          } catch (e) { console.error("Error parsing recentlyForgedPilots from localStorage", e); }
+        }
+        currentRecentlyForged.unshift(newPilot);
+        const uniqueRecentlyForged = currentRecentlyForged.filter((pilot, index, self) =>
+          index === self.findIndex((p) => p.id === pilot.id)
+        );
+        const trimmedRecentlyForged = uniqueRecentlyForged.slice(0, MAX_RECENT_PILOTS_LOG);
+        localStorage.setItem('recentlyForgedPilots', JSON.stringify(trimmedRecentlyForged));
+        localStorage.setItem('lastForgedPilot', JSON.stringify(newPilot)); // Also update lastForgedPilot
+
         onPilotGenerated(newPilot);
         toast({
           title: "Random Pilot Recruited!",

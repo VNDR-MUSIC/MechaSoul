@@ -4,8 +4,9 @@
 import { useState, useTransition, useEffect } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageTitle } from '@/components/game/PageTitle';
-import { Sparkles, Dices, Bot, User, UserPlus, UserRoundPlus, Loader2, Volume2, Eye, PlayCircle, HelpCircle } from 'lucide-react';
+import { Sparkles, Dices, Bot, User, UserPlus, UserRoundPlus, Loader2, Volume2, Eye, PlayCircle, HelpCircle, GalleryHorizontal } from 'lucide-react';
 import { MechaCard } from '@/components/game/MechaCard';
+import { PilotCard } from '@/components/game/PilotCard'; // New
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
 import type { Mecha, Pilot, PilotVoiceLinesOutput } from '@/lib/types';
@@ -19,6 +20,9 @@ import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
 import { generatePilotVoiceLines as callGeneratePilotVoiceLines } from '@/lib/actions';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { ScrollArea } from '@/components/ui/scroll-area';
+
+const MAX_GALLERY_ITEMS = 12;
 
 export default function ForgePage() {
   const [forgeType, setForgeType] = useState<'mecha' | 'pilot'>('mecha');
@@ -30,8 +34,62 @@ export default function ForgePage() {
   const [isLoadingPilotVoices, startPilotVoicesTransition] = useTransition();
   const { toast } = useToast();
   const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
+  const [galleryItems, setGalleryItems] = useState<(Mecha | Pilot)[]>([]);
+  const [isClient, setIsClient] = useState(false);
+
+
+  const loadGalleryItems = () => {
+    if (typeof window === 'undefined') return;
+
+    const storedMechasRaw = localStorage.getItem('recentlyForgedMechas');
+    const storedPilotsRaw = localStorage.getItem('recentlyForgedPilots');
+
+    let mechas: Mecha[] = [];
+    let pilots: Pilot[] = [];
+
+    if (storedMechasRaw) {
+      try {
+        mechas = JSON.parse(storedMechasRaw) as Mecha[];
+      } catch (e) { console.error("Error parsing recentlyForgedMechas", e); }
+    }
+    if (storedPilotsRaw) {
+      try {
+        pilots = JSON.parse(storedPilotsRaw) as Pilot[];
+      } catch (e) { console.error("Error parsing recentlyForgedPilots", e); }
+    }
+    
+    // Add creation timestamp for sorting if not present (retroactively)
+    const allItems = [
+        ...mechas.map(m => ({ ...m, type: 'mecha', createdAt: m.id.includes('legacy') ? 0 : (JSON.parse(localStorage.getItem('lastForgedMecha') || '{}').id === m.id ? Date.now() : Date.now() - Math.random() * 10000000) })), // Crude sort for existing
+        ...pilots.map(p => ({ ...p, type: 'pilot', createdAt: (JSON.parse(localStorage.getItem('lastForgedPilot') || '{}').id === p.id ? Date.now() : Date.now() - Math.random() * 10000000) }))
+    ];
+
+    // Sort by "creation time" (newest first based on array order from localStorage)
+    // Since unshift is used, the items are already newest first. We just combine and slice.
+    const combined = [...mechas, ...pilots]; // This needs better sorting if exact time matters. For now, assumes arrays are ordered.
+    
+    // A simple way to interleave and get recency:
+    const recentMechas = mechas.slice(0, Math.ceil(MAX_GALLERY_ITEMS / 2));
+    const recentPilots = pilots.slice(0, Math.floor(MAX_GALLERY_ITEMS / 2));
+    
+    let displayItems: (Mecha | Pilot)[] = [];
+    let mIndex = 0, pIndex = 0;
+    while(displayItems.length < MAX_GALLERY_ITEMS && (mIndex < recentMechas.length || pIndex < recentPilots.length)) {
+        if (mIndex < recentMechas.length) displayItems.push(recentMechas[mIndex++]);
+        if (displayItems.length < MAX_GALLERY_ITEMS && pIndex < recentPilots.length) displayItems.push(recentPilots[pIndex++]);
+    }
+    
+    setGalleryItems(displayItems.slice(0, MAX_GALLERY_ITEMS));
+  };
+  
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   useEffect(() => {
+    if(isClient){
+      loadGalleryItems();
+    }
     // Cleanup audio player on component unmount
     return () => {
       if (audioPlayer) {
@@ -39,7 +97,7 @@ export default function ForgePage() {
         setAudioPlayer(null);
       }
     };
-  }, [audioPlayer]);
+  }, [isClient, audioPlayer]); // audioPlayer dependency added for cleanup
 
   const playAudio = (audioUrl?: string) => {
     if (audioPlayer) {
@@ -62,17 +120,16 @@ export default function ForgePage() {
     setLastGeneratedPilot(null); 
     setIsMechaSheetOpen(true);
     setIsPilotSheetOpen(false);
-    // Note: lastForgedMecha is saved to localStorage within ForgeForm/RandomForgeSection
+    loadGalleryItems(); // Refresh gallery
   };
 
   const handlePilotGenerated = (newPilot: Pilot) => {
-    // Ensure voiceLines is undefined initially as they are generated separately
     const pilotForState = { ...newPilot, voiceLines: undefined };
     setLastGeneratedPilot(pilotForState);
-    localStorage.setItem('lastForgedPilot', JSON.stringify(pilotForState)); // Save initial pilot
     setLastGeneratedMecha(null); 
     setIsPilotSheetOpen(false); 
     setIsMechaSheetOpen(false);
+    loadGalleryItems(); // Refresh gallery
   };
 
   const viewMechaDetails = (mecha: Mecha) => {
@@ -101,16 +158,27 @@ export default function ForgePage() {
         
         if (lastGeneratedPilot && lastGeneratedPilot.id === updatedPilotWithAudio.id) {
             setLastGeneratedPilot(updatedPilotWithAudio);
-            localStorage.setItem('lastForgedPilot', JSON.stringify(updatedPilotWithAudio)); // Update localStorage with voice lines
+            localStorage.setItem('lastForgedPilot', JSON.stringify(updatedPilotWithAudio)); 
+             // Update recentlyForgedPilots if the ID matches an item there
+            const recentPilotsRaw = localStorage.getItem('recentlyForgedPilots');
+            if (recentPilotsRaw) {
+                let recentPilotsList = JSON.parse(recentPilotsRaw) as Pilot[];
+                const index = recentPilotsList.findIndex(p => p.id === updatedPilotWithAudio!.id);
+                if (index !== -1) {
+                    recentPilotsList[index] = updatedPilotWithAudio!;
+                    localStorage.setItem('recentlyForgedPilots', JSON.stringify(recentPilotsList));
+                }
+            }
         }
         
         toast({ title: "Pilot Voice Audio Generated!", description: `${targetPilot.name} is ready to communicate!` });
+        loadGalleryItems(); // Refresh gallery as pilot data might have changed
       } catch (error) {
         toast({ variant: "destructive", title: "Error Generating Pilot Audio", description: (error as Error).message });
-        updatedPilotWithAudio = undefined; // Ensure it's undefined on error
+        updatedPilotWithAudio = undefined; 
       }
     });
-     return updatedPilotWithAudio; // This will be a promise that resolves after transition
+     return updatedPilotWithAudio; 
   };
 
 
@@ -200,6 +268,7 @@ export default function ForgePage() {
         </TabsContent>
       </Tabs>
 
+      {/* Last Generated Section */}
       {(lastGeneratedMecha || lastGeneratedPilot) && (
         <section className="mt-12">
           <h2 className="font-headline text-2xl md:text-3xl font-semibold mb-6 flex items-center">
@@ -269,6 +338,50 @@ export default function ForgePage() {
         </section>
       )}
 
+      {/* Forge Gallery Section */}
+      {isClient && (
+        <section className="mt-12">
+          <h2 className="font-headline text-2xl md:text-3xl font-semibold mb-6 flex items-center">
+            <GalleryHorizontal className="mr-3 h-7 w-7 text-primary" /> Forge Gallery
+          </h2>
+          {galleryItems.length === 0 ? (
+            <Card className="bg-card/70 backdrop-blur-md">
+              <CardContent className="p-6 text-center">
+                <p className="text-muted-foreground">Your forge gallery is empty. Create some Mechas and Pilots to see them here!</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <ScrollArea className="w-full">
+                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 pb-4">
+                    {galleryItems.map((item) => {
+                    if ('coreClass' in item) { // It's a Mecha
+                        return (
+                        <MechaCard
+                            key={`gallery-mecha-${item.id}`}
+                            mecha={item as Mecha}
+                            onViewDetails={viewMechaDetails}
+                            className="w-full flex-shrink-0" 
+                        />
+                        );
+                    } else if ('species' in item) { // It's a Pilot
+                        return (
+                        <PilotCard
+                            key={`gallery-pilot-${item.id}`}
+                            pilot={item as Pilot}
+                            onViewDetails={viewPilotDetails}
+                            className="w-full flex-shrink-0"
+                        />
+                        );
+                    }
+                    return null;
+                    })}
+                </div>
+            </ScrollArea>
+          )}
+        </section>
+      )}
+
+
       {lastGeneratedMecha && isMechaSheetOpen && (
         <MechaDetailsSheet
           mecha={lastGeneratedMecha}
@@ -292,9 +405,6 @@ export default function ForgePage() {
           onGenerateVoiceLines={async () => { 
             if (lastGeneratedPilot) {
               const updatedPilotResult = await handleGeneratePilotVoices(lastGeneratedPilot);
-              // The PilotDetailsSheet will receive the updated pilot through its props if re-rendered
-              // or manage its own state based on the promise.
-              // For now, we rely on setLastGeneratedPilot to update the prop.
               return updatedPilotResult; 
             }
           }} 
@@ -304,5 +414,3 @@ export default function ForgePage() {
     </div>
   );
 }
-
-    
