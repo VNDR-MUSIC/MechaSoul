@@ -14,7 +14,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark"> {/* Apply dark class if needed, or ensure CSS vars make it dark by default */}
+    <html lang="en" className="dark">{/* Apply dark class if needed, or ensure CSS vars make it dark by default */}
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
