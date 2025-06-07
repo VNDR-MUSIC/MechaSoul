@@ -11,14 +11,14 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-export const PilotVoiceLinesInputSchema = z.object({
+const PilotVoiceLinesInputSchema = z.object({
   pilotName: z.string().describe('The name of the pilot.'),
   pilotSpecies: z.enum(['Human', 'Alien Humanoid', 'AI Construct']).describe('The species of the pilot.'),
   pilotDescription: z.string().describe('A brief description or backstory of the pilot, to inform their voice style, personality, and typical phrases. GITS anime style is preferred.'),
 });
 export type PilotVoiceLinesInput = z.infer<typeof PilotVoiceLinesInputSchema>;
 
-export const PilotVoiceLinesOutputSchema = z.object({
+const PilotVoiceLinesOutputSchema = z.object({
   signaturePhrase: z.string().describe("A short, iconic catchphrase or motto for the pilot. This text is intended for voice synthesis."),
   selectionQuote: z.string().describe("What the pilot says when selected or activated. This text is intended for voice synthesis."),
   damageQuote: z.string().describe("A brief line the pilot exclaims when their Mecha takes significant damage. This text is intended for voice synthesis."),
@@ -67,3 +67,4 @@ const pilotVoiceLinesFlow = ai.defineFlow(
     return output!;
   }
 );
+
