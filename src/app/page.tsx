@@ -46,38 +46,36 @@ export default function HomePage() {
   useEffect(() => {
     setIsClient(true);
     const loadRecentMechas = () => {
-      let combinedMechas: Mecha[] = [];
+      const displayMechas: Mecha[] = [];
       const storedForgedMechaRaw = localStorage.getItem('lastForgedMecha');
       let forgedMechaFromStorage: Mecha | null = null;
 
       if (storedForgedMechaRaw) {
         try {
           forgedMechaFromStorage = JSON.parse(storedForgedMechaRaw) as Mecha;
-          if (forgedMechaFromStorage) { // Check if parsing was successful
+          if (forgedMechaFromStorage) {
             forgedMechaFromStorage.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forgedMechaFromStorage.id}`;
-            combinedMechas.push(forgedMechaFromStorage);
+            // Add the latest forged mecha first
+            displayMechas.push(forgedMechaFromStorage);
           }
         } catch (e) {
-          console.error("Error parsing forged mecha from localStorage", e);
-          forgedMechaFromStorage = null; // Ensure it's null if parsing failed
+          console.error("Error parsing forged mecha from localStorage on homepage", e);
+          forgedMechaFromStorage = null;
         }
       }
-      
-      initialMockMechas.forEach(mockMecha => {
-        if (!combinedMechas.find(m => m.id === mockMecha.id)) {
-          combinedMechas.push(mockMecha);
-        }
-      });
-      
-      combinedMechas.sort((a, b) => {
-        if (forgedMechaFromStorage) {
-          if (a.id === forgedMechaFromStorage.id) return -1; 
-          if (b.id === forgedMechaFromStorage.id) return 1;
-        }
-        return b.id.localeCompare(a.id); 
-      });
 
-      setRecentMechas(combinedMechas.slice(0, 9));
+      // Add mock mechas, ensuring no duplicates with the forged one if its ID matches a mock mecha's ID
+      initialMockMechas.forEach(mockMecha => {
+        // Only add if it's not the one we just pushed from localStorage (if any)
+        if (!forgedMechaFromStorage || mockMecha.id !== forgedMechaFromStorage.id) {
+          // And ensure it's not already in displayMechas for other reasons (though less likely here)
+          if (!displayMechas.find(m => m.id === mockMecha.id)) {
+             displayMechas.push(mockMecha);
+          }
+        }
+      });
+      
+      setRecentMechas(displayMechas.slice(0, 9));
     };
 
     loadRecentMechas();
@@ -112,18 +110,6 @@ export default function HomePage() {
             <Link href="/championship">View Rankings <Trophy className="ml-2 h-5 w-5" /></Link>
           </Button>
         </div>
-      </section>
-
-      <section className="w-full max-w-5xl mx-auto animate-slideUp animation-delay-300">
-         <Image 
-            src="https://storage.googleapis.com/project-pinball-dev/clean_shot_of_Mecha_Soul_Bot__Concept_Art_Illustration_Hyper_detailed__Cyberpunk__White_and_Red_Armor__Combat_Pose__Hyper_Realistic__8k_Ultra_HD__Cinematic__Dramatic_Lighting__Canon_EOS_R_ISO_100_Shutter_Speed_1_250_F_2.2_Lens_EF_50mm_f_1.8_STM__Sony_Alpha_a7_III__Epic_Scale__God_Rays__Unreal_Engine_5__Octane_Render__High_Quality__Low_Angle_Shot.jpg" 
-            alt="Epic Mecha Hero" 
-            width={1200} 
-            height={600} 
-            className="rounded-xl shadow-2xl object-cover"
-            data-ai-hint="mecha hero"
-            priority
-          />
       </section>
       
       {isClient && recentMechas.length > 0 && (
@@ -192,3 +178,4 @@ export default function HomePage() {
     </div>
   );
 }
+
