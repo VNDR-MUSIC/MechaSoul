@@ -10,43 +10,7 @@ import { Bot, Info, PlusCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-
-// Mock data for owned Mechas
-const initialMockMechas: Mecha[] = [
-  { 
-    id: 'mecha-001', 
-    name: 'Omega Sentinel', 
-    coreClass: 'Juggernaut', 
-    rarity: 'Legendary', 
-    description: 'A heavily armored guardian capable of withstanding immense damage. Its primary weapon is a gauss cannon.',
-    imageUrl: 'https://placehold.co/300x400.png',
-    qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaID-001',
-    stats: { power: 90, armor: 95, speed: 30, syncRate: 60, luck: 50 },
-    minted: true,
-    owner: '0x1234...AbCd'
-  },
-  { 
-    id: 'mecha-002', 
-    name: 'Stealth Striker', 
-    coreClass: 'Infiltrator', 
-    rarity: 'Epic', 
-    description: 'An agile assassin excelling in covert operations and swift takedowns. Uses energy daggers.',
-    imageUrl: 'https://placehold.co/300x400.png',
-    qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaID-002',
-    stats: { power: 75, armor: 50, speed: 90, syncRate: 70, luck: 65 },
-    minted: false,
-  },
-  { 
-    id: 'mecha-003', 
-    name: 'Sky Hunter', 
-    coreClass: 'Sniper', 
-    rarity: 'Rare', 
-    description: 'A long-range specialist with advanced targeting systems. Prefers aerial combat.',
-    imageUrl: 'https://placehold.co/300x400.png',
-    qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaID-003',
-    stats: { power: 80, armor: 40, speed: 70, syncRate: 75, luck: 55 },
-  },
-];
+import { initialMockMechas } from '@/lib/mockData'; // Import from new location
 
 export default function MyMechasPage() {
   const [myMechas, setMyMechas] = useState<Mecha[]>([]);
@@ -59,21 +23,21 @@ export default function MyMechasPage() {
     // In a real app, fetch user's mechas. For now, use mock data.
     // Add some randomly generated ones if localstorage indicates some were forged
     const storedForgedMecha = localStorage.getItem('lastForgedMecha');
+    let currentMechas = [...initialMockMechas]; // Use imported mock data
+
     if (storedForgedMecha) {
         try {
-            const forged = JSON.parse(storedForgedMecha);
-             // Make sure it's not already in initialMockMechas to avoid duplicates if page reloads
-            if (!initialMockMechas.find(m => m.id === forged.id)) {
-                 setMyMechas([forged, ...initialMockMechas]);
-            } else {
-                 setMyMechas(initialMockMechas);
+            const forged = JSON.parse(storedForgedMecha) as Mecha;
+             // Ensure QR code for forged mecha is also in the new format
+            forged.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forged.id}`;
+            if (!currentMechas.find(m => m.id === forged.id)) {
+                 currentMechas = [forged, ...currentMechas];
             }
         } catch (e) {
-            setMyMechas(initialMockMechas);
+            console.error("Error parsing forged mecha from localStorage", e);
         }
-    } else {
-        setMyMechas(initialMockMechas);
     }
+    setMyMechas(currentMechas);
   }, []);
 
 
@@ -136,9 +100,8 @@ export default function MyMechasPage() {
             if (!open) {
               // Potentially refresh the list if mecha data (e.g., minted status) changed
               // For now, just close. A real app might refetch or update state.
-              const updatedMecha = myMechas.find(m => m.id === selectedMecha.id);
-              if (updatedMecha && updatedMecha.minted !== selectedMecha.minted) {
-                 // This is a simplified update. A real app would handle state more robustly.
+              const foundMecha = myMechas.find(m => m.id === selectedMecha.id);
+              if (foundMecha && selectedMecha.minted !== undefined && foundMecha.minted !== selectedMecha.minted) {
                  setMyMechas(prev => prev.map(m => m.id === selectedMecha.id ? {...m, minted: selectedMecha.minted} : m));
               }
             }

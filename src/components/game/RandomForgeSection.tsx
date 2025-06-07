@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useTransition } from 'react';
@@ -37,15 +38,16 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
         const randomPrompt = randomPrompts[Math.floor(Math.random() * randomPrompts.length)];
         const result: GenerateMechaBotOutput = await generateMechaDesign({ designPrompt: randomPrompt });
         
+        const mechaId = crypto.randomUUID();
         const newMecha: Mecha = {
-          id: crypto.randomUUID(),
+          id: mechaId,
           name: `Unit-${Math.floor(Math.random() * 9000) + 1000}`,
           coreClass: mechaClasses[Math.floor(Math.random() * mechaClasses.length)],
           rarity: mechaRarities[Math.floor(Math.random() * mechaRarities.length)],
           description: result.botDescription,
-          imageUrl: result.botImage, // data URI
-          qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaID-${crypto.randomUUID()}`,
-           stats: { // Placeholder stats
+          imageUrl: result.botImage, 
+          qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`, // Standardized QR data
+           stats: { 
             power: Math.floor(Math.random() * 50) + 30,
             armor: Math.floor(Math.random() * 50) + 30,
             speed: Math.floor(Math.random() * 50) + 30,
@@ -53,6 +55,10 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
             luck: Math.floor(Math.random() * 50) + 30,
           }
         };
+
+        // Store the newly forged mecha in localStorage so it can be viewed across pages
+        localStorage.setItem('lastForgedMecha', JSON.stringify(newMecha));
+        
         onMechaGenerated(newMecha);
         toast({
           title: "Random Mecha Generated!",

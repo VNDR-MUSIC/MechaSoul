@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { PageTitle } from '@/components/game/PageTitle';
 import { QrCode, Swords, ShieldAlert, Info } from 'lucide-react';
@@ -14,24 +15,28 @@ export default function BattlePage() {
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [scannedData, setScannedData] = useState<string | null>(null);
   const [battleLog, setBattleLog] = useState<string[]>([]);
+  const router = useRouter();
 
   const handleScanSuccess = (data: string) => {
     setScannedData(data);
-    // Simulate loading Mecha profile or battle setup
-    setBattleLog(prev => [...prev, `Scanned Mecha: ${data}`]);
-    if (data.includes("MechaProfile")) {
-       setBattleLog(prev => [...prev, `Loading profile for ${data.split("::")[1]}... Profile loaded.`]);
+    if (data.startsWith("MechaProfile::")) {
+      const mechaId = data.split("::")[1];
+      setBattleLog(prev => [...prev, `Scanned Mecha Profile: ${mechaId}`]);
+      setBattleLog(prev => [...prev, `Navigating to Mecha details page...`]);
+      router.push(`/mechas/${mechaId}`);
     } else {
-       setBattleLog(prev => [...prev, `Initiating battle sequence with opponent...`]);
+      setBattleLog(prev => [...prev, `Scanned generic QR: ${data}`]);
+      setBattleLog(prev => [...prev, `Initiating battle sequence with opponent...`]);
+      // Handle non-profile QR scans (e.g. direct battle challenge) if needed
     }
   };
 
   const handleStartBattle = () => {
-    if (!scannedData) {
-      setBattleLog(prev => [...prev, "Error: No Mecha scanned for battle."]);
+    if (!scannedData || scannedData.startsWith("MechaProfile::")) {
+      setBattleLog(prev => [...prev, "Error: No opponent scanned for battle, or scanned a profile."]);
       return;
     }
-    setBattleLog(prev => [...prev, `Starting battle with ${scannedData.split("::")[1] || 'Opponent'}!`]);
+    setBattleLog(prev => [...prev, `Starting battle with ${scannedData}!`]);
     // Simulate a few battle turns
     setTimeout(() => setBattleLog(prev => [...prev, "Turn 1: You attacked! Opponent took 25 damage."]), 1000);
     setTimeout(() => setBattleLog(prev => [...prev, "Turn 2: Opponent attacked! You took 20 damage."]), 2000);
@@ -67,12 +72,12 @@ export default function BattlePage() {
               />
               <p className="z-10 text-2xl font-bold text-white bg-black/50 p-4 rounded">VS</p>
             </div>
-            {scannedData ? (
+            {scannedData && !scannedData.startsWith("MechaProfile::") ? (
               <Alert variant="default" className="border-primary/30 bg-primary/10">
                 <ShieldAlert className="h-5 w-5 text-primary" />
-                <AlertTitle className="text-primary">Mecha Ready: {scannedData.split("::")[1] || 'Opponent Scanned'}</AlertTitle>
+                <AlertTitle className="text-primary">Opponent Scanned: {scannedData}</AlertTitle>
                 <AlertDescription>
-                  You have successfully scanned a Mecha. Prepare for battle!
+                  You have successfully scanned an opponent. Prepare for battle!
                 </AlertDescription>
                 <Button onClick={handleStartBattle} size="sm" className="mt-3 bg-primary hover:bg-primary/80">
                   <Swords className="mr-2 h-4 w-4" /> Start Battle
@@ -83,9 +88,18 @@ export default function BattlePage() {
                 <Info className="h-5 w-5 text-accent" />
                 <AlertTitle className="text-accent">Awaiting Scan</AlertTitle>
                 <AlertDescription>
-                  Scan a Mecha's QR code to load its data and initiate a battle.
+                  Scan a Mecha's QR code to view its profile, or scan an opponent's challenge code to initiate a battle.
                 </AlertDescription>
               </Alert>
+            )}
+             {scannedData && scannedData.startsWith("MechaProfile::") && (
+                 <Alert variant="default" className="border-blue-500/30 bg-blue-500/10">
+                    <Info className="h-5 w-5 text-blue-400" />
+                    <AlertTitle className="text-blue-400">Profile Scan Detected</AlertTitle>
+                    <AlertDescription>
+                        Scanned Mecha Profile: {scannedData.split("::")[1]}. Navigating to details...
+                    </AlertDescription>
+                </Alert>
             )}
           </CardContent>
         </Card>

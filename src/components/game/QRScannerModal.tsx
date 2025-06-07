@@ -6,18 +6,22 @@ import { Button } from '@/components/ui/button';
 import { QrCode, Camera, X } from 'lucide-react';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
+import { initialMockMechas } from '@/lib/mockData'; // Import to get a valid ID
 
 interface QRScannerModalProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onScanSuccess: (data: string) => void; // Callback with scanned data
+  onScanSuccess: (data: string) => void; 
 }
 
 export function QRScannerModal({ isOpen, onOpenChange, onScanSuccess }: QRScannerModalProps) {
   const { toast } = useToast();
 
   const handleSimulateScan = () => {
-    const mockScanData = `MechaProfile::ID-${crypto.randomUUID()}`;
+    // Simulate scanning an existing Mecha's QR code
+    const targetMechaId = initialMockMechas.length > 0 ? initialMockMechas[0].id : `test-mecha-${crypto.randomUUID()}`;
+    const mockScanData = `MechaProfile::${targetMechaId}`; 
+    
     onScanSuccess(mockScanData);
     toast({
       title: "Scan Simulated",
@@ -41,7 +45,6 @@ export function QRScannerModal({ isOpen, onOpenChange, onScanSuccess }: QRScanne
         
         <div className="p-6 flex flex-col items-center justify-center space-y-4">
           <div className="w-full h-64 bg-muted rounded-lg flex items-center justify-center relative overflow-hidden">
-            {/* Placeholder for camera feed */}
             <Camera className="h-24 w-24 text-muted-foreground opacity-50" />
              <Image
                 src="https://placehold.co/300x200.png"

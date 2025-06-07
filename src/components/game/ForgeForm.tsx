@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useTransition } from 'react';
@@ -17,8 +18,6 @@ import Image from 'next/image';
 
 const formSchema = z.object({
   designPrompt: z.string().min(20, "Prompt must be at least 20 characters long.").max(500, "Prompt cannot exceed 500 characters."),
-  // Add more fields here as per "Custom Forge Option" (name, appearance, weapons, origin story, audio)
-  // For now, focusing on the core designPrompt for GenAI.
 });
 
 type ForgeFormValues = z.infer<typeof formSchema>;
@@ -45,16 +44,16 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
       try {
         const result: GenerateMechaBotOutput = await generateMechaDesign({ designPrompt: data.designPrompt });
         
-        // Create a Mecha object from the AI output
+        const mechaId = crypto.randomUUID();
         const newMecha: Mecha = {
-          id: crypto.randomUUID(), // Temporary ID
-          name: `Forged Mecha ${Math.floor(Math.random() * 1000)}`, // Placeholder name
-          coreClass: 'Custom Build', // Placeholder
-          rarity: 'Epic', // Placeholder
+          id: mechaId, 
+          name: `Forged Mecha ${Math.floor(Math.random() * 1000)}`, 
+          coreClass: 'Custom Build', 
+          rarity: 'Epic', 
           description: result.botDescription,
-          imageUrl: result.botImage, // This is a data URI
-          qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaID-${crypto.randomUUID()}`, // Placeholder QR
-          stats: { // Placeholder stats
+          imageUrl: result.botImage, 
+          qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`, // Standardized QR data
+          stats: { 
             power: Math.floor(Math.random() * 50) + 50,
             armor: Math.floor(Math.random() * 50) + 50,
             speed: Math.floor(Math.random() * 50) + 50,
@@ -62,6 +61,10 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
             luck: Math.floor(Math.random() * 50) + 50,
           }
         };
+        
+        // Store the newly forged mecha in localStorage so it can be viewed across pages
+        localStorage.setItem('lastForgedMecha', JSON.stringify(newMecha));
+
         onMechaGenerated(newMecha);
         toast({
           title: "Mecha Forged!",
