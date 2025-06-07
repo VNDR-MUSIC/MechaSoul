@@ -21,20 +21,20 @@ export default function MyMechasPage() {
     setIsClient(true);
     const loadMechas = () => {
       const storedForgedMechaRaw = localStorage.getItem('lastForgedMecha');
-      const userForgedMechas: Mecha[] = []; 
+      const userForgedMechas: Mecha[] = [];
 
       if (storedForgedMechaRaw) {
           try {
-              const forged = JSON.parse(storedForgedMechaRaw) as Mecha;
+              let forged = JSON.parse(storedForgedMechaRaw) as Mecha;
               // Ensure QR code and pilot data are present or defaulted
               if (!forged.qrCodeUrl || !forged.qrCodeUrl.includes('MechaProfile::')) {
                 forged.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forged.id}`;
               }
               if (forged.pilot === undefined) forged.pilot = undefined;
-              // Ensure new fields are present or defaulted for older stored objects
               if (forged.backstory === undefined) forged.backstory = "No detailed backstory available.";
               if (forged.designPhilosophy === undefined) forged.designPhilosophy = "Standard HyperForge construction.";
-              
+              if (forged.battleHistory === undefined) forged.battleHistory = []; // Initialize battle history
+
               userForgedMechas.push(forged);
           } catch (e) {
               console.error("Error parsing forged mecha from localStorage on My Mechas page", e);
@@ -42,7 +42,7 @@ export default function MyMechasPage() {
       }
       setMyMechas(userForgedMechas);
     };
-    
+
     if (isClient) {
         loadMechas();
     }
@@ -50,10 +50,34 @@ export default function MyMechasPage() {
 
 
   const viewMechaDetails = (mecha: Mecha) => {
-    setSelectedMecha(mecha);
+    // Ensure battleHistory is an array before opening the sheet
+    const mechaWithInitializedHistory = {
+        ...mecha,
+        battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
+    };
+    setSelectedMecha(mechaWithInitializedHistory);
     setIsSheetOpen(true);
   };
-  
+
+  const handleSheetClose = (updatedMechaFromSheet?: Mecha) => {
+    setIsSheetOpen(false);
+    // If the sheet provided an updated mecha (e.g., after minting or voice line generation),
+    // update it in the MyMechas list.
+    if (updatedMechaFromSheet) {
+        setMyMechas(prevMechas =>
+            prevMechas.map(m =>
+                m.id === updatedMechaFromSheet.id ? { ...updatedMechaFromSheet, battleHistory: Array.isArray(updatedMechaFromSheet.battleHistory) ? updatedMechaFromSheet.battleHistory : [] } : m
+            )
+        );
+        // Also update localStorage if this was the lastForgedMecha
+        if (updatedMechaFromSheet.id === localStorage.getItem('lastForgedMechaId')) { // Assuming you might store just ID
+            localStorage.setItem('lastForgedMecha', JSON.stringify(updatedMechaFromSheet));
+        }
+    }
+    setSelectedMecha(null);
+  };
+
+
   if (!isClient) {
     return (
       <div className="flex justify-center items-center h-64">
@@ -65,8 +89,8 @@ export default function MyMechasPage() {
 
   return (
     <div className="space-y-8">
-      <PageTitle 
-        title="My Mechas Hangar" 
+      <PageTitle
+        title="My Mechas Hangar"
         subtitle="Manage your collection of powerful Mecha Soul Bots. View details, manage NFTs, and prepare for battle."
         icon={<Bot size={36} />}
         actions={
@@ -89,10 +113,10 @@ export default function MyMechasPage() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {myMechas.map((mecha) => (
-            <MechaCard 
-              key={mecha.id} 
-              mecha={mecha} 
-              onViewDetails={viewMechaDetails} 
+            <MechaCard
+              key={mecha.id}
+              mecha={mecha}
+              onViewDetails={viewMechaDetails}
             />
           ))}
         </div>
@@ -103,13 +127,24 @@ export default function MyMechasPage() {
           mecha={selectedMecha}
           isOpen={isSheetOpen}
           onOpenChange={(open) => {
-            setIsSheetOpen(open);
-            if (!open && selectedMecha) { 
-              setMyMechas(prevMechas => 
-                prevMechas.map(m => 
-                  m.id === selectedMecha.id ? { ...selectedMecha } : m
-                )
-              );
+            if (!open) {
+                // If the sheet is closing, we might want to update `myMechas` state
+                // if `selectedMecha` was modified within the sheet (e.g., minted, voice lines generated)
+                // This requires `MechaDetailsSheet` to somehow communicate back changes or for `selectedMecha` to be a reference
+                // to an item in `myMechas` that gets mutated. For simplicity now, we'll just close.
+                // A more robust way is for MechaDetailsSheet to have an onSave or onUpdate prop.
+                // For now, we assume direct localStorage updates from sheet for things like minting.
+                const currentForged = localStorage.getItem('lastForgedMecha');
+                if(currentForged) {
+                    const updatedSelected = JSON.parse(currentForged) as Mecha;
+                    if(updatedSelected.id === selectedMecha.id) {
+                        handleSheetClose(updatedSelected);
+                        return;
+                    }
+                }
+                handleSheetClose(selectedMecha); // Pass the current state of selectedMecha back
+            } else {
+                setIsSheetOpen(open);
             }
           }}
         />

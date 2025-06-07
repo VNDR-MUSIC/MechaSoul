@@ -21,53 +21,50 @@ export default function MechaDetailPage() {
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    setIsClient(true); 
+    setIsClient(true);
   }, []);
 
   useEffect(() => {
-    if (!isClient || !mechaId) return; 
+    if (!isClient || !mechaId) return;
 
     setIsLoading(true);
-    let allMechas = [...initialMockMechas]; // Start with mock data as baseline
+    let allMechas = [...initialMockMechas.map(m => ({...m, battleHistory: Array.isArray(m.battleHistory) ? m.battleHistory : []}))];
     const storedForgedMechaRaw = localStorage.getItem('lastForgedMecha');
 
     if (storedForgedMechaRaw) {
       try {
         const forged = JSON.parse(storedForgedMechaRaw) as Mecha;
-        
-        // Standardize QR code and pilot data for the forged mecha
+
         if (!forged.qrCodeUrl || !forged.qrCodeUrl.includes('MechaProfile::')) {
             forged.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forged.id}`;
         }
         if (forged.pilot === undefined) forged.pilot = undefined;
         if (forged.backstory === undefined) forged.backstory = "No detailed backstory available.";
         if (forged.designPhilosophy === undefined) forged.designPhilosophy = "Standard HyperForge construction.";
+        if (forged.battleHistory === undefined) forged.battleHistory = [];
 
 
-        // Check if the forged mecha is already in the allMechas list (from initialMockMechas)
         const existingIndex = allMechas.findIndex(m => m.id === forged.id);
         if (existingIndex !== -1) {
-          // If it exists, update it, ensuring pilot structure is maintained
-           allMechas[existingIndex] = { ...forged, pilot: forged.pilot || undefined, backstory: forged.backstory, designPhilosophy: forged.designPhilosophy };
+           allMechas[existingIndex] = { ...forged, pilot: forged.pilot || undefined, backstory: forged.backstory, designPhilosophy: forged.designPhilosophy, battleHistory: Array.isArray(forged.battleHistory) ? forged.battleHistory : [] };
         } else {
-          // If it doesn't exist, add it to the list
-          allMechas = [forged, ...allMechas];
+          allMechas = [{...forged, battleHistory: Array.isArray(forged.battleHistory) ? forged.battleHistory : []}, ...allMechas];
         }
       } catch (e) {
         console.error("Error parsing forged mecha from localStorage", e);
       }
     }
-    
-    // Ensure all mechas in the combined list have at least an undefined pilot if not present, and default lore
-    allMechas = allMechas.map(m => ({ 
-        ...m, 
+
+    allMechas = allMechas.map(m => ({
+        ...m,
         pilot: m.pilot || undefined,
         backstory: m.backstory || "No detailed backstory available.",
-        designPhilosophy: m.designPhilosophy || "Standard HyperForge construction." 
+        designPhilosophy: m.designPhilosophy || "Standard HyperForge construction.",
+        battleHistory: Array.isArray(m.battleHistory) ? m.battleHistory : [],
     }));
 
     const foundMecha = allMechas.find(m => m.id === mechaId);
-    
+
     if (foundMecha) {
       setSelectedMecha(foundMecha);
       setIsSheetOpen(true);
@@ -80,7 +77,7 @@ export default function MechaDetailPage() {
   const handleSheetOpenChange = (open: boolean) => {
     setIsSheetOpen(open);
     if (!open) {
-      setTimeout(() => router.back(), 300); 
+      setTimeout(() => router.back(), 300);
     }
   };
 
@@ -107,10 +104,10 @@ export default function MechaDetailPage() {
 
   return (
     <div>
-      <PageTitle 
-        title={selectedMecha.name} 
-        subtitle={`Details for ${selectedMecha.coreClass} class Mecha`} 
-        icon={<Bot size={36} />} 
+      <PageTitle
+        title={selectedMecha.name}
+        subtitle={`Details for ${selectedMecha.coreClass} class Mecha`}
+        icon={<Bot size={36} />}
       />
       <MechaDetailsSheet
         mecha={selectedMecha}

@@ -1,18 +1,20 @@
 
 "use client";
 
-import type { Mecha, CustomVoiceLinesOutput } from '@/lib/types';
+import type { Mecha, CustomVoiceLinesOutput, BattleRecord } from '@/lib/types';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
-import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy } from 'lucide-react';
+import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, ListCollapse, History } from 'lucide-react';
 import { useState, useTransition, useEffect } from 'react';
 import { generateVoiceLines } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { NftMintControls } from './NftMintControls';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { format, parseISO } from 'date-fns';
 
 interface MechaDetailsSheetProps {
   mecha: Mecha | null;
@@ -38,11 +40,15 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
   const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    setCurrentMecha(mecha);
+    if (mecha) {
+      // Ensure battleHistory is an array
+      setCurrentMecha({ ...mecha, battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [] });
+    } else {
+      setCurrentMecha(null);
+    }
   }, [mecha]);
-  
+
   useEffect(() => {
-    // Cleanup audio player on component unmount or when modal closes
     return () => {
       if (audioPlayer) {
         audioPlayer.pause();
@@ -67,11 +73,11 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
 
   const playAudio = (audioUrl?: string) => {
     if (audioPlayer) {
-      audioPlayer.pause(); // Stop any currently playing audio
+      audioPlayer.pause();
     }
     if (audioUrl) {
       const newAudio = new Audio(audioUrl);
-      setAudioPlayer(newAudio); // Store new audio player instance
+      setAudioPlayer(newAudio);
       newAudio.play().catch(e => {
         console.error("Error playing audio:", e);
         toast({ variant: "destructive", title: "Playback Error", description: "Could not play audio."});
@@ -84,7 +90,7 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
   const handleShareOnX = () => {
     if (!currentMecha) return;
     const text = `Check out my MechaSoul Bot: ${currentMecha.name}! Forged in the HyperForge Protocol.`;
-    const url = window.location.href; // Assumes current page is shareable link for the Mecha
+    const url = window.location.href;
     const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
     window.open(twitterUrl, '_blank');
     toast({ title: "Sharing on X", description: "Opened X/Twitter in a new tab." });
@@ -104,10 +110,12 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
 
   if (!currentMecha) return null;
 
+  const sortedBattleHistory = currentMecha.battleHistory?.sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime());
+
   return (
     <Sheet open={isOpen} onOpenChange={(open) => {
       onOpenChange(open);
-      if (!open && audioPlayer) audioPlayer.pause(); // Stop audio when sheet closes
+      if (!open && audioPlayer) audioPlayer.pause();
     }}>
       <SheetContent className="sm:max-w-lg w-full flex flex-col p-0" side="right">
         <ScrollArea className="flex-grow">
@@ -120,7 +128,7 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                 objectFit="cover"
                 data-ai-hint="mecha detail GITS portrait"
               />
-              <Badge 
+              <Badge
                 className={`absolute top-2 right-2 text-sm font-bold ${rarityColors[currentMecha.rarity] || 'bg-gray-500'} ${currentMecha.rarity !== "Founder's Legacy" ? "text-white" : ""}`}
               >
                 {currentMecha.rarity}
@@ -131,33 +139,40 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
               <Cpu size={18} /> {currentMecha.coreClass}
             </SheetDescription>
           </SheetHeader>
-          
+
           <div className="px-6 pb-6 space-y-6">
-            <div>
-              <h4 className="font-semibold text-lg mb-2 text-foreground flex items-center gap-2"><FileText size={18} /> Description</h4>
-              <p className="text-sm text-muted-foreground">{currentMecha.description}</p>
-            </div>
+            <Accordion type="single" collapsible className="w-full space-y-3" defaultValue="description">
+              <AccordionItem value="description" className="border-none">
+                <AccordionTrigger className="font-semibold text-lg text-foreground hover:no-underline p-0">
+                  <div className="flex items-center gap-2"><FileText size={18} /> Description</div>
+                </AccordionTrigger>
+                <AccordionContent className="pt-2">
+                  <p className="text-sm text-muted-foreground">{currentMecha.description}</p>
+                </AccordionContent>
+              </AccordionItem>
 
-            {currentMecha.backstory && (
-              <>
-                <Separator />
-                <div>
-                  <h4 className="font-semibold text-lg mb-2 text-foreground flex items-center gap-2"><BookOpen size={18} /> Backstory</h4>
-                  <p className="text-sm text-muted-foreground">{currentMecha.backstory}</p>
-                </div>
-              </>
-            )}
+              {currentMecha.backstory && (
+                <AccordionItem value="backstory" className="border-none">
+                  <AccordionTrigger className="font-semibold text-lg text-foreground hover:no-underline p-0">
+                     <div className="flex items-center gap-2"><BookOpen size={18} /> Backstory</div>
+                  </AccordionTrigger>
+                  <AccordionContent className="pt-2">
+                    <p className="text-sm text-muted-foreground">{currentMecha.backstory}</p>
+                  </AccordionContent>
+                </AccordionItem>
+              )}
 
-            {currentMecha.designPhilosophy && (
-              <>
-                <Separator />
-                <div>
-                  <h4 className="font-semibold text-lg mb-2 text-foreground flex items-center gap-2"><Sparkles size={18} /> Design Philosophy</h4>
-                  <p className="text-sm text-muted-foreground italic">{currentMecha.designPhilosophy}</p>
-                </div>
-              </>
-            )}
-
+              {currentMecha.designPhilosophy && (
+                 <AccordionItem value="design-philosophy" className="border-none">
+                  <AccordionTrigger className="font-semibold text-lg text-foreground hover:no-underline p-0">
+                     <div className="flex items-center gap-2"><Sparkles size={18} /> Design Philosophy</div>
+                  </AccordionTrigger>
+                  <AccordionContent className="pt-2">
+                    <p className="text-sm text-muted-foreground italic">{currentMecha.designPhilosophy}</p>
+                  </AccordionContent>
+                </AccordionItem>
+              )}
+            </Accordion>
 
             {currentMecha.pilot && (
               <>
@@ -172,7 +187,7 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                         src={currentMecha.pilot.avatarUrl}
                         alt={currentMecha.pilot.name}
                         width={80}
-                        height={100} // Adjusted for 4/5 aspect ratio to match pilot sheet if needed
+                        height={100}
                         className="rounded-md border object-cover aspect-[4/5]"
                         data-ai-hint={`${currentMecha.pilot.species.toLowerCase()} pilot GITS anime`}
                       />
@@ -217,10 +232,10 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                 </div>
               </>
             )}
-            
+
             <Separator />
 
-            <div>
+             <div>
               <h4 className="font-semibold text-lg mb-3 text-foreground">Audio Profile (Mecha)</h4>
               {!currentMecha.voiceLines?.battleCryAudioUrl && (
                 <Button onClick={handleGenerateVoiceLines} disabled={isLoadingVoiceLines} className="w-full bg-accent hover:bg-accent/90">
@@ -257,7 +272,7 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                   {currentMecha.voiceLines.weaponSoundDescription && (
                     <p><strong>Weapon Sound (Desc):</strong> <span className="text-muted-foreground italic">{currentMecha.voiceLines.weaponSoundDescription}</span></p>
                   )}
-                  {currentMecha.voiceLines.battleCryAudioUrl && isLoadingVoiceLines && ( 
+                  {currentMecha.voiceLines.battleCryAudioUrl && isLoadingVoiceLines && (
                     <div className="flex items-center text-muted-foreground">
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Regenerating audio...
                     </div>
@@ -272,8 +287,40 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
             </div>
 
             <Separator />
-            
             <NftMintControls mecha={currentMecha} />
+            <Separator />
+
+            <Accordion type="single" collapsible className="w-full">
+              <AccordionItem value="battle-history" className="border-b-0">
+                <AccordionTrigger className="font-semibold text-lg text-foreground hover:no-underline py-2">
+                    <div className="flex items-center gap-2"><History size={18} /> Battle Activity Ledger</div>
+                </AccordionTrigger>
+                <AccordionContent className="pt-2">
+                  {(!sortedBattleHistory || sortedBattleHistory.length === 0) ? (
+                    <p className="text-sm text-muted-foreground">No battle records yet for {currentMecha.name}.</p>
+                  ) : (
+                    <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
+                      {sortedBattleHistory.map(record => (
+                        <div key={record.id} className="text-xs p-2 rounded-md border bg-card/50">
+                          <div className="flex justify-between items-center mb-1">
+                            <span className={`font-semibold ${record.result === 'Victory' ? 'text-green-400' : record.result === 'Defeat' ? 'text-red-400' : 'text-yellow-400'}`}>
+                              {record.result}
+                            </span>
+                            <span className="text-muted-foreground/80">{format(parseISO(record.date), 'MMM d, yyyy HH:mm')}</span>
+                          </div>
+                          <p className="text-muted-foreground">
+                            vs <span className="font-medium text-foreground/90">{record.opponentName}</span>
+                            {record.opponentMechaClass && ` (${record.opponentMechaClass})`}
+                          </p>
+                          {record.details && <p className="text-muted-foreground/70 italic text-[0.7rem] mt-0.5">{record.details}</p>}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+
 
             <Separator />
 
@@ -313,5 +360,3 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
     </Sheet>
   );
 }
-
-    

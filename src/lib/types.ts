@@ -1,5 +1,5 @@
 
-import { z } from 'zod'; 
+import { z } from 'zod';
 
 export const SpeciesEnum = z.enum(['Human', 'Alien Humanoid', 'AI Construct']);
 export type Species = z.infer<typeof SpeciesEnum>;
@@ -16,10 +16,10 @@ export interface Pilot {
   id: string;
   name: string;
   species: Species;
-  avatarUrl?: string; 
+  avatarUrl?: string;
   backstory?: string;
-  pronouns?: string; 
-  pilotTrait: string; 
+  pronouns?: string;
+  pilotTrait: string;
   voiceLines?: PilotVoiceLinesOutput;
 }
 
@@ -31,16 +31,28 @@ export interface CustomVoiceLinesOutput {
   voiceLineOnDefendAudioUrl: string;// Data URI for audio
 }
 
+export interface BattleRecord {
+  id: string;
+  opponentName: string;
+  opponentImageUrl?: string;
+  opponentMechaClass?: string;
+  result: 'Victory' | 'Defeat' | 'Draw';
+  date: string; // ISO string
+  mechaName: string; // Name of the Mecha this record belongs to
+  mechaId: string;   // ID of the Mecha this record belongs to
+  details?: string; // e.g., "Scanned Opponent Challenge" or "HyperForge Sentinel"
+}
+
 export interface Mecha {
   id: string;
   name: string;
   coreClass: string;
   rarity: 'Common' | 'Rare' | 'Epic' | 'Legendary' | 'Mythic' | 'Oni' | "Founder's Legacy";
   description: string;
-  backstory?: string; 
+  backstory?: string;
   designPhilosophy?: string;
-  imageUrl: string; 
-  qrCodeUrl: string; 
+  imageUrl: string;
+  qrCodeUrl: string;
   stats?: {
     speed: number;
     power: number;
@@ -50,8 +62,9 @@ export interface Mecha {
   };
   voiceLines?: CustomVoiceLinesOutput;
   minted?: boolean;
-  owner?: string; 
-  pilot?: Pilot; 
+  owner?: string;
+  pilot?: Pilot;
+  battleHistory?: BattleRecord[];
 }
 
 export interface LeaderboardEntry {
@@ -60,7 +73,7 @@ export interface LeaderboardEntry {
   mechaName: string;
   tier: 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Oni Class';
   points: number;
-  playerAvatar?: string; 
+  playerAvatar?: string;
 }
 
 // Input for mecha-soul-bot-design.ts
@@ -96,8 +109,8 @@ export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines'>;
 // Input for pilot-voice-lines-flow.ts
 export interface PilotVoiceLinesInput {
   pilotName: string;
-  pilotSpecies: Species; 
-  pilotDescription: string; 
+  pilotSpecies: Species;
+  pilotDescription: string;
 }
 
 
@@ -105,7 +118,7 @@ export interface PilotVoiceLinesInput {
 export interface OrderBookEntry {
   price: number;
   size: number;
-  total?: number; 
+  total?: number;
   type: 'bid' | 'ask';
 }
 
@@ -113,13 +126,13 @@ export interface TradeEntry {
   id: string;
   price: number;
   size: number;
-  time: string; 
+  time: string;
   side: 'buy' | 'sell';
 }
 
 export interface OpenOrderEntry {
   id: string;
-  pair: string; 
+  pair: string;
   side: 'buy' | 'sell';
   type: 'limit' | 'market';
   price: number;
@@ -130,28 +143,30 @@ export interface OpenOrderEntry {
 }
 
 export interface AssetBalance {
-  asset: string; 
+  asset: string;
   total: number;
   available: number;
-  iconUrl?: string; 
+  iconUrl?: string;
+  aiHint?: string; // Added for dynamic images
 }
 
 export interface AssetPair {
-  baseAsset: string; 
-  quoteAsset: string; 
-  symbol: string; 
+  baseAsset: string;
+  quoteAsset: string;
+  symbol: string;
   lastPrice?: number;
-  priceChangePercent?: number; 
+  priceChangePercent?: number;
   high24h?: number;
   low24h?: number;
-  volume24hBase?: number; 
+  volume24hBase?: number;
   volume24hQuote?: number;
   baseAssetIconUrl?: string;
   quoteAssetIconUrl?: string;
+  baseAssetAiHint?: string; // Added for dynamic images
+  quoteAssetAiHint?: string; // Added for dynamic images
 }
 
 // Helper type for ElevenLabs TTS
 export interface TextToSpeechOutput {
     audioDataUri: string; // Will store base64 audio data URI
 }
-

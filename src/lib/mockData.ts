@@ -1,5 +1,33 @@
 
-import type { Mecha, LeaderboardEntry, Pilot } from './types';
+import type { Mecha, LeaderboardEntry, Pilot, BattleRecord } from './types';
+import { formatISO } from 'date-fns';
+
+const generateMockBattleRecords = (mechaId: string, mechaName: string): BattleRecord[] => {
+  const opponents = [
+    { name: 'ShadowFang', class: 'Infiltrator', image: 'https://placehold.co/80x100/3730A3/E0E7FF?text=SF' },
+    { name: 'Goliath MKII', class: 'Juggernaut', image: 'https://placehold.co/80x100/7C2D12/FECACA?text=GM' },
+    { name: 'Thunderbolt', class: 'Sniper', image: 'https://placehold.co/80x100/065F46/D1FAE5?text=TB' },
+  ];
+  const results: BattleRecord['result'][] = ['Victory', 'Defeat', 'Draw'];
+  const records: BattleRecord[] = [];
+
+  for (let i = 0; i < 2 + Math.floor(Math.random() * 3); i++) { // 2 to 4 records
+    const opponent = opponents[Math.floor(Math.random() * opponents.length)];
+    records.push({
+      id: `br-${mechaId}-${crypto.randomUUID()}`,
+      opponentName: opponent.name,
+      opponentMechaClass: opponent.class,
+      opponentImageUrl: opponent.image,
+      result: results[Math.floor(Math.random() * results.length)],
+      date: formatISO(new Date(Date.now() - Math.floor(Math.random() * 30) * 24 * 60 * 60 * 1000)), // Within last 30 days
+      mechaId: mechaId,
+      mechaName: mechaName,
+      details: `Engaged in fierce simulated combat.`
+    });
+  }
+  return records.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+};
+
 
 export const mockPilots: Pilot[] = [
   {
@@ -62,7 +90,8 @@ export const initialMockMechas: Mecha[] = [
       backstory: 'Possessing a mind that sees battles unfold like intricate symphonies, Brentwood is a master planner. His insights turn tides and forge victories from the slimmest of odds.',
       pronouns: 'He/Him',
       pilotTrait: 'Apex Command: All allied Mechas within operational vicinity receive a bonus to SyncRate and tactical awareness.',
-    }
+    },
+    battleHistory: generateMockBattleRecords('legacy-brentwood', 'The Brentwood Apex'),
   },
   {
     id: 'legacy-trenton',
@@ -85,7 +114,8 @@ export const initialMockMechas: Mecha[] = [
       backstory: 'An inventive genius, Trenton constantly pushes the boundaries of Mecha technology. His unorthodox modifications and creative combat solutions often catch opponents off-guard.',
       pronouns: 'He/Him',
       pilotTrait: 'Adaptive Engineering: The piloted Mecha can temporarily overcharge one random stat significantly during combat.',
-    }
+    },
+    battleHistory: generateMockBattleRecords('legacy-trenton', 'The Trenton Vanguard'),
   },
   {
     id: 'legacy-maxwell',
@@ -108,7 +138,36 @@ export const initialMockMechas: Mecha[] = [
       backstory: 'A natural leader whose courage and charisma inspire unwavering loyalty. Maxwell and his Mecha serve as a symbol of hope, always at the forefront of the most challenging engagements.',
       pronouns: 'He/Him',
       pilotTrait: 'Guardian Aura: Provides a defensive buff to nearby allied Mechas and increases their resistance to status effects.',
-    }
+    },
+    battleHistory: generateMockBattleRecords('legacy-maxwell', 'The Maxwell Lumina'),
+  },
+  {
+    id: 'mock-001',
+    name: 'Ronin Specter',
+    coreClass: 'Blade Dancer',
+    rarity: "Epic",
+    description: 'A swift and deadly Mecha, specializing in close-quarters combat with high-frequency blades. Its movements are poetic yet lethal.',
+    backstory: 'Once a guardian of a forgotten data-shrine, it now wanders the net, a digital ronin seeking worthy adversaries.',
+    designPhilosophy: 'The fusion of martial artistry and cutting-edge technology, a dance of death and precision.',
+    imageUrl: 'https://placehold.co/400x600.png',
+    qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::mock-001',
+    stats: { power: 85, armor: 60, speed: 95, syncRate: 80, luck: 70 },
+    battleHistory: generateMockBattleRecords('mock-001', 'Ronin Specter'),
+    pilot: mockPilots[0],
+  },
+  {
+    id: 'mock-002',
+    name: 'Titan Breaker',
+    coreClass: 'Juggernaut',
+    rarity: "Legendary",
+    description: 'A colossal Mecha built for absorbing and dealing immense damage. Slow but incredibly resilient, with powerful siege weaponry.',
+    backstory: 'Constructed in the deep earth forges of a volcanic planet, the Titan Breaker was designed to withstand planetary bombardments.',
+    designPhilosophy: 'The embodiment of unyielding strength and overwhelming firepower, an unbreakable fortress.',
+    imageUrl: 'https://placehold.co/400x600.png',
+    qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::mock-002',
+    stats: { power: 95, armor: 120, speed: 40, syncRate: 70, luck: 60 },
+    battleHistory: generateMockBattleRecords('mock-002', 'Titan Breaker'),
+    pilot: mockPilots[1],
   }
 ];
 
