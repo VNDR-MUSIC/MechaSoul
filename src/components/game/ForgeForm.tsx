@@ -27,6 +27,8 @@ interface ForgeFormProps {
   onMechaGenerated: (mecha: Mecha) => void;
 }
 
+const MAX_RECENT_FORGED_LOG = 7;
+
 export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
   const [isForging, startForgingTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +48,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
       try {
         const input: GenerateMechaBotInput = { 
           designPrompt: data.designPrompt,
-          botName: data.botName || undefined // Pass if provided, otherwise Genkit flow will generate one
+          botName: data.botName || undefined
         };
         const result: GenerateMechaBotOutput = await generateMechaDesign(input);
         
@@ -55,22 +57,38 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
           id: mechaId, 
           name: result.botName, 
           coreClass: 'Custom Build', 
-          rarity: 'Epic', // Custom builds are typically higher rarity
+          rarity: 'Epic',
           description: result.description,
           backstory: result.backstory,
           designPhilosophy: result.designPhilosophy,
           imageUrl: result.botImage, 
           qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`,
           stats: { 
-            power: Math.floor(Math.random() * 30) + 70, // Custom builds get better base stats
+            power: Math.floor(Math.random() * 30) + 70,
             armor: Math.floor(Math.random() * 30) + 70,
             speed: Math.floor(Math.random() * 30) + 60,
             syncRate: Math.floor(Math.random() * 30) + 70,
             luck: Math.floor(Math.random() * 20) + 50,
-          }
+          },
+          battleHistory: [],
         };
         
         localStorage.setItem('lastForgedMecha', JSON.stringify(newMecha));
+
+        // Update recentlyForgedMechas log
+        let currentRecentlyForged: Mecha[] = [];
+        const storedRecently = localStorage.getItem('recentlyForgedMechas');
+        if (storedRecently) {
+          try {
+            currentRecentlyForged = JSON.parse(storedRecently) as Mecha[];
+          } catch (e) { console.error("Error parsing recentlyForgedMechas from localStorage", e); }
+        }
+        currentRecentlyForged.unshift(newMecha);
+        const uniqueRecentlyForged = currentRecentlyForged.filter((mecha, index, self) =>
+          index === self.findIndex((m) => m.id === mecha.id)
+        );
+        const trimmedRecentlyForged = uniqueRecentlyForged.slice(0, MAX_RECENT_FORGED_LOG);
+        localStorage.setItem('recentlyForgedMechas', JSON.stringify(trimmedRecentlyForged));
 
         onMechaGenerated(newMecha);
         toast({

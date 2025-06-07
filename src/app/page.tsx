@@ -45,6 +45,16 @@ const features = [
   },
 ];
 
+const ensureMechaDataIntegrity = (mecha: Mecha): Mecha => {
+  return {
+    ...mecha,
+    qrCodeUrl: mecha.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mecha.id}`,
+    backstory: mecha.backstory || "No detailed backstory available.",
+    designPhilosophy: mecha.designPhilosophy || "Standard HyperForge construction.",
+    battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
+  };
+};
+
 export default function HomePage() {
   const [showcasedMecha, setShowcasedMecha] = useState<Mecha | null>(null);
   const [horizontalScrollMechas, setHorizontalScrollMechas] = useState<Mecha[]>([]);
@@ -64,42 +74,68 @@ export default function HomePage() {
     setIsClient(true);
     
     // --- Mecha Showcase Logic ---
-    let forgedMechaFromStorage: Mecha | null = null;
-    const storedForgedMechaRaw = localStorage.getItem('lastForgedMecha');
-    if (storedForgedMechaRaw) {
+    let lastForged: Mecha | null = null;
+    const storedLastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
+    if (storedLastForgedMechaRaw) {
       try {
-        forgedMechaFromStorage = JSON.parse(storedForgedMechaRaw) as Mecha;
-        if (forgedMechaFromStorage) {
-           if (!forgedMechaFromStorage.qrCodeUrl || !forgedMechaFromStorage.qrCodeUrl.includes('MechaProfile::')) {
-              forgedMechaFromStorage.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${forgedMechaFromStorage.id}`;
-           }
-           if (forgedMechaFromStorage.backstory === undefined) forgedMechaFromStorage.backstory = "No detailed backstory available.";
-           if (forgedMechaFromStorage.designPhilosophy === undefined) forgedMechaFromStorage.designPhilosophy = "Standard HyperForge construction.";
-        }
+        lastForged = ensureMechaDataIntegrity(JSON.parse(storedLastForgedMechaRaw) as Mecha);
       } catch (e) {
-        console.error("Error parsing forged mecha from localStorage on homepage", e);
-        forgedMechaFromStorage = null;
+        console.error("Error parsing lastForgedMecha from localStorage on homepage", e);
+      }
+    }
+
+    let recentlyForged: Mecha[] = [];
+    const storedRecentlyForgedMechasRaw = localStorage.getItem('recentlyForgedMechas');
+    if (storedRecentlyForgedMechasRaw) {
+      try {
+        const parsedRecentlyForged = JSON.parse(storedRecentlyForgedMechasRaw) as Mecha[];
+        recentlyForged = parsedRecentlyForged.map(ensureMechaDataIntegrity);
+      } catch (e) {
+        console.error("Error parsing recentlyForgedMechas from localStorage on homepage", e);
       }
     }
 
     let mainDisplayMecha: Mecha | null = null;
-    const mockCandidates = initialMockMechas.filter(m => m.rarity !== "Founder's Legacy");
+    const mockCandidates = initialMockMechas
+      .filter(m => m.rarity !== "Founder's Legacy")
+      .map(ensureMechaDataIntegrity);
 
-    if (forgedMechaFromStorage) {
-      mainDisplayMecha = forgedMechaFromStorage;
+    if (lastForged) {
+      mainDisplayMecha = lastForged;
+    } else if (recentlyForged.length > 0) {
+      mainDisplayMecha = recentlyForged[0];
     } else if (mockCandidates.length > 0) {
       mainDisplayMecha = mockCandidates[Math.floor(Math.random() * mockCandidates.length)]; 
     }
     setShowcasedMecha(mainDisplayMecha);
 
-    const othersForHorizontalScroll: Mecha[] = [];
-    mockCandidates.forEach(mc => {
-      if (mainDisplayMecha && mc.id === mainDisplayMecha.id) return; 
-      if (othersForHorizontalScroll.length < 6) { 
-        othersForHorizontalScroll.push(mc);
+    // Populate horizontalScrollMechas
+    const scrollMechas: Mecha[] = [];
+    const displayedIds = new Set<string>();
+
+    if (mainDisplayMecha) {
+      displayedIds.add(mainDisplayMecha.id);
+    }
+
+    // Add next 2-3 most recent from 'recentlyForged' (excluding the main one already shown)
+    const MAX_RECENT_IN_SCROLL = 3;
+    recentlyForged.forEach(mecha => {
+      if (scrollMechas.length < MAX_RECENT_IN_SCROLL && !displayedIds.has(mecha.id)) {
+        scrollMechas.push(mecha);
+        displayedIds.add(mecha.id);
       }
     });
-    setHorizontalScrollMechas(othersForHorizontalScroll);
+    
+    // Fill the rest with mock Mechas
+    const MAX_TOTAL_SCROLL_ITEMS = 7; // Total items desired in scroll
+    mockCandidates.forEach(mc => {
+      if (scrollMechas.length < MAX_TOTAL_SCROLL_ITEMS && !displayedIds.has(mc.id)) {
+        scrollMechas.push(mc);
+        displayedIds.add(mc.id);
+      }
+    });
+    setHorizontalScrollMechas(scrollMechas);
+
 
     // --- Featured Pilot Logic ---
     let pilotToFeature: Pilot | null = null;
@@ -107,7 +143,6 @@ export default function HomePage() {
     if (storedPilotRaw) {
       try {
         pilotToFeature = JSON.parse(storedPilotRaw) as Pilot;
-        // Ensure voiceLines are properly handled (e.g., initialized if not present)
         pilotToFeature.voiceLines = pilotToFeature.voiceLines || undefined;
       } catch (e) {
         console.error("Error parsing lastForgedPilot from localStorage on homepage", e);
@@ -117,11 +152,10 @@ export default function HomePage() {
 
     if (pilotToFeature) {
       setFeaturedPilot(pilotToFeature);
-    } else if (mockPilots.length > 0) { // Fallback to random mock pilot
+    } else if (mockPilots.length > 0) {
       const randomIndex = Math.floor(Math.random() * mockPilots.length);
       setFeaturedPilot(mockPilots[randomIndex]);
     }
-
 
     return () => {
       if (audioPlayer) {
@@ -150,7 +184,7 @@ export default function HomePage() {
 
 
   const viewMechaDetailsOnPage = (mecha: Mecha) => {
-    setSelectedMechaForSheet(mecha);
+    setSelectedMechaForSheet(ensureMechaDataIntegrity(mecha));
     setIsMechaSheetOpen(true);
   };
 
@@ -170,8 +204,6 @@ export default function HomePage() {
   const handlePilotSheetOpenChange = (open: boolean) => {
     setIsPilotSheetOpen(open);
     if (!open) {
-      // If the pilot sheet is closed, and the pilot in the sheet was the featured pilot,
-      // update the featuredPilot state to reflect any changes (e.g. newly generated voice lines).
       if (selectedPilotForSheet && featuredPilot && selectedPilotForSheet.id === featuredPilot.id) {
         setFeaturedPilot(selectedPilotForSheet); 
       }
@@ -196,15 +228,12 @@ export default function HomePage() {
         
         updatedPilotWithAudio = { ...targetPilot, voiceLines: result };
         
-        // Update the state for the pilot being viewed in the sheet
         if (selectedPilotForSheet && selectedPilotForSheet.id === updatedPilotWithAudio.id) {
            setSelectedPilotForSheet(updatedPilotWithAudio); 
         }
-        // Update the state for the pilot featured on the homepage card
         if (featuredPilot && featuredPilot.id === updatedPilotWithAudio.id) {
            setFeaturedPilot(updatedPilotWithAudio); 
         }
-        // Update localStorage as well
         localStorage.setItem('lastForgedPilot', JSON.stringify(updatedPilotWithAudio));
 
         toast({ title: "Pilot Voice Audio Generated!", description: `${targetPilot.name} is ready to communicate!` });
@@ -415,5 +444,3 @@ export default function HomePage() {
     </div>
   );
 }
-
-    
