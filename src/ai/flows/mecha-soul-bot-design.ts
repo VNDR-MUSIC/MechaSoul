@@ -127,16 +127,16 @@ const generateMechaBotFlow = ai.defineFlow(
     // 2. Generate Image
     try {
       if (adminStorage) {
-        const imagePromptText = `Visually represent this Mecha based on the following description: "${input.designPrompt}". The Mecha is named '${actualBotName}'. Aim for a distinct Ghost in the Shell (GITS) Japanese animation style. The Mecha should be the main focus, well-framed for a vertical card. Subtly incorporate the name '${actualBotName}' as a small insignia or designation on the Mecha if visually appropriate. Create a unique, visually stunning design fitting a mature cyberpunk aesthetic. The background should be dramatic and atmospheric, enhancing the Mecha without distracting from it.`;
+        const imagePromptText = `Visually represent this Mecha: "${input.designPrompt}". Name: '${actualBotName}'. Style: Ghost in the Shell (GITS) Japanese animation. Focus: Mecha, vertical card. Insignia: '${actualBotName}' (subtle, if appropriate). Aesthetic: Mature cyberpunk. Background: Dramatic, atmospheric, non-distracting.`;
         console.log(`[MECHA IMAGE GEN] Attempting image generation for Mecha '${actualBotName}'...`);
         console.log(`[MECHA IMAGE GEN] Image Prompt Text: ${imagePromptText}`);
 
-        const {media, response} = await ai.generate({ 
+        const generationResult = await ai.generate({
           model: 'googleai/gemini-2.0-flash-exp',
           prompt: [{text: imagePromptText}],
           config: {
-            responseModalities: ['TEXT', 'IMAGE'],
-            safetySettings: [ 
+            responseModalities: ['TEXT', 'IMAGE'], // MUST provide both TEXT and IMAGE
+            safetySettings: [
                 { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
                 { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
                 { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
@@ -144,8 +144,9 @@ const generateMechaBotFlow = ai.defineFlow(
             ],
           },
         });
-        
-        const fullResponse = await response; 
+
+        const media = generationResult.media;
+        const fullOutputDetails = generationResult.output; // This captures the full response structure
 
         if (media?.url) {
           console.log(`[MECHA IMAGE GEN] Image generation for Mecha '${actualBotName}' returned media.url (first 100 chars): ${media.url.substring(0,100)}...`);
@@ -168,7 +169,7 @@ const generateMechaBotFlow = ai.defineFlow(
         } else {
            console.warn(`[MECHA IMAGE GEN] Image generation for Mecha '${actualBotName}' did NOT return a media.url. Using placeholder.`);
            console.log(`[MECHA IMAGE GEN] Media object from Gemini:`, JSON.stringify(media, null, 2));
-           console.log(`[MECHA IMAGE GEN] Full Gemini response object:`, JSON.stringify(fullResponse, null, 2));
+           console.log(`[MECHA IMAGE GEN] Full Gemini output details:`, JSON.stringify(fullOutputDetails, null, 2));
         }
       } else {
          console.warn(`[MECHA IMAGE GEN] Firebase Admin Storage not available (check GOOGLE_APPLICATION_CREDENTIALS and FIREBASE_STORAGE_BUCKET env vars). Skipping image upload for Mecha '${actualBotName}'. Using placeholder.`);
@@ -219,7 +220,7 @@ const generateMechaBotFlow = ai.defineFlow(
     }
 
     return {
-      botImage: botImageUrl, 
+      botImage: botImageUrl,
       botName: actualBotName,
       description: newMechaData.description,
       backstory: newMechaData.backstory || '',
@@ -227,3 +228,5 @@ const generateMechaBotFlow = ai.defineFlow(
     };
   }
 );
+
+    

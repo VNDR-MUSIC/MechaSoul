@@ -19,9 +19,9 @@ import { v4 as uuidv4 } from 'uuid'; // For generating unique filenames
 const PilotOutputSchema = z.object({
   name: z.string().describe('The full name of the pilot.'),
   species: SpeciesEnum.describe('The species of the pilot (Human, Alien Humanoid, or AI Construct).'),
-  avatarUrl: z.string().url().describe('A public HTTPS URL to the generated portrait image of the Pilot, stored in Firebase Storage, or a placeholder URL. GITS Japanese animation style, suitable for a vertical card display.'),
-  backstory: z.string().describe('A brief backstory or biographical information for the pilot.'),
-  pronouns: z.string().describe('The pronouns the pilot uses (e.g., She/Her, They/Them, He/Him, It/Its).'),
+  avatarUrl: z.string().url().optional().describe('A public HTTPS URL to the generated portrait image of the Pilot, stored in Firebase Storage, or a placeholder URL. GITS Japanese animation style, suitable for a vertical card display.'),
+  backstory: z.string().optional().describe('A brief backstory or biographical information for the pilot.'),
+  pronouns: z.string().optional().describe('The pronouns the pilot uses (e.g., She/Her, They/Them, He/Him, It/Its).'),
   pilotTrait: z.string().describe('A key trait or specialization of the pilot, describing how they might enhance a Mecha or their unique combat style (e.g., "Sharpshooter: Increased critical hit chance with ranged weapons.", "Cybernetic Reflexes: Enhances Mecha speed and evasion slightly.").'),
 });
 export type PilotGenerationOutput = z.infer<typeof PilotOutputSchema>;
@@ -139,16 +139,16 @@ const pilotGenerationFlow = ai.defineFlow(
     // 2. Generate Avatar Image
     try {
       if (adminStorage) {
-        const imagePromptText = `Visually represent this ${chosenSpecies} Mecha pilot named '${pilotNameForPrompt}' based on the following description: "${pilotDescriptionForImage}". Aim for a distinct Ghost in the Shell (GITS) Japanese animation style, suitable for a vertical card. The pilot should be the central focus, showing their upper body and any notable gear or cybernetics. Create a unique and skilled look fitting a mature cyberpunk aesthetic. The background should be atmospheric and complementary.`;
+        const imagePromptText = `Visually represent this ${chosenSpecies} Pilot: "${pilotDescriptionForImage}". Name: '${pilotNameForPrompt}'. Style: Ghost in the Shell (GITS) Japanese animation, vertical card. Focus: Pilot's upper body, notable gear/cybernetics. Aesthetic: Mature cyberpunk. Background: Atmospheric, complementary.`;
         console.log(`[PILOT IMAGE GEN] Attempting image generation for Pilot '${pilotNameForPrompt}'...`);
         console.log(`[PILOT IMAGE GEN] Image Prompt Text: ${imagePromptText}`);
-        
-        const {media, response} = await ai.generate({ 
+
+        const generationResult = await ai.generate({
           model: 'googleai/gemini-2.0-flash-exp',
           prompt: [{text: imagePromptText}],
           config: {
-              responseModalities: ['TEXT', 'IMAGE'],
-              safetySettings: [ 
+              responseModalities: ['TEXT', 'IMAGE'], // MUST provide both TEXT and IMAGE
+              safetySettings: [
                   { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
                   { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
                   { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
@@ -156,7 +156,10 @@ const pilotGenerationFlow = ai.defineFlow(
               ],
           },
         });
-        const fullResponse = await response; 
+
+        const media = generationResult.media;
+        const fullOutputDetails = generationResult.output; // This captures the full response structure
+
 
         if (media?.url) {
           console.log(`[PILOT IMAGE GEN] Image generation for Pilot '${pilotNameForPrompt}' returned media.url (first 100 chars): ${media.url.substring(0,100)}...`);
@@ -179,7 +182,7 @@ const pilotGenerationFlow = ai.defineFlow(
         } else {
           console.warn(`[PILOT IMAGE GEN] Image generation for Pilot '${pilotNameForPrompt}' did NOT return a media.url. Using placeholder.`);
           console.log(`[PILOT IMAGE GEN] Media object from Gemini:`, JSON.stringify(media, null, 2));
-          console.log(`[PILOT IMAGE GEN] Full Gemini response object:`, JSON.stringify(fullResponse, null, 2));
+          console.log(`[PILOT IMAGE GEN] Full Gemini output details:`, JSON.stringify(fullOutputDetails, null, 2));
         }
       } else {
         console.warn(`[PILOT IMAGE GEN] Firebase Admin Storage not available (check GOOGLE_APPLICATION_CREDENTIALS and FIREBASE_STORAGE_BUCKET env vars). Skipping image upload for Pilot '${pilotNameForPrompt}'. Using placeholder.`);
@@ -218,10 +221,12 @@ const pilotGenerationFlow = ai.defineFlow(
     return {
       name: finalPilotName,
       species: chosenSpecies,
-      avatarUrl: generatedAvatarUrl, 
+      avatarUrl: generatedAvatarUrl,
       backstory: backstory,
       pronouns: pronouns,
       pilotTrait: pilotTrait,
     };
   }
 );
+
+    

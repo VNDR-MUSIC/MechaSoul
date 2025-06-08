@@ -111,7 +111,7 @@ export interface CustomVoiceLinesInput {
 export interface PilotGenerationInput {
   pilotDescription?: string;
   pilotNameSuggestion?: string;
-  speciesPreference?: Species | 'Any';
+  speciesPreference: Species | 'Any';
 }
 
 // Output from pilot-generation-flow.ts
