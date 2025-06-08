@@ -3,21 +3,35 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Mecha images: Allow public read
-    match /mechas/{mechaId} {
-      allow read: if true;
-      allow write: if false; // No client-side writes
-    }
-
-    // Pilot avatars: Allow public read
-    match /pilots/{pilotId} {
-      allow read: if true;
-      allow write: if false; // No client-side writes
-    }
-
-    // Default rule: Disallow all other reads and writes from client-side
+    // Default deny all reads and writes
     match /{allPaths=**} {
       allow read, write: if false;
     }
+
+    // Allow public read access for files in the 'mechas/' directory
+    match /mechas/{mechaId}/{fileName} {
+      allow read: if true;
+      allow write: if false; // Writes are handled by Admin SDK server-side
+    }
+    match /mechas/{mechaIdWithExtension} { // For direct mechaId.extension access
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Allow public read access for files in the 'pilots/' directory
+    match /pilots/{pilotId}/{fileName} {
+      allow read: if true;
+      allow write: if false; // Writes are handled by Admin SDK server-side
+    }
+    match /pilots/{pilotIdWithExtension} { // For direct pilotId.extension access
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // If you have other specific paths, you can add rules for them here.
+    // For example, if you had a 'public/' folder for general public assets:
+    // match /public/{allPaths=**} {
+    //   allow read: if true;
+    // }
   }
 }
