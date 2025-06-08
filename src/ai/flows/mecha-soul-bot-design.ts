@@ -31,8 +31,9 @@ const MechaBotTextDetailsOutputSchema = z.object({
 const GenerateMechaBotOutputSchema = z.object({
   botImage: z
     .string()
+    .url() // Ensure it's a URL
     .describe(
-      'A data URI containing the generated image of the Mecha Soul Bot, in base64 format.'
+      'A data URI containing the generated image of the Mecha Soul Bot, in base64 format, or a placeholder URL if generation failed.'
     ),
   botName: z.string().describe('The name of the Mecha Soul Bot (can be the input name or a generated one).'),
   description: MechaBotTextDetailsOutputSchema.shape.description,
@@ -88,19 +89,31 @@ const generateMechaBotFlow = ai.defineFlow(
 
     let imagePromptText = `Generate a portrait-style image of a Mecha Soul Bot named '${actualBotName}' in a distinct Ghost in the Shell (GITS) Japanese animation style. The Mecha should be the primary focus, well-framed to show most of its vertical structure, suitable for a vertical card display. Description: ${input.designPrompt}. Attempt to subtly incorporate the name '${actualBotName}' as a small insignia, logo, or designation text on the Mecha if possible. The Mecha should look visually stunning, detailed, and fit a mature cyberpunk aesthetic. Set it against a dramatic, slightly darkened atmospheric background to make the Mecha stand out.`;
     
-    const {media} = await ai.generate({
-      model: 'googleai/gemini-2.0-flash-exp',
-      prompt: [{text: imagePromptText}],
-      config: {
-        responseModalities: ['TEXT', 'IMAGE'],
-         safetySettings: [ 
-            { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
-            { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-            { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-            { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_LOW_AND_ABOVE' },
-        ],
-      },
-    });
+    let botImageUrl = 'https://placehold.co/300x400.png'; // Default placeholder
+    try {
+      const {media} = await ai.generate({
+        model: 'googleai/gemini-2.0-flash-exp',
+        prompt: [{text: imagePromptText}],
+        config: {
+          responseModalities: ['TEXT', 'IMAGE'],
+           safetySettings: [ 
+              { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
+              { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+              { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+              { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_LOW_AND_ABOVE' },
+          ],
+        },
+      });
+      if (media?.url) {
+        botImageUrl = media.url;
+      } else {
+        console.warn(`Image generation for Mecha '${actualBotName}' did not return a URL. Using placeholder.`);
+      }
+    } catch (imageGenError) {
+      console.error(`Error generating image for Mecha '${actualBotName}':`, imageGenError);
+      // botImageUrl remains the default placeholder
+    }
+
 
     const textDetailsResult = await mechaBotTextDetailsPrompt({
       designPrompt: input.designPrompt,
@@ -112,7 +125,7 @@ const generateMechaBotFlow = ai.defineFlow(
     const defaultDesignPhilosophy = "Crafted for an unknown purpose, it embodies a fusion of cutting-edge tech and forgotten cyber-relics.";
 
     return {
-      botImage: media.url,
+      botImage: botImageUrl,
       botName: actualBotName,
       description: textDetailsResult.output?.description || defaultDescription,
       backstory: textDetailsResult.output?.backstory || defaultBackstory,
@@ -120,3 +133,4 @@ const generateMechaBotFlow = ai.defineFlow(
     };
   }
 );
+

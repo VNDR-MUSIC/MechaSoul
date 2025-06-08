@@ -18,7 +18,7 @@ import { SpeciesEnum } from '@/lib/types'; // Import SpeciesEnum
 const PilotOutputSchema = z.object({
   name: z.string().describe('The full name of the pilot.'),
   species: SpeciesEnum.describe('The species of the pilot (Human, Alien Humanoid, or AI Construct).'),
-  avatarUrl: z.string().describe('A data URI containing the generated portrait image of the Pilot, in base64 format. GITS Japanese animation style, suitable for a vertical card display.'),
+  avatarUrl: z.string().url().describe('A data URI containing the generated portrait image of the Pilot, in base64 format, or a placeholder URL if generation failed. GITS Japanese animation style, suitable for a vertical card display.'),
   backstory: z.string().describe('A brief backstory or biographical information for the pilot.'),
   pronouns: z.string().describe('The pronouns the pilot uses (e.g., She/Her, They/Them, He/Him, It/Its).'),
   pilotTrait: z.string().describe('A key trait or specialization of the pilot, describing how they might enhance a Mecha or their unique combat style (e.g., "Sharpshooter: Increased critical hit chance with ranged weapons.", "Cybernetic Reflexes: Enhances Mecha speed and evasion slightly.").'),
@@ -120,20 +120,31 @@ const pilotGenerationFlow = ai.defineFlow(
     }
     imagePromptText += `The pilot should look skilled and fit a mature cyberpunk aesthetic. The background should be atmospheric and complementary, not distracting from the pilot.`;
 
-    const {media} = await ai.generate({
-      model: 'googleai/gemini-2.0-flash-exp',
-      prompt: [{text: imagePromptText}],
-      config: {
-        responseModalities: ['TEXT', 'IMAGE'],
-         safetySettings: [
-            { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
-            { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-            { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-            { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_LOW_AND_ABOVE' },
-        ],
-      },
-    });
-    const avatarUrl = media.url;
+    let generatedAvatarUrl = 'https://placehold.co/300x375.png'; // Default placeholder for pilot avatar
+    try {
+        const {media} = await ai.generate({
+        model: 'googleai/gemini-2.0-flash-exp',
+        prompt: [{text: imagePromptText}],
+        config: {
+            responseModalities: ['TEXT', 'IMAGE'],
+            safetySettings: [
+                { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
+                { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+                { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+                { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_LOW_AND_ABOVE' },
+            ],
+        },
+        });
+        if (media?.url) {
+            generatedAvatarUrl = media.url;
+        } else {
+             console.warn(`Image generation for Pilot did not return a URL. Using placeholder.`);
+        }
+    } catch (imageGenError) {
+        console.error(`Error generating image for Pilot:`, imageGenError);
+        // generatedAvatarUrl remains the default placeholder
+    }
+
 
     const textDetailsResult = await pilotTextDetailsPrompt({
       pilotDescription: input.pilotDescription,
@@ -149,10 +160,11 @@ const pilotGenerationFlow = ai.defineFlow(
     return {
       name: pilotName,
       species: chosenSpecies,
-      avatarUrl: avatarUrl,
+      avatarUrl: generatedAvatarUrl,
       backstory: backstory,
       pronouns: pronouns,
       pilotTrait: pilotTrait,
     };
   }
 );
+
