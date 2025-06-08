@@ -52,7 +52,7 @@ export async function generateMechaBot(input: GenerateMechaBotInput): Promise<Ge
 
 const mechaBotTextDetailsPrompt = ai.definePrompt({
   name: 'mechaBotTextDetailsPrompt',
-  input: {schema: z.object({ 
+  input: {schema: z.object({
     designPrompt: GenerateMechaBotInputSchema.shape.designPrompt,
     botName: GenerateMechaBotInputSchema.shape.botName,
   })},
@@ -124,15 +124,15 @@ const generateMechaBotFlow = ai.defineFlow(
 
     // 2. Generate Image
     try {
-      if (adminStorage) { 
-        const imagePromptText = `Generate a portrait-style image of a Mecha Soul Bot named '${actualBotName}' in a distinct Ghost in the Shell (GITS) Japanese animation style. The Mecha should be the primary focus, well-framed to show most of its vertical structure, suitable for a vertical card display. Description: ${input.designPrompt}. Attempt to subtly incorporate the name '${actualBotName}' as a small insignia, logo, or designation text on the Mecha if possible. The Mecha should look visually stunning, detailed, and fit a mature cyberpunk aesthetic. Set it against a dramatic, slightly darkened atmospheric background to make the Mecha stand out.`;
-        
+      if (adminStorage) {
+        const imagePromptText = `Generate a unique, detailed, portrait-style image of a Mecha Soul Bot. This specific Mecha is named '${actualBotName}'. Its appearance MUST be primarily based on the following description: "${input.designPrompt}". The style should be distinct Ghost in the Shell (GITS) Japanese animation. The Mecha should be the main focus, well-framed for a vertical card. Attempt to subtly incorporate the name '${actualBotName}' as a small insignia or designation on the Mecha if visually appropriate. Ensure the Mecha looks visually stunning and fits a mature cyberpunk aesthetic. The background should be dramatic and atmospheric, enhancing the Mecha without distracting from it. Do not generate a generic or stock image; the design must be unique and reflect the provided description.`;
+
         const {media} = await ai.generate({
           model: 'googleai/gemini-2.0-flash-exp',
           prompt: [{text: imagePromptText}],
           config: {
             responseModalities: ['TEXT', 'IMAGE'],
-            safetySettings: [ 
+            safetySettings: [
                 { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
                 { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
                 { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
@@ -148,7 +148,7 @@ const generateMechaBotFlow = ai.defineFlow(
         } else {
           console.log(`Image generation for Mecha '${actualBotName}' returned media.url (first 100 chars): ${media.url.substring(0,100)}...`);
         }
-        
+
 
         if (media?.url) {
           const base64Data = media.url.split(',')[1];
@@ -156,15 +156,15 @@ const generateMechaBotFlow = ai.defineFlow(
           const mimeType = media.url.substring(media.url.indexOf(':') + 1, media.url.indexOf(';'));
           const fileExtension = mimeType.split('/')[1] || 'png';
           const fileName = `mechas/${mechaId}.${fileExtension}`;
-          
-          const bucket = adminStorage.bucket(); 
+
+          const bucket = adminStorage.bucket();
           const file = bucket.file(fileName);
-          
+
           await file.save(imageBuffer, {
             metadata: { contentType: mimeType },
-            public: true, 
+            public: true,
           });
-          
+
           botImageUrl = `https://storage.googleapis.com/${bucket.name}/${fileName}`;
           console.log(`Mecha image uploaded to: ${botImageUrl}`);
         } else {
@@ -176,7 +176,7 @@ const generateMechaBotFlow = ai.defineFlow(
     } catch (imageGenError) {
       console.error(`Error generating or uploading image for Mecha '${actualBotName}':`, imageGenError);
     }
-    
+
     const defaultDescription = "A mysterious Mecha forged in the digital ether, its design echoing a gritty cyberpunk future.";
     const defaultBackstory = "Its origins are shrouded in digital mist, spoken of only in hushed whispers within the deep networks.";
     const defaultDesignPhilosophy = "Crafted for an unknown purpose, it embodies a fusion of cutting-edge tech and forgotten cyber-relics.";
@@ -185,19 +185,19 @@ const generateMechaBotFlow = ai.defineFlow(
     const finalBackstory = textDetailsOutput?.backstory || defaultBackstory;
     const finalDesignPhilosophy = textDetailsOutput?.designPhilosophy || defaultDesignPhilosophy;
 
-    const rarity: Mecha['rarity'] = 'Epic'; 
+    const rarity: Mecha['rarity'] = 'Epic';
     const newMechaData: Omit<Mecha, 'voiceLines' | 'pilot' | 'battleHistory' | 'minted' | 'owner'> = {
       id: mechaId,
       name: actualBotName,
-      coreClass: 'Custom Build', 
+      coreClass: 'Custom Build',
       rarity: rarity,
       description: finalDescription,
       backstory: finalBackstory,
       designPhilosophy: finalDesignPhilosophy,
       imageUrl: botImageUrl,
       qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`,
-      stats: { 
-        power: Math.floor(Math.random() * 30) + 70, 
+      stats: {
+        power: Math.floor(Math.random() * 30) + 70,
         armor: Math.floor(Math.random() * 30) + 70,
         speed: Math.floor(Math.random() * 30) + 60,
         syncRate: Math.floor(Math.random() * 30) + 70,

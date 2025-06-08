@@ -63,7 +63,7 @@ const PilotTextDetailsPromptOutputSchema = z.object({
 
 const pilotTextDetailsPrompt = ai.definePrompt({
   name: 'pilotTextDetailsPrompt',
-  input: {schema: z.object({ 
+  input: {schema: z.object({
     pilotDescription: FlowInputSchema.shape.pilotDescription,
     pilotNameSuggestion: FlowInputSchema.shape.pilotNameSuggestion,
     chosenSpecies: SpeciesEnum,
@@ -109,9 +109,9 @@ const pilotGenerationFlow = ai.defineFlow(
     } else {
       chosenSpecies = input.speciesPreference as Species;
     }
-    
+
     const pilotId = uuidv4(); // Generate a unique ID for this pilot
-    let generatedAvatarUrl = 'https://placehold.co/300x375.png'; 
+    let generatedAvatarUrl = 'https://placehold.co/300x375.png';
     let textOutput: z.infer<typeof PilotTextDetailsPromptOutputSchema> | null = null;
 
     // 1. Generate Text Details
@@ -131,19 +131,14 @@ const pilotGenerationFlow = ai.defineFlow(
         // textOutput remains null, defaults will be used
     }
 
+    const pilotNameForPrompt = textOutput?.name || input.pilotNameSuggestion || `${chosenSpecies} Pilot ${Math.floor(Math.random() * 1000)}`;
+    const pilotDescriptionForImage = input.pilotDescription || `A skilled and distinctive ${chosenSpecies} individual with defining features appropriate for their species. Known as ${pilotNameForPrompt}.`;
+
+
     // 2. Generate Avatar Image
     try {
-      if (adminStorage) { 
-        let imagePromptText = `Generate a dynamic portrait-style image of a ${chosenSpecies} Mecha pilot in a distinct Ghost in the Shell (GITS) Japanese animation style, suitable for a vertical card display. The pilot should be the central focus, showing a good portion of their upper body and any distinct gear or cybernetics. `;
-        if (input.pilotDescription) {
-          imagePromptText += `Details: ${input.pilotDescription}. `;
-        }
-        if (input.pilotNameSuggestion) {
-          imagePromptText += `They might be called '${input.pilotNameSuggestion}'. `;
-        }
-         const pilotNameForPrompt = textOutput?.name || input.pilotNameSuggestion || `${chosenSpecies} Pilot`;
-        imagePromptText += `The pilot should look skilled and fit a mature cyberpunk aesthetic, and named ${pilotNameForPrompt}. The background should be atmospheric and complementary, not distracting from the pilot.`;
-
+      if (adminStorage) {
+        const imagePromptText = `Generate a unique, dynamic, portrait-style image of a ${chosenSpecies} Mecha pilot. This specific pilot is named '${pilotNameForPrompt}'. Their appearance and characteristics MUST be primarily based on the following description: "${pilotDescriptionForImage}". The style should be distinct Ghost in the Shell (GITS) Japanese animation, suitable for a vertical card. The pilot should be the central focus, showing their upper body and any notable gear or cybernetics. The pilot should look skilled and fit a mature cyberpunk aesthetic. The background should be atmospheric and complementary. Do not generate a generic or stock image; the design must be unique and reflect the provided description and name.`;
 
         const {media} = await ai.generate({
           model: 'googleai/gemini-2.0-flash-exp',
@@ -158,7 +153,7 @@ const pilotGenerationFlow = ai.defineFlow(
               ],
           },
         });
-        
+
         if (!media) {
           console.warn(`Image generation for Pilot '${pilotNameForPrompt}' returned a null/undefined media object.`);
         } else if (!media.url) {
@@ -173,35 +168,36 @@ const pilotGenerationFlow = ai.defineFlow(
           const mimeType = media.url.substring(media.url.indexOf(':') + 1, media.url.indexOf(';'));
           const fileExtension = mimeType.split('/')[1] || 'png';
           const fileName = `pilots/${pilotId}.${fileExtension}`;
-          
+
           const bucket = adminStorage.bucket();
           const file = bucket.file(fileName);
-          
+
           await file.save(imageBuffer, {
             metadata: { contentType: mimeType },
             public: true,
           });
-          
+
           generatedAvatarUrl = `https://storage.googleapis.com/${bucket.name}/${fileName}`;
           console.log(`Pilot avatar uploaded to: ${generatedAvatarUrl}`);
         } else {
-          console.warn(`Image generation for Pilot did not return a URL. Using placeholder.`);
+          console.warn(`Image generation for Pilot '${pilotNameForPrompt}' did not return a URL. Using placeholder.`);
         }
       } else {
-        console.warn(`Firebase Admin Storage not available. Skipping image upload for Pilot. Using placeholder.`);
+        console.warn(`Firebase Admin Storage not available. Skipping image upload for Pilot '${pilotNameForPrompt}'. Using placeholder.`);
       }
     } catch (imageGenError) {
-        console.error(`Error generating or uploading image for Pilot:`, imageGenError);
+        console.error(`Error generating or uploading image for Pilot '${pilotNameForPrompt}':`, imageGenError);
     }
-    
-    const pilotName = textOutput?.name || (input.pilotNameSuggestion || `${chosenSpecies} Pilot ${Math.floor(Math.random() * 1000)}`);
-    const backstory = textOutput?.backstory || `A skilled ${chosenSpecies} pilot with a mysterious past.`;
+
+    // Use the pilotNameForPrompt for the final name to ensure consistency if textOutput was null
+    const finalPilotName = pilotNameForPrompt;
+    const backstory = textOutput?.backstory || `A skilled ${chosenSpecies} pilot with a mysterious past, known as ${finalPilotName}.`;
     const pronouns = textOutput?.pronouns || (chosenSpecies === 'AI Construct' ? 'It/Its' : 'They/Them');
     const pilotTrait = textOutput?.pilotTrait || `A uniquely skilled ${chosenSpecies} with remarkable adaptability.`;
 
     const newPilotData: Omit<Pilot, 'voiceLines'> = {
       id: pilotId,
-      name: pilotName,
+      name: finalPilotName,
       species: chosenSpecies,
       avatarUrl: generatedAvatarUrl,
       backstory: backstory,
@@ -212,16 +208,16 @@ const pilotGenerationFlow = ai.defineFlow(
     if (adminDb) {
       try {
         await adminDb.collection('pilots').doc(pilotId).set(newPilotData);
-        console.log(`Pilot data for '${pilotName}' (ID: ${pilotId}) saved to Firestore.`);
+        console.log(`Pilot data for '${finalPilotName}' (ID: ${pilotId}) saved to Firestore.`);
       } catch (dbError) {
-        console.error(`Error saving Pilot '${pilotName}' to Firestore:`, dbError);
+        console.error(`Error saving Pilot '${finalPilotName}' to Firestore:`, dbError);
       }
     } else {
-      console.warn('Firestore Admin DB not available. Skipping save for Pilot:', pilotName);
+      console.warn('Firestore Admin DB not available. Skipping save for Pilot:', finalPilotName);
     }
 
-    return { 
-      name: pilotName,
+    return {
+      name: finalPilotName,
       species: chosenSpecies,
       avatarUrl: generatedAvatarUrl,
       backstory: backstory,
