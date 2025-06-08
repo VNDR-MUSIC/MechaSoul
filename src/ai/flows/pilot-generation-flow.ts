@@ -54,6 +54,13 @@ const FlowInputSchema = z.object({
   // TODO: Add userId: z.string().optional().describe('The ID of the user generating this Pilot.')
 });
 
+const PilotTextDetailsPromptOutputSchema = z.object({
+    name: PilotOutputSchema.shape.name,
+    backstory: PilotOutputSchema.shape.backstory,
+    pronouns: PilotOutputSchema.shape.pronouns,
+    pilotTrait: PilotOutputSchema.shape.pilotTrait,
+  });
+
 const pilotTextDetailsPrompt = ai.definePrompt({
   name: 'pilotTextDetailsPrompt',
   input: {schema: z.object({ 
@@ -61,12 +68,7 @@ const pilotTextDetailsPrompt = ai.definePrompt({
     pilotNameSuggestion: FlowInputSchema.shape.pilotNameSuggestion,
     chosenSpecies: SpeciesEnum,
   })},
-  output: {schema: z.object({
-    name: PilotOutputSchema.shape.name,
-    backstory: PilotOutputSchema.shape.backstory,
-    pronouns: PilotOutputSchema.shape.pronouns,
-    pilotTrait: PilotOutputSchema.shape.pilotTrait,
-  })},
+  output: {schema: PilotTextDetailsPromptOutputSchema },
   prompt: `You are an AI assistant specialized in creating compelling character profiles for Mecha pilots in a Ghost in the Shell (GITS) Japanese animation style.
 An avatar image for this pilot has already been generated.
 
@@ -109,19 +111,38 @@ const pilotGenerationFlow = ai.defineFlow(
     }
     
     const pilotId = uuidv4(); // Generate a unique ID for this pilot
-
-    let imagePromptText = `Generate a dynamic portrait-style image of a ${chosenSpecies} Mecha pilot in a distinct Ghost in the Shell (GITS) Japanese animation style, suitable for a vertical card display. The pilot should be the central focus, showing a good portion of their upper body and any distinct gear or cybernetics. `;
-    if (input.pilotDescription) {
-      imagePromptText += `Details: ${input.pilotDescription}. `;
-    }
-    if (input.pilotNameSuggestion) {
-      imagePromptText += `They might be called '${input.pilotNameSuggestion}'. `;
-    }
-    imagePromptText += `The pilot should look skilled and fit a mature cyberpunk aesthetic. The background should be atmospheric and complementary, not distracting from the pilot.`;
-
     let generatedAvatarUrl = 'https://placehold.co/300x375.png'; 
+    let textOutput: z.infer<typeof PilotTextDetailsPromptOutputSchema> | null = null;
+
+    // 1. Generate Text Details
     try {
-      if (adminStorage) { // Only attempt image generation and upload if adminStorage is available
+        const { output } = await pilotTextDetailsPrompt({
+            pilotDescription: input.pilotDescription,
+            pilotNameSuggestion: input.pilotNameSuggestion,
+            chosenSpecies: chosenSpecies,
+        });
+        if (output) {
+            textOutput = output;
+        } else {
+            console.warn(`Pilot text details generation for species '${chosenSpecies}' returned no output. Using defaults.`);
+        }
+    } catch (textGenError) {
+        console.error(`Error generating text details for Pilot (species '${chosenSpecies}'):`, textGenError);
+        // textOutput remains null, defaults will be used
+    }
+
+    // 2. Generate Avatar Image
+    try {
+      if (adminStorage) { 
+        let imagePromptText = `Generate a dynamic portrait-style image of a ${chosenSpecies} Mecha pilot in a distinct Ghost in the Shell (GITS) Japanese animation style, suitable for a vertical card display. The pilot should be the central focus, showing a good portion of their upper body and any distinct gear or cybernetics. `;
+        if (input.pilotDescription) {
+          imagePromptText += `Details: ${input.pilotDescription}. `;
+        }
+        if (input.pilotNameSuggestion) {
+          imagePromptText += `They might be called '${input.pilotNameSuggestion}'. `;
+        }
+        imagePromptText += `The pilot should look skilled and fit a mature cyberpunk aesthetic. The background should be atmospheric and complementary, not distracting from the pilot.`;
+
         const {media} = await ai.generate({
           model: 'googleai/gemini-2.0-flash-exp',
           prompt: [{text: imagePromptText}],
@@ -162,20 +183,12 @@ const pilotGenerationFlow = ai.defineFlow(
     } catch (imageGenError) {
         console.error(`Error generating or uploading image for Pilot:`, imageGenError);
     }
-
-    const textDetailsResult = await pilotTextDetailsPrompt({
-      pilotDescription: input.pilotDescription,
-      pilotNameSuggestion: input.pilotNameSuggestion,
-      chosenSpecies: chosenSpecies,
-    });
     
-    const pilotName = textDetailsResult.output?.name || (input.pilotNameSuggestion || `${chosenSpecies} Pilot ${Math.floor(Math.random() * 1000)}`);
-    const backstory = textDetailsResult.output?.backstory || `A skilled ${chosenSpecies} pilot with a mysterious past.`;
-    const pronouns = textDetailsResult.output?.pronouns || (chosenSpecies === 'AI Construct' ? 'It/Its' : 'They/Them');
-    const pilotTrait = textDetailsResult.output?.pilotTrait || `A uniquely skilled ${chosenSpecies} with remarkable adaptability.`;
+    const pilotName = textOutput?.name || (input.pilotNameSuggestion || `${chosenSpecies} Pilot ${Math.floor(Math.random() * 1000)}`);
+    const backstory = textOutput?.backstory || `A skilled ${chosenSpecies} pilot with a mysterious past.`;
+    const pronouns = textOutput?.pronouns || (chosenSpecies === 'AI Construct' ? 'It/Its' : 'They/Them');
+    const pilotTrait = textOutput?.pilotTrait || `A uniquely skilled ${chosenSpecies} with remarkable adaptability.`;
 
-    // Construct Pilot object for Firestore
-    // TODO: When userId is passed, add it here: userId: input.userId
     const newPilotData: Omit<Pilot, 'voiceLines'> = {
       id: pilotId,
       name: pilotName,
@@ -186,7 +199,6 @@ const pilotGenerationFlow = ai.defineFlow(
       pilotTrait: pilotTrait,
     };
 
-    // Save to Firestore
     if (adminDb) {
       try {
         await adminDb.collection('pilots').doc(pilotId).set(newPilotData);
@@ -198,7 +210,7 @@ const pilotGenerationFlow = ai.defineFlow(
       console.warn('Firestore Admin DB not available. Skipping save for Pilot:', pilotName);
     }
 
-    return { // This is PilotGenerationOutput
+    return { 
       name: pilotName,
       species: chosenSpecies,
       avatarUrl: generatedAvatarUrl,
@@ -208,3 +220,4 @@ const pilotGenerationFlow = ai.defineFlow(
     };
   }
 );
+

@@ -42,9 +42,6 @@ const GenerateMechaBotOutputSchema = z.object({
   description: MechaBotTextDetailsOutputSchema.shape.description,
   backstory: MechaBotTextDetailsOutputSchema.shape.backstory,
   designPhilosophy: MechaBotTextDetailsOutputSchema.shape.designPhilosophy,
-  // The full Mecha object will be constructed and saved to Firestore within the flow
-  // but the flow output for the client might not need the full Mecha object again.
-  // For now, the output remains focused on what the client might directly use from generation.
 });
 export type GenerateMechaBotOutput = z.infer<typeof GenerateMechaBotOutputSchema>;
 
@@ -106,12 +103,30 @@ const generateMechaBotFlow = ai.defineFlow(
     const actualBotName = input.botName || `Forge Unit ${Math.floor(Math.random() * 90000) + 10000}`;
     const mechaId = uuidv4(); // Generate a unique ID for this mecha
 
-    let imagePromptText = `Generate a portrait-style image of a Mecha Soul Bot named '${actualBotName}' in a distinct Ghost in the Shell (GITS) Japanese animation style. The Mecha should be the primary focus, well-framed to show most of its vertical structure, suitable for a vertical card display. Description: ${input.designPrompt}. Attempt to subtly incorporate the name '${actualBotName}' as a small insignia, logo, or designation text on the Mecha if possible. The Mecha should look visually stunning, detailed, and fit a mature cyberpunk aesthetic. Set it against a dramatic, slightly darkened atmospheric background to make the Mecha stand out.`;
-    
     let botImageUrl = 'https://placehold.co/300x400.png'; // Default placeholder
+    let textDetailsOutput: z.infer<typeof MechaBotTextDetailsOutputSchema> | null = null;
 
+    // 1. Generate Text Details
     try {
-      if (adminStorage) { // Only attempt image generation and upload if adminStorage is available
+      const { output } = await mechaBotTextDetailsPrompt({
+        designPrompt: input.designPrompt,
+        botName: actualBotName,
+      });
+      if (output) {
+        textDetailsOutput = output;
+      } else {
+        console.warn(`Mecha text details generation for '${actualBotName}' returned no output. Using defaults.`);
+      }
+    } catch (textGenError) {
+      console.error(`Error generating text details for Mecha '${actualBotName}':`, textGenError);
+      // textDetailsOutput remains null, defaults will be used later
+    }
+
+    // 2. Generate Image
+    try {
+      if (adminStorage) { 
+        const imagePromptText = `Generate a portrait-style image of a Mecha Soul Bot named '${actualBotName}' in a distinct Ghost in the Shell (GITS) Japanese animation style. The Mecha should be the primary focus, well-framed to show most of its vertical structure, suitable for a vertical card display. Description: ${input.designPrompt}. Attempt to subtly incorporate the name '${actualBotName}' as a small insignia, logo, or designation text on the Mecha if possible. The Mecha should look visually stunning, detailed, and fit a mature cyberpunk aesthetic. Set it against a dramatic, slightly darkened atmospheric background to make the Mecha stand out.`;
+        
         const {media} = await ai.generate({
           model: 'googleai/gemini-2.0-flash-exp',
           prompt: [{text: imagePromptText}],
@@ -152,31 +167,28 @@ const generateMechaBotFlow = ai.defineFlow(
     } catch (imageGenError) {
       console.error(`Error generating or uploading image for Mecha '${actualBotName}':`, imageGenError);
     }
-
-    const textDetailsResult = await mechaBotTextDetailsPrompt({
-      designPrompt: input.designPrompt,
-      botName: actualBotName,
-    });
     
     const defaultDescription = "A mysterious Mecha forged in the digital ether, its design echoing a gritty cyberpunk future.";
     const defaultBackstory = "Its origins are shrouded in digital mist, spoken of only in hushed whispers within the deep networks.";
     const defaultDesignPhilosophy = "Crafted for an unknown purpose, it embodies a fusion of cutting-edge tech and forgotten cyber-relics.";
 
-    // Construct the Mecha object for Firestore
-    // TODO: When userId is passed, add it here: userId: input.userId
-    const rarity: Mecha['rarity'] = 'Epic'; // Or determine dynamically if needed
+    const finalDescription = textDetailsOutput?.description || defaultDescription;
+    const finalBackstory = textDetailsOutput?.backstory || defaultBackstory;
+    const finalDesignPhilosophy = textDetailsOutput?.designPhilosophy || defaultDesignPhilosophy;
+
+    const rarity: Mecha['rarity'] = 'Epic'; 
     const newMechaData: Omit<Mecha, 'voiceLines' | 'pilot' | 'battleHistory' | 'minted' | 'owner'> = {
       id: mechaId,
       name: actualBotName,
-      coreClass: 'Custom Build', // Or derive from prompt/textDetails
+      coreClass: 'Custom Build', 
       rarity: rarity,
-      description: textDetailsResult.output?.description || defaultDescription,
-      backstory: textDetailsResult.output?.backstory || defaultBackstory,
-      designPhilosophy: textDetailsResult.output?.designPhilosophy || defaultDesignPhilosophy,
+      description: finalDescription,
+      backstory: finalBackstory,
+      designPhilosophy: finalDesignPhilosophy,
       imageUrl: botImageUrl,
       qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`,
       stats: { 
-        power: Math.floor(Math.random() * 30) + 70, // Example: Custom builds are stronger
+        power: Math.floor(Math.random() * 30) + 70, 
         armor: Math.floor(Math.random() * 30) + 70,
         speed: Math.floor(Math.random() * 30) + 60,
         syncRate: Math.floor(Math.random() * 30) + 70,
@@ -185,15 +197,12 @@ const generateMechaBotFlow = ai.defineFlow(
       marketValue: getInitialMarketValueByRarity(rarity),
     };
 
-    // Save to Firestore
     if (adminDb) {
       try {
         await adminDb.collection('mechas').doc(mechaId).set(newMechaData);
         console.log(`Mecha data for '${actualBotName}' (ID: ${mechaId}) saved to Firestore.`);
       } catch (dbError) {
         console.error(`Error saving Mecha '${actualBotName}' to Firestore:`, dbError);
-        // Decide on error handling: throw, or return successfully but log error?
-        // For now, let's log and continue, so client still gets some response.
       }
     } else {
       console.warn('Firestore Admin DB not available. Skipping save for Mecha:', actualBotName);
@@ -208,3 +217,4 @@ const generateMechaBotFlow = ai.defineFlow(
     };
   }
 );
+
