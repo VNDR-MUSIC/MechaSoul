@@ -38,26 +38,40 @@ export default function TestGeneratingPage() {
   const { toast } = useToast();
 
   // Mecha Design State
-  const [mechaInputs, setMechaInputs] = useState<GenerateMechaBotInput>({ designPrompt: '', botName: '' });
+  const [mechaInputs, setMechaInputs] = useState<GenerateMechaBotInput>({ 
+    designPrompt: "A futuristic samurai-inspired Mecha, predominantly crimson red with black accents. It features a sleek, angular helmet, energy katanas, and advanced thrusters for high mobility. GITS anime style.", 
+    botName: 'Crimson Ronin' 
+  });
   const [mechaResult, setMechaResult] = useState<GenerateMechaBotOutput | null>(null);
   const [isMechaLoading, startMechaTransition] = useTransition();
   const [mechaError, setMechaError] = useState<string | null>(null);
 
   // Pilot Design State
-  const [pilotInputs, setPilotInputs] = useState<PilotGenerationInput>({ pilotDescription: '', pilotNameSuggestion: '', speciesPreference: 'Any' });
+  const [pilotInputs, setPilotInputs] = useState<PilotGenerationInput>({ 
+    pilotDescription: "A stoic female pilot with short silver hair, a cybernetic left eye that glows faintly blue. She wears a form-fitting black and grey flight suit with tactical gear. GITS anime style.", 
+    pilotNameSuggestion: 'Seraph', 
+    speciesPreference: 'Human' 
+  });
   const [pilotResult, setPilotResult] = useState<PilotGenerationOutput | null>(null);
   const [isPilotLoading, startPilotTransition] = useTransition();
   const [pilotError, setPilotError] = useState<string | null>(null);
 
   // Mecha Voice State
-  const [mechaVoiceInputs, setMechaVoiceInputs] = useState<CustomVoiceLinesInput>({ mechaDescription: '', battleCrySuggestion: '' });
+  const [mechaVoiceInputs, setMechaVoiceInputs] = useState<CustomVoiceLinesInput>({ 
+    mechaDescription: 'Crimson Ronin, a swift and deadly samurai Mecha known for its precision strikes.', 
+    battleCrySuggestion: 'Blade of justice!' 
+  });
   const [mechaVoiceResult, setMechaVoiceResult] = useState<CustomVoiceLinesOutput | null>(null);
   const [isMechaVoiceLoading, startMechaVoiceTransition] = useTransition();
   const [mechaVoiceError, setMechaVoiceError] = useState<string | null>(null);
   const [mechaAudioPlayer, setMechaAudioPlayer] = useState<HTMLAudioElement | null>(null);
 
   // Pilot Voice State
-  const [pilotVoiceInputs, setPilotVoiceInputs] = useState<PilotVoiceLinesInput>({ pilotName: '', pilotSpecies: 'Human', pilotDescription: '' });
+  const [pilotVoiceInputs, setPilotVoiceInputs] = useState<PilotVoiceLinesInput>({ 
+    pilotName: 'Seraph', 
+    pilotSpecies: 'Human', 
+    pilotDescription: 'Seraph is a calm, collected, and highly skilled pilot, known for her tactical genius and unwavering resolve in battle.' 
+  });
   const [pilotVoiceResult, setPilotVoiceResult] = useState<PilotVoiceLinesOutput | null>(null);
   const [isPilotVoiceLoading, startPilotVoiceTransition] = useTransition();
   const [pilotVoiceError, setPilotVoiceError] = useState<string | null>(null);
