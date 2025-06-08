@@ -1,0 +1,23 @@
+
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Mecha images: Allow public read
+    match /mechas/{mechaId} {
+      allow read: if true;
+      allow write: if false; // No client-side writes
+    }
+
+    // Pilot avatars: Allow public read
+    match /pilots/{pilotId} {
+      allow read: if true;
+      allow write: if false; // No client-side writes
+    }
+
+    // Default rule: Disallow all other reads and writes from client-side
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
