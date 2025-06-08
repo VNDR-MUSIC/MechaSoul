@@ -22,7 +22,8 @@ export interface Pilot {
 
 export interface CustomVoiceLinesOutput {
   battleCryAudioUrl: string;        // Data URI for audio
-  weaponSoundDescription: string; // Textual description for SFX
+  weaponSoundAudioUrl: string;      // Data URI for synthesized weapon vocalization
+  weaponSoundVocalizationText: string; // The text that was synthesized for the weapon sound
   voiceLineOnHitAudioUrl: string;   // Data URI for audio
   voiceLineOnMissAudioUrl: string;  // Data URI for audio
   voiceLineOnDefendAudioUrl: string;// Data URI for audio

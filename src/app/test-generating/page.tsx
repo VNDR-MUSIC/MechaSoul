@@ -298,7 +298,7 @@ export default function TestGeneratingPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center"><Volume2 className="mr-2 h-6 w-6 text-primary"/>Test Mecha Voice Lines</CardTitle>
-          <CardDescription>Uses Google AI for text scripts, ElevenLabs for audio.</CardDescription>
+          <CardDescription>Uses Google AI for text scripts, ElevenLabs for audio. Includes weapon sound vocalization.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
@@ -317,20 +317,36 @@ export default function TestGeneratingPage() {
           {mechaVoiceResult && (
             <div className="mt-4 p-4 border rounded-md bg-muted/30 space-y-2">
               <h4 className="font-semibold text-lg">Voice Line Results:</h4>
-              {(Object.keys(mechaVoiceResult) as Array<keyof CustomVoiceLinesOutput>).map(key => {
-                const value = mechaVoiceResult[key];
-                if (key.endsWith('AudioUrl') && typeof value === 'string') {
-                  return (
-                    <div key={key} className="flex items-center justify-between text-sm">
-                      <span>{key.replace('AudioUrl', '').replace(/([A-Z])/g, ' $1').trim()}:</span>
-                      <Button variant="outline" size="sm" onClick={() => playAudio(value, setMechaAudioPlayer, mechaAudioPlayer)}><PlayCircle className="mr-1 h-4 w-4" /> Play</Button>
-                    </div>
-                  );
-                } else if (typeof value === 'string') {
-                  return <p key={key} className="text-sm"><strong>{key.replace(/([A-Z])/g, ' $1').trim()}:</strong> {value}</p>;
-                }
-                return null;
-              })}
+              {mechaVoiceResult.battleCryAudioUrl && (
+                <div className="flex items-center justify-between text-sm">
+                    <span>Battle Cry:</span>
+                    <Button variant="outline" size="sm" onClick={() => playAudio(mechaVoiceResult.battleCryAudioUrl, setMechaAudioPlayer, mechaAudioPlayer)}><PlayCircle className="mr-1 h-4 w-4" /> Play</Button>
+                </div>
+              )}
+              {mechaVoiceResult.weaponSoundAudioUrl && (
+                <div className="flex items-center justify-between text-sm">
+                    <span>Weapon Sound (<span className="italic text-xs">{mechaVoiceResult.weaponSoundVocalizationText}</span>):</span>
+                    <Button variant="outline" size="sm" onClick={() => playAudio(mechaVoiceResult.weaponSoundAudioUrl, setMechaAudioPlayer, mechaAudioPlayer)}><PlayCircle className="mr-1 h-4 w-4" /> Play</Button>
+                </div>
+              )}
+              {mechaVoiceResult.voiceLineOnHitAudioUrl && (
+                <div className="flex items-center justify-between text-sm">
+                    <span>On Hit Line:</span>
+                    <Button variant="outline" size="sm" onClick={() => playAudio(mechaVoiceResult.voiceLineOnHitAudioUrl, setMechaAudioPlayer, mechaAudioPlayer)}><PlayCircle className="mr-1 h-4 w-4" /> Play</Button>
+                </div>
+              )}
+               {mechaVoiceResult.voiceLineOnMissAudioUrl && (
+                <div className="flex items-center justify-between text-sm">
+                    <span>On Miss Line:</span>
+                    <Button variant="outline" size="sm" onClick={() => playAudio(mechaVoiceResult.voiceLineOnMissAudioUrl, setMechaAudioPlayer, mechaAudioPlayer)}><PlayCircle className="mr-1 h-4 w-4" /> Play</Button>
+                </div>
+              )}
+              {mechaVoiceResult.voiceLineOnDefendAudioUrl && (
+                <div className="flex items-center justify-between text-sm">
+                    <span>On Defend Line:</span>
+                    <Button variant="outline" size="sm" onClick={() => playAudio(mechaVoiceResult.voiceLineOnDefendAudioUrl, setMechaAudioPlayer, mechaAudioPlayer)}><PlayCircle className="mr-1 h-4 w-4" /> Play</Button>
+                </div>
+              )}
             </div>
           )}
         </CardContent>

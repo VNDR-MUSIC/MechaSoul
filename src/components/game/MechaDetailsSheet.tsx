@@ -279,6 +279,12 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                       <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.voiceLines?.battleCryAudioUrl)}> <PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
                     </div>
                   )}
+                  {currentMecha.voiceLines.weaponSoundAudioUrl && (
+                    <div className="flex items-center justify-between">
+                      <p><strong>Weapon Sound</strong> (<span className="italic text-muted-foreground text-xs">{currentMecha.voiceLines.weaponSoundVocalizationText}</span>)</p>
+                      <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.voiceLines?.weaponSoundAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
+                    </div>
+                  )}
                   {currentMecha.voiceLines.voiceLineOnHitAudioUrl && (
                      <div className="flex items-center justify-between">
                         <p><strong>On Hit</strong></p>
@@ -296,9 +302,6 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                         <p><strong>On Defend</strong></p>
                         <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.voiceLines?.voiceLineOnDefendAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
                     </div>
-                  )}
-                  {currentMecha.voiceLines.weaponSoundDescription && (
-                    <p><strong>Weapon Sound (Desc):</strong> <span className="text-muted-foreground italic">{currentMecha.voiceLines.weaponSoundDescription}</span></p>
                   )}
                   {currentMecha.voiceLines.battleCryAudioUrl && isLoadingVoiceLines && (
                     <div className="flex items-center text-muted-foreground">
