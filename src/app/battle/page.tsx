@@ -122,7 +122,6 @@ export default function BattlePage() {
         setPlayerMechaIdentified(true);
         setBattleLog(prev => [...prev, `Player Mecha '${foundMecha!.name}' (ID: ${targetId}) identified and ready for battle. Market Value: ${foundMecha!.marketValue} VSD.`]);
         toast({ title: "Mecha Loaded", description: `${foundMecha!.name} is ready for deployment.` });
-        // If opponent already selected, can enable battle
         if (opponentInfo) setCanStartBattle(true);
       } else {
         setPlayerMecha(null);
@@ -146,7 +145,6 @@ export default function BattlePage() {
   const resetOpponentState = () => {
     setOpponentInfo(null);
     setCanStartBattle(false);
-    // Optionally clear battle log for the new opponent or keep it cumulative
   };
 
   const handleScanSuccess = (data: string) => {
@@ -158,7 +156,6 @@ export default function BattlePage() {
     } else {
       setOpponentInfo({ name: data, type: 'qr', id: data });
       setBattleLog(prev => [...prev, `Selected opponent via QR: ${data}. You may need to "Pick a Fight" to engage.`]);
-      // Do not set canStartBattle here, player must "Pick a Fight"
     }
     setIsScannerOpen(false);
   };
@@ -296,7 +293,6 @@ export default function BattlePage() {
     };
     saveBattleRecord(record);
     setCanStartBattle(false); 
-    // setOpponentInfo(null); // Optionally reset opponent after battle
   };
 
   const playerDisplayMecha = playerMecha || { name: "Identify Your Mecha", imageUrl: "https://placehold.co/300x400.png", coreClass: "Unknown", marketValue: 0, id: '', rarity: 'Common', description: '' };
@@ -435,7 +431,7 @@ export default function BattlePage() {
                     src={playerDisplayMecha.imageUrl || "https://placehold.co/300x400.png"}
                     alt={playerDisplayMecha.name}
                     fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 33vw"
+                    sizes="(max-width: 640px) 100vw, 33vw"
                     style={{objectFit: 'cover'}}
                     data-ai-hint="player mecha"
                   />
@@ -452,7 +448,7 @@ export default function BattlePage() {
                     src={opponentInfo?.imageUrl || "https://placehold.co/300x400.png"}
                     alt={opponentInfo?.name || "Opponent"}
                     fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 33vw"
+                    sizes="(max-width: 640px) 100vw, 33vw"
                     style={{objectFit: 'cover'}}
                     data-ai-hint="opponent mecha"
                   />
@@ -490,7 +486,7 @@ export default function BattlePage() {
                     <Card key={sentinel.id} className="w-[200px] flex-shrink-0 bg-muted/30 hover:shadow-lg">
                       <CardHeader className="p-2">
                          <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-2">
-                          <Image src={sentinel.imageUrl} alt={sentinel.name} fill style={{objectFit: 'cover'}} data-ai-hint="sentinel mecha"/>
+                          <Image src={sentinel.imageUrl} alt={sentinel.name} fill style={{objectFit: 'cover'}} sizes="200px" data-ai-hint="sentinel mecha"/>
                         </div>
                         <CardTitle className="text-sm font-semibold truncate">{sentinel.name}</CardTitle>
                         <CardDescription className="text-xs">{sentinel.coreClass} - {sentinel.rarity}</CardDescription>

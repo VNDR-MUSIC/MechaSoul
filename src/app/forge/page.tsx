@@ -157,7 +157,7 @@ export default function ForgePage() {
     let updatedPilotWithAudio: Pilot | undefined;
     startPilotVoicesTransition(async () => {
       try {
-        const result = await callGeneratePilotVoiceLines({
+        const result = await callGeneratePilotVoices({
           pilotName: targetPilot.name,
           pilotSpecies: targetPilot.species,
           pilotDescription: targetPilot.backstory || "A skilled pilot.",
@@ -210,10 +210,8 @@ export default function ForgePage() {
 
       <Tabs 
         value={forgeType} 
-        // onValueChange is implicitly handled by setForgeType in the image buttons
         className="w-full"
       >
-        {/* New Image Toggle Buttons */}
         <div className="flex justify-center items-center space-x-4 md:space-x-6 mb-10">
           <button
             onClick={() => setForgeType('mecha')}
@@ -224,8 +222,9 @@ export default function ForgePage() {
             <Image 
               src="https://placehold.co/144x144.png" 
               alt="Forge Mecha" 
-              layout="fill" 
-              objectFit="cover" 
+              fill
+              sizes="144px"
+              style={{objectFit:"cover"}}
               className="transition-transform duration-300 group-hover:scale-110"
               data-ai-hint="mecha robot" 
             />
@@ -248,8 +247,9 @@ export default function ForgePage() {
             <Image 
               src="https://placehold.co/144x144.png" 
               alt="Forge Pilot" 
-              layout="fill" 
-              objectFit="cover" 
+              fill
+              sizes="144px"
+              style={{objectFit:"cover"}}
               className="transition-transform duration-300 group-hover:scale-110"
               data-ai-hint="pilot character" 
             />
@@ -326,8 +326,9 @@ export default function ForgePage() {
                       <Image
                         src={lastGeneratedPilot.avatarUrl}
                         alt={lastGeneratedPilot.name}
-                        layout="fill"
-                        objectFit="cover"
+                        fill
+                        style={{objectFit:"cover"}}
+                        sizes="(max-width: 768px) 100vw, 33vw"
                         data-ai-hint={`${lastGeneratedPilot.species.toLowerCase()} pilot GITS anime`}
                       />
                     </div>

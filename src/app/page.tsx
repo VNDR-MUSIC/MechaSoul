@@ -351,8 +351,9 @@ export default function HomePage() {
                     <Image
                       src={featuredPilot.avatarUrl}
                       alt={featuredPilot.name}
-                      layout="fill"
-                      objectFit="cover"
+                      fill
+                      style={{objectFit:"cover"}}
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 25vw, 20vw"
                       data-ai-hint={`${featuredPilot.species.toLowerCase()} pilot GITS anime`}
                     />
                   </div>

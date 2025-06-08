@@ -140,8 +140,9 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
               <Image
                 src={currentMecha.imageUrl || "https://placehold.co/320x400.png"}
                 alt={currentMecha.name}
-                layout="fill"
-                objectFit="cover"
+                fill
+                style={{objectFit:"cover"}}
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                 data-ai-hint="mecha portrait"
               />
               <Badge
@@ -202,23 +203,27 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                   </h4>
                   <div className="flex items-start gap-4">
                     {currentMecha.pilot.avatarUrl ? (
-                      <Image
-                        src={currentMecha.pilot.avatarUrl}
-                        alt={currentMecha.pilot.name}
-                        width={80}
-                        height={100}
-                        className="rounded-md border object-cover aspect-[4/5]"
-                        data-ai-hint={`${currentMecha.pilot.species.toLowerCase().split(' ')[0]} pilot`}
-                      />
+                      <div className="relative w-20 h-[100px] rounded-md border overflow-hidden flex-shrink-0">
+                        <Image
+                          src={currentMecha.pilot.avatarUrl}
+                          alt={currentMecha.pilot.name}
+                          fill
+                          style={{objectFit:"cover"}}
+                          sizes="80px"
+                          data-ai-hint={`${currentMecha.pilot.species.toLowerCase().split(' ')[0]} pilot`}
+                        />
+                      </div>
                     ) : (
-                       <Image
-                        src="https://placehold.co/80x100.png"
-                        alt="Pilot Avatar Placeholder"
-                        width={80}
-                        height={100}
-                        className="rounded-md border object-cover aspect-[4/5]"
-                        data-ai-hint="pilot avatar"
-                      />
+                      <div className="relative w-20 h-[100px] rounded-md border overflow-hidden flex-shrink-0">
+                        <Image
+                          src="https://placehold.co/80x100.png"
+                          alt="Pilot Avatar Placeholder"
+                          fill
+                          style={{objectFit:"cover"}}
+                          sizes="80px"
+                          data-ai-hint="pilot avatar"
+                        />
+                      </div>
                     )}
                     <div className="text-sm space-y-1">
                       <p><strong>Name:</strong> <span className="text-muted-foreground">{currentMecha.pilot.name}</span></p>

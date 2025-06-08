@@ -51,8 +51,9 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
           <Image
             src={mecha.imageUrl || "https://placehold.co/300x400.png"}
             alt={mecha.name}
-            layout="fill"
-            objectFit="cover"
+            fill
+            style={{objectFit:"cover"}}
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             className="transform group-hover:scale-105 transition-transform duration-300"
             data-ai-hint={aiHint}
           />

@@ -87,8 +87,9 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange, o
               <Image
                 src={currentPilot.avatarUrl || "https://placehold.co/300x375.png"}
                 alt={currentPilot.name}
-                layout="fill"
-                objectFit="cover"
+                fill
+                style={{objectFit:"cover"}}
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                 data-ai-hint={`${pilotSpeciesHint} pilot`}
               />
             </div>

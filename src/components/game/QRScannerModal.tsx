@@ -49,8 +49,9 @@ export function QRScannerModal({ isOpen, onOpenChange, onScanSuccess }: QRScanne
              <Image
                 src="https://placehold.co/300x200.png"
                 alt="Camera placeholder"
-                layout="fill"
-                objectFit="cover"
+                fill
+                style={{objectFit:"cover"}}
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                 className="opacity-20"
                 data-ai-hint="camera view"
             />

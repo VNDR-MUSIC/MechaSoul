@@ -35,8 +35,9 @@ export function PilotCard({ pilot, onViewDetails, className }: PilotCardProps) {
           <Image
             src={pilot.avatarUrl || "https://placehold.co/300x400.png"}
             alt={pilot.name}
-            layout="fill"
-            objectFit="cover"
+            fill
+            style={{objectFit:"cover"}}
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             className="transform group-hover:scale-105 transition-transform duration-300"
             data-ai-hint={pilot.avatarUrl ? `${pilotSpeciesHint} pilot` : "pilot avatar"}
           />
