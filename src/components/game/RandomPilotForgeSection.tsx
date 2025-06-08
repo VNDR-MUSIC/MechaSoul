@@ -3,7 +3,7 @@
 
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, Dices, AlertTriangle, UserRoundPlus } from 'lucide-react';
+import { Loader2, Dices, AlertTriangle, UserRoundPlus, Users } from 'lucide-react'; // Added Users
 import { generatePilot } from '@/lib/actions';
 import type { Pilot, PilotGenerationInput, PilotGenerationOutput } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
@@ -41,17 +41,15 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
           pilotDescription: randomDescription,
           speciesPreference: randomSpecies,
         };
-        
+
         const result: PilotGenerationOutput = await generatePilot(inputData);
-        
+
         const pilotId = crypto.randomUUID();
         const newPilot: Pilot = {
           id: pilotId,
           ...result,
-          // voiceLines initially undefined
         };
-        
-        // Update recentlyForgedPilots log
+
         let currentRecentlyForged: Pilot[] = [];
         const storedRecently = localStorage.getItem('recentlyForgedPilots');
         if (storedRecently) {
@@ -65,7 +63,7 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
         );
         const trimmedRecentlyForged = uniqueRecentlyForged.slice(0, MAX_RECENT_PILOTS_LOG);
         localStorage.setItem('recentlyForgedPilots', JSON.stringify(trimmedRecentlyForged));
-        localStorage.setItem('lastForgedPilot', JSON.stringify(newPilot)); // Also update lastForgedPilot
+        localStorage.setItem('lastForgedPilot', JSON.stringify(newPilot));
 
         onPilotGenerated(newPilot);
         toast({
@@ -85,18 +83,24 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
   };
 
   return (
-    <Card className="bg-card/80 backdrop-blur-sm">
-      <CardHeader>
-        <CardTitle className="font-headline text-2xl flex items-center"><UserRoundPlus className="mr-2 h-6 w-6 text-accent" />Random Pilot Recruitment</CardTitle>
+    <Card className="bg-card/80 backdrop-blur-sm shadow-lg hover:shadow-accent/20 transition-shadow duration-300">
+      <CardHeader className="pb-4">
+        <CardTitle className="font-headline text-2xl flex items-center">
+          <UserRoundPlus className="mr-3 h-7 w-7 text-accent" />
+          Random Pilot Recruitment
+        </CardTitle>
         <CardDescription>
           Recruit a pilot with random traits and appearance. Cost: <span className="font-bold text-accent">3 VSD</span>.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          Find a skilled pilot for your Mecha! Each randomly generated pilot comes with a unique look, backstory, and species.
+      <CardContent className="space-y-6 text-center">
+        <div className="w-32 h-32 mx-auto rounded-full bg-accent/10 flex items-center justify-center border-4 border-accent/30 shadow-inner">
+          <Users className="h-16 w-16 text-accent opacity-70" />
+        </div>
+        <p className="text-muted-foreground text-sm">
+          Find a skilled commander for your Mecha! Each randomly recruited Pilot comes with a unique GITS-style design, backstory, and species.
         </p>
-        
+
         {error && (
           <div className="flex items-center gap-2 text-sm text-destructive p-3 bg-destructive/10 rounded-md">
             <AlertTriangle className="h-5 w-5" />
@@ -104,10 +108,19 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
           </div>
         )}
 
-        <Button onClick={handleRandomForge} className="w-full text-lg py-6 bg-accent hover:bg-accent/90" disabled={isForging}>
-          <Dices className="mr-2 h-6 w-6" />
+        <Button
+          onClick={handleRandomForge}
+          size="lg"
+          className="w-full text-lg py-7 bg-gradient-to-r from-accent via-purple-600 to-pink-600 text-white shadow-lg hover:shadow-xl hover:from-accent/90 hover:via-purple-600/90 hover:to-pink-600/90 transform hover:scale-105 transition-all duration-300"
+          disabled={isForging}
+        >
+          {isForging ? (
+            <Loader2 className="mr-2 h-6 w-6 animate-spin" />
+          ) : (
+            <Dices className="mr-2 h-6 w-6" />
+          )}
           Recruit Random Pilot
-          <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={20} height={20} className="ml-2 h-5 w-5" data-ai-hint="token currency" />
+          <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={24} height={24} className="ml-2 h-6 w-6 rounded-full border border-white/50" data-ai-hint="token currency" />
         </Button>
       </CardContent>
     </Card>

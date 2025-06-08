@@ -3,7 +3,7 @@
 
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, Dices, AlertTriangle } from 'lucide-react';
+import { Loader2, Dices, AlertTriangle, Sparkles } from 'lucide-react'; // Added Sparkles
 import { generateMechaDesign } from '@/lib/actions';
 import type { GenerateMechaBotOutput, Mecha } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
@@ -33,9 +33,9 @@ const raritiesWithWeights: { rarity: Mecha['rarity']; weight: number }[] = [
   { rarity: 'Common', weight: 40 },
   { rarity: 'Rare', weight: 30 },
   { rarity: 'Epic', weight: 15 },
-  { rarity: 'Legendary', weight: 7 }, 
-  { rarity: 'Mythic', weight: 3 },  
-  { rarity: 'Oni', weight: 1 },     
+  { rarity: 'Legendary', weight: 7 },
+  { rarity: 'Mythic', weight: 3 },
+  { rarity: 'Oni', weight: 1 },
 ];
 
 function getRandomRarity(): Mecha['rarity'] {
@@ -47,7 +47,7 @@ function getRandomRarity(): Mecha['rarity'] {
     }
     randomNum -= item.weight;
   }
-  return 'Common'; 
+  return 'Common';
 }
 
 const getInitialMarketValueByRarity = (rarity: Mecha['rarity']): number => {
@@ -75,25 +75,25 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
     startForgingTransition(async () => {
       try {
         const randomPrompt = randomPrompts[Math.floor(Math.random() * randomPrompts.length)];
-        
-        const result: GenerateMechaBotOutput = await generateMechaDesign({ 
-          designPrompt: randomPrompt, 
+
+        const result: GenerateMechaBotOutput = await generateMechaDesign({
+          designPrompt: randomPrompt,
         });
-        
+
         const mechaId = crypto.randomUUID();
         const rarity = getRandomRarity();
         const newMecha: Mecha = {
           id: mechaId,
           name: result.botName,
           coreClass: mechaClasses[Math.floor(Math.random() * mechaClasses.length)],
-          rarity: rarity, 
+          rarity: rarity,
           description: result.description,
           backstory: result.backstory,
           designPhilosophy: result.designPhilosophy,
-          imageUrl: result.botImage, 
+          imageUrl: result.botImage,
           qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`,
-           stats: { 
-            power: Math.floor(Math.random() * 50) + 30, 
+           stats: {
+            power: Math.floor(Math.random() * 50) + 30,
             armor: Math.floor(Math.random() * 50) + 30,
             speed: Math.floor(Math.random() * 50) + 30,
             syncRate: Math.floor(Math.random() * 50) + 30,
@@ -105,7 +105,6 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
 
         localStorage.setItem('lastForgedMecha', JSON.stringify(newMecha));
 
-        // Update recentlyForgedMechas log
         let currentRecentlyForged: Mecha[] = [];
         const storedRecently = localStorage.getItem('recentlyForgedMechas');
         if (storedRecently) {
@@ -119,12 +118,11 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
         );
         const trimmedRecentlyForged = uniqueRecentlyForged.slice(0, MAX_RECENT_FORGED_LOG);
         localStorage.setItem('recentlyForgedMechas', JSON.stringify(trimmedRecentlyForged));
-        
-        // Store preferred icon if valuable
+
         if (['Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"].includes(newMecha.rarity)) {
             localStorage.setItem('preferredMechaTokenIcon', JSON.stringify({ imageUrl: newMecha.imageUrl, name: newMecha.name }));
         }
-        
+
         onMechaGenerated(newMecha);
         toast({
           title: "Random Mecha Generated!",
@@ -143,18 +141,25 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
   };
 
   return (
-    <Card className="bg-card/80 backdrop-blur-sm">
-      <CardHeader>
-        <CardTitle className="font-headline text-2xl flex items-center"><Dices className="mr-2 h-6 w-6 text-accent" />Random Generation</CardTitle>
+    <Card className="bg-card/80 backdrop-blur-sm shadow-lg hover:shadow-accent/20 transition-shadow duration-300">
+      <CardHeader className="pb-4">
+        <CardTitle className="font-headline text-2xl flex items-center">
+          <Dices className="mr-3 h-7 w-7 text-accent" />
+          Random Generation
+        </CardTitle>
         <CardDescription>
-          Summon a Mecha with random traits and appearance. This option costs <span className="font-bold text-accent">7 VSD</span>.
+          Summon a Mecha with random traits and appearance. Cost: <span className="font-bold text-accent">7 VSD</span>.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          Test your luck and see what the HyperForge bestows upon you! Each randomly generated Mecha comes with a unique set of stats, a distinct visual design, and a specific rarity.
+      <CardContent className="space-y-6 text-center">
+        <div className="w-32 h-32 mx-auto rounded-full bg-accent/10 flex items-center justify-center border-4 border-accent/30 shadow-inner">
+          <Sparkles className="h-16 w-16 text-accent opacity-70" />
+        </div>
+        <p className="text-muted-foreground text-sm">
+          Embrace the unknown! Let the HyperForge surprise you with a unique Mecha.
+          Each creation comes with a distinct design, stats, and rarity, from Common to the legendary Oni class.
         </p>
-        
+
         {error && (
           <div className="flex items-center gap-2 text-sm text-destructive p-3 bg-destructive/10 rounded-md">
             <AlertTriangle className="h-5 w-5" />
@@ -162,10 +167,19 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
           </div>
         )}
 
-        <Button onClick={handleRandomForge} className="w-full text-lg py-6 bg-accent hover:bg-accent/90" disabled={isForging}>
-          <Dices className="mr-2 h-6 w-6" />
-          Generate Random Mecha
-          <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={20} height={20} className="ml-2 h-5 w-5" data-ai-hint="token currency" />
+        <Button
+          onClick={handleRandomForge}
+          size="lg"
+          className="w-full text-lg py-7 bg-gradient-to-r from-accent via-purple-600 to-pink-600 text-white shadow-lg hover:shadow-xl hover:from-accent/90 hover:via-purple-600/90 hover:to-pink-600/90 transform hover:scale-105 transition-all duration-300"
+          disabled={isForging}
+        >
+          {isForging ? (
+            <Loader2 className="mr-2 h-6 w-6 animate-spin" />
+          ) : (
+            <Dices className="mr-2 h-6 w-6" />
+          )}
+          Summon Random Mecha
+          <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={24} height={24} className="ml-2 h-6 w-6 rounded-full border border-white/50" data-ai-hint="token currency" />
         </Button>
       </CardContent>
     </Card>
