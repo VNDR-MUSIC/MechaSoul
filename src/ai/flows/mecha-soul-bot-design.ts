@@ -71,11 +71,11 @@ The output should complement an already generated image. Do not mention image ge
 Output only the description, backstory, and designPhilosophy as per the schema.
 `,
   config: {
-    safetySettings: [
+    safetySettings: [ // Safety settings for TEXT generation can remain more standard
       { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
-      { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+      { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
       { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-      { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_LOW_AND_ABOVE' },
+      { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
     ],
   },
 });
@@ -108,17 +108,19 @@ const generateMechaBotFlow = ai.defineFlow(
 
     // 1. Generate Text Details
     try {
+      console.log(`[MECHA TEXT GEN] Attempting text details generation for Mecha '${actualBotName}'...`);
       const { output } = await mechaBotTextDetailsPrompt({
         designPrompt: input.designPrompt,
         botName: actualBotName,
       });
       if (output) {
         textDetailsOutput = output;
+        console.log(`[MECHA TEXT GEN] Text details successfully generated for Mecha '${actualBotName}'.`);
       } else {
-        console.warn(`Mecha text details generation for '${actualBotName}' returned no output. Using defaults.`);
+        console.warn(`[MECHA TEXT GEN] Mecha text details generation for '${actualBotName}' returned no output. Using defaults.`);
       }
     } catch (textGenError) {
-      console.error(`Error generating text details for Mecha '${actualBotName}':`, textGenError);
+      console.error(`[MECHA TEXT GEN] Error generating text details for Mecha '${actualBotName}':`, textGenError);
       // textDetailsOutput remains null, defaults will be used later
     }
 
@@ -126,23 +128,27 @@ const generateMechaBotFlow = ai.defineFlow(
     try {
       if (adminStorage) {
         const imagePromptText = `Generate a unique, detailed, portrait-style image of a Mecha Soul Bot. This specific Mecha is named '${actualBotName}'. Its appearance MUST be primarily based on the following description: "${input.designPrompt}". The image produced MUST be a direct visual representation of this text description. The style should be distinct Ghost in the Shell (GITS) Japanese animation. The Mecha should be the main focus, well-framed for a vertical card. Attempt to subtly incorporate the name '${actualBotName}' as a small insignia or designation on the Mecha if visually appropriate. Ensure the Mecha looks visually stunning and fits a mature cyberpunk aesthetic. The background should be dramatic and atmospheric, enhancing the Mecha without distracting from it. Do not generate a generic or stock image; the design must be unique and reflect the provided description.`;
-        console.log(`Attempting image generation for Mecha '${actualBotName}'...`);
-        const {media} = await ai.generate({
+        console.log(`[MECHA IMAGE GEN] Attempting image generation for Mecha '${actualBotName}'...`);
+        console.log(`[MECHA IMAGE GEN] Image Prompt Text: ${imagePromptText}`);
+
+        const {media, response} = await ai.generate({ // Destructure response as well for more info
           model: 'googleai/gemini-2.0-flash-exp',
           prompt: [{text: imagePromptText}],
           config: {
             responseModalities: ['TEXT', 'IMAGE'],
-            safetySettings: [
-                { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
+            safetySettings: [ // More permissive safety settings for image generation for debugging
+                { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
                 { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-                { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-                { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_LOW_AND_ABOVE' },
+                { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+                { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
             ],
           },
         });
+        
+        const fullResponse = await response; // Ensure we await the full response for logging
 
         if (media?.url) {
-          console.log(`Image generation for Mecha '${actualBotName}' returned media.url (first 100 chars): ${media.url.substring(0,100)}...`);
+          console.log(`[MECHA IMAGE GEN] Image generation for Mecha '${actualBotName}' returned media.url (first 100 chars): ${media.url.substring(0,100)}...`);
           const base64Data = media.url.split(',')[1];
           const imageBuffer = Buffer.from(base64Data, 'base64');
           const mimeType = media.url.substring(media.url.indexOf(':') + 1, media.url.indexOf(';'));
@@ -158,19 +164,18 @@ const generateMechaBotFlow = ai.defineFlow(
           });
 
           botImageUrl = `https://storage.googleapis.com/${bucket.name}/${fileName}`;
-          console.log(`Mecha image successfully generated and uploaded to: ${botImageUrl}`);
+          console.log(`[MECHA IMAGE GEN] Mecha image successfully generated and uploaded to: ${botImageUrl}`);
         } else {
-           console.warn(`Image generation for Mecha '${actualBotName}' did NOT return a media.url. Using placeholder. Gemini response for 'media':`, JSON.stringify(media));
-           // botImageUrl remains placeholder
+           console.warn(`[MECHA IMAGE GEN] Image generation for Mecha '${actualBotName}' did NOT return a media.url. Using placeholder.`);
+           console.log(`[MECHA IMAGE GEN] Media object from Gemini:`, JSON.stringify(media, null, 2));
+           console.log(`[MECHA IMAGE GEN] Full Gemini response object:`, JSON.stringify(fullResponse, null, 2));
         }
       } else {
-         console.warn(`Firebase Admin Storage not available (check GOOGLE_APPLICATION_CREDENTIALS and FIREBASE_STORAGE_BUCKET env vars). Skipping image upload for Mecha '${actualBotName}'. Using placeholder.`);
-         // botImageUrl remains placeholder
+         console.warn(`[MECHA IMAGE GEN] Firebase Admin Storage not available (check GOOGLE_APPLICATION_CREDENTIALS and FIREBASE_STORAGE_BUCKET env vars). Skipping image upload for Mecha '${actualBotName}'. Using placeholder.`);
       }
     } catch (imageGenError) {
-      console.error(`Error during image generation or upload for Mecha '${actualBotName}':`, imageGenError);
-      console.warn(`Using placeholder image for Mecha '${actualBotName}' due to error.`);
-      // botImageUrl remains placeholder
+      console.error(`[MECHA IMAGE GEN] Error during image generation or upload for Mecha '${actualBotName}':`, imageGenError);
+      console.warn(`[MECHA IMAGE GEN] Using placeholder image for Mecha '${actualBotName}' due to error.`);
     }
 
     const defaultDescription = "A mysterious Mecha forged in the digital ether, its design echoing a gritty cyberpunk future.";
@@ -205,16 +210,16 @@ const generateMechaBotFlow = ai.defineFlow(
     if (adminDb) {
       try {
         await adminDb.collection('mechas').doc(mechaId).set(newMechaData);
-        console.log(`Mecha data for '${actualBotName}' (ID: ${mechaId}) saved to Firestore.`);
+        console.log(`[MECHA DB] Mecha data for '${actualBotName}' (ID: ${mechaId}) saved to Firestore.`);
       } catch (dbError) {
-        console.error(`Error saving Mecha '${actualBotName}' to Firestore:`, dbError);
+        console.error(`[MECHA DB] Error saving Mecha '${actualBotName}' to Firestore:`, dbError);
       }
     } else {
-      console.warn('Firestore Admin DB not available. Skipping save for Mecha:', actualBotName);
+      console.warn('[MECHA DB] Firestore Admin DB not available. Skipping save for Mecha:', actualBotName);
     }
 
     return {
-      botImage: botImageUrl, // This will be the placeholder if generation/upload failed
+      botImage: botImageUrl, 
       botName: actualBotName,
       description: newMechaData.description,
       backstory: newMechaData.backstory || '',
@@ -222,4 +227,3 @@ const generateMechaBotFlow = ai.defineFlow(
     };
   }
 );
-

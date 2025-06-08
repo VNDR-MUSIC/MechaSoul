@@ -85,12 +85,12 @@ Based on the provided species, optional name suggestion, and design details, gen
 The tone should be consistent with a mature, cyberpunk, GITS aesthetic.
 Output only the name, backstory, pronouns, and pilotTrait. Do not mention image generation or the avatar.
 `,
-  config: {
+  config: { // Safety settings for TEXT generation can remain more standard
     safetySettings: [
       { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
-      { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+      { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
       { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-      { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_LOW_AND_ABOVE' },
+      { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
     ],
   },
 });
@@ -116,6 +116,7 @@ const pilotGenerationFlow = ai.defineFlow(
 
     // 1. Generate Text Details
     try {
+        console.log(`[PILOT TEXT GEN] Attempting text details generation for Pilot (species '${chosenSpecies}')...`);
         const { output } = await pilotTextDetailsPrompt({
             pilotDescription: input.pilotDescription,
             pilotNameSuggestion: input.pilotNameSuggestion,
@@ -123,12 +124,12 @@ const pilotGenerationFlow = ai.defineFlow(
         });
         if (output) {
             textOutput = output;
+            console.log(`[PILOT TEXT GEN] Text details successfully generated for Pilot '${output.name}'.`);
         } else {
-            console.warn(`Pilot text details generation for species '${chosenSpecies}' returned no output. Using defaults.`);
+            console.warn(`[PILOT TEXT GEN] Pilot text details generation for species '${chosenSpecies}' returned no output. Using defaults.`);
         }
     } catch (textGenError) {
-        console.error(`Error generating text details for Pilot (species '${chosenSpecies}'):`, textGenError);
-        // textOutput remains null, defaults will be used
+        console.error(`[PILOT TEXT GEN] Error generating text details for Pilot (species '${chosenSpecies}'):`, textGenError);
     }
 
     const pilotNameForPrompt = textOutput?.name || input.pilotNameSuggestion || `${chosenSpecies} Pilot ${Math.floor(Math.random() * 1000)}`;
@@ -139,23 +140,26 @@ const pilotGenerationFlow = ai.defineFlow(
     try {
       if (adminStorage) {
         const imagePromptText = `Generate a unique, dynamic, portrait-style image of a ${chosenSpecies} Mecha pilot. This specific pilot is named '${pilotNameForPrompt}'. Their appearance and characteristics MUST be primarily based on the following description: "${pilotDescriptionForImage}". The image produced MUST be a direct visual representation of this text description. The style should be distinct Ghost in the Shell (GITS) Japanese animation, suitable for a vertical card. The pilot should be the central focus, showing their upper body and any notable gear or cybernetics. The pilot should look skilled and fit a mature cyberpunk aesthetic. The background should be atmospheric and complementary. Do not generate a generic or stock image; the design must be unique and reflect the provided description and name.`;
-        console.log(`Attempting image generation for Pilot '${pilotNameForPrompt}'...`);
-        const {media} = await ai.generate({
+        console.log(`[PILOT IMAGE GEN] Attempting image generation for Pilot '${pilotNameForPrompt}'...`);
+        console.log(`[PILOT IMAGE GEN] Image Prompt Text: ${imagePromptText}`);
+        
+        const {media, response} = await ai.generate({ // Destructure response
           model: 'googleai/gemini-2.0-flash-exp',
           prompt: [{text: imagePromptText}],
           config: {
               responseModalities: ['TEXT', 'IMAGE'],
-              safetySettings: [
-                  { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
+              safetySettings: [ // More permissive safety settings for image generation for debugging
+                  { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
                   { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-                  { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-                  { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_LOW_AND_ABOVE' },
+                  { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+                  { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
               ],
           },
         });
+        const fullResponse = await response; // Await full response
 
         if (media?.url) {
-          console.log(`Image generation for Pilot '${pilotNameForPrompt}' returned media.url (first 100 chars): ${media.url.substring(0,100)}...`);
+          console.log(`[PILOT IMAGE GEN] Image generation for Pilot '${pilotNameForPrompt}' returned media.url (first 100 chars): ${media.url.substring(0,100)}...`);
           const base64Data = media.url.split(',')[1];
           const imageBuffer = Buffer.from(base64Data, 'base64');
           const mimeType = media.url.substring(media.url.indexOf(':') + 1, media.url.indexOf(';'));
@@ -171,22 +175,20 @@ const pilotGenerationFlow = ai.defineFlow(
           });
 
           generatedAvatarUrl = `https://storage.googleapis.com/${bucket.name}/${fileName}`;
-          console.log(`Pilot avatar successfully generated and uploaded to: ${generatedAvatarUrl}`);
+          console.log(`[PILOT IMAGE GEN] Pilot avatar successfully generated and uploaded to: ${generatedAvatarUrl}`);
         } else {
-          console.warn(`Image generation for Pilot '${pilotNameForPrompt}' did NOT return a media.url. Using placeholder. Gemini response for 'media':`, JSON.stringify(media));
-          // generatedAvatarUrl remains placeholder
+          console.warn(`[PILOT IMAGE GEN] Image generation for Pilot '${pilotNameForPrompt}' did NOT return a media.url. Using placeholder.`);
+          console.log(`[PILOT IMAGE GEN] Media object from Gemini:`, JSON.stringify(media, null, 2));
+          console.log(`[PILOT IMAGE GEN] Full Gemini response object:`, JSON.stringify(fullResponse, null, 2));
         }
       } else {
-        console.warn(`Firebase Admin Storage not available (check GOOGLE_APPLICATION_CREDENTIALS and FIREBASE_STORAGE_BUCKET env vars). Skipping image upload for Pilot '${pilotNameForPrompt}'. Using placeholder.`);
-        // generatedAvatarUrl remains placeholder
+        console.warn(`[PILOT IMAGE GEN] Firebase Admin Storage not available (check GOOGLE_APPLICATION_CREDENTIALS and FIREBASE_STORAGE_BUCKET env vars). Skipping image upload for Pilot '${pilotNameForPrompt}'. Using placeholder.`);
       }
     } catch (imageGenError) {
-        console.error(`Error during image generation or upload for Pilot '${pilotNameForPrompt}':`, imageGenError);
-        console.warn(`Using placeholder image for Pilot '${pilotNameForPrompt}' due to error.`);
-        // generatedAvatarUrl remains placeholder
+        console.error(`[PILOT IMAGE GEN] Error during image generation or upload for Pilot '${pilotNameForPrompt}':`, imageGenError);
+        console.warn(`[PILOT IMAGE GEN] Using placeholder image for Pilot '${pilotNameForPrompt}' due to error.`);
     }
 
-    // Use the pilotNameForPrompt for the final name to ensure consistency if textOutput was null
     const finalPilotName = pilotNameForPrompt;
     const backstory = textOutput?.backstory || `A skilled ${chosenSpecies} pilot with a mysterious past, known as ${finalPilotName}.`;
     const pronouns = textOutput?.pronouns || (chosenSpecies === 'AI Construct' ? 'It/Its' : 'They/Them');
@@ -205,22 +207,21 @@ const pilotGenerationFlow = ai.defineFlow(
     if (adminDb) {
       try {
         await adminDb.collection('pilots').doc(pilotId).set(newPilotData);
-        console.log(`Pilot data for '${finalPilotName}' (ID: ${pilotId}) saved to Firestore.`);
+        console.log(`[PILOT DB] Pilot data for '${finalPilotName}' (ID: ${pilotId}) saved to Firestore.`);
       } catch (dbError) {
-        console.error(`Error saving Pilot '${finalPilotName}' to Firestore:`, dbError);
+        console.error(`[PILOT DB] Error saving Pilot '${finalPilotName}' to Firestore:`, dbError);
       }
     } else {
-      console.warn('Firestore Admin DB not available. Skipping save for Pilot:', finalPilotName);
+      console.warn('[PILOT DB] Firestore Admin DB not available. Skipping save for Pilot:', finalPilotName);
     }
 
     return {
       name: finalPilotName,
       species: chosenSpecies,
-      avatarUrl: generatedAvatarUrl, // This will be the placeholder if generation/upload failed
+      avatarUrl: generatedAvatarUrl, 
       backstory: backstory,
       pronouns: pronouns,
       pilotTrait: pilotTrait,
     };
   }
 );
-
