@@ -141,7 +141,9 @@ const pilotGenerationFlow = ai.defineFlow(
         if (input.pilotNameSuggestion) {
           imagePromptText += `They might be called '${input.pilotNameSuggestion}'. `;
         }
-        imagePromptText += `The pilot should look skilled and fit a mature cyberpunk aesthetic. The background should be atmospheric and complementary, not distracting from the pilot.`;
+         const pilotNameForPrompt = textOutput?.name || input.pilotNameSuggestion || `${chosenSpecies} Pilot`;
+        imagePromptText += `The pilot should look skilled and fit a mature cyberpunk aesthetic, and named ${pilotNameForPrompt}. The background should be atmospheric and complementary, not distracting from the pilot.`;
+
 
         const {media} = await ai.generate({
           model: 'googleai/gemini-2.0-flash-exp',
@@ -156,6 +158,14 @@ const pilotGenerationFlow = ai.defineFlow(
               ],
           },
         });
+        
+        if (!media) {
+          console.warn(`Image generation for Pilot '${pilotNameForPrompt}' returned a null/undefined media object.`);
+        } else if (!media.url) {
+          console.warn(`Image generation for Pilot '${pilotNameForPrompt}' returned a media object without a URL. Media object: ${JSON.stringify(media)}`);
+        } else {
+          console.log(`Image generation for Pilot '${pilotNameForPrompt}' returned media.url (first 100 chars): ${media.url.substring(0,100)}...`);
+        }
 
         if (media?.url) {
           const base64Data = media.url.split(',')[1];
