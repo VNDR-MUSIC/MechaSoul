@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useTransition, useEffect } from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs'; // Removed TabsList, TabsTrigger
 import { PageTitle } from '@/components/game/PageTitle';
 import { Sparkles, Dices, Bot, User, UserPlus, UserRoundPlus, Loader2, Volume2, Eye, PlayCircle, HelpCircle, GalleryHorizontal } from 'lucide-react';
 import { MechaCard } from '@/components/game/MechaCard';
@@ -15,13 +15,13 @@ import { RandomForgeSection } from '@/components/game/RandomForgeSection';
 import { CustomPilotForgeForm } from '@/components/game/CustomPilotForgeForm';
 import { RandomPilotForgeSection } from '@/components/game/RandomPilotForgeSection';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import Image from 'next/image';
+import Image from 'next/image'; // Added Image import
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
 import { generatePilotVoiceLines as callGeneratePilotVoiceLines } from '@/lib/actions';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+// Removed Tooltip imports as they are no longer used for the toggle
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useBackgroundVideo } from '@/contexts/BackgroundVideoContext'; // Import the context hook
+import { useBackgroundVideo } from '@/contexts/BackgroundVideoContext';
 
 const MAX_GALLERY_ITEMS = 12;
 const PILOT_FORGE_VIDEO_URL = "https://indiemedia.llc/MechaSoul/bg3.mp4";
@@ -43,21 +43,18 @@ export default function ForgePage() {
 
   useEffect(() => {
     setIsClient(true);
-    // Set initial video based on default forgeType
     if (forgeType === 'pilot') {
       setOverrideVideoUrl(PILOT_FORGE_VIDEO_URL);
     } else {
       setOverrideVideoUrl(null);
     }
 
-    // Cleanup function to reset video when navigating away from forge page
     return () => {
       setOverrideVideoUrl(null);
     };
-  }, []); // Empty dependency array for mount/unmount
+  }, []); 
 
   useEffect(() => {
-    // Effect to change video when forgeType (tab) changes
     if (forgeType === 'pilot') {
       setOverrideVideoUrl(PILOT_FORGE_VIDEO_URL);
     } else {
@@ -214,37 +211,60 @@ export default function ForgePage() {
 
       <Tabs 
         value={forgeType} 
-        onValueChange={(value) => {
-          setForgeType(value as 'mecha' | 'pilot');
-        }} 
+        // onValueChange is implicitly handled by setForgeType in the image buttons
         className="w-full"
       >
-        <TabsList className="grid w-full grid-cols-2 md:w-1/2 mx-auto mb-8">
-          <TabsTrigger 
-            value="mecha" 
-            className="py-3 text-base transition-all duration-200 ease-out data-[state=inactive]:opacity-70 data-[state=active]:opacity-100 data-[state=active]:font-semibold data-[state=active]:bg-primary/20 data-[state=active]:text-primary data-[state=active]:shadow-lg data-[state=active]:shadow-primary/40 data-[state=active]:scale-105"
+        {/* New Image Toggle Buttons */}
+        <div className="flex justify-center items-center space-x-4 md:space-x-6 mb-10">
+          <button
+            onClick={() => setForgeType('mecha')}
+            className={`group relative w-28 h-28 md:w-36 md:h-36 rounded-xl overflow-hidden border-4 transition-all duration-300 ease-out focus:outline-none focus:ring-4
+                        ${forgeType === 'mecha' ? 'border-primary scale-105 shadow-xl shadow-primary/40 ring-primary/50' : 'border-muted opacity-70 hover:opacity-100 hover:border-primary/50 ring-transparent'}`}
+            aria-label="Forge Mecha"
           >
-            <Bot className="mr-2 h-5 w-5" /> Forge Mecha
-          </TabsTrigger>
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <TabsTrigger 
-                  value="pilot" 
-                  className="py-3 text-base transition-all duration-200 ease-out data-[state=inactive]:opacity-70 data-[state=active]:opacity-100 data-[state=active]:font-semibold data-[state=active]:bg-accent/20 data-[state=active]:text-accent data-[state=active]:shadow-lg data-[state=active]:shadow-accent/30 data-[state=active]:scale-105"
-                >
-                  <User className="mr-2 h-5 w-5" /> Forge Pilot
-                </TabsTrigger>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">
-                <p className="max-w-xs text-sm">
-                  <HelpCircle className="inline h-4 w-4 mr-1 relative -top-px text-accent" />
-                  Pilots add unique traits, backstory, and voice lines. They can enhance Mecha performance or unlock special interactions in future gameplay.
-                </p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        </TabsList>
+            <Image 
+              src="https://placehold.co/144x144.png" 
+              alt="Forge Mecha" 
+              layout="fill" 
+              objectFit="cover" 
+              className="transition-transform duration-300 group-hover:scale-110"
+              data-ai-hint="mecha robot" 
+            />
+            <div className={`absolute inset-0 flex items-center justify-center bg-black/50 transition-opacity duration-300 
+                           ${forgeType === 'mecha' ? 'opacity-0' : 'opacity-100 group-hover:opacity-30'}`}>
+              <Bot className="h-10 w-10 md:h-12 md:w-12 text-white/90" />
+            </div>
+            <span className={`absolute bottom-1.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-md text-xs font-semibold shadow-md
+                             ${forgeType === 'mecha' ? 'bg-primary text-primary-foreground' : 'bg-muted/80 text-muted-foreground group-hover:bg-primary/70 group-hover:text-primary-foreground'}`}>
+              Mecha
+            </span>
+          </button>
+
+          <button
+            onClick={() => setForgeType('pilot')}
+            className={`group relative w-28 h-28 md:w-36 md:h-36 rounded-xl overflow-hidden border-4 transition-all duration-300 ease-out focus:outline-none focus:ring-4
+                        ${forgeType === 'pilot' ? 'border-accent scale-105 shadow-xl shadow-accent/30 ring-accent/50' : 'border-muted opacity-70 hover:opacity-100 hover:border-accent/50 ring-transparent'}`}
+            aria-label="Forge Pilot"
+          >
+            <Image 
+              src="https://placehold.co/144x144.png" 
+              alt="Forge Pilot" 
+              layout="fill" 
+              objectFit="cover" 
+              className="transition-transform duration-300 group-hover:scale-110"
+              data-ai-hint="pilot character" 
+            />
+            <div className={`absolute inset-0 flex items-center justify-center bg-black/50 transition-opacity duration-300 
+                           ${forgeType === 'pilot' ? 'opacity-0' : 'opacity-100 group-hover:opacity-30'}`}>
+              <User className="h-10 w-10 md:h-12 md:w-12 text-white/90" />
+            </div>
+             <span className={`absolute bottom-1.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-md text-xs font-semibold shadow-md
+                             ${forgeType === 'pilot' ? 'bg-accent text-accent-foreground' : 'bg-muted/80 text-muted-foreground group-hover:bg-accent/70 group-hover:text-accent-foreground'}`}>
+              Pilot
+            </span>
+          </button>
+        </div>
+
 
         <TabsContent value="mecha">
           <Tabs defaultValue="random" className="w-full">
