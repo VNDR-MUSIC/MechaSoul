@@ -1,24 +1,24 @@
 
 'use server';
 /**
- * @fileOverview A flow for generating Pilot characters for Mecha Soul, including their avatar image and textual details.
+ * @fileOverview A flow for generating Pilot characters for Mecha Soul, including their avatar image (uploaded to Firebase Storage) and textual details.
  *
  * - generatePilotCharacter - An async function that handles the Pilot generation process.
  * - PilotGenerationInput (imported from types) - The input type for the generatePilotCharacter function.
- * - PilotGenerationOutput (imported from types) - The return type for the generatePilotCharacter function, containing pilot details and avatar.
+ * - PilotGenerationOutput (imported from types) - The return type for the generatePilotCharacter function, containing pilot details and avatar URL.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import type { PilotGenerationInput as PilotGenInputType, PilotGenerationOutput as PilotGenOutputType, PilotGenerationInput, Species } from '@/lib/types'; // Import Species
-import { SpeciesEnum } from '@/lib/types'; // Import SpeciesEnum
-
-// PilotGenerationInput is now imported from '@/lib/types'
+import type { PilotGenerationInput as PilotGenInputType, PilotGenerationOutput as PilotGenOutputType, PilotGenerationInput, Species } from '@/lib/types';
+import { SpeciesEnum } from '@/lib/types';
+import { adminStorage } from '@/ai/firebase-admin'; // Import Firebase Admin Storage
+import { v4 as uuidv4 } from 'uuid'; // For generating unique filenames
 
 const PilotOutputSchema = z.object({
   name: z.string().describe('The full name of the pilot.'),
   species: SpeciesEnum.describe('The species of the pilot (Human, Alien Humanoid, or AI Construct).'),
-  avatarUrl: z.string().url().describe('A data URI containing the generated portrait image of the Pilot, in base64 format, or a placeholder URL if generation failed. GITS Japanese animation style, suitable for a vertical card display.'),
+  avatarUrl: z.string().url().describe('A public HTTPS URL to the generated portrait image of the Pilot, stored in Firebase Storage, or a placeholder URL. GITS Japanese animation style, suitable for a vertical card display.'),
   backstory: z.string().describe('A brief backstory or biographical information for the pilot.'),
   pronouns: z.string().describe('The pronouns the pilot uses (e.g., She/Her, They/Them, He/Him, It/Its).'),
   pilotTrait: z.string().describe('A key trait or specialization of the pilot, describing how they might enhance a Mecha or their unique combat style (e.g., "Sharpshooter: Increased critical hit chance with ranged weapons.", "Cybernetic Reflexes: Enhances Mecha speed and evasion slightly.").'),
@@ -27,18 +27,14 @@ export type PilotGenerationOutput = z.infer<typeof PilotOutputSchema>;
 
 
 export async function generatePilotCharacter(input: PilotGenInputType): Promise<PilotGenOutputType> {
-  // Ensure the input type matches the one expected by the Zod schema used in the flow
   const flowInput: PilotGenerationInput = {
       pilotDescription: input.pilotDescription,
       pilotNameSuggestion: input.pilotNameSuggestion,
-      // The schema expects Species | 'Any', so we cast if necessary.
-      // However, the type PilotGenInputType already allows 'Any'.
       speciesPreference: input.speciesPreference as PilotGenerationInput['speciesPreference'],
   };
   return pilotGenerationFlow(flowInput);
 }
 
-// Define the Zod schema for the input to this specific flow.
 const FlowInputSchema = z.object({
   pilotDescription: z
     .string()
@@ -49,20 +45,18 @@ const FlowInputSchema = z.object({
     .optional()
     .describe('An optional name suggestion for the pilot.'),
   speciesPreference: z
-    .union([SpeciesEnum, z.literal('Any')]) // Use SpeciesEnum here
+    .union([SpeciesEnum, z.literal('Any')])
     .optional()
     .default('Any')
     .describe('Preferred species for the pilot. If "Any", the AI will choose.'),
 });
 
-
-// Prompt for generating the pilot's textual details
 const pilotTextDetailsPrompt = ai.definePrompt({
   name: 'pilotTextDetailsPrompt',
-  input: {schema: z.object({ // Input to this specific prompt
+  input: {schema: z.object({ 
     pilotDescription: FlowInputSchema.shape.pilotDescription,
     pilotNameSuggestion: FlowInputSchema.shape.pilotNameSuggestion,
-    chosenSpecies: SpeciesEnum, // Use SpeciesEnum here
+    chosenSpecies: SpeciesEnum,
   })},
   output: {schema: z.object({
     name: PilotOutputSchema.shape.name,
@@ -99,7 +93,7 @@ Output only the name, backstory, pronouns, and pilotTrait. Do not mention image 
 const pilotGenerationFlow = ai.defineFlow(
   {
     name: 'pilotGenerationFlow',
-    inputSchema: FlowInputSchema, // Use the locally defined FlowInputSchema
+    inputSchema: FlowInputSchema,
     outputSchema: PilotOutputSchema,
   },
   async (input: z.infer<typeof FlowInputSchema>): Promise<PilotGenOutputType> => {
@@ -110,6 +104,8 @@ const pilotGenerationFlow = ai.defineFlow(
     } else {
       chosenSpecies = input.speciesPreference as Species;
     }
+    
+    const pilotId = uuidv4(); // Generate a unique ID for this pilot
 
     let imagePromptText = `Generate a dynamic portrait-style image of a ${chosenSpecies} Mecha pilot in a distinct Ghost in the Shell (GITS) Japanese animation style, suitable for a vertical card display. The pilot should be the central focus, showing a good portion of their upper body and any distinct gear or cybernetics. `;
     if (input.pilotDescription) {
@@ -120,7 +116,7 @@ const pilotGenerationFlow = ai.defineFlow(
     }
     imagePromptText += `The pilot should look skilled and fit a mature cyberpunk aesthetic. The background should be atmospheric and complementary, not distracting from the pilot.`;
 
-    let generatedAvatarUrl = 'https://placehold.co/300x375.png'; // Default placeholder for pilot avatar
+    let generatedAvatarUrl = 'https://placehold.co/300x375.png'; 
     try {
         const {media} = await ai.generate({
         model: 'googleai/gemini-2.0-flash-exp',
@@ -135,16 +131,34 @@ const pilotGenerationFlow = ai.defineFlow(
             ],
         },
         });
-        if (media?.url) {
-            generatedAvatarUrl = media.url;
-        } else {
-             console.warn(`Image generation for Pilot did not return a URL. Using placeholder.`);
-        }
-    } catch (imageGenError) {
-        console.error(`Error generating image for Pilot:`, imageGenError);
-        // generatedAvatarUrl remains the default placeholder
-    }
 
+      if (media?.url && adminStorage) {
+        const base64Data = media.url.split(',')[1];
+        const imageBuffer = Buffer.from(base64Data, 'base64');
+        const mimeType = media.url.substring(media.url.indexOf(':') + 1, media.url.indexOf(';'));
+        const fileExtension = mimeType.split('/')[1] || 'png';
+        const fileName = `pilots/${pilotId}.${fileExtension}`;
+        
+        const bucket = adminStorage.bucket();
+        const file = bucket.file(fileName);
+        
+        await file.save(imageBuffer, {
+          metadata: { contentType: mimeType },
+          public: true,
+        });
+        
+        generatedAvatarUrl = `https://storage.googleapis.com/${bucket.name}/${fileName}`;
+        console.log(`Pilot avatar uploaded to: ${generatedAvatarUrl}`);
+
+      } else if (media?.url) {
+        console.warn(`Firebase Admin Storage not available. Using data URI for Pilot avatar.`);
+        generatedAvatarUrl = media.url; // Fallback to data URI
+      } else {
+        console.warn(`Image generation for Pilot did not return a URL. Using placeholder.`);
+      }
+    } catch (imageGenError) {
+        console.error(`Error generating or uploading image for Pilot:`, imageGenError);
+    }
 
     const textDetailsResult = await pilotTextDetailsPrompt({
       pilotDescription: input.pilotDescription,
@@ -167,4 +181,3 @@ const pilotGenerationFlow = ai.defineFlow(
     };
   }
 );
-

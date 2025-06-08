@@ -2,15 +2,17 @@
 // use server'
 'use server';
 /**
- * @fileOverview A flow for generating Mecha Soul Bot designs using AI-assisted creation.
+ * @fileOverview A flow for generating Mecha Soul Bot designs including image upload to Firebase Storage.
  *
  * - generateMechaBot - A function that handles the Mecha Soul Bot design generation process.
  * - GenerateMechaBotInput - The input type for the generateMechaBot function.
- * - GenerateMechaBotOutput - The return type for the generateMechaBot function, including image and detailed text.
+ * - GenerateMechaBotOutput - The return type for the generateMechaBot function, including image URL and detailed text.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { adminStorage } from '@/ai/firebase-admin'; // Import Firebase Admin Storage
+import { v4 as uuidv4 } from 'uuid'; // For generating unique filenames
 
 const GenerateMechaBotInputSchema = z.object({
   designPrompt: z
@@ -20,20 +22,18 @@ const GenerateMechaBotInputSchema = z.object({
 });
 export type GenerateMechaBotInput = z.infer<typeof GenerateMechaBotInputSchema>;
 
-// Schema for the text details generation part
 const MechaBotTextDetailsOutputSchema = z.object({
   description: z.string().describe('A detailed text description of the Mecha Soul Bot, focusing on appearance and abilities.'),
   backstory: z.string().describe('A unique backstory or origin for the Mecha Soul Bot.'),
   designPhilosophy: z.string().describe('The core design philosophy or thematic inspiration behind the Mecha Soul Bot.'),
 });
 
-// Output schema for the entire flow, combining image and detailed text
 const GenerateMechaBotOutputSchema = z.object({
   botImage: z
     .string()
-    .url() // Ensure it's a URL
+    .url()
     .describe(
-      'A data URI containing the generated image of the Mecha Soul Bot, in base64 format, or a placeholder URL if generation failed.'
+      'A public HTTPS URL to the generated image of the Mecha Soul Bot, stored in Firebase Storage, or a placeholder URL.'
     ),
   botName: z.string().describe('The name of the Mecha Soul Bot (can be the input name or a generated one).'),
   description: MechaBotTextDetailsOutputSchema.shape.description,
@@ -47,10 +47,9 @@ export async function generateMechaBot(input: GenerateMechaBotInput): Promise<Ge
   return generateMechaBotFlow(input);
 }
 
-// Prompt for generating the text details of the Mecha
 const mechaBotTextDetailsPrompt = ai.definePrompt({
   name: 'mechaBotTextDetailsPrompt',
-  input: {schema: z.object({ // Input to this specific prompt
+  input: {schema: z.object({ 
     designPrompt: GenerateMechaBotInputSchema.shape.designPrompt,
     botName: GenerateMechaBotInputSchema.shape.botName,
   })},
@@ -86,10 +85,12 @@ const generateMechaBotFlow = ai.defineFlow(
   },
   async (input: GenerateMechaBotInput) => {
     const actualBotName = input.botName || `Forge Unit ${Math.floor(Math.random() * 90000) + 10000}`;
+    const mechaId = uuidv4(); // Generate a unique ID for this mecha
 
     let imagePromptText = `Generate a portrait-style image of a Mecha Soul Bot named '${actualBotName}' in a distinct Ghost in the Shell (GITS) Japanese animation style. The Mecha should be the primary focus, well-framed to show most of its vertical structure, suitable for a vertical card display. Description: ${input.designPrompt}. Attempt to subtly incorporate the name '${actualBotName}' as a small insignia, logo, or designation text on the Mecha if possible. The Mecha should look visually stunning, detailed, and fit a mature cyberpunk aesthetic. Set it against a dramatic, slightly darkened atmospheric background to make the Mecha stand out.`;
     
     let botImageUrl = 'https://placehold.co/300x400.png'; // Default placeholder
+
     try {
       const {media} = await ai.generate({
         model: 'googleai/gemini-2.0-flash-exp',
@@ -104,16 +105,37 @@ const generateMechaBotFlow = ai.defineFlow(
           ],
         },
       });
-      if (media?.url) {
-        botImageUrl = media.url;
+
+      if (media?.url && adminStorage) {
+        // Assuming media.url is a data URI: "data:image/png;base64,..."
+        const base64Data = media.url.split(',')[1];
+        const imageBuffer = Buffer.from(base64Data, 'base64');
+        const mimeType = media.url.substring(media.url.indexOf(':') + 1, media.url.indexOf(';'));
+        const fileExtension = mimeType.split('/')[1] || 'png';
+        const fileName = `mechas/${mechaId}.${fileExtension}`;
+        
+        const bucket = adminStorage.bucket(); // Uses default bucket from admin.initializeApp
+        const file = bucket.file(fileName);
+        
+        await file.save(imageBuffer, {
+          metadata: { contentType: mimeType },
+          public: true, // Make the file publicly readable
+        });
+        
+        // Construct the public URL. Format might vary based on bucket setup.
+        // Standard format: https://storage.googleapis.com/[BUCKET_NAME]/[OBJECT_NAME]
+        botImageUrl = `https://storage.googleapis.com/${bucket.name}/${fileName}`;
+        console.log(`Mecha image uploaded to: ${botImageUrl}`);
+      } else if (media?.url) {
+        console.warn(`Firebase Admin Storage not available. Using data URI for Mecha '${actualBotName}'.`);
+        botImageUrl = media.url; // Fallback to data URI if adminStorage is not init'd
       } else {
         console.warn(`Image generation for Mecha '${actualBotName}' did not return a URL. Using placeholder.`);
       }
     } catch (imageGenError) {
-      console.error(`Error generating image for Mecha '${actualBotName}':`, imageGenError);
+      console.error(`Error generating or uploading image for Mecha '${actualBotName}':`, imageGenError);
       // botImageUrl remains the default placeholder
     }
-
 
     const textDetailsResult = await mechaBotTextDetailsPrompt({
       designPrompt: input.designPrompt,
@@ -133,4 +155,3 @@ const generateMechaBotFlow = ai.defineFlow(
     };
   }
 );
-
