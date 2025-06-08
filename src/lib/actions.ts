@@ -13,8 +13,11 @@ export async function generateMechaDesign(input: GenerateMechaBotInput): Promise
     const result = await genkitGenerateMechaBot(input);
     return result;
   } catch (error) {
-    console.error("Error generating Mecha design:", error);
-    throw new Error("Failed to generate Mecha design. Please try again.");
+    console.error("Error in generateMechaDesign action:", error);
+    if (error instanceof Error) {
+      throw new Error(`Mecha Design Error: ${error.message}`);
+    }
+    throw new Error("An unexpected error occurred while generating Mecha design.");
   }
 }
 
@@ -23,8 +26,11 @@ export async function generateVoiceLines(input: CustomVoiceLinesInput): Promise<
     const result = await genkitGenerateCustomVoiceLines(input);
     return result;
   } catch (error) {
-    console.error("Error generating mecha voice lines:", error);
-    throw new Error("Failed to generate Mecha voice lines. Please try again.");
+    console.error("Error in generateVoiceLines action (Mecha):", error);
+    if (error instanceof Error) {
+      throw new Error(`Mecha Voice Generation Error: ${error.message}`);
+    }
+    throw new Error("An unexpected error occurred while generating Mecha voice lines.");
   }
 }
 
@@ -33,8 +39,11 @@ export async function generatePilot(input: PilotGenerationInput): Promise<PilotG
     const result = await genkitGeneratePilotCharacter(input);
     return result;
   } catch (error) {
-    console.error("Error generating Pilot:", error);
-    throw new Error("Failed to generate Pilot. Please try again.");
+    console.error("Error in generatePilot action:", error);
+    if (error instanceof Error) {
+      throw new Error(`Pilot Generation Error: ${error.message}`);
+    }
+    throw new Error("An unexpected error occurred while generating Pilot.");
   }
 }
 
@@ -43,8 +52,11 @@ export async function generatePilotVoiceLines(input: PilotVoiceInputType): Promi
     const result = await genkitGeneratePilotVoiceLines(input);
     return result;
   } catch (error) {
-    console.error("Error generating pilot voice lines:", error);
-    throw new Error("Failed to generate Pilot voice lines. Please try again.");
+    console.error("Error in generatePilotVoiceLines action:", error);
+    if (error instanceof Error) {
+      throw new Error(`Pilot Voice Generation Error: ${error.message}`);
+    }
+    throw new Error("An unexpected error occurred while generating Pilot voice lines.");
   }
 }
 
@@ -53,11 +65,11 @@ export async function testElevenLabsTTS(input: TextToSpeechInput): Promise<TextT
     const result = await genkitGenerateAudioFromText(input);
     return result;
   } catch (error) {
-    console.error("Error directly testing ElevenLabs TTS:", error);
-    // Ensure the error message is propagated
+    console.error("Error in testElevenLabsTTS action:", error);
     if (error instanceof Error) {
-      throw new Error(`ElevenLabs TTS Error: ${error.message}`);
+      // The genkitGenerateAudioFromText helper already formats this well
+      throw new Error(error.message);
     }
-    throw new Error("Failed to synthesize audio with ElevenLabs. Please try again.");
+    throw new Error("An unexpected error occurred during ElevenLabs TTS test.");
   }
 }
