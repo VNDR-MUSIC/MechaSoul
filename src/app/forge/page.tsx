@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useTransition, useEffect } from 'react';
-import { Tabs, TabsContent } from '@/components/ui/tabs'; // Removed TabsList, TabsTrigger
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'; // Corrected import
 import { PageTitle } from '@/components/game/PageTitle';
 import { Sparkles, Dices, Bot, User, UserPlus, UserRoundPlus, Loader2, Volume2, Eye, PlayCircle, HelpCircle, GalleryHorizontal } from 'lucide-react';
 import { MechaCard } from '@/components/game/MechaCard';
@@ -15,11 +15,10 @@ import { RandomForgeSection } from '@/components/game/RandomForgeSection';
 import { CustomPilotForgeForm } from '@/components/game/CustomPilotForgeForm';
 import { RandomPilotForgeSection } from '@/components/game/RandomPilotForgeSection';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import Image from 'next/image'; // Added Image import
+import Image from 'next/image'; 
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
 import { generatePilotVoiceLines as callGeneratePilotVoiceLines } from '@/lib/actions';
-// Removed Tooltip imports as they are no longer used for the toggle
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useBackgroundVideo } from '@/contexts/BackgroundVideoContext';
 
