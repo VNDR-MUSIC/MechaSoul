@@ -139,7 +139,7 @@ const pilotGenerationFlow = ai.defineFlow(
     // 2. Generate Avatar Image
     try {
       if (adminStorage) {
-        const imagePromptText = `Visually represent this ${chosenSpecies} Pilot: "${pilotDescriptionForImage}". Name: '${pilotNameForPrompt}'. Style: Ghost in the Shell (GITS) Japanese animation, vertical card. Focus: Pilot's upper body, notable gear/cybernetics. Aesthetic: Mature cyberpunk. Background: Atmospheric, complementary.`;
+        const imagePromptText = `A ${chosenSpecies} Pilot named '${pilotNameForPrompt}'. Description: "${pilotDescriptionForImage}". Style: Ghost in the Shell (GITS) Japanese animation. Cyberpunk aesthetic. Portrait orientation.`;
         console.log(`[PILOT IMAGE GEN] Attempting image generation for Pilot '${pilotNameForPrompt}'...`);
         console.log(`[PILOT IMAGE GEN] Image Prompt Text: ${imagePromptText}`);
 
@@ -158,7 +158,7 @@ const pilotGenerationFlow = ai.defineFlow(
         });
 
         const media = generationResult.media;
-        const fullOutputDetails = generationResult.output; // This captures the full response structure
+        const fullOutputDetails = generationResult.output; // Captures the full response structure
 
 
         if (media?.url) {
@@ -181,8 +181,8 @@ const pilotGenerationFlow = ai.defineFlow(
           console.log(`[PILOT IMAGE GEN] Pilot avatar successfully generated and uploaded to: ${generatedAvatarUrl}`);
         } else {
           console.warn(`[PILOT IMAGE GEN] Image generation for Pilot '${pilotNameForPrompt}' did NOT return a media.url. Using placeholder.`);
-          console.log(`[PILOT IMAGE GEN] Media object from Gemini:`, JSON.stringify(media, null, 2));
-          console.log(`[PILOT IMAGE GEN] Full Gemini output details:`, JSON.stringify(fullOutputDetails, null, 2));
+           console.log(`[PILOT IMAGE GEN] Media object from Gemini:`, JSON.stringify(media, null, 2));
+           console.log(`[PILOT IMAGE GEN] Full Gemini output details:`, JSON.stringify(fullOutputDetails, null, 2));
         }
       } else {
         console.warn(`[PILOT IMAGE GEN] Firebase Admin Storage not available (check GOOGLE_APPLICATION_CREDENTIALS and FIREBASE_STORAGE_BUCKET env vars). Skipping image upload for Pilot '${pilotNameForPrompt}'. Using placeholder.`);

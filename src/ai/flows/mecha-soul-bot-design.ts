@@ -127,7 +127,7 @@ const generateMechaBotFlow = ai.defineFlow(
     // 2. Generate Image
     try {
       if (adminStorage) {
-        const imagePromptText = `Visually represent this Mecha: "${input.designPrompt}". Name: '${actualBotName}'. Style: Ghost in the Shell (GITS) Japanese animation. Focus: Mecha, vertical card. Insignia: '${actualBotName}' (subtle, if appropriate). Aesthetic: Mature cyberpunk. Background: Dramatic, atmospheric, non-distracting.`;
+        const imagePromptText = `A Mecha named '${actualBotName}'. Design: "${input.designPrompt}". Style: Ghost in the Shell (GITS) Japanese animation. Cyberpunk aesthetic. Vertical portrait.`;
         console.log(`[MECHA IMAGE GEN] Attempting image generation for Mecha '${actualBotName}'...`);
         console.log(`[MECHA IMAGE GEN] Image Prompt Text: ${imagePromptText}`);
 
@@ -146,7 +146,7 @@ const generateMechaBotFlow = ai.defineFlow(
         });
 
         const media = generationResult.media;
-        const fullOutputDetails = generationResult.output; // This captures the full response structure
+        const fullOutputDetails = generationResult.output; // Captures the full response structure
 
         if (media?.url) {
           console.log(`[MECHA IMAGE GEN] Image generation for Mecha '${actualBotName}' returned media.url (first 100 chars): ${media.url.substring(0,100)}...`);
