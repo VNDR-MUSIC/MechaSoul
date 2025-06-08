@@ -126,7 +126,7 @@ const generateMechaBotFlow = ai.defineFlow(
     try {
       if (adminStorage) {
         const imagePromptText = `Generate a unique, detailed, portrait-style image of a Mecha Soul Bot. This specific Mecha is named '${actualBotName}'. Its appearance MUST be primarily based on the following description: "${input.designPrompt}". The image produced MUST be a direct visual representation of this text description. The style should be distinct Ghost in the Shell (GITS) Japanese animation. The Mecha should be the main focus, well-framed for a vertical card. Attempt to subtly incorporate the name '${actualBotName}' as a small insignia or designation on the Mecha if visually appropriate. Ensure the Mecha looks visually stunning and fits a mature cyberpunk aesthetic. The background should be dramatic and atmospheric, enhancing the Mecha without distracting from it. Do not generate a generic or stock image; the design must be unique and reflect the provided description.`;
-
+        console.log(`Attempting image generation for Mecha '${actualBotName}'...`);
         const {media} = await ai.generate({
           model: 'googleai/gemini-2.0-flash-exp',
           prompt: [{text: imagePromptText}],
@@ -141,16 +141,8 @@ const generateMechaBotFlow = ai.defineFlow(
           },
         });
 
-        if (!media) {
-          console.warn(`Image generation for Mecha '${actualBotName}' returned a null/undefined media object.`);
-        } else if (!media.url) {
-          console.warn(`Image generation for Mecha '${actualBotName}' returned a media object without a URL. Media object: ${JSON.stringify(media)}`);
-        } else {
-          console.log(`Image generation for Mecha '${actualBotName}' returned media.url (first 100 chars): ${media.url.substring(0,100)}...`);
-        }
-
-
         if (media?.url) {
+          console.log(`Image generation for Mecha '${actualBotName}' returned media.url (first 100 chars): ${media.url.substring(0,100)}...`);
           const base64Data = media.url.split(',')[1];
           const imageBuffer = Buffer.from(base64Data, 'base64');
           const mimeType = media.url.substring(media.url.indexOf(':') + 1, media.url.indexOf(';'));
@@ -166,15 +158,19 @@ const generateMechaBotFlow = ai.defineFlow(
           });
 
           botImageUrl = `https://storage.googleapis.com/${bucket.name}/${fileName}`;
-          console.log(`Mecha image uploaded to: ${botImageUrl}`);
+          console.log(`Mecha image successfully generated and uploaded to: ${botImageUrl}`);
         } else {
-          console.warn(`Image generation for Mecha '${actualBotName}' did not return a URL. Using placeholder.`);
+           console.warn(`Image generation for Mecha '${actualBotName}' did NOT return a media.url. Using placeholder. Gemini response for 'media':`, JSON.stringify(media));
+           // botImageUrl remains placeholder
         }
       } else {
-         console.warn(`Firebase Admin Storage not available. Skipping image upload for Mecha '${actualBotName}'. Using placeholder.`);
+         console.warn(`Firebase Admin Storage not available (check GOOGLE_APPLICATION_CREDENTIALS and FIREBASE_STORAGE_BUCKET env vars). Skipping image upload for Mecha '${actualBotName}'. Using placeholder.`);
+         // botImageUrl remains placeholder
       }
     } catch (imageGenError) {
-      console.error(`Error generating or uploading image for Mecha '${actualBotName}':`, imageGenError);
+      console.error(`Error during image generation or upload for Mecha '${actualBotName}':`, imageGenError);
+      console.warn(`Using placeholder image for Mecha '${actualBotName}' due to error.`);
+      // botImageUrl remains placeholder
     }
 
     const defaultDescription = "A mysterious Mecha forged in the digital ether, its design echoing a gritty cyberpunk future.";
@@ -218,7 +214,7 @@ const generateMechaBotFlow = ai.defineFlow(
     }
 
     return {
-      botImage: botImageUrl,
+      botImage: botImageUrl, // This will be the placeholder if generation/upload failed
       botName: actualBotName,
       description: newMechaData.description,
       backstory: newMechaData.backstory || '',

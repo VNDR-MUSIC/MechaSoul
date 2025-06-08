@@ -111,7 +111,7 @@ const pilotGenerationFlow = ai.defineFlow(
     }
 
     const pilotId = uuidv4(); // Generate a unique ID for this pilot
-    let generatedAvatarUrl = 'https://placehold.co/300x375.png';
+    let generatedAvatarUrl = 'https://placehold.co/300x375.png'; // Default placeholder
     let textOutput: z.infer<typeof PilotTextDetailsPromptOutputSchema> | null = null;
 
     // 1. Generate Text Details
@@ -139,7 +139,7 @@ const pilotGenerationFlow = ai.defineFlow(
     try {
       if (adminStorage) {
         const imagePromptText = `Generate a unique, dynamic, portrait-style image of a ${chosenSpecies} Mecha pilot. This specific pilot is named '${pilotNameForPrompt}'. Their appearance and characteristics MUST be primarily based on the following description: "${pilotDescriptionForImage}". The image produced MUST be a direct visual representation of this text description. The style should be distinct Ghost in the Shell (GITS) Japanese animation, suitable for a vertical card. The pilot should be the central focus, showing their upper body and any notable gear or cybernetics. The pilot should look skilled and fit a mature cyberpunk aesthetic. The background should be atmospheric and complementary. Do not generate a generic or stock image; the design must be unique and reflect the provided description and name.`;
-
+        console.log(`Attempting image generation for Pilot '${pilotNameForPrompt}'...`);
         const {media} = await ai.generate({
           model: 'googleai/gemini-2.0-flash-exp',
           prompt: [{text: imagePromptText}],
@@ -154,15 +154,8 @@ const pilotGenerationFlow = ai.defineFlow(
           },
         });
 
-        if (!media) {
-          console.warn(`Image generation for Pilot '${pilotNameForPrompt}' returned a null/undefined media object.`);
-        } else if (!media.url) {
-          console.warn(`Image generation for Pilot '${pilotNameForPrompt}' returned a media object without a URL. Media object: ${JSON.stringify(media)}`);
-        } else {
-          console.log(`Image generation for Pilot '${pilotNameForPrompt}' returned media.url (first 100 chars): ${media.url.substring(0,100)}...`);
-        }
-
         if (media?.url) {
+          console.log(`Image generation for Pilot '${pilotNameForPrompt}' returned media.url (first 100 chars): ${media.url.substring(0,100)}...`);
           const base64Data = media.url.split(',')[1];
           const imageBuffer = Buffer.from(base64Data, 'base64');
           const mimeType = media.url.substring(media.url.indexOf(':') + 1, media.url.indexOf(';'));
@@ -178,15 +171,19 @@ const pilotGenerationFlow = ai.defineFlow(
           });
 
           generatedAvatarUrl = `https://storage.googleapis.com/${bucket.name}/${fileName}`;
-          console.log(`Pilot avatar uploaded to: ${generatedAvatarUrl}`);
+          console.log(`Pilot avatar successfully generated and uploaded to: ${generatedAvatarUrl}`);
         } else {
-          console.warn(`Image generation for Pilot '${pilotNameForPrompt}' did not return a URL. Using placeholder.`);
+          console.warn(`Image generation for Pilot '${pilotNameForPrompt}' did NOT return a media.url. Using placeholder. Gemini response for 'media':`, JSON.stringify(media));
+          // generatedAvatarUrl remains placeholder
         }
       } else {
-        console.warn(`Firebase Admin Storage not available. Skipping image upload for Pilot '${pilotNameForPrompt}'. Using placeholder.`);
+        console.warn(`Firebase Admin Storage not available (check GOOGLE_APPLICATION_CREDENTIALS and FIREBASE_STORAGE_BUCKET env vars). Skipping image upload for Pilot '${pilotNameForPrompt}'. Using placeholder.`);
+        // generatedAvatarUrl remains placeholder
       }
     } catch (imageGenError) {
-        console.error(`Error generating or uploading image for Pilot '${pilotNameForPrompt}':`, imageGenError);
+        console.error(`Error during image generation or upload for Pilot '${pilotNameForPrompt}':`, imageGenError);
+        console.warn(`Using placeholder image for Pilot '${pilotNameForPrompt}' due to error.`);
+        // generatedAvatarUrl remains placeholder
     }
 
     // Use the pilotNameForPrompt for the final name to ensure consistency if textOutput was null
@@ -219,7 +216,7 @@ const pilotGenerationFlow = ai.defineFlow(
     return {
       name: finalPilotName,
       species: chosenSpecies,
-      avatarUrl: generatedAvatarUrl,
+      avatarUrl: generatedAvatarUrl, // This will be the placeholder if generation/upload failed
       backstory: backstory,
       pronouns: pronouns,
       pilotTrait: pilotTrait,
