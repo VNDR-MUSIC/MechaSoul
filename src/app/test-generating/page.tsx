@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Loader2, AlertTriangle, Sparkles, UserPlus, Bot, Volume2, PlayCircle, Headset } from 'lucide-react';
+import { Loader2, AlertTriangle, Sparkles, UserPlus, Bot, Volume2, PlayCircle, Headset, FileText } from 'lucide-react';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 
@@ -32,7 +32,7 @@ import type {
   PilotVoiceLinesInput,
   PilotVoiceLinesOutput,
   Species,
-  TextToSpeechInput, // From types, indirectly from elevenlabs-helpers
+  TextToSpeechInput, 
   TextToSpeechOutput
 } from '@/lib/types';
 import { SpeciesEnum } from '@/lib/types';
@@ -339,8 +339,8 @@ export default function TestGeneratingPage() {
       {/* Test Pilot Voice Lines Card */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center"><Volume2 className="mr-2 h-6 w-6 text-accent"/>Test Pilot Voice Lines</CardTitle>
-          <CardDescription>Uses Google AI for text scripts, ElevenLabs for audio.</CardDescription>
+          <CardTitle className="flex items-center"><Volume2 className="mr-2 h-6 w-6 text-accent"/>Test Pilot Narrative Audio</CardTitle>
+          <CardDescription>Uses Google AI for text script (narrative), ElevenLabs for audio.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
@@ -362,26 +362,21 @@ export default function TestGeneratingPage() {
           </div>
           <Button onClick={handleTestPilotVoices} disabled={isPilotVoiceLoading}>
             {isPilotVoiceLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Test Pilot Voices
+            Test Pilot Narrative
           </Button>
           {pilotVoiceError && <Alert variant="destructive"><AlertTriangle className="h-4 w-4" /><AlertTitle>Error</AlertTitle><AlertDescription>{pilotVoiceError}</AlertDescription></Alert>}
           {pilotVoiceResult && (
             <div className="mt-4 p-4 border rounded-md bg-muted/30 space-y-2">
-              <h4 className="font-semibold text-lg">Voice Line Results:</h4>
-               {(Object.keys(pilotVoiceResult) as Array<keyof PilotVoiceLinesOutput>).map(key => {
-                const value = pilotVoiceResult[key];
-                if (key.endsWith('AudioUrl') && typeof value === 'string') {
-                  return (
-                    <div key={key} className="flex items-center justify-between text-sm">
-                      <span>{key.replace('AudioUrl', '').replace(/([A-Z])/g, ' $1').trim()}:</span>
-                       <Button variant="outline" size="sm" onClick={() => playAudio(value, setPilotAudioPlayer, pilotAudioPlayer)}><PlayCircle className="mr-1 h-4 w-4" /> Play</Button>
-                    </div>
-                  );
-                } else if (typeof value === 'string') {
-                  return <p key={key} className="text-sm"><strong>{key.replace(/([A-Z])/g, ' $1').trim()}:</strong> {value}</p>;
-                }
-                return null;
-              })}
+              <h4 className="font-semibold text-lg">Narrative Audio Result:</h4>
+              {pilotVoiceResult.pilotNarrativeAudioUrl && (
+                <div className="flex items-center justify-between text-sm">
+                  <span>Pilot Narrative Audio:</span>
+                  <Button variant="outline" size="sm" onClick={() => playAudio(pilotVoiceResult.pilotNarrativeAudioUrl, setPilotAudioPlayer, pilotAudioPlayer)}><PlayCircle className="mr-1 h-4 w-4" /> Play</Button>
+                </div>
+              )}
+              {pilotVoiceResult.commsEffectDescription && (
+                <p className="text-sm"><strong>Comms Effect Description:</strong> {pilotVoiceResult.commsEffectDescription}</p>
+              )}
             </div>
           )}
         </CardContent>

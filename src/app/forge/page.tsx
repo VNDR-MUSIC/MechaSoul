@@ -178,7 +178,7 @@ export default function ForgePage() {
             }
         }
         
-        toast({ title: "Pilot Voice Audio Generated!", description: `${targetPilot.name} is ready to communicate!` });
+        toast({ title: "Pilot Narrative Audio Generated!", description: `${targetPilot.name}'s story is ready.` });
         loadGalleryItems(); 
       } catch (error) {
         toast({ variant: "destructive", title: "Error Generating Pilot Audio", description: (error as Error).message });
@@ -344,21 +344,21 @@ export default function ForgePage() {
                     Trait: {lastGeneratedPilot.pilotTrait}
                   </p>
                   <div className="flex flex-col space-y-2 pt-2 border-t border-border/50 mt-2">
-                    {!lastGeneratedPilot.voiceLines?.signaturePhraseAudioUrl ? (
+                    {!lastGeneratedPilot.voiceLines?.pilotNarrativeAudioUrl ? (
                       <Button onClick={() => handleGeneratePilotVoices()} disabled={isLoadingPilotVoices} className="w-full bg-accent/80 hover:bg-accent/70 text-accent-foreground text-xs py-2 h-auto" size="sm">
                         {isLoadingPilotVoices ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
-                        Generate Voice Audio
+                        Generate Narrative Audio
                       </Button>
                     ) : (
                       <div className="text-xs space-y-1">
-                        <p><strong>Phrase Audio:</strong> <span className="text-muted-foreground italic">Ready</span></p>
+                        <p><strong>Narrative Audio:</strong> <span className="text-muted-foreground italic">Ready</span></p>
                          <Button 
                           variant="outline" 
                           size="sm" 
                           className="w-full mt-1 text-xs py-1 h-auto border-accent/50 text-accent hover:bg-accent/10 hover:text-accent-foreground"
-                          onClick={() => playAudio(lastGeneratedPilot.voiceLines?.signaturePhraseAudioUrl)}
+                          onClick={() => playAudio(lastGeneratedPilot.voiceLines?.pilotNarrativeAudioUrl)}
                          >
-                          <PlayCircle className="mr-1 h-3 w-3"/> Play Phrase
+                          <PlayCircle className="mr-1 h-3 w-3"/> Play Narrative
                         </Button>
                       </div>
                     )}

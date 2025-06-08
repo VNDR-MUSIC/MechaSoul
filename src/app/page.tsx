@@ -11,7 +11,7 @@ import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { TopLeaderboardCard } from '@/components/game/TopLeaderboardCard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { Sparkles, Gamepad2, Trophy, ShieldCheck, CandlestickChart, Users, Bot, UserCircle, Loader2, PlayCircle, Info } from 'lucide-react';
+import { Sparkles, Gamepad2, Trophy, ShieldCheck, CandlestickChart, Users, Bot, UserCircle, Loader2, PlayCircle, Info, FileText } from 'lucide-react';
 import { generatePilotVoiceLines as callGeneratePilotVoiceLinesServerAction } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
 
@@ -245,7 +245,7 @@ export default function HomePage() {
         }
         localStorage.setItem('lastForgedPilot', JSON.stringify(updatedPilotWithAudio));
 
-        toast({ title: "Pilot Voice Audio Generated!", description: `${targetPilot.name} is ready to communicate!` });
+        toast({ title: "Pilot Narrative Audio Generated!", description: `${targetPilot.name}'s story is ready!` });
       } catch (error) {
         toast({ variant: "destructive", title: "Error Generating Pilot Audio", description: (error as Error).message });
         updatedPilotWithAudio = undefined;
@@ -370,14 +370,14 @@ export default function HomePage() {
                     <p className="text-sm text-muted-foreground/90 italic mb-3">
                      "{featuredPilot.pilotTrait}"
                     </p>
-                    {featuredPilot.voiceLines?.signaturePhraseAudioUrl && (
+                    {featuredPilot.voiceLines?.pilotNarrativeAudioUrl && (
                         <Button 
                             variant="link" 
                             size="sm" 
                             className="text-accent p-0 h-auto text-xs"
-                            onClick={() => playAudio(featuredPilot.voiceLines?.signaturePhraseAudioUrl)}
+                            onClick={() => playAudio(featuredPilot.voiceLines?.pilotNarrativeAudioUrl)}
                         >
-                            <PlayCircle className="mr-1 h-4 w-4"/> Listen to Signature Phrase
+                            <PlayCircle className="mr-1 h-4 w-4"/> Listen to Pilot Narrative
                         </Button>
                     )}
                   </CardContent>

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
-import { UserCircle, Volume2, Loader2, Sparkles, Binary, Users2, Brain, PlayCircle } from 'lucide-react';
+import { UserCircle, Volume2, Loader2, Sparkles, Binary, Users2, Brain, PlayCircle, FileText } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast'; 
 import { useState, useEffect } from 'react';
 
@@ -41,7 +41,7 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange, o
     if (!currentPilot) return;
     const updatedPilot = await onGenerateVoiceLines(currentPilot.id);
     if (updatedPilot) {
-      setCurrentPilot(updatedPilot as Pilot); // Cast if onGenerateVoiceLines is adjusted to return Pilot
+      setCurrentPilot(updatedPilot as Pilot); 
     }
   };
   
@@ -57,7 +57,7 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange, o
         toast({ variant: "destructive", title: "Playback Error", description: "Could not play audio."});
       });
     } else {
-       toast({ variant: "default", title: "No Audio", description: "No audio data available for this line."});
+       toast({ variant: "default", title: "No Audio", description: "No audio data available for this narrative."});
     }
   };
 
@@ -116,50 +116,35 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange, o
             <Separator />
 
             <div>
-              <h4 className="font-semibold text-lg mb-3 text-foreground">Audio Profile (Pilot)</h4>
-              {!currentPilot.voiceLines?.signaturePhraseAudioUrl && (
+              <h4 className="font-semibold text-lg mb-3 text-foreground flex items-center gap-2"><Volume2 size={18}/> Audio Profile (Pilot Narrative)</h4>
+              {!currentPilot.voiceLines?.pilotNarrativeAudioUrl && (
                 <Button onClick={handleGenerateLines} disabled={isLoadingVoiceLines} className="w-full bg-accent hover:bg-accent/90">
                   {isLoadingVoiceLines ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
-                  Generate Voice Audio
+                  Generate Narrative Audio
                 </Button>
               )}
               {currentPilot.voiceLines && (
                 <div className="space-y-2 text-sm">
-                   {currentPilot.voiceLines.signaturePhraseAudioUrl && (
+                   {currentPilot.voiceLines.pilotNarrativeAudioUrl && (
                     <div className="flex items-center justify-between">
-                        <p><strong>Phrase</strong></p>
-                        <Button variant="outline" size="sm" onClick={() => playAudio(currentPilot.voiceLines?.signaturePhraseAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
-                    </div>
-                  )}
-                  {currentPilot.voiceLines.selectionQuoteAudioUrl && (
-                    <div className="flex items-center justify-between">
-                        <p><strong>Selection</strong></p>
-                        <Button variant="outline" size="sm" onClick={() => playAudio(currentPilot.voiceLines?.selectionQuoteAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
-                    </div>
-                  )}
-                   {currentPilot.voiceLines.damageQuoteAudioUrl && (
-                    <div className="flex items-center justify-between">
-                        <p><strong>Damage</strong></p>
-                        <Button variant="outline" size="sm" onClick={() => playAudio(currentPilot.voiceLines?.damageQuoteAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
-                    </div>
-                  )}
-                  {currentPilot.voiceLines.victoryQuoteAudioUrl && (
-                    <div className="flex items-center justify-between">
-                        <p><strong>Victory</strong></p>
-                        <Button variant="outline" size="sm" onClick={() => playAudio(currentPilot.voiceLines?.victoryQuoteAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
+                        <p><strong>Pilot Narrative</strong></p>
+                        <Button variant="outline" size="sm" onClick={() => playAudio(currentPilot.voiceLines?.pilotNarrativeAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
                     </div>
                   )}
                   {currentPilot.voiceLines.commsEffectDescription && (
-                     <p><strong>Comms (Desc):</strong> <span className="text-muted-foreground italic">{currentPilot.voiceLines.commsEffectDescription}</span></p>
+                     <p>
+                        <strong>Comms Effect (Desc):</strong> 
+                        <span className="text-muted-foreground italic ml-1">{currentPilot.voiceLines.commsEffectDescription}</span>
+                     </p>
                   )}
-                   {currentPilot.voiceLines.signaturePhraseAudioUrl && isLoadingVoiceLines && (
+                   {currentPilot.voiceLines.pilotNarrativeAudioUrl && isLoadingVoiceLines && (
                     <div className="flex items-center text-muted-foreground">
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Regenerating audio...
                     </div>
                   )}
-                  {currentPilot.voiceLines.signaturePhraseAudioUrl && !isLoadingVoiceLines && (
+                  {currentPilot.voiceLines.pilotNarrativeAudioUrl && !isLoadingVoiceLines && (
                      <Button variant="ghost" size="sm" onClick={handleGenerateLines} className="text-accent hover:text-accent/80 mt-1 w-full">
-                       <Volume2 className="mr-2 h-4 w-4" /> Re-generate All Audio
+                       <Volume2 className="mr-2 h-4 w-4" /> Re-generate Narrative Audio
                      </Button>
                   )}
                 </div>

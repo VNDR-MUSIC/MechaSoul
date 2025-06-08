@@ -5,10 +5,7 @@ export const SpeciesEnum = z.enum(['Human', 'Alien Humanoid', 'AI Construct']);
 export type Species = z.infer<typeof SpeciesEnum>;
 
 export interface PilotVoiceLinesOutput {
-  signaturePhraseAudioUrl: string; // Data URI for audio
-  selectionQuoteAudioUrl: string;   // Data URI for audio
-  damageQuoteAudioUrl: string;      // Data URI for audio
-  victoryQuoteAudioUrl: string;     // Data URI for audio
+  pilotNarrativeAudioUrl: string; // Data URI for audio
   commsEffectDescription: string; // Textual description for SFX
 }
 
