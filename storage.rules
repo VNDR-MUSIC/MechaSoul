@@ -1,10 +1,23 @@
 rules_version = '2';
 
-// Craft rules based on data in your Firestore database
-// allow write: if firestore.get(
-//    /databases/(default)/documents/users/$(request.auth.uid)).data.isAdmin;
 service firebase.storage {
   match /b/{bucket}/o {
+    // Allow public read access for Mecha images
+    // Match any file within any Mecha's specific folder (e.g., mechas/some-mecha-id/image.png)
+    match /mechas/{mechaId}/{fileName} {
+      allow read: if true;
+      allow write: if false; // No client-side writes
+    }
+
+    // Allow public read access for Pilot avatars
+    // Match any file within any Pilot's specific folder (e.g., pilots/some-pilot-id/avatar.jpg)
+    match /pilots/{pilotId}/{fileName} {
+      allow read: if true;
+      allow write: if false; // No client-side writes
+    }
+
+    // Default: Disallow all other access to prevent unauthorized access
+    // to any other paths or files.
     match /{allPaths=**} {
       allow read, write: if false;
     }
