@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Loader2, AlertTriangle, Sparkles, UserPlus, Bot, Volume2, PlayCircle } from 'lucide-react';
+import { Loader2, AlertTriangle, Sparkles, UserPlus, Bot, Volume2, PlayCircle, Headset } from 'lucide-react';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 
@@ -18,7 +18,8 @@ import {
   generateMechaDesign,
   generatePilot,
   generateVoiceLines as generateMechaVoiceLines,
-  generatePilotVoiceLines
+  generatePilotVoiceLines,
+  testElevenLabsTTS
 } from '@/lib/actions';
 
 import type {
@@ -31,6 +32,8 @@ import type {
   PilotVoiceLinesInput,
   PilotVoiceLinesOutput,
   Species,
+  TextToSpeechInput, // From types, indirectly from elevenlabs-helpers
+  TextToSpeechOutput
 } from '@/lib/types';
 import { SpeciesEnum } from '@/lib/types';
 
@@ -76,13 +79,24 @@ export default function TestGeneratingPage() {
   const [isPilotVoiceLoading, startPilotVoiceTransition] = useTransition();
   const [pilotVoiceError, setPilotVoiceError] = useState<string | null>(null);
   const [pilotAudioPlayer, setPilotAudioPlayer] = useState<HTMLAudioElement | null>(null);
+
+  // Direct ElevenLabs TTS State
+  const [elevenLabsInputs, setElevenLabsInputs] = useState<TextToSpeechInput>({
+    text: 'Hello, this is a test of the ElevenLabs API integration.',
+    voiceId: 'pNInz6obpgDQGcFmaJgB', // Adam's voice ID
+  });
+  const [elevenLabsResult, setElevenLabsResult] = useState<TextToSpeechOutput | null>(null);
+  const [isElevenLabsLoading, startElevenLabsTransition] = useTransition();
+  const [elevenLabsError, setElevenLabsError] = useState<string | null>(null);
+  const [directElevenLabsAudioPlayer, setDirectElevenLabsAudioPlayer] = useState<HTMLAudioElement | null>(null);
   
   useEffect(() => {
     return () => {
       mechaAudioPlayer?.pause();
       pilotAudioPlayer?.pause();
+      directElevenLabsAudioPlayer?.pause();
     };
-  }, [mechaAudioPlayer, pilotAudioPlayer]);
+  }, [mechaAudioPlayer, pilotAudioPlayer, directElevenLabsAudioPlayer]);
 
   const handleTestMechaDesign = () => {
     setMechaResult(null);
@@ -171,6 +185,25 @@ export default function TestGeneratingPage() {
       } catch (e) {
         setPilotVoiceError((e as Error).message);
         toast({ variant: "destructive", title: "Pilot Voice Test Failed", description: (e as Error).message });
+      }
+    });
+  };
+
+  const handleTestDirectElevenLabs = () => {
+    setElevenLabsResult(null);
+    setElevenLabsError(null);
+    if (!elevenLabsInputs.text) {
+      setElevenLabsError("Text input is required for ElevenLabs test.");
+      return;
+    }
+    startElevenLabsTransition(async () => {
+      try {
+        const result = await testElevenLabsTTS(elevenLabsInputs);
+        setElevenLabsResult(result);
+        toast({ title: "ElevenLabs Direct TTS Test Successful" });
+      } catch (e) {
+        setElevenLabsError((e as Error).message);
+        toast({ variant: "destructive", title: "ElevenLabs Direct TTS Test Failed", description: (e as Error).message });
       }
     });
   };
@@ -354,8 +387,41 @@ export default function TestGeneratingPage() {
         </CardContent>
       </Card>
 
+      {/* Direct ElevenLabs TTS Test Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center"><Headset className="mr-2 h-6 w-6 text-pink-500"/>Direct ElevenLabs Text-to-Speech Test</CardTitle>
+          <CardDescription>Synthesizes text directly using ElevenLabs API.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label htmlFor="elevenLabsText">Text to Synthesize</Label>
+            <Textarea id="elevenLabsText" placeholder="Enter text to convert to speech..." value={elevenLabsInputs.text} onChange={(e) => setElevenLabsInputs(prev => ({ ...prev, text: e.target.value }))} />
+          </div>
+          <div>
+            <Label htmlFor="elevenLabsVoiceId">ElevenLabs Voice ID (Optional)</Label>
+            <Input id="elevenLabsVoiceId" placeholder="Default: pNInz6obpgDQGcFmaJgB (Adam)" value={elevenLabsInputs.voiceId || ''} onChange={(e) => setElevenLabsInputs(prev => ({ ...prev, voiceId: e.target.value }))} />
+            <p className="text-xs text-muted-foreground mt-1">Find voice IDs on the ElevenLabs website. Example: 'pNInz6obpgDQGcFmaJgB' for Adam.</p>
+          </div>
+          <Button onClick={handleTestDirectElevenLabs} disabled={isElevenLabsLoading}>
+            {isElevenLabsLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Test ElevenLabs TTS
+          </Button>
+          {elevenLabsError && <Alert variant="destructive"><AlertTriangle className="h-4 w-4" /><AlertTitle>Error</AlertTitle><AlertDescription>{elevenLabsError}</AlertDescription></Alert>}
+          {elevenLabsResult && elevenLabsResult.audioDataUri && (
+            <div className="mt-4 p-4 border rounded-md bg-muted/30 space-y-2">
+              <h4 className="font-semibold text-lg">Synthesized Audio:</h4>
+              <audio controls src={elevenLabsResult.audioDataUri} className="w-full">
+                Your browser does not support the audio element.
+              </audio>
+               <Button variant="outline" size="sm" onClick={() => playAudio(elevenLabsResult.audioDataUri, setDirectElevenLabsAudioPlayer, directElevenLabsAudioPlayer)} className="mt-2">
+                <PlayCircle className="mr-1 h-4 w-4" /> Replay with custom player
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
     </div>
   );
 }
-
-    

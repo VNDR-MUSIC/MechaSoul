@@ -4,8 +4,9 @@
 import { generateMechaBot as genkitGenerateMechaBot, type GenerateMechaBotInput } from '@/ai/flows/mecha-soul-bot-design';
 import { generateCustomVoiceLines as genkitGenerateCustomVoiceLines, type CustomVoiceLinesInput } from '@/ai/flows/custom-voice-lines';
 import { generatePilotCharacter as genkitGeneratePilotCharacter } from '@/ai/flows/pilot-generation-flow';
-import { generatePilotVoiceLines as genkitGeneratePilotVoiceLines, type PilotVoiceLinesInput as PilotVoiceInputType } from '@/ai/flows/pilot-voice-lines-flow'; // Added
-import type { GenerateMechaBotOutput, CustomVoiceLinesOutput, PilotGenerationInput, PilotGenerationOutput, PilotVoiceLinesOutput } from './types'; // Added PilotVoiceLinesOutput
+import { generatePilotVoiceLines as genkitGeneratePilotVoiceLines, type PilotVoiceLinesInput as PilotVoiceInputType } from '@/ai/flows/pilot-voice-lines-flow';
+import { generateAudioFromText as genkitGenerateAudioFromText, type TextToSpeechInput, type TextToSpeechOutput } from '@/ai/flows/elevenlabs-helpers';
+import type { GenerateMechaBotOutput, CustomVoiceLinesOutput, PilotGenerationInput, PilotGenerationOutput, PilotVoiceLinesOutput } from './types';
 
 export async function generateMechaDesign(input: GenerateMechaBotInput): Promise<GenerateMechaBotOutput> {
   try {
@@ -37,12 +38,26 @@ export async function generatePilot(input: PilotGenerationInput): Promise<PilotG
   }
 }
 
-export async function generatePilotVoiceLines(input: PilotVoiceInputType): Promise<PilotVoiceLinesOutput> { // Added
+export async function generatePilotVoiceLines(input: PilotVoiceInputType): Promise<PilotVoiceLinesOutput> {
   try {
     const result = await genkitGeneratePilotVoiceLines(input);
     return result;
   } catch (error) {
     console.error("Error generating pilot voice lines:", error);
     throw new Error("Failed to generate Pilot voice lines. Please try again.");
+  }
+}
+
+export async function testElevenLabsTTS(input: TextToSpeechInput): Promise<TextToSpeechOutput> {
+  try {
+    const result = await genkitGenerateAudioFromText(input);
+    return result;
+  } catch (error) {
+    console.error("Error directly testing ElevenLabs TTS:", error);
+    // Ensure the error message is propagated
+    if (error instanceof Error) {
+      throw new Error(`ElevenLabs TTS Error: ${error.message}`);
+    }
+    throw new Error("Failed to synthesize audio with ElevenLabs. Please try again.");
   }
 }
