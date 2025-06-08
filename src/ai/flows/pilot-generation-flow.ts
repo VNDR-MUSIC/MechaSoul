@@ -138,7 +138,7 @@ const pilotGenerationFlow = ai.defineFlow(
     // 2. Generate Avatar Image
     try {
       if (adminStorage) {
-        const imagePromptText = `Generate a unique, dynamic, portrait-style image of a ${chosenSpecies} Mecha pilot. This specific pilot is named '${pilotNameForPrompt}'. Their appearance and characteristics MUST be primarily based on the following description: "${pilotDescriptionForImage}". The style should be distinct Ghost in the Shell (GITS) Japanese animation, suitable for a vertical card. The pilot should be the central focus, showing their upper body and any notable gear or cybernetics. The pilot should look skilled and fit a mature cyberpunk aesthetic. The background should be atmospheric and complementary. Do not generate a generic or stock image; the design must be unique and reflect the provided description and name.`;
+        const imagePromptText = `Generate a unique, dynamic, portrait-style image of a ${chosenSpecies} Mecha pilot. This specific pilot is named '${pilotNameForPrompt}'. Their appearance and characteristics MUST be primarily based on the following description: "${pilotDescriptionForImage}". The image produced MUST be a direct visual representation of this text description. The style should be distinct Ghost in the Shell (GITS) Japanese animation, suitable for a vertical card. The pilot should be the central focus, showing their upper body and any notable gear or cybernetics. The pilot should look skilled and fit a mature cyberpunk aesthetic. The background should be atmospheric and complementary. Do not generate a generic or stock image; the design must be unique and reflect the provided description and name.`;
 
         const {media} = await ai.generate({
           model: 'googleai/gemini-2.0-flash-exp',
