@@ -1,7 +1,5 @@
 
-'use server';
-
-import *allAdmin from 'firebase-admin';
+import * as allAdmin from 'firebase-admin';
 
 // Check if already initialized to prevent re-initialization error in dev with HMR
 if (!allAdmin.apps.length) {
@@ -30,7 +28,7 @@ if (!allAdmin.apps.length) {
     // If running in an environment where applicationDefault isn't set (e.g. local dev without gcloud auth),
     // and serviceAccountPath is provided, you might initialize like this:
     // if (serviceAccountPath) {
-    //   const serviceAccount = require(serviceAccountPath); // Dynamic import might be tricky with 'use server'
+    //   const serviceAccount = require(serviceAccountPath); // Dynamic import might be tricky
     //   allAdmin.initializeApp({
     //     credential: allAdmin.credential.cert(serviceAccount),
     //     storageBucket: storageBucket,
@@ -43,4 +41,4 @@ if (!allAdmin.apps.length) {
 
 export const admin = allAdmin;
 export const adminStorage = allAdmin.apps.length ? allAdmin.storage() : null; // Export storage instance
-export const adminDb = allAdmin.apps.length ? allAdmin.firestore() : null; // Export firestore instance for future use
+export const adminDb = allAdmin.apps.length ? allAdmin.firestore() : null; // Export firestore instance

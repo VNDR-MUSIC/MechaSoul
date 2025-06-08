@@ -2,7 +2,8 @@
 // use server'
 'use server';
 /**
- * @fileOverview A flow for generating Mecha Soul Bot designs including image upload to Firebase Storage.
+ * @fileOverview A flow for generating Mecha Soul Bot designs including image upload to Firebase Storage
+ * and data saving to Firestore.
  *
  * - generateMechaBot - A function that handles the Mecha Soul Bot design generation process.
  * - GenerateMechaBotInput - The input type for the generateMechaBot function.
@@ -11,14 +12,16 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { adminStorage } from '@/ai/firebase-admin'; // Import Firebase Admin Storage
+import { adminStorage, adminDb } from '@/ai/firebase-admin'; // Import Firebase Admin Storage & Firestore
 import { v4 as uuidv4 } from 'uuid'; // For generating unique filenames
+import type { Mecha } from '@/lib/types'; // Import Mecha type
 
 const GenerateMechaBotInputSchema = z.object({
   designPrompt: z
     .string()
     .describe('A detailed description of the desired Mecha Soul Bot design.'),
   botName: z.string().optional().describe('The name of the Mecha Soul Bot.'),
+  // TODO: Add userId: z.string().optional().describe('The ID of the user generating this Mecha.')
 });
 export type GenerateMechaBotInput = z.infer<typeof GenerateMechaBotInputSchema>;
 
@@ -39,6 +42,9 @@ const GenerateMechaBotOutputSchema = z.object({
   description: MechaBotTextDetailsOutputSchema.shape.description,
   backstory: MechaBotTextDetailsOutputSchema.shape.backstory,
   designPhilosophy: MechaBotTextDetailsOutputSchema.shape.designPhilosophy,
+  // The full Mecha object will be constructed and saved to Firestore within the flow
+  // but the flow output for the client might not need the full Mecha object again.
+  // For now, the output remains focused on what the client might directly use from generation.
 });
 export type GenerateMechaBotOutput = z.infer<typeof GenerateMechaBotOutputSchema>;
 
@@ -77,13 +83,26 @@ Output only the description, backstory, and designPhilosophy as per the schema.
   },
 });
 
+const getInitialMarketValueByRarity = (rarity: Mecha['rarity']): number => {
+  switch (rarity) {
+    case 'Common': return 50;
+    case 'Rare': return 75;
+    case 'Epic': return 120;
+    case 'Legendary': return 200;
+    case 'Mythic': return 300;
+    case 'Oni': return 500;
+    case "Founder's Legacy": return 250;
+    default: return 50;
+  }
+};
+
 const generateMechaBotFlow = ai.defineFlow(
   {
     name: 'generateMechaBotFlow',
     inputSchema: GenerateMechaBotInputSchema,
     outputSchema: GenerateMechaBotOutputSchema,
   },
-  async (input: GenerateMechaBotInput) => {
+  async (input: GenerateMechaBotInput): Promise<GenerateMechaBotOutput> => {
     const actualBotName = input.botName || `Forge Unit ${Math.floor(Math.random() * 90000) + 10000}`;
     const mechaId = uuidv4(); // Generate a unique ID for this mecha
 
@@ -92,49 +111,46 @@ const generateMechaBotFlow = ai.defineFlow(
     let botImageUrl = 'https://placehold.co/300x400.png'; // Default placeholder
 
     try {
-      const {media} = await ai.generate({
-        model: 'googleai/gemini-2.0-flash-exp',
-        prompt: [{text: imagePromptText}],
-        config: {
-          responseModalities: ['TEXT', 'IMAGE'],
-           safetySettings: [ 
-              { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
-              { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-              { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-              { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_LOW_AND_ABOVE' },
-          ],
-        },
-      });
-
-      if (media?.url && adminStorage) {
-        // Assuming media.url is a data URI: "data:image/png;base64,..."
-        const base64Data = media.url.split(',')[1];
-        const imageBuffer = Buffer.from(base64Data, 'base64');
-        const mimeType = media.url.substring(media.url.indexOf(':') + 1, media.url.indexOf(';'));
-        const fileExtension = mimeType.split('/')[1] || 'png';
-        const fileName = `mechas/${mechaId}.${fileExtension}`;
-        
-        const bucket = adminStorage.bucket(); // Uses default bucket from admin.initializeApp
-        const file = bucket.file(fileName);
-        
-        await file.save(imageBuffer, {
-          metadata: { contentType: mimeType },
-          public: true, // Make the file publicly readable
+      if (adminStorage) { // Only attempt image generation and upload if adminStorage is available
+        const {media} = await ai.generate({
+          model: 'googleai/gemini-2.0-flash-exp',
+          prompt: [{text: imagePromptText}],
+          config: {
+            responseModalities: ['TEXT', 'IMAGE'],
+            safetySettings: [ 
+                { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
+                { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+                { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+                { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_LOW_AND_ABOVE' },
+            ],
+          },
         });
-        
-        // Construct the public URL. Format might vary based on bucket setup.
-        // Standard format: https://storage.googleapis.com/[BUCKET_NAME]/[OBJECT_NAME]
-        botImageUrl = `https://storage.googleapis.com/${bucket.name}/${fileName}`;
-        console.log(`Mecha image uploaded to: ${botImageUrl}`);
-      } else if (media?.url) {
-        console.warn(`Firebase Admin Storage not available. Using data URI for Mecha '${actualBotName}'.`);
-        botImageUrl = media.url; // Fallback to data URI if adminStorage is not init'd
+
+        if (media?.url) {
+          const base64Data = media.url.split(',')[1];
+          const imageBuffer = Buffer.from(base64Data, 'base64');
+          const mimeType = media.url.substring(media.url.indexOf(':') + 1, media.url.indexOf(';'));
+          const fileExtension = mimeType.split('/')[1] || 'png';
+          const fileName = `mechas/${mechaId}.${fileExtension}`;
+          
+          const bucket = adminStorage.bucket(); 
+          const file = bucket.file(fileName);
+          
+          await file.save(imageBuffer, {
+            metadata: { contentType: mimeType },
+            public: true, 
+          });
+          
+          botImageUrl = `https://storage.googleapis.com/${bucket.name}/${fileName}`;
+          console.log(`Mecha image uploaded to: ${botImageUrl}`);
+        } else {
+          console.warn(`Image generation for Mecha '${actualBotName}' did not return a URL. Using placeholder.`);
+        }
       } else {
-        console.warn(`Image generation for Mecha '${actualBotName}' did not return a URL. Using placeholder.`);
+         console.warn(`Firebase Admin Storage not available. Skipping image upload for Mecha '${actualBotName}'. Using placeholder.`);
       }
     } catch (imageGenError) {
       console.error(`Error generating or uploading image for Mecha '${actualBotName}':`, imageGenError);
-      // botImageUrl remains the default placeholder
     }
 
     const textDetailsResult = await mechaBotTextDetailsPrompt({
@@ -146,12 +162,49 @@ const generateMechaBotFlow = ai.defineFlow(
     const defaultBackstory = "Its origins are shrouded in digital mist, spoken of only in hushed whispers within the deep networks.";
     const defaultDesignPhilosophy = "Crafted for an unknown purpose, it embodies a fusion of cutting-edge tech and forgotten cyber-relics.";
 
-    return {
-      botImage: botImageUrl,
-      botName: actualBotName,
+    // Construct the Mecha object for Firestore
+    // TODO: When userId is passed, add it here: userId: input.userId
+    const rarity: Mecha['rarity'] = 'Epic'; // Or determine dynamically if needed
+    const newMechaData: Omit<Mecha, 'voiceLines' | 'pilot' | 'battleHistory' | 'minted' | 'owner'> = {
+      id: mechaId,
+      name: actualBotName,
+      coreClass: 'Custom Build', // Or derive from prompt/textDetails
+      rarity: rarity,
       description: textDetailsResult.output?.description || defaultDescription,
       backstory: textDetailsResult.output?.backstory || defaultBackstory,
       designPhilosophy: textDetailsResult.output?.designPhilosophy || defaultDesignPhilosophy,
+      imageUrl: botImageUrl,
+      qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`,
+      stats: { 
+        power: Math.floor(Math.random() * 30) + 70, // Example: Custom builds are stronger
+        armor: Math.floor(Math.random() * 30) + 70,
+        speed: Math.floor(Math.random() * 30) + 60,
+        syncRate: Math.floor(Math.random() * 30) + 70,
+        luck: Math.floor(Math.random() * 20) + 50,
+      },
+      marketValue: getInitialMarketValueByRarity(rarity),
+    };
+
+    // Save to Firestore
+    if (adminDb) {
+      try {
+        await adminDb.collection('mechas').doc(mechaId).set(newMechaData);
+        console.log(`Mecha data for '${actualBotName}' (ID: ${mechaId}) saved to Firestore.`);
+      } catch (dbError) {
+        console.error(`Error saving Mecha '${actualBotName}' to Firestore:`, dbError);
+        // Decide on error handling: throw, or return successfully but log error?
+        // For now, let's log and continue, so client still gets some response.
+      }
+    } else {
+      console.warn('Firestore Admin DB not available. Skipping save for Mecha:', actualBotName);
+    }
+
+    return {
+      botImage: botImageUrl,
+      botName: actualBotName,
+      description: newMechaData.description,
+      backstory: newMechaData.backstory || '',
+      designPhilosophy: newMechaData.designPhilosophy || '',
     };
   }
 );

@@ -1,18 +1,19 @@
 
 'use server';
 /**
- * @fileOverview A flow for generating Pilot characters for Mecha Soul, including their avatar image (uploaded to Firebase Storage) and textual details.
+ * @fileOverview A flow for generating Pilot characters for Mecha Soul, including their avatar image (uploaded to Firebase Storage)
+ * and textual details (saved to Firestore).
  *
  * - generatePilotCharacter - An async function that handles the Pilot generation process.
  * - PilotGenerationInput (imported from types) - The input type for the generatePilotCharacter function.
- * - PilotGenerationOutput (imported from types) - The return type for the generatePilotCharacter function, containing pilot details and avatar URL.
+ * - PilotGenerationOutput (imported from types) - The return type for the generatePilotCharacter function.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import type { PilotGenerationInput as PilotGenInputType, PilotGenerationOutput as PilotGenOutputType, PilotGenerationInput, Species } from '@/lib/types';
+import type { PilotGenerationInput as PilotGenInputType, PilotGenerationOutput as PilotGenOutputType, PilotGenerationInput, Species, Pilot } from '@/lib/types';
 import { SpeciesEnum } from '@/lib/types';
-import { adminStorage } from '@/ai/firebase-admin'; // Import Firebase Admin Storage
+import { adminStorage, adminDb } from '@/ai/firebase-admin'; // Import Firebase Admin Storage & Firestore
 import { v4 as uuidv4 } from 'uuid'; // For generating unique filenames
 
 const PilotOutputSchema = z.object({
@@ -31,6 +32,7 @@ export async function generatePilotCharacter(input: PilotGenInputType): Promise<
       pilotDescription: input.pilotDescription,
       pilotNameSuggestion: input.pilotNameSuggestion,
       speciesPreference: input.speciesPreference as PilotGenerationInput['speciesPreference'],
+      // TODO: Add userId: input.userId
   };
   return pilotGenerationFlow(flowInput);
 }
@@ -49,6 +51,7 @@ const FlowInputSchema = z.object({
     .optional()
     .default('Any')
     .describe('Preferred species for the pilot. If "Any", the AI will choose.'),
+  // TODO: Add userId: z.string().optional().describe('The ID of the user generating this Pilot.')
 });
 
 const pilotTextDetailsPrompt = ai.definePrompt({
@@ -118,43 +121,43 @@ const pilotGenerationFlow = ai.defineFlow(
 
     let generatedAvatarUrl = 'https://placehold.co/300x375.png'; 
     try {
+      if (adminStorage) { // Only attempt image generation and upload if adminStorage is available
         const {media} = await ai.generate({
-        model: 'googleai/gemini-2.0-flash-exp',
-        prompt: [{text: imagePromptText}],
-        config: {
-            responseModalities: ['TEXT', 'IMAGE'],
-            safetySettings: [
-                { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
-                { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-                { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-                { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_LOW_AND_ABOVE' },
-            ],
-        },
+          model: 'googleai/gemini-2.0-flash-exp',
+          prompt: [{text: imagePromptText}],
+          config: {
+              responseModalities: ['TEXT', 'IMAGE'],
+              safetySettings: [
+                  { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
+                  { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+                  { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+                  { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_LOW_AND_ABOVE' },
+              ],
+          },
         });
 
-      if (media?.url && adminStorage) {
-        const base64Data = media.url.split(',')[1];
-        const imageBuffer = Buffer.from(base64Data, 'base64');
-        const mimeType = media.url.substring(media.url.indexOf(':') + 1, media.url.indexOf(';'));
-        const fileExtension = mimeType.split('/')[1] || 'png';
-        const fileName = `pilots/${pilotId}.${fileExtension}`;
-        
-        const bucket = adminStorage.bucket();
-        const file = bucket.file(fileName);
-        
-        await file.save(imageBuffer, {
-          metadata: { contentType: mimeType },
-          public: true,
-        });
-        
-        generatedAvatarUrl = `https://storage.googleapis.com/${bucket.name}/${fileName}`;
-        console.log(`Pilot avatar uploaded to: ${generatedAvatarUrl}`);
-
-      } else if (media?.url) {
-        console.warn(`Firebase Admin Storage not available. Using data URI for Pilot avatar.`);
-        generatedAvatarUrl = media.url; // Fallback to data URI
+        if (media?.url) {
+          const base64Data = media.url.split(',')[1];
+          const imageBuffer = Buffer.from(base64Data, 'base64');
+          const mimeType = media.url.substring(media.url.indexOf(':') + 1, media.url.indexOf(';'));
+          const fileExtension = mimeType.split('/')[1] || 'png';
+          const fileName = `pilots/${pilotId}.${fileExtension}`;
+          
+          const bucket = adminStorage.bucket();
+          const file = bucket.file(fileName);
+          
+          await file.save(imageBuffer, {
+            metadata: { contentType: mimeType },
+            public: true,
+          });
+          
+          generatedAvatarUrl = `https://storage.googleapis.com/${bucket.name}/${fileName}`;
+          console.log(`Pilot avatar uploaded to: ${generatedAvatarUrl}`);
+        } else {
+          console.warn(`Image generation for Pilot did not return a URL. Using placeholder.`);
+        }
       } else {
-        console.warn(`Image generation for Pilot did not return a URL. Using placeholder.`);
+        console.warn(`Firebase Admin Storage not available. Skipping image upload for Pilot. Using placeholder.`);
       }
     } catch (imageGenError) {
         console.error(`Error generating or uploading image for Pilot:`, imageGenError);
@@ -171,7 +174,31 @@ const pilotGenerationFlow = ai.defineFlow(
     const pronouns = textDetailsResult.output?.pronouns || (chosenSpecies === 'AI Construct' ? 'It/Its' : 'They/Them');
     const pilotTrait = textDetailsResult.output?.pilotTrait || `A uniquely skilled ${chosenSpecies} with remarkable adaptability.`;
 
-    return {
+    // Construct Pilot object for Firestore
+    // TODO: When userId is passed, add it here: userId: input.userId
+    const newPilotData: Omit<Pilot, 'voiceLines'> = {
+      id: pilotId,
+      name: pilotName,
+      species: chosenSpecies,
+      avatarUrl: generatedAvatarUrl,
+      backstory: backstory,
+      pronouns: pronouns,
+      pilotTrait: pilotTrait,
+    };
+
+    // Save to Firestore
+    if (adminDb) {
+      try {
+        await adminDb.collection('pilots').doc(pilotId).set(newPilotData);
+        console.log(`Pilot data for '${pilotName}' (ID: ${pilotId}) saved to Firestore.`);
+      } catch (dbError) {
+        console.error(`Error saving Pilot '${pilotName}' to Firestore:`, dbError);
+      }
+    } else {
+      console.warn('Firestore Admin DB not available. Skipping save for Pilot:', pilotName);
+    }
+
+    return { // This is PilotGenerationOutput
       name: pilotName,
       species: chosenSpecies,
       avatarUrl: generatedAvatarUrl,
