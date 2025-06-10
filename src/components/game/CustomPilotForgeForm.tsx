@@ -11,14 +11,14 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, UserPlus, AlertTriangle, Sparkles } from 'lucide-react';
-import { generatePilot } from '@/lib/actions';
-import type { Pilot, PilotGenerationInput, PilotGenerationOutput } from '@/lib/types';
+import { generatePilot } from '@/lib/actions'; // This will now call the non-AI version
+import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
 
 const formSchema = z.object({
-  pilotDescription: z.string().min(20, "Description must be at least 20 characters.").max(500, "Description cannot exceed 500 characters."),
+  pilotDescription: z.string().min(5, "Description must be at least 5 characters.").max(500, "Description cannot exceed 500 characters."), // Reduced min length
   pilotNameSuggestion: z.string().optional(),
   speciesPreference: z.enum(['Human', 'Alien Humanoid', 'AI Construct', 'Any']).default('Any'),
 });
@@ -39,7 +39,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
   const form = useForm<CustomPilotForgeFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      pilotDescription: '',
+      pilotDescription: '', // User can still type, but it won't heavily influence outcome
       pilotNameSuggestion: '',
       speciesPreference: 'Any',
     },
@@ -50,20 +50,20 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
     startForgingTransition(async () => {
       try {
         const inputData: PilotGenerationInput = {
-          pilotDescription: data.pilotDescription,
+          pilotDescription: data.pilotDescription, // Prompt is passed but non-AI flow won't use it for generation
           pilotNameSuggestion: data.pilotNameSuggestion,
-          speciesPreference: data.speciesPreference,
+          speciesPreference: data.speciesPreference as Species | 'Any',
         };
+        // Calls the action, which now routes to a non-AI placeholder generator
         const result: PilotGenerationOutput = await generatePilot(inputData);
         
-        const pilotId = crypto.randomUUID(); // Reverted to crypto.randomUUID()
+        const pilotId = `placeholder-pilot-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
         const newPilot: Pilot = {
           id: pilotId,
-          ...result,
+          ...result, // Result from non-AI flow will contain placeholder data
           // voiceLines initially undefined
         };
         
-        // Update recentlyForgedPilots log
         let currentRecentlyForged: Pilot[] = [];
         const storedRecently = localStorage.getItem('recentlyForgedPilots');
         if (storedRecently) {
@@ -77,12 +77,12 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
         );
         const trimmedRecentlyForged = uniqueRecentlyForged.slice(0, MAX_RECENT_PILOTS_LOG);
         localStorage.setItem('recentlyForgedPilots', JSON.stringify(trimmedRecentlyForged));
-        localStorage.setItem('lastForgedPilot', JSON.stringify(newPilot)); // Also update lastForgedPilot
+        localStorage.setItem('lastForgedPilot', JSON.stringify(newPilot));
 
         onPilotGenerated(newPilot);
         toast({
-          title: "Pilot Generated!",
-          description: `${newPilot.name} the ${newPilot.species} is ready for assignment.`,
+          title: "Placeholder Pilot Recruited!",
+          description: `${newPilot.name} the ${newPilot.species} is ready for assignment. AI custom generation is offline.`,
         });
         form.reset();
       } catch (err) {
@@ -90,7 +90,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
         setError(errorMessage);
         toast({
           variant: "destructive",
-          title: "Pilot Generation Failed",
+          title: "Pilot Recruitment Failed",
           description: errorMessage,
         });
       }
@@ -100,9 +100,9 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
   return (
     <Card className="bg-card/80 backdrop-blur-sm">
       <CardHeader>
-        <CardTitle className="font-headline text-2xl flex items-center"><UserPlus className="mr-2 h-6 w-6 text-accent" />Custom Pilot Design</CardTitle>
+        <CardTitle className="font-headline text-2xl flex items-center"><UserPlus className="mr-2 h-6 w-6 text-accent" />Custom Pilot Design (AI Offline)</CardTitle>
         <CardDescription>
-          Craft a unique pilot by providing a detailed description. Cost: <span className="font-bold text-accent">3 VSD</span>.
+          Describe your pilot. (AI generation is offline, placeholder will be used). Cost: <span className="font-bold text-accent">1 VSD</span> (Reduced).
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -111,7 +111,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
             <Label htmlFor="pilotNameSuggestion">Name Suggestion (Optional)</Label>
             <Input
               id="pilotNameSuggestion"
-              placeholder="e.g., Kaito 'Zero' Tanaka"
+              placeholder="e.g., Placeholder Pilot 007"
               {...form.register('pilotNameSuggestion')}
               disabled={isForging}
             />
@@ -137,13 +137,13 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
           </div>
 
           <div>
-            <Label htmlFor="pilotDescription">Pilot Description</Label>
+            <Label htmlFor="pilotDescription">Pilot Profile Notes (AI Offline)</Label>
             <p className="text-sm text-muted-foreground mb-2">
-              Describe their appearance, personality, notable cybernetics, or unique traits. GITS anime style is preferred.
+              Your notes for the pilot's appearance, personality, etc. (AI custom generation is offline, a placeholder Pilot will be created).
             </p>
             <Textarea
               id="pilotDescription"
-              placeholder="e.g., A stoic human veteran with a cybernetic eye, scarred face, wearing a worn flight jacket. Prefers calm, calculated approaches..."
+              placeholder="e.g., Intended to be a calm and strategic leader..."
               {...form.register('pilotDescription')}
               className="min-h-[120px] text-base"
               disabled={isForging}
@@ -166,7 +166,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
             ) : (
               <Sparkles className="mr-2 h-6 w-6" />
             )}
-            Design Pilot
+            Recruit Placeholder Pilot
             <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={20} height={20} className="ml-2 h-5 w-5" data-ai-hint="token currency" />
           </Button>
         </form>

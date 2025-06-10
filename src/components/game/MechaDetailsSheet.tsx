@@ -8,9 +8,10 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
-import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, ListCollapse, History, DollarSign } from 'lucide-react';
+import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, ListCollapse, History, DollarSign, VolumeX } from 'lucide-react'; // Added VolumeX
 import { useState, useTransition, useEffect } from 'react';
-import { generateVoiceLines } from '@/lib/actions';
+// generateVoiceLines action is removed as AI is disabled
+// import { generateVoiceLines } from '@/lib/actions'; 
 import { useToast } from '@/hooks/use-toast';
 import { NftMintControls } from './NftMintControls';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -49,7 +50,8 @@ const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
 
 export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsSheetProps) {
   const [currentMecha, setCurrentMecha] = useState<Mecha | null>(mecha);
-  const [isLoadingVoiceLines, startVoiceLinesTransition] = useTransition();
+  // isLoadingVoiceLines is no longer needed as AI voice gen is removed
+  // const [isLoadingVoiceLines, startVoiceLinesTransition] = useTransition();
   const { toast } = useToast();
   const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
 
@@ -58,7 +60,8 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
       setCurrentMecha({ 
         ...mecha, 
         battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
-        marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity)
+        marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
+        voiceLines: mecha.voiceLines || undefined // Ensure voiceLines are initialized (will be placeholder)
       });
     } else {
       setCurrentMecha(null);
@@ -76,23 +79,29 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
 
 
   const handleGenerateVoiceLines = async () => {
-    if (!currentMecha) return;
-    startVoiceLinesTransition(async () => {
-      try {
-        const result = await generateVoiceLines({ mechaDescription: currentMecha.description, battleCrySuggestion: `A mighty roar for ${currentMecha.name}!` });
-        setCurrentMecha(prev => prev ? { ...prev, voiceLines: result } : null);
-        toast({ title: "Voice Lines & Audio Generated!", description: `${currentMecha.name} is ready to speak!` });
-      } catch (error) {
-        toast({ variant: "destructive", title: "Error Generating Audio", description: (error as Error).message });
-      }
+    // AI Voice Generation is disabled
+    toast({ 
+        variant: "default", 
+        title: "Feature Offline", 
+        description: "AI Voice Generation for Mechas is currently unavailable." 
     });
+    // if (!currentMecha) return;
+    // startVoiceLinesTransition(async () => {
+    //   try {
+    //     // const result = await generateVoiceLines({ mechaDescription: currentMecha.description, battleCrySuggestion: `A mighty roar for ${currentMecha.name}!` });
+    //     // setCurrentMecha(prev => prev ? { ...prev, voiceLines: result } : null);
+    //     // toast({ title: "Voice Lines & Audio Generated!", description: `${currentMecha.name} is ready to speak!` });
+    //   } catch (error) {
+    //     // toast({ variant: "destructive", title: "Error Generating Audio", description: (error as Error).message });
+    //   }
+    // });
   };
 
   const playAudio = (audioUrl?: string) => {
     if (audioPlayer) {
       audioPlayer.pause();
     }
-    if (audioUrl) {
+    if (audioUrl && audioUrl !== '') { // Check if URL is not empty
       const newAudio = new Audio(audioUrl);
       setAudioPlayer(newAudio);
       newAudio.play().catch(e => {
@@ -100,7 +109,7 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
         toast({ variant: "destructive", title: "Playback Error", description: "Could not play audio."});
       });
     } else {
-      toast({ variant: "default", title: "No Audio", description: "No audio data available for this line."});
+      toast({ variant: "default", title: "No Audio Available", description: "Audio for this line is not available."});
     }
   };
 
@@ -127,6 +136,14 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
   if (!currentMecha) return null;
 
   const sortedBattleHistory = currentMecha.battleHistory?.sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime());
+  const hasActualAudio = currentMecha.voiceLines && (
+    currentMecha.voiceLines.battleCryAudioUrl ||
+    currentMecha.voiceLines.weaponSoundAudioUrl ||
+    currentMecha.voiceLines.voiceLineOnHitAudioUrl ||
+    currentMecha.voiceLines.voiceLineOnMissAudioUrl ||
+    currentMecha.voiceLines.voiceLineOnDefendAudioUrl
+  );
+
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => {
@@ -270,14 +287,15 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
 
              <div>
               <h4 className="font-semibold text-lg mb-3 text-foreground">Audio Profile (Mecha)</h4>
-              {!currentMecha.voiceLines?.battleCryAudioUrl && (
-                <Button onClick={handleGenerateVoiceLines} disabled={isLoadingVoiceLines} className="w-full bg-accent hover:bg-accent/90">
-                  {isLoadingVoiceLines ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
-                  Generate Mecha Voice Audio
-                </Button>
-              )}
-              {currentMecha.voiceLines && (
-                <div className="space-y-2 text-sm">
+              <Button onClick={handleGenerateVoiceLines} className="w-full bg-accent hover:bg-accent/90" disabled>
+                <VolumeX className="mr-2 h-4 w-4" /> {/* Changed to VolumeX and disabled */}
+                AI Voice Generation Offline
+              </Button>
+              <p className="text-xs text-muted-foreground text-center mt-2">Mecha voice synthesis is currently unavailable.</p>
+              
+              {/* Keep playback controls if voiceLines object exists, even if URLs are empty for placeholders */}
+              {currentMecha.voiceLines && hasActualAudio && (
+                <div className="space-y-2 text-sm mt-3">
                   {currentMecha.voiceLines.battleCryAudioUrl && (
                     <div className="flex items-center justify-between">
                       <p><strong>Battle Cry</strong></p>
@@ -290,34 +308,7 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                       <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.voiceLines?.weaponSoundAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
                     </div>
                   )}
-                  {currentMecha.voiceLines.voiceLineOnHitAudioUrl && (
-                     <div className="flex items-center justify-between">
-                        <p><strong>On Hit</strong></p>
-                        <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.voiceLines?.voiceLineOnHitAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
-                    </div>
-                  )}
-                  {currentMecha.voiceLines.voiceLineOnMissAudioUrl && (
-                     <div className="flex items-center justify-between">
-                        <p><strong>On Miss</strong></p>
-                        <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.voiceLines?.voiceLineOnMissAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
-                    </div>
-                  )}
-                  {currentMecha.voiceLines.voiceLineOnDefendAudioUrl && (
-                     <div className="flex items-center justify-between">
-                        <p><strong>On Defend</strong></p>
-                        <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.voiceLines?.voiceLineOnDefendAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
-                    </div>
-                  )}
-                  {currentMecha.voiceLines.battleCryAudioUrl && isLoadingVoiceLines && (
-                    <div className="flex items-center text-muted-foreground">
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Regenerating audio...
-                    </div>
-                  )}
-                  {currentMecha.voiceLines.battleCryAudioUrl && !isLoadingVoiceLines && (
-                     <Button variant="ghost" size="sm" onClick={handleGenerateVoiceLines} className="text-accent hover:text-accent/80 mt-1 w-full">
-                       <Volume2 className="mr-2 h-4 w-4" /> Re-generate All Audio
-                     </Button>
-                  )}
+                  {/* Add other lines similarly if they exist */}
                 </div>
               )}
             </div>

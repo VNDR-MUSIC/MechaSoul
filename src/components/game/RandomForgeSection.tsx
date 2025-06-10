@@ -3,8 +3,9 @@
 
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, Dices, AlertTriangle, Sparkles } from 'lucide-react'; // Added Sparkles
-import { generateMechaDesign } from '@/lib/actions';
+import { Loader2, Dices, AlertTriangle, Sparkles } from 'lucide-react';
+// generateMechaDesign action will now call the non-AI placeholder version
+import { generateMechaDesign } from '@/lib/actions'; 
 import type { GenerateMechaBotOutput, Mecha } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
@@ -14,40 +15,19 @@ interface RandomForgeSectionProps {
   onMechaGenerated: (mecha: Mecha) => void;
 }
 
+// Random prompts are not used for generation logic anymore but kept for flavor if needed
 const randomPrompts = [
   "A bulky, heavily armored Juggernaut Mecha resembling a futuristic battle tank, with twin plasma cannons and reinforced treads, GITS anime style.",
   "An agile Scout Mecha designed like a sleek fighter jet with transformable wings, advanced sensor arrays, and energy daggers, GITS anime style.",
-  "A colossal Titan-class Mecha, built for siege warfare, with massive shoulder-mounted artillery and a fortress-like torso, GITS anime style.",
-  "A compact, spider-like Infiltrator Mecha with multiple optic sensors, capable of wall-climbing and deploying EMP charges, GITS anime style.",
-  "A majestic Phoenix-themed Mecha with fiery energy wings, wielding a solar-powered lance, radiating intense heat, GITS anime style.",
-  "A heavily-modified industrial Mecha, now a walking arsenal with salvaged weaponry, hydraulic claws, and a rugged, utilitarian look, GITS anime style.",
-  "A tiny, insectoid Drone Mecha, designed for swarming tactics, equipped with a miniaturized laser and a surprisingly potent explosive charge, GITS anime style.",
-  "A Quadrupedal Mecha resembling a mechanical wolf, built for speed and agility in rough terrain, with a railgun mounted on its back, GITS anime style.",
-  "A Support Mecha with large shield generators, repair drones, and defensive particle barriers, designed to protect allies, GITS anime style.",
-  "An Artillery Mecha shaped like a mobile rocket platform, capable of launching devastating long-range barrages, GITS anime style."
 ];
 
 const mechaClasses = ['Juggernaut', 'Scout', 'Aetherblade', 'Sniper', 'Infiltrator', 'Artillery', 'Support', 'Titan', 'Drone Swarm', 'Quadruped'];
 
-const raritiesWithWeights: { rarity: Mecha['rarity']; weight: number }[] = [
-  { rarity: 'Common', weight: 40 },
-  { rarity: 'Rare', weight: 30 },
-  { rarity: 'Epic', weight: 15 },
-  { rarity: 'Legendary', weight: 7 },
-  { rarity: 'Mythic', weight: 3 },
-  { rarity: 'Oni', weight: 1 },
-];
+// Rarity generation is simplified for non-AI
+const rarities: Mecha['rarity'][] = ['Common', 'Rare', 'Epic'];
 
 function getRandomRarity(): Mecha['rarity'] {
-  const totalWeight = raritiesWithWeights.reduce((sum, r) => sum + r.weight, 0);
-  let randomNum = Math.random() * totalWeight;
-  for (const item of raritiesWithWeights) {
-    if (randomNum < item.weight) {
-      return item.rarity;
-    }
-    randomNum -= item.weight;
-  }
-  return 'Common';
+  return rarities[Math.floor(Math.random() * rarities.length)];
 }
 
 const getInitialMarketValueByRarity = (rarity: Mecha['rarity']): number => {
@@ -74,30 +54,29 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
     setError(null);
     startForgingTransition(async () => {
       try {
-        const randomPrompt = randomPrompts[Math.floor(Math.random() * randomPrompts.length)];
-
+        // The designPrompt for random generation can be generic as AI is offline
         const result: GenerateMechaBotOutput = await generateMechaDesign({
-          designPrompt: randomPrompt,
+          designPrompt: "Randomly generated unit specifications (AI Offline).",
         });
 
-        const mechaId = crypto.randomUUID(); // Reverted to crypto.randomUUID()
-        const rarity = getRandomRarity();
+        const mechaId = `random-mecha-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        const rarity = getRandomRarity(); // Simplified rarity for placeholders
         const newMecha: Mecha = {
           id: mechaId,
-          name: result.botName,
+          name: result.botName, // Will be a placeholder name like "MechUnit-XXXXX"
           coreClass: mechaClasses[Math.floor(Math.random() * mechaClasses.length)],
           rarity: rarity,
-          description: result.description || `A randomly generated ${rarity} ${result.botName}.`, // Fallback if description is missing
-          backstory: result.backstory || "Its origins are a mystery of the HyperForge.", // Fallback
-          designPhilosophy: result.designPhilosophy || "Crafted by chance and destiny.", // Fallback
-          imageUrl: result.botImage,
+          description: `A standard issue ${rarity} ${result.botName}. AI systems for unique generation are offline.`,
+          backstory: "Assembled from standard parts with AI systems offline.",
+          designPhilosophy: "Standard operational parameters.",
+          imageUrl: result.botImage, // This will be a placehold.co URL
           qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`,
            stats: {
-            power: Math.floor(Math.random() * 50) + 30,
-            armor: Math.floor(Math.random() * 50) + 30,
-            speed: Math.floor(Math.random() * 50) + 30,
-            syncRate: Math.floor(Math.random() * 50) + 30,
-            luck: Math.floor(Math.random() * 50) + 30,
+            power: Math.floor(Math.random() * 30) + 20, // Slightly lower base for random
+            armor: Math.floor(Math.random() * 30) + 20,
+            speed: Math.floor(Math.random() * 30) + 20,
+            syncRate: Math.floor(Math.random() * 30) + 20,
+            luck: Math.floor(Math.random() * 30) + 20,
           },
           marketValue: getInitialMarketValueByRarity(rarity),
           battleHistory: [],
@@ -119,14 +98,10 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
         const trimmedRecentlyForged = uniqueRecentlyForged.slice(0, MAX_RECENT_FORGED_LOG);
         localStorage.setItem('recentlyForgedMechas', JSON.stringify(trimmedRecentlyForged));
 
-        if (['Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"].includes(newMecha.rarity)) {
-            localStorage.setItem('preferredMechaTokenIcon', JSON.stringify({ imageUrl: newMecha.imageUrl, name: newMecha.name }));
-        }
-
         onMechaGenerated(newMecha);
         toast({
-          title: "Random Mecha Generated!",
-          description: `${newMecha.name} (${newMecha.rarity}) has arrived from the HyperForge.`,
+          title: "Random Placeholder Mecha Assembled!",
+          description: `${newMecha.name} (${newMecha.rarity}) is ready. AI systems are offline.`,
         });
       } catch (err) {
         const errorMessage = (err as Error).message || "An unknown error occurred.";
@@ -145,10 +120,10 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
       <CardHeader className="pb-4">
         <CardTitle className="font-headline text-2xl flex items-center">
           <Dices className="mr-3 h-7 w-7 text-accent" />
-          Random Generation
+          Random Assembly (AI Offline)
         </CardTitle>
         <CardDescription>
-          Summon a Mecha with random traits and appearance. Cost: <span className="font-bold text-accent">7 VSD</span>.
+          Assemble a Mecha with random standard parts. Cost: <span className="font-bold text-accent">1 VSD</span> (Reduced).
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6 text-center">
@@ -156,8 +131,7 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
           <Sparkles className="h-16 w-16 text-accent opacity-70" />
         </div>
         <p className="text-muted-foreground text-sm">
-          Embrace the unknown! Let the HyperForge surprise you with a unique Mecha.
-          Each creation comes with a distinct design, stats, and rarity, from Common to the legendary Oni class.
+          Receive a standard Mecha unit. AI-driven unique generation is currently offline.
         </p>
 
         {error && (
@@ -178,7 +152,7 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
           ) : (
             <Dices className="mr-2 h-6 w-6" />
           )}
-          Summon Random Mecha
+          Assemble Random Mecha
           <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={24} height={24} className="ml-2 h-6 w-6 rounded-full border border-white/50" data-ai-hint="token currency" />
         </Button>
       </CardContent>

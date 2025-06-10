@@ -10,14 +10,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Loader2, Sparkles, AlertTriangle } from 'lucide-react';
-import { generateMechaDesign } from '@/lib/actions';
+import { generateMechaDesign } from '@/lib/actions'; // This will now call the non-AI version
 import type { GenerateMechaBotInput, GenerateMechaBotOutput, Mecha } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
 
 const formSchema = z.object({
-  designPrompt: z.string().min(20, "Prompt must be at least 20 characters long.").max(500, "Prompt cannot exceed 500 characters."),
+  designPrompt: z.string().min(5, "Prompt must be at least 5 characters long.").max(500, "Prompt cannot exceed 500 characters."), // Reduced min length as it's less critical now
   botName: z.string().optional(),
 });
 
@@ -50,7 +50,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
   const form = useForm<ForgeFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      designPrompt: '',
+      designPrompt: '', // User can still type, but it won't heavily influence outcome
       botName: '',
     },
   });
@@ -60,32 +60,27 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
     startForgingTransition(async () => {
       try {
         const input: GenerateMechaBotInput = { 
-          designPrompt: data.designPrompt,
+          designPrompt: data.designPrompt, // Prompt is passed but non-AI flow won't use it for generation
           botName: data.botName || undefined
         };
-        // "Genesis Moment" change: result structure is simplified
+        // Calls the action, which now routes to a non-AI placeholder generator
         const result: GenerateMechaBotOutput = await generateMechaDesign(input);
         
-        const mechaId = crypto.randomUUID(); // Reverted to crypto.randomUUID()
-        const rarity: Mecha['rarity'] = 'Epic'; // Custom forged mechas are at least Epic
+        const mechaId = `placeholder-mecha-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        const rarity: Mecha['rarity'] = 'Common'; // Default rarity for non-AI generated
         
-        // "Genesis Moment" change: Construct Mecha with simplified result and defaults
         const newMecha: Mecha = {
           id: mechaId, 
           name: result.botName, 
-          coreClass: 'Custom Build', 
+          coreClass: 'Standard Model', 
           rarity: rarity,
-          description: `A custom-forged Mecha based on the prompt: "${data.designPrompt}". Further details pending full system integration.`, // Placeholder
-          backstory: "Forged in the Genesis moment of HyperForge, its full story is yet to unfold.", // Placeholder
-          designPhilosophy: "Designed for singular purpose, revealed through trials.", // Placeholder
-          imageUrl: result.botImage, 
+          description: "A standard Mecha unit. Detailed AI generation is currently offline.",
+          backstory: "This unit was commissioned with AI systems offline.",
+          designPhilosophy: "Built for reliability and standard operations.",
+          imageUrl: result.botImage, // This will be a placehold.co URL
           qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`,
-          stats: { // Default stats for Genesis moment
-            power: 75,
-            armor: 75,
-            speed: 75,
-            syncRate: 75,
-            luck: 75,
+          stats: { 
+            power: 50, armor: 50, speed: 50, syncRate: 50, luck: 50,
           },
           marketValue: getInitialMarketValueByRarity(rarity),
           battleHistory: [],
@@ -107,14 +102,15 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
         const trimmedRecentlyForged = uniqueRecentlyForged.slice(0, MAX_RECENT_FORGED_LOG);
         localStorage.setItem('recentlyForgedMechas', JSON.stringify(trimmedRecentlyForged));
 
-        if (['Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"].includes(newMecha.rarity)) {
-            localStorage.setItem('preferredMechaTokenIcon', JSON.stringify({ imageUrl: newMecha.imageUrl, name: newMecha.name }));
-        }
+        // preferredMechaTokenIcon update might not be relevant for common placeholders
+        // if (['Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"].includes(newMecha.rarity)) {
+        //     localStorage.setItem('preferredMechaTokenIcon', JSON.stringify({ imageUrl: newMecha.imageUrl, name: newMecha.name }));
+        // }
 
         onMechaGenerated(newMecha);
         toast({
-          title: "Mecha Forged (Genesis Mode)!",
-          description: `${newMecha.name} has been designed. Full details will be available upon system restoration.`,
+          title: "Placeholder Mecha Commissioned!",
+          description: `${newMecha.name} (Standard Model) is ready. AI generation is offline.`,
         });
         form.reset();
       } catch (err) {
@@ -132,9 +128,9 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
   return (
     <Card className="bg-card/80 backdrop-blur-sm">
       <CardHeader>
-        <CardTitle className="font-headline text-2xl flex items-center"><Sparkles className="mr-2 h-6 w-6 text-accent" />Custom Forge</CardTitle>
+        <CardTitle className="font-headline text-2xl flex items-center"><Sparkles className="mr-2 h-6 w-6 text-accent" />Custom Forge (AI Offline)</CardTitle>
         <CardDescription>
-          Design your unique Mecha by providing a detailed description. This premium option costs <span className="font-bold text-accent">7 VSD</span>.
+          Design your Mecha by providing a description. (AI generation is offline, placeholder will be used). Cost: <span className="font-bold text-accent">1 VSD</span> (Reduced).
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -143,7 +139,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
             <Label htmlFor="botName">Mecha Name (Optional)</Label>
             <Input
               id="botName"
-              placeholder="e.g., Crimson Ronin, Void Strider"
+              placeholder="e.g., Placeholder Unit Alpha"
               {...form.register('botName')}
               disabled={isForging}
             />
@@ -151,13 +147,13 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
           </div>
 
           <div>
-            <Label htmlFor="designPrompt" className="text-lg font-medium">Design Prompt</Label>
+            <Label htmlFor="designPrompt" className="text-lg font-medium">Design Notes (AI Offline)</Label>
             <p className="text-sm text-muted-foreground mb-2">
-              Describe your Mecha's appearance, style, unique features, and any specific weaponry or abilities. Be as detailed as possible for the best results. (Min 20 characters)
+              Your notes for the Mecha's appearance or style. (AI custom generation is offline, a placeholder Mecha will be created).
             </p>
             <Textarea
               id="designPrompt"
-              placeholder="e.g., A sleek, agile Mecha with a samurai-inspired helmet, glowing purple energy blades, and a stealth camouflage system..."
+              placeholder="e.g., Intended to be a fast scout unit..."
               {...form.register('designPrompt')}
               className="min-h-[120px] text-base"
               disabled={isForging}
@@ -176,7 +172,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
 
           <Button type="submit" className="w-full text-lg py-6 bg-primary hover:bg-primary/90" disabled={isForging}>
             <Sparkles className="mr-2 h-6 w-6" />
-            {isForging ? 'Forging...' : 'Forge Mecha'}
+            {isForging ? 'Commissioning...' : 'Commission Placeholder Mecha'}
             <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={20} height={20} className="ml-2 h-5 w-5" data-ai-hint="token currency" />
           </Button>
         </form>
