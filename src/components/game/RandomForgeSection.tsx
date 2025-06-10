@@ -80,16 +80,16 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
           designPrompt: randomPrompt,
         });
 
-        const mechaId = crypto.randomUUID();
+        const mechaId = crypto.randomUUID(); // Reverted to crypto.randomUUID()
         const rarity = getRandomRarity();
         const newMecha: Mecha = {
           id: mechaId,
           name: result.botName,
           coreClass: mechaClasses[Math.floor(Math.random() * mechaClasses.length)],
           rarity: rarity,
-          description: result.description,
-          backstory: result.backstory,
-          designPhilosophy: result.designPhilosophy,
+          description: result.description || `A randomly generated ${rarity} ${result.botName}.`, // Fallback if description is missing
+          backstory: result.backstory || "Its origins are a mystery of the HyperForge.", // Fallback
+          designPhilosophy: result.designPhilosophy || "Crafted by chance and destiny.", // Fallback
           imageUrl: result.botImage,
           qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`,
            stats: {

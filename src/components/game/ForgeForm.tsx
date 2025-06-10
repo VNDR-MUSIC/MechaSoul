@@ -63,26 +63,29 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
           designPrompt: data.designPrompt,
           botName: data.botName || undefined
         };
+        // "Genesis Moment" change: result structure is simplified
         const result: GenerateMechaBotOutput = await generateMechaDesign(input);
         
-        const mechaId = crypto.randomUUID();
+        const mechaId = crypto.randomUUID(); // Reverted to crypto.randomUUID()
         const rarity: Mecha['rarity'] = 'Epic'; // Custom forged mechas are at least Epic
+        
+        // "Genesis Moment" change: Construct Mecha with simplified result and defaults
         const newMecha: Mecha = {
           id: mechaId, 
           name: result.botName, 
           coreClass: 'Custom Build', 
           rarity: rarity,
-          description: result.description,
-          backstory: result.backstory,
-          designPhilosophy: result.designPhilosophy,
+          description: `A custom-forged Mecha based on the prompt: "${data.designPrompt}". Further details pending full system integration.`, // Placeholder
+          backstory: "Forged in the Genesis moment of HyperForge, its full story is yet to unfold.", // Placeholder
+          designPhilosophy: "Designed for singular purpose, revealed through trials.", // Placeholder
           imageUrl: result.botImage, 
           qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`,
-          stats: { 
-            power: Math.floor(Math.random() * 30) + 70,
-            armor: Math.floor(Math.random() * 30) + 70,
-            speed: Math.floor(Math.random() * 30) + 60,
-            syncRate: Math.floor(Math.random() * 30) + 70,
-            luck: Math.floor(Math.random() * 20) + 50,
+          stats: { // Default stats for Genesis moment
+            power: 75,
+            armor: 75,
+            speed: 75,
+            syncRate: 75,
+            luck: 75,
           },
           marketValue: getInitialMarketValueByRarity(rarity),
           battleHistory: [],
@@ -90,7 +93,6 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
         
         localStorage.setItem('lastForgedMecha', JSON.stringify(newMecha));
 
-        // Update recentlyForgedMechas log
         let currentRecentlyForged: Mecha[] = [];
         const storedRecently = localStorage.getItem('recentlyForgedMechas');
         if (storedRecently) {
@@ -105,16 +107,14 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
         const trimmedRecentlyForged = uniqueRecentlyForged.slice(0, MAX_RECENT_FORGED_LOG);
         localStorage.setItem('recentlyForgedMechas', JSON.stringify(trimmedRecentlyForged));
 
-        // Store preferred icon if valuable
         if (['Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"].includes(newMecha.rarity)) {
             localStorage.setItem('preferredMechaTokenIcon', JSON.stringify({ imageUrl: newMecha.imageUrl, name: newMecha.name }));
         }
 
-
         onMechaGenerated(newMecha);
         toast({
-          title: "Mecha Forged!",
-          description: `${newMecha.name} has been successfully designed.`,
+          title: "Mecha Forged (Genesis Mode)!",
+          description: `${newMecha.name} has been designed. Full details will be available upon system restoration.`,
         });
         form.reset();
       } catch (err) {

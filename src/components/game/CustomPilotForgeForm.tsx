@@ -56,7 +56,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
         };
         const result: PilotGenerationOutput = await generatePilot(inputData);
         
-        const pilotId = crypto.randomUUID();
+        const pilotId = crypto.randomUUID(); // Reverted to crypto.randomUUID()
         const newPilot: Pilot = {
           id: pilotId,
           ...result,

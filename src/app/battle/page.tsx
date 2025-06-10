@@ -281,7 +281,7 @@ export default function BattlePage() {
     setBattleLog(prev => [...prev, ...currentLog]);
 
     const record: BattleRecord = {
-      id: crypto.randomUUID(),
+      id: crypto.randomUUID(), // Reverted to crypto.randomUUID()
       opponentName: opponentInfo.name,
       opponentImageUrl: opponentInfo.type === 'sentinel' ? opponentInfo.imageUrl : undefined,
       opponentMechaClass: opponentInfo.type === 'sentinel' ? opponentInfo.mechaClass : 'Unknown Class',

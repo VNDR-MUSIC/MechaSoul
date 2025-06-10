@@ -14,7 +14,7 @@ import {z} from 'genkit';
 import type { PilotGenerationInput as PilotGenInputType, PilotGenerationOutput as PilotGenOutputType, PilotGenerationInput, Species, Pilot } from '@/lib/types';
 import { SpeciesEnum } from '@/lib/types';
 import { adminStorage, adminDb } from '@/ai/firebase-admin'; // Import Firebase Admin Storage & Firestore
-import { v4 as uuidv4 } from 'uuid'; // For generating unique filenames
+
 
 const PilotOutputSchema = z.object({
   name: z.string().describe('The full name of the pilot.'),
@@ -85,7 +85,7 @@ Based on the provided species, optional name suggestion, and design details, gen
 The tone should be consistent with a mature, cyberpunk, GITS aesthetic.
 Output only the name, backstory, pronouns, and pilotTrait. Do not mention image generation or the avatar.
 `,
-  config: { // Safety settings for TEXT generation can remain more standard
+  config: { 
     safetySettings: [
       { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
       { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
@@ -110,7 +110,7 @@ const pilotGenerationFlow = ai.defineFlow(
       chosenSpecies = input.speciesPreference as Species;
     }
 
-    const pilotId = uuidv4(); // Generate a unique ID for this pilot
+    const pilotId = crypto.randomUUID(); // Reverted to crypto.randomUUID()
     let generatedAvatarUrl = 'https://placehold.co/300x375.png'; // Default placeholder
     let textOutput: z.infer<typeof PilotTextDetailsPromptOutputSchema> | null = null;
 
@@ -147,7 +147,7 @@ const pilotGenerationFlow = ai.defineFlow(
           model: 'googleai/gemini-2.0-flash-exp',
           prompt: [{text: imagePromptText}],
           config: {
-              responseModalities: ['TEXT', 'IMAGE'], // MUST provide both TEXT and IMAGE
+              responseModalities: ['TEXT', 'IMAGE'], 
               safetySettings: [
                   { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
                   { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
@@ -158,7 +158,7 @@ const pilotGenerationFlow = ai.defineFlow(
         });
 
         const media = generationResult.media;
-        const fullOutputDetails = generationResult.output; // Captures the full response structure
+        const fullOutputDetails = generationResult.output; 
 
 
         if (media?.url) {
@@ -185,7 +185,7 @@ const pilotGenerationFlow = ai.defineFlow(
            console.log(`[PILOT IMAGE GEN] Full Gemini output details:`, JSON.stringify(fullOutputDetails, null, 2));
         }
       } else {
-        console.warn(`[PILOT IMAGE GEN] Firebase Admin Storage not available (check GOOGLE_APPLICATION_CREDENTIALS and FIREBASE_STORAGE_BUCKET env vars). Skipping image upload for Pilot '${pilotNameForPrompt}'. Using placeholder.`);
+        console.warn(`[PILOT IMAGE GEN] Firebase Admin Storage not available. Skipping image upload for Pilot '${pilotNameForPrompt}'. Using placeholder.`);
       }
     } catch (imageGenError) {
         console.error(`[PILOT IMAGE GEN] Error during image generation or upload for Pilot '${pilotNameForPrompt}':`, imageGenError);
@@ -228,5 +228,3 @@ const pilotGenerationFlow = ai.defineFlow(
     };
   }
 );
-
-    
