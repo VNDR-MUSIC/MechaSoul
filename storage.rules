@@ -2,24 +2,32 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
+    // Default: Deny all client-side writes unless explicitly allowed for specific paths/users.
+    // Default: Allow reads only for authenticated users unless explicitly allowed for specific paths.
+    match /{allPaths=**} {
+      allow write: if false;
+      allow read: if request.auth != null;
+    }
+
     // Allow public read access for Mecha images
-    // Match any file within any Mecha's specific folder (e.g., mechas/some-mecha-id/image.png)
-    match /mechas/{mechaId}/{fileName} {
+    // Assumes images are stored like: /mechas/{mechaId}/image_file_name.png
+    match /mechas/{mechaId}/{imageFileName} {
       allow read: if true;
-      allow write: if false; // No client-side writes
+      // Explicitly deny client-side writes to this path
+      allow write: if false;
     }
 
     // Allow public read access for Pilot avatars
-    // Match any file within any Pilot's specific folder (e.g., pilots/some-pilot-id/avatar.jpg)
-    match /pilots/{pilotId}/{fileName} {
+    // Assumes images are stored like: /pilots/{pilotId}/avatar_file_name.png
+    match /pilots/{pilotId}/{avatarFileName} {
       allow read: if true;
-      allow write: if false; // No client-side writes
+      // Explicitly deny client-side writes to this path
+      allow write: if false;
     }
 
-    // Default: Disallow all other access to prevent unauthorized access
-    // to any other paths or files.
-    match /{allPaths=**} {
-      allow read, write: if false;
-    }
+    // Example for user-specific private files (if needed in the future):
+    // match /user_files/{userId}/{allPaths=**} {
+    //   allow read, write: if request.auth != null && request.auth.uid == userId;
+    // }
   }
 }
