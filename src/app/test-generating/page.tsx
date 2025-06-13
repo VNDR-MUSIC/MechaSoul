@@ -1,54 +1,274 @@
 
 "use client";
 
+import { useState, useTransition } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription }
+from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { AlertTriangle, Sparkles, Construction } from 'lucide-react';
+import { AlertTriangle, Sparkles, FlaskConical, Loader2, Volume2, PlayCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { useToast } from '@/hooks/use-toast';
+import Image from 'next/image';
+
+// Import AI actions
+import { 
+  generateMechaDesign,
+  generatePilot,
+  generateVoiceLines as generateMechaVoiceLines, // Renamed for clarity
+  generatePilotVoiceLines,
+  testElevenLabsTTS
+} from '@/lib/actions';
+
+import type { 
+    GenerateMechaBotInput, 
+    GenerateMechaBotOutput,
+    PilotGenerationInput,
+    PilotGenerationOutput,
+    CustomVoiceLinesInput,
+    CustomVoiceLinesOutput,
+    PilotVoiceLinesInput,
+    PilotVoiceLinesOutput,
+    TextToSpeechInput,
+    TextToSpeechOutput,
+    Species
+} from '@/lib/types';
+
 
 export default function TestGeneratingPage() {
+  const [isLoading, startTransition] = useTransition();
+  const { toast } = useToast();
+  const [results, setResults] = useState<any>(null);
+  const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
+
+  // State for inputs
+  const [mechaPrompt, setMechaPrompt] = useState("A sleek, agile Mecha with energy wings and a plasma rifle, dark blue and silver color scheme.");
+  const [mechaName, setMechaName] = useState("Nightwing");
+  
+  const [pilotDesc, setPilotDesc] = useState("A calm and collected ace pilot, expert in long-range combat.");
+  const [pilotName, setPilotName] = useState("Seraph");
+  const [pilotSpecies, setPilotSpecies] = useState<Species | 'Any'>("Human");
+
+  const [ttsText, setTtsText] = useState("Hello from the MechaSoul Forge!");
+  const [ttsVoiceId, setTtsVoiceId] = useState("pNInz6obpgDQGcFmaJgB"); // Default: Adam
+
+  const playAudio = (audioUrl?: string) => {
+    if (audioPlayer) audioPlayer.pause();
+    if (audioUrl && audioUrl.startsWith('data:audio')) {
+      const newAudio = new Audio(audioUrl);
+      setAudioPlayer(newAudio);
+      newAudio.play().catch(e => toast({ variant: "destructive", title: "Playback Error", description: (e as Error).message }));
+    } else if (audioUrl) {
+       toast({ variant: "destructive", title: "Invalid Audio", description: "Received URL is not playable audio data." });
+    } else {
+      toast({ variant: "default", title: "No Audio", description: "No audio data to play." });
+    }
+  };
+
+  const handleTest = async (testFn: () => Promise<any>, testName: string) => {
+    startTransition(async () => {
+      setResults(`Running ${testName}...`);
+      try {
+        const result = await testFn();
+        setResults({ testName, data: result });
+        toast({ title: `${testName} Successful`, description: "Check results below." });
+      } catch (error) {
+        setResults({ testName, error: (error as Error).message });
+        toast({ variant: "destructive", title: `${testName} Failed`, description: (error as Error).message });
+      }
+    });
+  };
+
+
   return (
     <div className="space-y-8">
       <PageTitle 
-        title="AI Generation Testbed - Offline" 
-        subtitle="AI-powered generation features are currently disabled." 
-        icon={<Construction size={36} />} 
+        title="AI Generation Testbed" 
+        subtitle="Test various AI generation functionalities directly." 
+        icon={<FlaskConical size={36} />} 
       />
 
-      <Alert variant="default" className="border-orange-500/50 bg-orange-500/10 text-orange-300">
-        <AlertTriangle className="h-5 w-5 text-orange-400" />
-        <AlertTitle className="font-semibold">AI Features Offline</AlertTitle>
+      <Alert variant="default" className="border-green-500/50 bg-green-500/10 text-green-300">
+        <Sparkles className="h-5 w-5 text-green-400" />
+        <AlertTitle className="font-semibold">AI Features Online</AlertTitle>
         <AlertDescription>
-          The AI-driven content generation functionalities, including Mecha design from prompts, Pilot creation, 
-          and voice synthesis, have been temporarily disabled in this version of the application. 
-          All "generation" will now produce predefined placeholder assets and data.
+          AI-driven content generation functionalities are active. Use the controls below to test them.
         </AlertDescription>
       </Alert>
 
+      {/* Test Mecha Design */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center"><Sparkles className="mr-2 h-6 w-6 text-muted-foreground"/>AI Generation Status</CardTitle>
-          <CardDescription>Overview of AI-related functionalities.</CardDescription>
+          <CardTitle>Test Mecha Design & Image Generation</CardTitle>
+          <CardDescription>Generates Mecha details and image.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-muted-foreground">
-            This page was previously used for testing direct AI generation APIs. 
-            As AI integration has been removed, these tests are no longer applicable.
-          </p>
-          <ul className="list-disc list-inside text-muted-foreground space-y-1 pl-4">
-            <li>Mecha Design Generation: <span className="font-semibold text-destructive">OFFLINE</span> (Using placeholders)</li>
-            <li>Pilot Design Generation: <span className="font-semibold text-destructive">OFFLINE</span> (Using placeholders)</li>
-            <li>Mecha Voice Line Synthesis: <span className="font-semibold text-destructive">OFFLINE</span></li>
-            <li>Pilot Narrative Audio Synthesis: <span className="font-semibold text-destructive">OFFLINE</span></li>
-            <li>Direct ElevenLabs TTS Test: <span className="font-semibold text-destructive">OFFLINE</span></li>
-          </ul>
-           <p className="text-muted-foreground pt-2">
-            If you are a developer, you can re-enable these features by restoring the AI integration code in the
-            Genkit flows, server actions, and related UI components.
-          </p>
+          <div>
+            <Label htmlFor="mechaNameTest">Mecha Name (Optional)</Label>
+            <Input id="mechaNameTest" value={mechaName} onChange={(e) => setMechaName(e.target.value)} placeholder="e.g., Crimson Fury" />
+          </div>
+          <div>
+            <Label htmlFor="mechaPromptTest">Design Prompt</Label>
+            <Textarea id="mechaPromptTest" value={mechaPrompt} onChange={(e) => setMechaPrompt(e.target.value)} placeholder="Describe your Mecha..." />
+          </div>
+          <Button onClick={() => handleTest(() => generateMechaDesign({ designPrompt: mechaPrompt, botName: mechaName }), "Mecha Design")} disabled={isLoading}>
+            {isLoading ? <Loader2 className="animate-spin" /> : "Run Mecha Test"}
+          </Button>
         </CardContent>
       </Card>
 
+      {/* Test Pilot Design */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Test Pilot Design & Avatar Generation</CardTitle>
+          <CardDescription>Generates Pilot details and avatar image.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+           <div>
+            <Label htmlFor="pilotNameTest">Pilot Name (Optional)</Label>
+            <Input id="pilotNameTest" value={pilotName} onChange={(e) => setPilotName(e.target.value)} placeholder="e.g., Commander Rex" />
+          </div>
+          <div>
+            <Label htmlFor="pilotDescTest">Pilot Description</Label>
+            <Textarea id="pilotDescTest" value={pilotDesc} onChange={(e) => setPilotDesc(e.target.value)} placeholder="Describe the pilot..." />
+          </div>
+           <div>
+            <Label htmlFor="pilotSpeciesTest">Species</Label>
+            <select id="pilotSpeciesTest" value={pilotSpecies} onChange={(e) => setPilotSpecies(e.target.value as Species | 'Any')} className="w-full p-2 border rounded-md bg-background">
+                <option value="Any">Any</option>
+                <option value="Human">Human</option>
+                <option value="Alien Humanoid">Alien Humanoid</option>
+                <option value="AI Construct">AI Construct</option>
+            </select>
+          </div>
+          <Button onClick={() => handleTest(() => generatePilot({ pilotDescription: pilotDesc, pilotNameSuggestion: pilotName, speciesPreference: pilotSpecies }), "Pilot Design")} disabled={isLoading}>
+             {isLoading ? <Loader2 className="animate-spin" /> : "Run Pilot Test"}
+          </Button>
+        </CardContent>
+      </Card>
+      
+      {/* Test Mecha Voice Lines */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Test Mecha Voice Line Generation</CardTitle>
+          <CardDescription>Generates text and audio for Mecha voice lines using a Mecha's description.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+           {/* Inputs could be added here if desired, for now uses last generated mecha concept */}
+          <Button 
+            onClick={() => handleTest(async () => {
+                const mechaData = (results?.testName === "Mecha Design" && results.data) ? results.data as GenerateMechaBotOutput : { botName: "TestMech", description: "A generic test mecha."};
+                return generateMechaVoiceLines({ mechaDescription: mechaData.description, mechaName: mechaData.botName });
+            }, "Mecha Voice Lines")} 
+            disabled={isLoading}
+          >
+             {isLoading ? <Loader2 className="animate-spin" /> : "Run Mecha Voice Test"}
+          </Button>
+          <p className="text-xs text-muted-foreground">Uses description from "Test Mecha Design" if run previously, or default.</p>
+        </CardContent>
+      </Card>
+
+      {/* Test Pilot Voice Lines */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Test Pilot Narrative Audio Generation</CardTitle>
+          <CardDescription>Generates text and audio for Pilot narrative using Pilot details.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+            {/* Inputs could be added here if desired, for now uses last generated pilot concept */}
+          <Button 
+            onClick={() => handleTest(async () => {
+                const pilotData = (results?.testName === "Pilot Design" && results.data) ? results.data as PilotGenerationOutput : { name: "TestPilot", species: "Human" as Species, description: "A generic test pilot."};
+                return generatePilotVoiceLines({ pilotName: pilotData.name, pilotSpecies: pilotData.species, pilotDescription: pilotData.backstory || pilotData.description || "A pilot." });
+            }, "Pilot Narrative Audio")} 
+            disabled={isLoading}
+          >
+             {isLoading ? <Loader2 className="animate-spin" /> : "Run Pilot Narrative Test"}
+          </Button>
+           <p className="text-xs text-muted-foreground">Uses details from "Test Pilot Design" if run previously, or default.</p>
+        </CardContent>
+      </Card>
+
+      {/* Test ElevenLabs TTS */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Test ElevenLabs TTS Directly</CardTitle>
+          <CardDescription>Synthesizes audio from text using a specific voice ID.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label htmlFor="ttsTextTest">Text to Synthesize</Label>
+            <Textarea id="ttsTextTest" value={ttsText} onChange={(e) => setTtsText(e.target.value)} />
+          </div>
+          <div>
+            <Label htmlFor="ttsVoiceIdTest">ElevenLabs Voice ID (Optional)</Label>
+            <Input id="ttsVoiceIdTest" value={ttsVoiceId} onChange={(e) => setTtsVoiceId(e.target.value)} placeholder="Default: Adam (pNInz6obpgDQGcFmaJgB)" />
+             <p className="text-xs text-muted-foreground mt-1">Find Voice IDs on ElevenLabs website.</p>
+          </div>
+          <Button onClick={() => handleTest(() => testElevenLabsTTS({ text: ttsText, voiceId: ttsVoiceId || undefined }), "ElevenLabs TTS")} disabled={isLoading}>
+             {isLoading ? <Loader2 className="animate-spin mr-2" /> : <Volume2 className="mr-2" /> } Test TTS
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Results Area */}
+      {results && (
+        <Card className="mt-8">
+          <CardHeader>
+            <CardTitle>Test Results: {results.testName}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {results.error ? (
+              <Alert variant="destructive">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertTitle>Error</AlertTitle>
+                <AlertDescription>{results.error}</AlertDescription>
+              </Alert>
+            ) : (
+              <div className="space-y-3">
+                <p className="font-semibold">Output:</p>
+                <pre className="bg-muted p-3 rounded-md text-xs overflow-x-auto max-h-96">{JSON.stringify(results.data, null, 2)}</pre>
+                
+                {/* Specific display for image generation tests */}
+                {(results.testName === "Mecha Design" && results.data?.botImage) && (
+                  <div>
+                    <p className="font-semibold mt-2">Generated Mecha Image:</p>
+                    <Image src={results.data.botImage} alt="Generated Mecha" width={200} height={266} className="rounded-md border" data-ai-hint="generated mecha"/>
+                  </div>
+                )}
+                {(results.testName === "Pilot Design" && results.data?.avatarUrl) && (
+                  <div>
+                    <p className="font-semibold mt-2">Generated Pilot Avatar:</p>
+                    <Image src={results.data.avatarUrl} alt="Generated Pilot" width={200} height={250} className="rounded-md border" data-ai-hint="generated pilot"/>
+                  </div>
+                )}
+
+                {/* Specific display for audio generation tests */}
+                {results.data?.audioDataUri && (
+                  <Button onClick={() => playAudio(results.data.audioDataUri)} variant="outline" size="sm" className="mt-2">
+                    <PlayCircle className="mr-2 h-4 w-4" /> Play Generated Audio (TTS)
+                  </Button>
+                )}
+                {results.data?.battleCryAudioUrl && (
+                  <Button onClick={() => playAudio(results.data.battleCryAudioUrl)} variant="outline" size="sm" className="mt-2">
+                    <PlayCircle className="mr-2 h-4 w-4" /> Play Battle Cry
+                  </Button>
+                )}
+                 {results.data?.pilotNarrativeAudioUrl && (
+                  <Button onClick={() => playAudio(results.data.pilotNarrativeAudioUrl)} variant="outline" size="sm" className="mt-2">
+                    <PlayCircle className="mr-2 h-4 w-4" /> Play Pilot Narrative
+                  </Button>
+                )}
+                {/* Add more audio play buttons as needed for other voice lines */}
+
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

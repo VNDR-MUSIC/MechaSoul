@@ -4,31 +4,25 @@
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, Dices, AlertTriangle, Sparkles } from 'lucide-react';
-// generateMechaDesign action will now call the non-AI placeholder version
 import { generateMechaDesign } from '@/lib/actions'; 
-import type { GenerateMechaBotOutput, Mecha } from '@/lib/types';
+import type { GenerateMechaBotInput, GenerateMechaBotOutput as FlowOutput, Mecha } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
+import { v4 as uuidv4 } from 'uuid';
 
 interface RandomForgeSectionProps {
   onMechaGenerated: (mecha: Mecha) => void;
 }
 
-// Random prompts are not used for generation logic anymore but kept for flavor if needed
-const randomPrompts = [
-  "A bulky, heavily armored Juggernaut Mecha resembling a futuristic battle tank, with twin plasma cannons and reinforced treads, GITS anime style.",
-  "An agile Scout Mecha designed like a sleek fighter jet with transformable wings, advanced sensor arrays, and energy daggers, GITS anime style.",
+const randomPromptThemes = [
+  "A nimble scout Mecha, built for speed and reconnaissance, GITS anime style.",
+  "A heavily armored siege Mecha, designed to break enemy lines, GITS anime style.",
+  "An elegant sniper Mecha, with advanced optics and energy camouflage, GITS anime style.",
+  "A versatile all-rounder Mecha, balanced for various combat scenarios, GITS anime style.",
+  "A mysterious, alien-tech inspired Mecha with bio-luminescent parts, GITS anime style."
 ];
 
-const mechaClasses = ['Juggernaut', 'Scout', 'Aetherblade', 'Sniper', 'Infiltrator', 'Artillery', 'Support', 'Titan', 'Drone Swarm', 'Quadruped'];
-
-// Rarity generation is simplified for non-AI
-const rarities: Mecha['rarity'][] = ['Common', 'Rare', 'Epic'];
-
-function getRandomRarity(): Mecha['rarity'] {
-  return rarities[Math.floor(Math.random() * rarities.length)];
-}
 
 const getInitialMarketValueByRarity = (rarity: Mecha['rarity']): number => {
   switch (rarity) {
@@ -43,6 +37,28 @@ const getInitialMarketValueByRarity = (rarity: Mecha['rarity']): number => {
   }
 };
 
+const determineRarityFromAI = (description: string, designPhilosophy: string): Mecha['rarity'] => {
+    const descLower = description.toLowerCase();
+    const philosophyLower = designPhilosophy.toLowerCase();
+    if (descLower.includes("prototype") || descLower.includes("experimental") || philosophyLower.includes("unstable power")) return 'Mythic';
+    if (descLower.includes("legendary") || descLower.includes("ancient tech") || philosophyLower.includes("unparalleled")) return 'Legendary';
+    if (descLower.includes("advanced alloy") || descLower.includes("elite unit") || philosophyLower.includes("superior design")) return 'Epic';
+    if (descLower.includes("reinforced plating") || descLower.includes("veteran") || philosophyLower.includes("reliable")) return 'Rare';
+    return 'Common';
+};
+
+const assignCoreClassFromAI = (description: string): string => {
+    const descLower = description.toLowerCase();
+    if (descLower.includes("heavy armor") || descLower.includes("tank") || descLower.includes("fortress")) return 'Juggernaut';
+    if (descLower.includes("fast") || descLower.includes("agile") || descLower.includes("scout")) return 'Scout';
+    if (descLower.includes("energy blade") || descLower.includes("swift strikes") || descLower.includes("close combat")) return 'Aetherblade';
+    if (descLower.includes("long range") || descLower.includes("sniper") || descLower.includes("precision rifle")) return 'Sniper';
+    if (descLower.includes("stealth") || descLower.includes("cloak") || descLower.includes("infiltrator")) return 'Infiltrator';
+    if (descLower.includes("artillery") || descLower.includes("bombardment") || descLower.includes("missiles")) return 'Artillery';
+    if (descLower.includes("support") || descLower.includes("repair") || descLower.includes("shielding allies")) return 'Support';
+    return 'Versatile Frame';
+};
+
 const MAX_RECENT_FORGED_LOG = 7;
 
 export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps) {
@@ -54,29 +70,33 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
     setError(null);
     startForgingTransition(async () => {
       try {
-        // The designPrompt for random generation can be generic as AI is offline
-        const result: GenerateMechaBotOutput = await generateMechaDesign({
-          designPrompt: "Randomly generated unit specifications (AI Offline).",
-        });
+        const randomTheme = randomPromptThemes[Math.floor(Math.random() * randomPromptThemes.length)];
+        const input: GenerateMechaBotInput = { 
+          designPrompt: `Generate a random Mecha based on the theme: "${randomTheme}". Surprise me with its specific features and name.`
+        };
+        
+        const result: FlowOutput = await generateMechaDesign(input);
 
-        const mechaId = `random-mecha-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-        const rarity = getRandomRarity(); // Simplified rarity for placeholders
+        const mechaId = `mecha-${uuidv4()}`;
+        const rarity = determineRarityFromAI(result.description, result.designPhilosophy);
+        const coreClass = assignCoreClassFromAI(result.description);
+        
         const newMecha: Mecha = {
           id: mechaId,
-          name: result.botName, // Will be a placeholder name like "MechUnit-XXXXX"
-          coreClass: mechaClasses[Math.floor(Math.random() * mechaClasses.length)],
+          name: result.botName,
+          coreClass: coreClass,
           rarity: rarity,
-          description: `A standard issue ${rarity} ${result.botName}. AI systems for unique generation are offline.`,
-          backstory: "Assembled from standard parts with AI systems offline.",
-          designPhilosophy: "Standard operational parameters.",
-          imageUrl: result.botImage, // This will be a placehold.co URL
+          description: result.description,
+          backstory: result.backstory,
+          designPhilosophy: result.designPhilosophy,
+          imageUrl: result.botImage,
           qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`,
-           stats: {
-            power: Math.floor(Math.random() * 30) + 20, // Slightly lower base for random
-            armor: Math.floor(Math.random() * 30) + 20,
-            speed: Math.floor(Math.random() * 30) + 20,
-            syncRate: Math.floor(Math.random() * 30) + 20,
-            luck: Math.floor(Math.random() * 30) + 20,
+          stats: {
+            power: 40 + Math.floor(Math.random() * 21), // 40-60
+            armor: 40 + Math.floor(Math.random() * 21), // 40-60
+            speed: 40 + Math.floor(Math.random() * 21), // 40-60
+            syncRate: 40 + Math.floor(Math.random() * 21), // 40-60
+            luck: 30 + Math.floor(Math.random() * 41), // 30-70
           },
           marketValue: getInitialMarketValueByRarity(rarity),
           battleHistory: [],
@@ -100,11 +120,11 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
 
         onMechaGenerated(newMecha);
         toast({
-          title: "Random Placeholder Mecha Assembled!",
-          description: `${newMecha.name} (${newMecha.rarity}) is ready. AI systems are offline.`,
+          title: "Random Mecha Forged!",
+          description: `${newMecha.name} (${newMecha.rarity} ${newMecha.coreClass}) has come online.`,
         });
       } catch (err) {
-        const errorMessage = (err as Error).message || "An unknown error occurred.";
+        const errorMessage = (err as Error).message || "An unknown error occurred during random forge.";
         setError(errorMessage);
         toast({
           variant: "destructive",
@@ -120,10 +140,10 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
       <CardHeader className="pb-4">
         <CardTitle className="font-headline text-2xl flex items-center">
           <Dices className="mr-3 h-7 w-7 text-accent" />
-          Random Assembly (AI Offline)
+          Random Generation
         </CardTitle>
         <CardDescription>
-          Assemble a Mecha with random standard parts. Cost: <span className="font-bold text-accent">1 VSD</span> (Reduced).
+          Let the AI surprise you with a unique Mecha design. Cost: <span className="font-bold text-accent">3 VSD</span>.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6 text-center">
@@ -131,7 +151,7 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
           <Sparkles className="h-16 w-16 text-accent opacity-70" />
         </div>
         <p className="text-muted-foreground text-sm">
-          Receive a standard Mecha unit. AI-driven unique generation is currently offline.
+          The HyperForge AI will construct a Mecha with random attributes, appearance, and backstory.
         </p>
 
         {error && (
@@ -152,7 +172,7 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
           ) : (
             <Dices className="mr-2 h-6 w-6" />
           )}
-          Assemble Random Mecha
+          Forge Random Mecha
           <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={24} height={24} className="ml-2 h-6 w-6 rounded-full border border-white/50" data-ai-hint="token currency" />
         </Button>
       </CardContent>

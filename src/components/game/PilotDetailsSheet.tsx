@@ -1,13 +1,13 @@
 
 "use client";
 
-import type { Pilot } from '@/lib/types'; // PilotVoiceLinesOutput is part of Pilot type
+import type { Pilot } from '@/lib/types';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
-import { UserCircle, Volume2, Loader2, Sparkles, Binary, Users2, Brain, PlayCircle, FileText, VolumeX } from 'lucide-react'; // Added VolumeX
+import { UserCircle, Volume2, Loader2, Sparkles, Binary, Users2, Brain, PlayCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast'; 
 import { useState, useEffect } from 'react';
 
@@ -15,8 +15,8 @@ interface PilotDetailsSheetProps {
   pilot: Pilot | null;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onGenerateVoiceLines: (pilotId: string) => Promise<Pilot | undefined | void>; // Allow returning updated pilot
-  isLoadingVoiceLines: boolean; // This prop will become unused or represent a "feature offline" state
+  onGenerateVoiceLines: (pilotId: string) => Promise<Pilot | undefined | void>;
+  isLoadingVoiceLines: boolean;
 }
 
 export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange, onGenerateVoiceLines, isLoadingVoiceLines }: PilotDetailsSheetProps) {
@@ -38,24 +38,18 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange, o
   }, [audioPlayer, isOpen]);
 
   const handleGenerateLines = async () => {
-    // AI Voice Generation is disabled
-    toast({
-        variant: "default",
-        title: "Feature Offline",
-        description: "AI Voice Generation for Pilots is currently unavailable."
-    });
-    // if (!currentPilot) return;
-    // const updatedPilot = await onGenerateVoiceLines(currentPilot.id);
-    // if (updatedPilot) {
-    //   setCurrentPilot(updatedPilot as Pilot); 
-    // }
+    if (!currentPilot) return;
+    const updatedPilot = await onGenerateVoiceLines(currentPilot.id);
+    if (updatedPilot) {
+      setCurrentPilot(updatedPilot as Pilot); 
+    }
   };
   
   const playAudio = (audioUrl?: string) => {
     if (audioPlayer) {
       audioPlayer.pause();
     }
-    if (audioUrl && audioUrl !== '') { // Check if URL is not empty
+    if (audioUrl && audioUrl !== '') {
       const newAudio = new Audio(audioUrl);
       setAudioPlayer(newAudio);
       newAudio.play().catch(e => {
@@ -125,13 +119,14 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange, o
 
             <div>
               <h4 className="font-semibold text-lg mb-3 text-foreground flex items-center gap-2"><Volume2 size={18}/> Audio Profile (Pilot Narrative)</h4>
-              <Button onClick={handleGenerateLines} disabled className="w-full bg-accent hover:bg-accent/90"> {/* Disabled */}
-                {/* isLoadingVoiceLines prop is now effectively unused here */}
-                {/* {isLoadingVoiceLines ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <VolumeX className="mr-2 h-4 w-4" />} */}
-                <VolumeX className="mr-2 h-4 w-4" />
-                AI Voice Generation Offline
-              </Button>
-              <p className="text-xs text-muted-foreground text-center mt-2">Pilot narrative synthesis is currently unavailable.</p>
+              {!currentPilot.voiceLines?.pilotNarrativeAudioUrl ? (
+                <Button onClick={handleGenerateLines} disabled={isLoadingVoiceLines} className="w-full bg-accent hover:bg-accent/90">
+                  {isLoadingVoiceLines ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
+                  Generate Narrative Audio
+                </Button>
+              ) : (
+                 <p className="text-xs text-muted-foreground text-center mt-1">Pilot audio generated.</p>
+              )}
               
               {currentPilot.voiceLines && hasActualAudio && (
                 <div className="space-y-2 text-sm mt-3">

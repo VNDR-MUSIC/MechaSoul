@@ -4,23 +4,25 @@
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, Dices, AlertTriangle, UserRoundPlus, Users } from 'lucide-react';
-// generatePilot action will now call the non-AI placeholder version
 import { generatePilot } from '@/lib/actions'; 
 import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
+import { v4 as uuidv4 } from 'uuid';
 
 interface RandomPilotForgeSectionProps {
   onPilotGenerated: (pilot: Pilot) => void;
 }
 
-// Random descriptions are not used for generation logic anymore but kept for flavor
-const randomPilotDescriptions = [
-  "A battle-hardened veteran with a stoic demeanor and a cybernetic arm, GITS anime style.",
-  "An enigmatic alien with glowing eyes and intricate facial markings, wearing advanced lightweight armor, GITS anime style.",
-];
 const speciesOptions: (Species | 'Any')[] = ['Human', 'Alien Humanoid', 'AI Construct', 'Any'];
+const randomPilotThemes = [
+  "A grizzled veteran with a hidden past.",
+  "A young prodigy eager to prove themselves.",
+  "An enigmatic alien with unique sensory abilities.",
+  "A logical AI construct seeking to understand human emotion.",
+  "A charismatic leader who inspires their squad."
+];
 
 const MAX_RECENT_PILOTS_LOG = 15;
 
@@ -34,19 +36,20 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
     startForgingTransition(async () => {
       try {
         const randomSpeciesPref = speciesOptions[Math.floor(Math.random() * speciesOptions.length)];
+        const randomTheme = randomPilotThemes[Math.floor(Math.random() * randomPilotThemes.length)];
 
         const inputData: PilotGenerationInput = {
-          pilotDescription: "Randomly assigned pilot profile (AI Offline).", // Generic description
+          pilotDescription: `Generate a random pilot based on the theme: "${randomTheme}". Surprise me.`,
           speciesPreference: randomSpeciesPref,
         };
 
-        // Calls the action, which now routes to a non-AI placeholder generator
         const result: PilotGenerationOutput = await generatePilot(inputData);
 
-        const pilotId = `random-pilot-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        const pilotId = `pilot-${uuidv4()}`;
         const newPilot: Pilot = {
           id: pilotId,
-          ...result, // Result from non-AI flow will contain placeholder data
+          ...result,
+          // voiceLines will be undefined initially
         };
 
         let currentRecentlyForged: Pilot[] = [];
@@ -66,15 +69,15 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
 
         onPilotGenerated(newPilot);
         toast({
-          title: "Random Placeholder Pilot Assigned!",
-          description: `${newPilot.name} the ${newPilot.species} has joined. AI systems are offline.`,
+          title: "Random Pilot Recruited!",
+          description: `${newPilot.name} the ${newPilot.species} has answered the call.`,
         });
       } catch (err) {
-        const errorMessage = (err as Error).message || "An unknown error occurred during pilot assignment.";
+        const errorMessage = (err as Error).message || "An unknown error occurred during random pilot recruitment.";
         setError(errorMessage);
         toast({
           variant: "destructive",
-          title: "Random Pilot Assignment Failed",
+          title: "Random Recruitment Failed",
           description: errorMessage,
         });
       }
@@ -86,10 +89,10 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
       <CardHeader className="pb-4">
         <CardTitle className="font-headline text-2xl flex items-center">
           <UserRoundPlus className="mr-3 h-7 w-7 text-accent" />
-          Random Pilot Assignment (AI Offline)
+          Random Pilot Recruitment
         </CardTitle>
         <CardDescription>
-          Assign a standard pilot profile. Cost: <span className="font-bold text-accent">1 VSD</span> (Reduced).
+          Let the AI find a unique pilot for your roster. Cost: <span className="font-bold text-accent">1 VSD</span>.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6 text-center">
@@ -97,7 +100,7 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
           <Users className="h-16 w-16 text-accent opacity-70" />
         </div>
         <p className="text-muted-foreground text-sm">
-          Receive a standard pilot profile. AI-driven unique generation is currently offline.
+          The AI will generate a pilot with a unique name, species, appearance, and backstory.
         </p>
 
         {error && (
@@ -118,8 +121,8 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
           ) : (
             <Dices className="mr-2 h-6 w-6" />
           )}
-          Assign Random Pilot
-          <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={24} height={24} className="ml-2 h-6 w-6 rounded-full border border-white/50" data-ai-hint="token currency" />
+          Recruit Random Pilot
+          <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={24} height={24} className="ml-2 h-6 w-6 rounded-full border border-white/50" data-ai-hint="token currency"/>
         </Button>
       </CardContent>
     </Card>

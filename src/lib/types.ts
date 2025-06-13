@@ -13,11 +13,11 @@ export interface Pilot {
   id: string;
   name: string;
   species: Species;
-  avatarUrl?: string; // Will be omitted in QR export
+  avatarUrl?: string; 
   backstory?: string;
   pronouns?: string;
   pilotTrait: string;
-  voiceLines?: PilotVoiceLinesOutput; // Will be omitted in QR export
+  voiceLines?: PilotVoiceLinesOutput; 
 }
 
 export interface CustomVoiceLinesOutput {
@@ -36,9 +36,9 @@ export interface BattleRecord {
   opponentMechaClass?: string;
   result: 'Victory' | 'Defeat' | 'Draw';
   date: string; // ISO string
-  mechaName: string; // Name of the Mecha this record belongs to
-  mechaId: string;   // ID of the Mecha this record belongs to
-  details?: string; // e.g., "Scanned Opponent Challenge" or "HyperForge Sentinel"
+  mechaName: string; 
+  mechaId: string;   
+  details?: string; 
 }
 
 export interface Mecha {
@@ -49,8 +49,8 @@ export interface Mecha {
   description: string;
   backstory?: string;
   designPhilosophy?: string;
-  imageUrl: string; // Will be omitted in QR export
-  qrCodeUrl: string; // Will be omitted in QR export
+  imageUrl: string; 
+  qrCodeUrl: string; 
   stats?: {
     speed: number;
     power: number;
@@ -59,17 +59,17 @@ export interface Mecha {
     luck: number;
   };
   marketValue: number;
-  voiceLines?: CustomVoiceLinesOutput; // Will be omitted in QR export
+  voiceLines?: CustomVoiceLinesOutput; 
   minted?: boolean;
   owner?: string;
-  pilot?: Pilot; // Pilot data within Mecha will also be sanitized for QR
+  pilot?: Pilot; 
   battleHistory?: BattleRecord[];
 }
 
 // For QR Export - sanitized versions
 export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'voiceLines'>;
 export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'voiceLines' | 'pilot'> & {
-  pilot?: SanitizedPilot; // Ensure pilot within Mecha is also sanitized
+  pilot?: SanitizedPilot; 
 };
 
 export interface HangarData {
@@ -88,12 +88,15 @@ export interface LeaderboardEntry {
   playerAvatar?: string;
 }
 
-// Input for mecha-soul-bot-design.ts
-export type { GenerateMechaBotInput } from '@/ai/flows/mecha-soul-bot-design';
+// Input for mecha-soul-bot-design.ts flow
+export interface GenerateMechaBotInput {
+  designPrompt: string;
+  botName?: string;
+}
 
-// Output from mecha-soul-bot-design.ts flow
+// Output from mecha-soul-bot-design.ts flow - AI is ONLINE
 export interface GenerateMechaBotOutput {
-  botImage: string; // data URI
+  botImage: string; // URL or data URI
   botName: string;
   description: string;
   backstory: string;
@@ -103,6 +106,7 @@ export interface GenerateMechaBotOutput {
 // Input for custom-voice-lines.ts (for Mechas)
 export interface CustomVoiceLinesInput {
   mechaDescription: string;
+  mechaName?: string;
   battleCrySuggestion?: string;
 }
 
@@ -114,8 +118,8 @@ export interface PilotGenerationInput {
   speciesPreference: Species | 'Any';
 }
 
-// Output from pilot-generation-flow.ts
-export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines'>;
+// Output from pilot-generation-flow.ts - AI is ONLINE
+export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines'>; // This already reflects the desired rich output
 
 
 // Input for pilot-voice-lines-flow.ts
@@ -159,7 +163,7 @@ export interface AssetBalance {
   total: number;
   available: number;
   iconUrl?: string;
-  aiHint?: string; // Added for dynamic images
+  aiHint?: string;
 }
 
 export interface AssetPair {
@@ -174,11 +178,9 @@ export interface AssetPair {
   volume24hQuote?: number;
   baseAssetIconUrl?: string;
   quoteAssetIconUrl?: string;
-  baseAssetAiHint?: string; // Added for dynamic images
-  quoteAssetAiHint?: string; // Added for dynamic images
+  baseAssetAiHint?: string; 
+  quoteAssetAiHint?: string; 
 }
 
 // Helper type for ElevenLabs TTS
-export interface TextToSpeechOutput {
-    audioDataUri: string; // Will store base64 audio data URI
-}
+export type { TextToSpeechInput, TextToSpeechOutput } from '@/ai/flows/elevenlabs-helpers';
