@@ -81,7 +81,7 @@ const pilotGenerationFlow = ai.defineFlow(
     console.log(`[PILOT GEN - AI] Generated text details for: ${pilotName}`);
 
     // 2. Generate Pilot Avatar Image
-    let avatarUrl: string | null = null; // Initialize as null
+    let avatarUrl: string | null = null;
     const imagePromptText = `A detailed portrait of a ${textOutput.sex || 'pilot'} ${textOutput.species} pilot named '${pilotName}'. Description: "${textOutput.backstory || input.pilotDescription || 'A skilled pilot'}". Style: Ghost in the Shell (GITS) Japanese animation, cyberpunk aesthetic, detailed character portrait, vertical aspect ratio.`;
     
     console.log(`[PILOT IMAGE GEN - AI] Attempting image generation for Pilot: ${pilotName}`);
@@ -109,32 +109,41 @@ const pilotGenerationFlow = ai.defineFlow(
       if (media?.url) {
         let imageDataUri = media.url; 
         console.log(`[PILOT IMAGE GEN - AI] Successfully generated image data URI for ${pilotName}. Length: ${imageDataUri.length}`);
+        let uploadedImageUrl: string | null = null;
         
         if (adminStorage && imageDataUri.startsWith('data:image')) {
-            const matches = imageDataUri.match(/^data:(image\/(.+));base64,(.*)$/);
-            if (matches && matches.length === 4) {
-                const mimeType = matches[1];
-                const fileExtension = matches[2];
-                const base64Data = matches[3];
-                const buffer = Buffer.from(base64Data, 'base64');
-                const pilotIdForFilename = textOutput.name.replace(/\s+/g, '_') || `pilot_${Date.now()}`;
-                const uniqueFilenamePart = uuidv4();
-                const fileName = `pilots/${pilotIdForFilename}_${uniqueFilenamePart}.${fileExtension}`;
-                const file = adminStorage.bucket().file(fileName);
-                
-                await file.save(buffer, { metadata: { contentType: mimeType } });
-                await file.makePublic();
-                avatarUrl = file.publicUrl();
-                console.log(`[PILOT IMAGE GEN - AI] Pilot avatar uploaded to Firebase Storage: ${avatarUrl}`);
-            } else {
-                console.warn(`[PILOT IMAGE GEN - AI] Could not parse data URI for Firebase Storage upload for ${pilotName}. Data URI will be used if available.`);
-                avatarUrl = imageDataUri;
+            try {
+                const matches = imageDataUri.match(/^data:(image\/(.+));base64,(.*)$/);
+                if (matches && matches.length === 4) {
+                    const mimeType = matches[1];
+                    const fileExtension = matches[2];
+                    const base64Data = matches[3];
+                    const buffer = Buffer.from(base64Data, 'base64');
+                    const pilotIdForFilename = textOutput.name.replace(/\s+/g, '_') || `pilot_${Date.now()}`;
+                    const uniqueFilenamePart = uuidv4();
+                    const fileName = `pilots/${pilotIdForFilename}_${uniqueFilenamePart}.${fileExtension}`;
+                    const file = adminStorage.bucket().file(fileName);
+                    
+                    await file.save(buffer, { metadata: { contentType: mimeType } });
+                    await file.makePublic();
+                    uploadedImageUrl = file.publicUrl();
+                    console.log(`[PILOT IMAGE GEN - AI] Pilot avatar uploaded to Firebase Storage: ${uploadedImageUrl}`);
+                } else {
+                    console.warn(`[PILOT IMAGE GEN - AI] Could not parse data URI for Firebase Storage upload for ${pilotName}.`);
+                }
+            } catch (uploadError) {
+                console.error(`[PILOT IMAGE GEN - AI] Firebase Storage upload failed for ${pilotName}:`, uploadError);
+                // uploadedImageUrl remains null
             }
+        }
+        
+        if (uploadedImageUrl) {
+            avatarUrl = uploadedImageUrl;
         } else if (imageDataUri.startsWith('data:image')) {
-             console.log('[PILOT IMAGE GEN - AI] Firebase adminStorage not configured. Using generated data URI directly.');
+             console.log('[PILOT IMAGE GEN - AI] Using generated data URI as fallback or because adminStorage was not configured/upload failed.');
             avatarUrl = imageDataUri;
         } else {
-            console.warn(`[PILOT IMAGE GEN - AI] Generated media.url is not a data URI and adminStorage not used. Cannot process further. URL: ${imageDataUri}`);
+            console.warn(`[PILOT IMAGE GEN - AI] Generated media.url is not a data URI and no uploaded image available. URL was: ${imageDataUri}`);
             // avatarUrl remains null
         }
       } else {
@@ -151,7 +160,7 @@ const pilotGenerationFlow = ai.defineFlow(
     return {
       ...textOutput,
       name: pilotName, 
-      avatarUrl: avatarUrl, // This will be null if generation/upload fails
+      avatarUrl: avatarUrl,
     };
   }
 );

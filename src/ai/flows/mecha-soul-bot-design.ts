@@ -82,7 +82,7 @@ const mechaBotDesignFlow = ai.defineFlow(
     console.log(`[MECHA GEN - AI] Generated text details for: ${actualBotName}`);
 
     // 2. Generate Mecha Image
-    let botImage: string | null = null; // Initialize as null
+    let botImage: string | null = null;
     const imagePromptText = `A detailed, high-quality digital illustration of a Mecha named '${actualBotName}'. Description: "${textOutput.description}". Design Philosophy: "${textOutput.designPhilosophy}". User Prompt: "${input.designPrompt}". Style: Ghost in the Shell (GITS) Japanese animation, cyberpunk aesthetic, intricate details. Vertical portrait.`;
     
     console.log(`[MECHA IMAGE GEN - AI] Attempting image generation for Mecha: ${actualBotName}`);
@@ -108,31 +108,40 @@ const mechaBotDesignFlow = ai.defineFlow(
       if (media?.url) {
         let imageDataUri = media.url; 
         console.log(`[MECHA IMAGE GEN - AI] Successfully generated image data URI for ${actualBotName}. Length: ${imageDataUri.length}`);
+        let uploadedImageUrl: string | null = null;
 
         if (adminStorage && imageDataUri.startsWith('data:image')) {
-            const matches = imageDataUri.match(/^data:(image\/(.+));base64,(.*)$/);
-            if (matches && matches.length === 4) {
-                const mimeType = matches[1];
-                const fileExtension = matches[2];
-                const base64Data = matches[3];
-                const buffer = Buffer.from(base64Data, 'base64');
-                const uniqueFilenamePart = uuidv4(); 
-                const fileName = `mechas/${actualBotName.replace(/\s+/g, '_')}_${uniqueFilenamePart}.${fileExtension}`;
-                const file = adminStorage.bucket().file(fileName);
-                
-                await file.save(buffer, { metadata: { contentType: mimeType } });
-                await file.makePublic();
-                botImage = file.publicUrl(); 
-                console.log(`[MECHA IMAGE GEN - AI] Image uploaded to Firebase Storage: ${botImage}`);
-            } else {
-                 console.warn(`[MECHA IMAGE GEN - AI] Could not parse data URI for Firebase Storage upload. Data URI will be used if available.`);
-                 botImage = imageDataUri; // Use data URI if upload failed but generation worked
+            try {
+                const matches = imageDataUri.match(/^data:(image\/(.+));base64,(.*)$/);
+                if (matches && matches.length === 4) {
+                    const mimeType = matches[1];
+                    const fileExtension = matches[2];
+                    const base64Data = matches[3];
+                    const buffer = Buffer.from(base64Data, 'base64');
+                    const uniqueFilenamePart = uuidv4(); 
+                    const fileName = `mechas/${actualBotName.replace(/\s+/g, '_')}_${uniqueFilenamePart}.${fileExtension}`;
+                    const file = adminStorage.bucket().file(fileName);
+                    
+                    await file.save(buffer, { metadata: { contentType: mimeType } });
+                    await file.makePublic();
+                    uploadedImageUrl = file.publicUrl(); 
+                    console.log(`[MECHA IMAGE GEN - AI] Image uploaded to Firebase Storage: ${uploadedImageUrl}`);
+                } else {
+                     console.warn(`[MECHA IMAGE GEN - AI] Could not parse data URI for Firebase Storage upload.`);
+                }
+            } catch (uploadError) {
+                console.error(`[MECHA IMAGE GEN - AI] Firebase Storage upload failed for ${actualBotName}:`, uploadError);
+                // uploadedImageUrl remains null, will fallback to data URI if possible below
             }
+        }
+        
+        if (uploadedImageUrl) {
+            botImage = uploadedImageUrl;
         } else if (imageDataUri.startsWith('data:image')) {
-            console.log('[MECHA IMAGE GEN - AI] Firebase adminStorage not configured or image not a data URI. Using generated data URI directly.');
+            console.log('[MECHA IMAGE GEN - AI] Using generated data URI as fallback or because adminStorage was not configured/upload failed.');
             botImage = imageDataUri;
         } else {
-            console.warn(`[MECHA IMAGE GEN - AI] Generated media.url is not a data URI and adminStorage not used. Cannot process further. URL: ${imageDataUri}`);
+            console.warn(`[MECHA IMAGE GEN - AI] Generated media.url is not a data URI and no uploaded image available. URL was: ${imageDataUri}`);
             // botImage remains null
         }
       } else {
@@ -149,7 +158,7 @@ const mechaBotDesignFlow = ai.defineFlow(
     return {
       ...textOutput,
       botName: actualBotName,
-      botImage: botImage, // This will be null if generation/upload fails
+      botImage: botImage,
     };
   }
 );
