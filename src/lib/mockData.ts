@@ -4,7 +4,7 @@ import { formatISO } from 'date-fns';
 
 const generateMockBattleRecords = (mechaId: string, mechaName: string): BattleRecord[] => {
   const opponents = [
-    { name: 'ShadowFang', class: 'Infiltrator', image: 'https://placehold.co/80x100/3730A3/E0E7FF?text=SF' },
+    { name: 'ShadowFang', class: 'Infiltrator', image: 'https://placehold.co/80x100/3730A3/E0E7FF?text=SF' }, // This one isn't directly displayed, so keeping for now
     { name: 'Goliath MKII', class: 'Juggernaut', image: 'https://placehold.co/80x100/7C2D12/FECACA?text=GM' },
     { name: 'Thunderbolt', class: 'Sniper', image: 'https://placehold.co/80x100/065F46/D1FAE5?text=TB' },
   ];
@@ -17,9 +17,9 @@ const generateMockBattleRecords = (mechaId: string, mechaName: string): BattleRe
       id: `br-${mechaId}-${crypto.randomUUID()}`,
       opponentName: opponent.name,
       opponentMechaClass: opponent.class,
-      opponentImageUrl: opponent.image,
+      opponentImageUrl: opponent.image, 
       result: results[Math.floor(Math.random() * results.length)],
-      date: formatISO(new Date(Date.now() - Math.floor(Math.random() * 30) * 24 * 60 * 60 * 1000)), // Within last 30 days
+      date: formatISO(new Date(Date.now() - Math.floor(Math.random() * 30) * 24 * 60 * 60 * 1000)), 
       mechaId: mechaId,
       mechaName: mechaName,
       details: `Engaged in fierce simulated combat.`
@@ -44,7 +44,7 @@ export const mockSentinels: Mecha[] = [
     description: 'A heavily armored sentinel unit designed for front-line defense. Its formidable presence can turn the tide of any battle.',
     backstory: 'Part of the first wave of HyperForge defensive constructs, Warden units are known for their unwavering resolve.',
     designPhilosophy: 'Strength through resilience. Defense above all.',
-    imageUrl: 'https://placehold.co/300x400.png',
+    imageUrl: null, // Set to null to trigger placeholder
     qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::SENTINEL-ALPHA-001`,
     stats: { power: 75, armor: 90, speed: 40, syncRate: 60, luck: 50 },
     marketValue: 150,
@@ -60,7 +60,7 @@ export const mockSentinels: Mecha[] = [
     description: 'A fast and agile sentinel specializing in swift attacks and flanking maneuvers. Equipped with high-frequency blades.',
     backstory: 'Developed for rapid response and surgical strikes, Striker units excel in chaotic engagements.',
     designPhilosophy: 'Precision in chaos. Speed is the ultimate weapon.',
-    imageUrl: 'https://placehold.co/300x400.png',
+    imageUrl: null, // Set to null to trigger placeholder
     qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::SENTINEL-BETA-007`,
     stats: { power: 65, armor: 55, speed: 85, syncRate: 70, luck: 60 },
     marketValue: 90,
@@ -76,7 +76,7 @@ export const mockSentinels: Mecha[] = [
     description: 'A support unit focusing on battlefield analysis and providing tactical advantages to allied units. Features advanced sensor suites.',
     backstory: 'Oracle units are the eyes and ears of any major HyperForge operation, processing vast amounts of data.',
     designPhilosophy: 'Information is power. Victory through superior intelligence.',
-    imageUrl: 'https://placehold.co/300x400.png',
+    imageUrl: null, // Set to null to trigger placeholder
     qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::SENTINEL-GAMMA-013`,
     stats: { power: 40, armor: 50, speed: 60, syncRate: 90, luck: 70 },
     marketValue: 85,

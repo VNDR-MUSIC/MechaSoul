@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useState, useEffect, useTransition } from 'react'; 
-import type { Mecha, Pilot, PilotSex, LeaderboardEntry } from '@/lib/types'; // Added PilotSex
+import type { Mecha, Pilot, PilotSex, LeaderboardEntry } from '@/lib/types';
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Sparkles, Gamepad2, Trophy, ShieldCheck, CandlestickChart, Users, Bot, UserCircle, Loader2, PlayCircle, Info, FileText } from 'lucide-react';
 import { generatePilotVoiceLines as callGeneratePilotVoiceLinesServerAction } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
+import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 
 
 const features = [
@@ -57,17 +58,29 @@ const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   }
 };
 
-const ensureMechaDataIntegrity = (mecha: Partial<Mecha> & {id: string; name: string; imageUrl: string; rarity: Mecha['rarity']; coreClass: string; description: string;}): Mecha => {
+const ensureMechaDataIntegrity = (mecha: Partial<Mecha> & {id: string; name: string; imageUrl: string | null; rarity: Mecha['rarity']; coreClass: string; description: string;}): Mecha => {
   return {
     ...mecha,
+    imageUrl: mecha.imageUrl || null, // Ensure it's null if not present
     qrCodeUrl: mecha.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mecha.id}`,
     backstory: mecha.backstory || "No detailed backstory available.",
     designPhilosophy: mecha.designPhilosophy || "Standard HyperForge construction.",
     battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
     marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
-    stats: mecha.stats || { power: 50, armor: 50, speed: 50, syncRate: 50, luck: 50}, // Basic default stats
+    stats: mecha.stats || { power: 50, armor: 50, speed: 50, syncRate: 50, luck: 50}, 
   };
 };
+
+const ensurePilotDataIntegrity = (pilot: Partial<Pilot> & {id: string; name: string; species: Species; sex: PilotSex; pilotTrait: string }): Pilot => {
+  return {
+    ...pilot,
+    avatarUrl: pilot.avatarUrl || null,
+    backstory: pilot.backstory || "A skilled operative.",
+    pronouns: pilot.pronouns || undefined,
+    voiceLines: pilot.voiceLines || undefined,
+  };
+};
+
 
 export default function HomePage() {
   const [showcasedMecha, setShowcasedMecha] = useState<Mecha | null>(null);
@@ -93,7 +106,7 @@ export default function HomePage() {
     const storedLastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
     if (storedLastForgedMechaRaw) {
       try {
-        const parsedMecha = JSON.parse(storedLastForgedMechaRaw) as Partial<Mecha> & {id: string; name: string; imageUrl: string; rarity: Mecha['rarity']; coreClass: string; description: string;};
+        const parsedMecha = JSON.parse(storedLastForgedMechaRaw) as Partial<Mecha> & {id: string; name: string; imageUrl: string | null; rarity: Mecha['rarity']; coreClass: string; description: string;};
         lastForged = ensureMechaDataIntegrity(parsedMecha);
       } catch (e) {
         console.error("Error parsing lastForgedMecha from localStorage on homepage", e);
@@ -104,7 +117,7 @@ export default function HomePage() {
     const storedRecentlyForgedMechasRaw = localStorage.getItem('recentlyForgedMechas');
     if (storedRecentlyForgedMechasRaw) {
       try {
-        const parsedRecentlyForged = JSON.parse(storedRecentlyForgedMechasRaw) as (Partial<Mecha> & {id: string; name: string; imageUrl: string; rarity: Mecha['rarity']; coreClass: string; description: string;})[];
+        const parsedRecentlyForged = JSON.parse(storedRecentlyForgedMechasRaw) as (Partial<Mecha> & {id: string; name: string; imageUrl: string | null; rarity: Mecha['rarity']; coreClass: string; description: string;})[];
         recentlyForged = parsedRecentlyForged.map(ensureMechaDataIntegrity);
       } catch (e) {
         console.error("Error parsing recentlyForgedMechas from localStorage on homepage", e);
@@ -149,17 +162,15 @@ export default function HomePage() {
     const storedPilotRaw = localStorage.getItem('lastForgedPilot');
     if (storedPilotRaw) {
       try {
-        pilotToFeature = JSON.parse(storedPilotRaw) as Pilot;
-        pilotToFeature.voiceLines = pilotToFeature.voiceLines || undefined;
+        const parsedPilot = JSON.parse(storedPilotRaw) as Partial<Pilot> & {id: string; name: string; species: Species; sex: PilotSex; pilotTrait: string };
+        pilotToFeature = ensurePilotDataIntegrity(parsedPilot);
       } catch (e) {
         console.error("Error parsing lastForgedPilot from localStorage on homepage", e);
         pilotToFeature = null;
       }
     }
     setFeaturedPilot(pilotToFeature);
-    // Fetch leaderboard data here or set mock data for now
-    // Example: setLeaderboardEntries(mockLeaderboardData.slice(0,3));
-    setLeaderboardEntries([]); // No actual leaderboard data source yet
+    setLeaderboardEntries([]); 
 
 
     return () => {
@@ -202,19 +213,18 @@ export default function HomePage() {
   };
 
   const viewPilotDetailsOnPage = (pilot: Pilot) => {
-    setSelectedPilotForSheet(pilot);
+    setSelectedPilotForSheet(ensurePilotDataIntegrity(pilot));
     setIsPilotSheetOpen(true);
   };
 
   const handlePilotSheetOpenChange = (open: boolean) => {
     setIsPilotSheetOpen(open);
     if (!open) {
-      // Refresh featured pilot data if it was the one being edited
       if (selectedPilotForSheet && featuredPilot && selectedPilotForSheet.id === featuredPilot.id) {
         const storedPilotRaw = localStorage.getItem('lastForgedPilot');
         if (storedPilotRaw) {
             try {
-                const updatedPilot = JSON.parse(storedPilotRaw) as Pilot;
+                const updatedPilot = ensurePilotDataIntegrity(JSON.parse(storedPilotRaw) as Partial<Pilot> & {id: string; name: string; species: Species; sex: PilotSex; pilotTrait: string });
                 if(updatedPilot.id === featuredPilot.id) setFeaturedPilot(updatedPilot);
             } catch (e) { console.error("Error updating featured pilot from localStorage", e)}
         }
@@ -225,7 +235,6 @@ export default function HomePage() {
   };
 
   const handleGenerateFeaturedPilotVoices = async (pilotId: string): Promise<Pilot | void> => {
-    // Determine the correct pilot object to use (either from selected sheet or featured pilot state)
     const targetPilot = selectedPilotForSheet?.id === pilotId ? selectedPilotForSheet : featuredPilot?.id === pilotId ? featuredPilot : null;
     if (!targetPilot) return;
 
@@ -236,29 +245,27 @@ export default function HomePage() {
         const result = await callGeneratePilotVoiceLinesServerAction({
           pilotName: targetPilot.name,
           pilotSpecies: targetPilot.species,
-          pilotSex: targetPilot.sex, // Pass pilot's sex
+          pilotSex: targetPilot.sex, 
           pilotDescription: targetPilot.backstory || "A skilled pilot.",
         });
         
         updatedPilotWithAudio = { ...targetPilot, voiceLines: result };
         
-        // Update state for the one that was targeted
         if (selectedPilotForSheet && selectedPilotForSheet.id === updatedPilotWithAudio.id) {
            setSelectedPilotForSheet(updatedPilotWithAudio); 
         }
         if (featuredPilot && featuredPilot.id === updatedPilotWithAudio.id) {
            setFeaturedPilot(updatedPilotWithAudio); 
         }
-        // Also update localStorage
         localStorage.setItem('lastForgedPilot', JSON.stringify(updatedPilotWithAudio));
 
         toast({ title: "Pilot Narrative Audio Generated!", description: `${targetPilot.name}'s story is ready!` });
       } catch (error) {
         toast({ variant: "destructive", title: "Error Generating Pilot Audio", description: (error as Error).message });
-        updatedPilotWithAudio = undefined; // Ensure it's undefined on error
+        updatedPilotWithAudio = undefined; 
       }
     });
-    return updatedPilotWithAudio; // Return to allow PilotDetailsSheet to update its internal state if needed
+    return updatedPilotWithAudio; 
   };
 
 
@@ -353,7 +360,14 @@ export default function HomePage() {
                 <UserCircle className="mr-3 h-8 w-8 text-accent" /> Meet Your Commanders
             </h3>
             <Card className="bg-card/80 backdrop-blur-sm shadow-lg hover:shadow-accent/20 transition-shadow flex flex-col md:flex-row items-center md:items-start gap-4 md:gap-6 p-4">
-                {featuredPilot.avatarUrl && (
+                {(!featuredPilot.avatarUrl || featuredPilot.avatarUrl.includes('placehold.co')) ? (
+                    <ImagePlaceholder 
+                        iconType="pilot" 
+                        dataAiHint={`${(featuredPilot.species || 'unknown').toLowerCase()} ${(featuredPilot.sex || 'unknown').toLowerCase()} pilot GITS anime`} 
+                        className="w-full md:w-1/3 lg:w-1/4 flex-shrink-0 self-center md:self-start shadow-md"
+                        aspectRatio="aspect-[3/4]"
+                    />
+                ) : (
                   <div className="w-full md:w-1/3 lg:w-1/4 flex-shrink-0 aspect-[3/4] relative rounded-md overflow-hidden self-center md:self-start shadow-md">
                     <Image
                       src={featuredPilot.avatarUrl}
@@ -361,7 +375,7 @@ export default function HomePage() {
                       fill
                       style={{objectFit:"cover"}}
                       sizes="(max-width: 768px) 100vw, (max-width: 1200px) 25vw, 20vw"
-                      data-ai-hint={`${featuredPilot.species?.toLowerCase() || 'unknown'} ${featuredPilot.sex?.toLowerCase() || 'unknown'} pilot GITS anime`}
+                      data-ai-hint={`${(featuredPilot.species || 'unknown').toLowerCase()} ${(featuredPilot.sex || 'unknown').toLowerCase()} pilot GITS anime`}
                     />
                   </div>
                 )}
@@ -371,7 +385,7 @@ export default function HomePage() {
                       {featuredPilot.name}
                     </CardTitle>
                     <CardDescription className="text-md text-muted-foreground">
-                      {featuredPilot.species} - {featuredPilot.sex} {featuredPilot.pronouns ? `(${featuredPilot.pronouns})` : ''}
+                      {featuredPilot.species} - {featuredPilot.sex || 'N/A'} {featuredPilot.pronouns ? `(${featuredPilot.pronouns})` : ''}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="p-2 flex-grow">

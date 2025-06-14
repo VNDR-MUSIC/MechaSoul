@@ -1,6 +1,6 @@
 
 import Link from 'next/link';
-import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, Gift, User as UserIcon, FlaskConical } from 'lucide-react';
+import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, Gift, User as UserIcon } from 'lucide-react'; // Removed FlaskConical
 import WalletConnectButton from '@/components/game/WalletConnectButton';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -17,7 +17,7 @@ const navItems = [
   { href: '/legacy', label: 'Legacy', icon: <Gift className="h-5 w-5" /> },
   { href: '/how-it-works', label: 'How It Works', icon: <Info className="h-5 w-5" /> },
   { href: '/faq', label: 'FAQ', icon: <HelpCircle className="h-5 w-5" /> },
-  { href: '/test-generating', label: 'API Tests', icon: <FlaskConical className="h-5 w-5" /> },
+  // { href: '/test-generating', label: 'API Tests', icon: <FlaskConical className="h-5 w-5" /> }, // Hidden
 ];
 
 export default function Header() {
@@ -86,5 +86,3 @@ export default function Header() {
     </header>
   );
 }
-
-    

@@ -16,14 +16,15 @@ import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { mockSentinels } from '@/lib/mockData'; // Import mockSentinels
+import { mockSentinels as defaultSentinels } from '@/lib/mockData'; // Import mockSentinels
+import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 
 interface OpponentInfo {
   name: string;
   type: 'qr' | 'sentinel';
   id?: string;
   mechaClass?: string;
-  imageUrl?: string;
+  imageUrl?: string | null; // Can be null now
 }
 
 const PICK_A_FIGHT_COST = 5; // VSD
@@ -45,6 +46,7 @@ const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
 const processLoadedMecha = (mecha: Mecha): Mecha => {
   return {
     ...mecha,
+    imageUrl: mecha.imageUrl || null,
     marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
     battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
     qrCodeUrl: mecha.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mecha.id}`,
@@ -75,8 +77,7 @@ export default function BattlePage() {
   useEffect(() => {
     setIsClient(true);
     if (typeof window !== 'undefined') {
-      // Load mock sentinels and process them
-      setAvailableSentinels(mockSentinels.map(processLoadedMecha));
+      setAvailableSentinels(defaultSentinels.map(processLoadedMecha));
     }
   }, []);
 
@@ -156,7 +157,7 @@ export default function BattlePage() {
       setBattleLog(prev => [...prev, `Scanned Mecha Profile: ${mechaId}. Navigating...`]);
       router.push(`/mechas/${mechaId}`);
     } else {
-      setOpponentInfo({ name: data, type: 'qr', id: data });
+      setOpponentInfo({ name: data, type: 'qr', id: data, imageUrl: null }); // No image for generic QR
       setBattleLog(prev => [...prev, `Selected opponent via QR: ${data}. You may need to "Pick a Fight" to engage.`]);
     }
     setIsScannerOpen(false);
@@ -169,7 +170,7 @@ export default function BattlePage() {
       type: 'sentinel', 
       id: sentinel.id, 
       mechaClass: sentinel.coreClass,
-      imageUrl: sentinel.imageUrl
+      imageUrl: sentinel.imageUrl 
     });
     setBattleLog(prev => [...prev, `Challenging HyperForge Sentinel: ${sentinel.name}`]);
     if (playerMechaIdentified) {
@@ -285,7 +286,7 @@ export default function BattlePage() {
     const record: BattleRecord = {
       id: crypto.randomUUID(), 
       opponentName: opponentInfo.name,
-      opponentImageUrl: opponentInfo.type === 'sentinel' ? opponentInfo.imageUrl : undefined,
+      opponentImageUrl: opponentInfo.type === 'sentinel' ? opponentInfo.imageUrl || undefined : undefined,
       opponentMechaClass: opponentInfo.type === 'sentinel' ? opponentInfo.mechaClass : 'Unknown Class',
       result: battleResult,
       date: new Date().toISOString(),
@@ -297,7 +298,10 @@ export default function BattlePage() {
     setCanStartBattle(false); 
   };
 
-  const playerDisplayMecha = playerMecha || { name: "Identify Your Mecha", imageUrl: "https://placehold.co/300x400.png", coreClass: "Unknown", marketValue: 0, id: '', rarity: 'Common', description: '' };
+  const playerDisplayMecha = playerMecha || { name: "Identify Your Mecha", imageUrl: null, coreClass: "Unknown", marketValue: 0, id: '', rarity: 'Common', description: '' };
+  const playerShouldUsePlaceholder = !playerDisplayMecha.imageUrl || playerDisplayMecha.imageUrl.includes('placehold.co');
+  const opponentShouldUsePlaceholder = !opponentInfo?.imageUrl || opponentInfo.imageUrl.includes('placehold.co');
+
 
   return (
     <div className="space-y-8">
@@ -428,15 +432,19 @@ export default function BattlePage() {
           <CardContent className="space-y-4">
             <div className="flex flex-col sm:flex-row items-center justify-around gap-4 p-4">
               <div className="flex flex-col items-center text-center w-full sm:w-2/5">
-                <div className={`h-48 w-full sm:h-64 relative rounded-lg overflow-hidden bg-muted border-2 ${playerMechaIdentified ? 'border-blue-500/50' : 'border-muted'} shadow-lg`}>
-                  <Image
-                    src={playerDisplayMecha.imageUrl || "https://placehold.co/300x400.png"}
-                    alt={playerDisplayMecha.name}
-                    fill
-                    sizes="(max-width: 640px) 100vw, 33vw"
-                    style={{objectFit: 'cover'}}
-                    data-ai-hint="player mecha"
-                  />
+                <div className={`h-48 w-full sm:h-64 relative rounded-lg overflow-hidden border-2 ${playerMechaIdentified ? 'border-blue-500/50' : 'border-muted'} shadow-lg`}>
+                  {playerShouldUsePlaceholder ? (
+                    <ImagePlaceholder iconType="mecha" dataAiHint="player mecha" className="w-full h-full" />
+                  ) : (
+                    <Image
+                      src={playerDisplayMecha.imageUrl!}
+                      alt={playerDisplayMecha.name}
+                      fill
+                      sizes="(max-width: 640px) 100vw, 33vw"
+                      style={{objectFit: 'cover'}}
+                      data-ai-hint="player mecha"
+                    />
+                  )}
                 </div>
                 <h3 className="mt-2 font-semibold text-lg text-blue-400">{playerDisplayMecha.name}</h3>
                 <p className="text-xs text-muted-foreground">{playerDisplayMecha.coreClass} (Value: {playerDisplayMecha.marketValue} VSD)</p>
@@ -445,15 +453,19 @@ export default function BattlePage() {
               <p className="text-4xl font-bold text-primary animate-pulse">VS</p>
 
               <div className="flex flex-col items-center text-center w-full sm:w-2/5">
-                 <div className={`h-48 w-full sm:h-64 relative rounded-lg overflow-hidden bg-muted border-2 ${opponentInfo ? 'border-red-500/50' : 'border-muted'} shadow-lg`}>
-                  <Image
-                    src={opponentInfo?.imageUrl || "https://placehold.co/300x400.png"}
-                    alt={opponentInfo?.name || "Opponent"}
-                    fill
-                    sizes="(max-width: 640px) 100vw, 33vw"
-                    style={{objectFit: 'cover'}}
-                    data-ai-hint="opponent mecha"
-                  />
+                 <div className={`h-48 w-full sm:h-64 relative rounded-lg overflow-hidden border-2 ${opponentInfo ? 'border-red-500/50' : 'border-muted'} shadow-lg`}>
+                  {opponentShouldUsePlaceholder ? (
+                     <ImagePlaceholder iconType="mecha" dataAiHint="opponent mecha" className="w-full h-full" />
+                  ) : (
+                    <Image
+                      src={opponentInfo!.imageUrl!}
+                      alt={opponentInfo?.name || "Opponent"}
+                      fill
+                      sizes="(max-width: 640px) 100vw, 33vw"
+                      style={{objectFit: 'cover'}}
+                      data-ai-hint="opponent mecha"
+                    />
+                  )}
                 </div>
                 <h3 className="mt-2 font-semibold text-lg text-red-400">{opponentInfo?.name || "Awaiting Opponent"}</h3>
                  <p className="text-xs text-muted-foreground">{opponentInfo?.mechaClass || (opponentInfo ? 'Unknown Class' : (playerMechaIdentified ? 'Select Opponent' : 'Identify Mecha First'))}</p>
@@ -472,7 +484,6 @@ export default function BattlePage() {
         </Card>
       </div>
 
-      {/* Sentinel Challenge Section - Always visible if Sentinels are available, challenge button enabled if playerMechaIdentified */}
       <Card className="bg-card/80 backdrop-blur-sm mt-8">
         <CardHeader>
           <CardTitle className="font-headline text-xl flex items-center">
@@ -484,30 +495,36 @@ export default function BattlePage() {
           {availableSentinels.length > 0 ? (
             <ScrollArea className="w-full">
               <div className="flex space-x-4 pb-4">
-                {availableSentinels.slice(0, 5).map(sentinel => (
-                  <Card key={sentinel.id} className="w-[200px] flex-shrink-0 bg-muted/30 hover:shadow-lg">
-                    <CardHeader className="p-2">
-                       <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-2">
-                        <Image src={sentinel.imageUrl} alt={sentinel.name} fill style={{objectFit: 'cover'}} sizes="200px" data-ai-hint="sentinel mecha"/>
-                      </div>
-                      <CardTitle className="text-sm font-semibold truncate">{sentinel.name}</CardTitle>
-                      <CardDescription className="text-xs">{sentinel.coreClass} - {sentinel.rarity}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="p-2 pt-0">
-                      <Button size="sm" variant="outline" className="w-full text-xs" onClick={() => handleChallengeSentinel(sentinel)} disabled={!playerMechaIdentified}>
-                        <Bot className="mr-1.5 h-3 w-3" /> Challenge
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ))}
+                {availableSentinels.slice(0, 5).map(sentinel => {
+                  const sentinelShouldUsePlaceholder = !sentinel.imageUrl || sentinel.imageUrl.includes('placehold.co');
+                  return (
+                    <Card key={sentinel.id} className="w-[200px] flex-shrink-0 bg-muted/30 hover:shadow-lg">
+                      <CardHeader className="p-2">
+                         <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-2">
+                          {sentinelShouldUsePlaceholder ? (
+                            <ImagePlaceholder iconType="mecha" dataAiHint="sentinel mecha" className="w-full h-full" />
+                          ) : (
+                            <Image src={sentinel.imageUrl!} alt={sentinel.name} fill style={{objectFit: 'cover'}} sizes="200px" data-ai-hint="sentinel mecha"/>
+                          )}
+                        </div>
+                        <CardTitle className="text-sm font-semibold truncate">{sentinel.name}</CardTitle>
+                        <CardDescription className="text-xs">{sentinel.coreClass} - {sentinel.rarity}</CardDescription>
+                      </CardHeader>
+                      <CardContent className="p-2 pt-0">
+                        <Button size="sm" variant="outline" className="w-full text-xs" onClick={() => handleChallengeSentinel(sentinel)} disabled={!playerMechaIdentified}>
+                          <Bot className="mr-1.5 h-3 w-3" /> Challenge
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </div>
             </ScrollArea>
           ) : (
-            <p className="text-muted-foreground">No HyperForge Sentinels available for challenge currently. More may be added as you forge Mechas or via updates.</p>
+            <p className="text-muted-foreground">No HyperForge Sentinels available for challenge currently.</p>
           )}
         </CardContent>
       </Card>
-
 
       <QRScannerModal
         isOpen={isScannerOpen}

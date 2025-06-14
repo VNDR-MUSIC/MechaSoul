@@ -8,29 +8,29 @@ export const PilotSexEnum = z.enum(['Male', 'Female', 'Non-binary', 'Unspecified
 export type PilotSex = z.infer<typeof PilotSexEnum>;
 
 export interface PilotVoiceLinesOutput {
-  pilotNarrativeAudioUrl: string; // Data URI for audio
-  commsEffectDescription: string; // Textual description for SFX
+  pilotNarrativeAudioUrl: string; 
+  commsEffectDescription: string; 
 }
 
 export interface Pilot {
   id: string;
   name: string;
   species: Species;
-  sex: PilotSex; // Added pilot sex
-  avatarUrl?: string; 
+  sex: PilotSex; 
+  avatarUrl?: string | null; // Can be null
   backstory?: string;
-  pronouns?: string; // Pronouns can be distinct from sex
+  pronouns?: string; 
   pilotTrait: string;
   voiceLines?: PilotVoiceLinesOutput; 
 }
 
 export interface CustomVoiceLinesOutput {
-  battleCryAudioUrl: string;        // Data URI for audio
-  weaponSoundAudioUrl: string;      // Data URI for synthesized weapon vocalization
-  weaponSoundVocalizationText: string; // The text that was synthesized for the weapon sound
-  voiceLineOnHitAudioUrl: string;   // Data URI for audio
-  voiceLineOnMissAudioUrl: string;  // Data URI for audio
-  voiceLineOnDefendAudioUrl: string;// Data URI for audio
+  battleCryAudioUrl: string;        
+  weaponSoundAudioUrl: string;      
+  weaponSoundVocalizationText: string; 
+  voiceLineOnHitAudioUrl: string;   
+  voiceLineOnMissAudioUrl: string;  
+  voiceLineOnDefendAudioUrl: string;
 }
 
 export interface BattleRecord {
@@ -39,7 +39,7 @@ export interface BattleRecord {
   opponentImageUrl?: string;
   opponentMechaClass?: string;
   result: 'Victory' | 'Defeat' | 'Draw';
-  date: string; // ISO string
+  date: string; 
   mechaName: string; 
   mechaId: string;   
   details?: string; 
@@ -53,7 +53,7 @@ export interface Mecha {
   description: string;
   backstory?: string;
   designPhilosophy?: string;
-  imageUrl: string; 
+  imageUrl: string | null; // Can be null
   qrCodeUrl: string; 
   stats?: {
     speed: number;
@@ -89,7 +89,7 @@ export interface LeaderboardEntry {
   mechaName: string;
   tier: 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Oni Class';
   points: number;
-  playerAvatar?: string;
+  playerAvatar?: string | null; // Can be null
 }
 
 // Input for mecha-soul-bot-design.ts flow
@@ -100,7 +100,7 @@ export interface GenerateMechaBotInput {
 
 // Output from mecha-soul-bot-design.ts flow - AI is ONLINE
 export interface GenerateMechaBotOutput {
-  botImage: string; // URL or data URI
+  botImage: string | null; // Can be null
   botName: string;
   description: string;
   backstory: string;
@@ -120,19 +120,20 @@ export interface PilotGenerationInput {
   pilotDescription?: string;
   pilotNameSuggestion?: string;
   speciesPreference: Species | 'Any';
-  sexPreference?: PilotSex | 'Any'; // Added sex preference
+  sexPreference?: PilotSex | 'Any'; 
 }
 
 // Output from pilot-generation-flow.ts - AI is ONLINE
-// This will infer PilotSex from the schema in pilot-generation-flow.ts
-export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines'>;
+export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines'> & {
+  avatarUrl?: string | null; // Ensure avatarUrl can be null here too
+};
 
 
 // Input for pilot-voice-lines-flow.ts
 export interface PilotVoiceLinesInput {
   pilotName: string;
   pilotSpecies: Species;
-  pilotSex: PilotSex; // Added pilot sex
+  pilotSex: PilotSex; 
   pilotDescription: string;
 }
 
@@ -169,7 +170,7 @@ export interface AssetBalance {
   asset: string;
   total: number;
   available: number;
-  iconUrl?: string;
+  iconUrl?: string | null; // Can be null
   aiHint?: string;
 }
 
@@ -183,11 +184,10 @@ export interface AssetPair {
   low24h?: number;
   volume24hBase?: number;
   volume24hQuote?: number;
-  baseAssetIconUrl?: string;
-  quoteAssetIconUrl?: string;
+  baseAssetIconUrl?: string | null; // Can be null
+  quoteAssetIconUrl?: string | null; // Can be null
   baseAssetAiHint?: string; 
   quoteAssetAiHint?: string; 
 }
 
-// Helper type for ElevenLabs TTS
 export type { TextToSpeechInput, TextToSpeechOutput } from '@/ai/flows/elevenlabs-helpers';

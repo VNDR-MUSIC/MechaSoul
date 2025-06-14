@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { NftMintControls } from './NftMintControls';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { format, parseISO } from 'date-fns';
+import { ImagePlaceholder } from './ImagePlaceholder';
 
 interface MechaDetailsSheetProps {
   mecha: Mecha | null;
@@ -83,11 +84,9 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
         const result = await generateVoiceLines({ 
             mechaDescription: currentMecha.description, 
             mechaName: currentMecha.name,
-            // battleCrySuggestion: `A mighty roar for ${currentMecha.name}!` // Example
         });
         setCurrentMecha(prev => prev ? { ...prev, voiceLines: result } : null);
         
-        // Update localStorage for this mecha if it's the lastForged or in recentlyForged
         const lastForgedRaw = localStorage.getItem('lastForgedMecha');
         if(lastForgedRaw) {
             let lastForged = JSON.parse(lastForgedRaw) as Mecha;
@@ -160,6 +159,10 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
     currentMecha.voiceLines.voiceLineOnDefendAudioUrl
   );
 
+  const shouldUsePlaceholderImage = !currentMecha.imageUrl || currentMecha.imageUrl.includes('placehold.co');
+  const shouldUsePlaceholderQR = !currentMecha.qrCodeUrl || currentMecha.qrCodeUrl.includes('placehold.co');
+  const pilotShouldUsePlaceholder = !currentMecha.pilot?.avatarUrl || currentMecha.pilot.avatarUrl.includes('placehold.co');
+
   return (
     <Sheet open={isOpen} onOpenChange={(open) => {
       onOpenChange(open);
@@ -169,14 +172,18 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
         <ScrollArea className="flex-grow">
           <SheetHeader className="p-6">
             <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden mb-4 border border-border">
-              <Image
-                src={currentMecha.imageUrl || "https://placehold.co/320x400.png"}
-                alt={currentMecha.name}
-                fill
-                style={{objectFit:"cover"}}
-                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                data-ai-hint="mecha portrait"
-              />
+              {shouldUsePlaceholderImage ? (
+                <ImagePlaceholder iconType="mecha" dataAiHint="mecha portrait" />
+              ) : (
+                <Image
+                  src={currentMecha.imageUrl!}
+                  alt={currentMecha.name}
+                  fill
+                  style={{objectFit:"cover"}}
+                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                  data-ai-hint="mecha portrait"
+                />
+              )}
               <Badge
                 className={`absolute top-2 right-2 text-sm font-bold ${rarityColors[currentMecha.rarity] || 'bg-gray-500'} ${currentMecha.rarity !== "Founder's Legacy" ? "text-white" : ""}`}
               >
@@ -234,8 +241,10 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                     <UserCircle size={20} className="text-accent" /> Pilot Information
                   </h4>
                   <div className="flex items-start gap-4">
-                    {currentMecha.pilot.avatarUrl ? (
-                      <div className="relative w-20 h-[100px] rounded-md border overflow-hidden flex-shrink-0">
+                    <div className="relative w-20 h-[100px] rounded-md border overflow-hidden flex-shrink-0">
+                      {pilotShouldUsePlaceholder || !currentMecha.pilot.avatarUrl ? (
+                         <ImagePlaceholder iconType="pilot" dataAiHint={`${currentMecha.pilot.species.toLowerCase().split(' ')[0]} pilot`} className="w-full h-full" aspectRatio="aspect-[4/5]" />
+                      ) : (
                         <Image
                           src={currentMecha.pilot.avatarUrl}
                           alt={currentMecha.pilot.name}
@@ -244,19 +253,8 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                           sizes="80px"
                           data-ai-hint={`${currentMecha.pilot.species.toLowerCase().split(' ')[0]} pilot`}
                         />
-                      </div>
-                    ) : (
-                      <div className="relative w-20 h-[100px] rounded-md border overflow-hidden flex-shrink-0">
-                        <Image
-                          src="https://placehold.co/80x100.png"
-                          alt="Pilot Avatar Placeholder"
-                          fill
-                          style={{objectFit:"cover"}}
-                          sizes="80px"
-                          data-ai-hint="pilot avatar"
-                        />
-                      </div>
-                    )}
+                      )}
+                    </div>
                     <div className="text-sm space-y-1">
                       <p><strong>Name:</strong> <span className="text-muted-foreground">{currentMecha.pilot.name}</span></p>
                       <p><strong>Species:</strong> <span className="text-muted-foreground">{currentMecha.pilot.species}</span></p>
@@ -378,19 +376,22 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
               </AccordionItem>
             </Accordion>
 
-
             <Separator />
 
             <div>
               <h4 className="font-semibold text-lg mb-2 text-foreground">QR Code & Sharing</h4>
-              <div className="flex justify-center p-2 bg-white rounded-md w-32 h-32 mx-auto">
-                <Image
-                  src={currentMecha.qrCodeUrl || "https://placehold.co/128x128.png"}
-                  alt={`${currentMecha.name} QR Code`}
-                  width={128}
-                  height={128}
-                  data-ai-hint="qr code"
-                />
+              <div className="flex justify-center p-2 bg-white rounded-md w-32 h-32 mx-auto shadow-md">
+                {shouldUsePlaceholderQR ? (
+                  <ImagePlaceholder iconType="generic" dataAiHint="qr code" aspectRatio="aspect-square" className="w-full h-full" />
+                ) : (
+                  <Image
+                    src={currentMecha.qrCodeUrl!}
+                    alt={`${currentMecha.name} QR Code`}
+                    width={128}
+                    height={128}
+                    data-ai-hint="qr code"
+                  />
+                )}
               </div>
               <div className="mt-4 flex flex-col sm:flex-row gap-2 justify-center">
                 <Button variant="outline" onClick={handleShareOnX} className="flex-1">

@@ -1,8 +1,8 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Lightbulb, Brain, TrendingUp, Puzzle, ShieldCheck, Users } from 'lucide-react';
-import Image from 'next/image';
+import { Lightbulb, Brain, TrendingUp, Puzzle, ShieldCheck, Users, BookOpen } from 'lucide-react';
+import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 
 export default function HiddenAgendaPage() {
   return (
@@ -82,7 +82,7 @@ export default function HiddenAgendaPage() {
                   Imagine a generation growing up understanding market forces, the potential of AI, and the principles of digital assets, not through dry textbooks, but through the thrill of forging their ultimate Mecha and mastering an in-game economy. This is education disguised as play, fostering skills for a rapidly evolving world.
                 </p>
               </div>
-              <Image src="https://placehold.co/600x400.png" alt="Futuristic Learning Environment" width={600} height={400} className="rounded-lg shadow-md" data-ai-hint="education tech" />
+              <ImagePlaceholder iconType={BookOpen} dataAiHint="education tech" aspectRatio="aspect-video" className="rounded-lg shadow-md" />
             </div>
           </CardContent>
         </Card>
@@ -125,5 +125,3 @@ export default function HiddenAgendaPage() {
     </div>
   );
 }
-
-    

@@ -1,15 +1,16 @@
 
 "use client";
 
-import type { Pilot, PilotSex } from '@/lib/types'; // Added PilotSex
+import type { Pilot, PilotSex } from '@/lib/types';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
-import { UserCircle, Volume2, Loader2, Sparkles, Binary, Users2, Brain, PlayCircle, VenetianMask, UserSquare2 } from 'lucide-react'; // Added icons
+import { UserCircle, Volume2, Loader2, Sparkles, Binary, Users2, Brain, PlayCircle, VenetianMask, UserSquare2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast'; 
 import { useState, useEffect } from 'react';
+import { ImagePlaceholder } from './ImagePlaceholder';
 
 interface PilotDetailsSheetProps {
   pilot: Pilot | null;
@@ -73,7 +74,7 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange, o
     }
   };
   
-  const sexDisplayIcon = (sex: Pilot['sex']) => {
+  const sexDisplayIcon = (sex?: Pilot['sex']) => { // Made sex optional
     switch(sex) {
       case 'Male': return <UserSquare2 size={16} className="text-sky-400" />;
       case 'Female': return <UserSquare2 size={16} className="text-pink-400" />;
@@ -83,10 +84,11 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange, o
     }
   };
 
-
-  const pilotSpeciesHint = currentPilot.species.toLowerCase().split(' ')[0];
-  const pilotSexHint = currentPilot.sex.toLowerCase();
+  const pilotSpeciesHint = (currentPilot.species || 'unknown').toLowerCase().split(' ')[0];
+  const pilotSexHint = (currentPilot.sex || 'unknown').toLowerCase();
+  const dataAiHint = `${pilotSpeciesHint} ${pilotSexHint} pilot GITS anime`;
   const hasActualAudio = currentPilot.voiceLines && currentPilot.voiceLines.pilotNarrativeAudioUrl;
+  const shouldUsePlaceholderImage = !currentPilot.avatarUrl || currentPilot.avatarUrl.includes('placehold.co');
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => {
@@ -97,20 +99,24 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange, o
         <ScrollArea className="flex-grow">
           <SheetHeader className="p-6">
             <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden mb-4 border border-border">
-              <Image
-                src={currentPilot.avatarUrl || "https://placehold.co/300x375.png"}
-                alt={currentPilot.name}
-                fill
-                style={{objectFit:"cover"}}
-                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                data-ai-hint={`${pilotSpeciesHint} ${pilotSexHint} pilot`}
-              />
+              {shouldUsePlaceholderImage ? (
+                <ImagePlaceholder iconType="pilot" dataAiHint={dataAiHint} />
+              ) : (
+                <Image
+                  src={currentPilot.avatarUrl!}
+                  alt={currentPilot.name}
+                  fill
+                  style={{objectFit:"cover"}}
+                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                  data-ai-hint={dataAiHint}
+                />
+              )}
             </div>
             <SheetTitle className="font-headline text-3xl text-accent">{currentPilot.name}</SheetTitle>
             <SheetDescription className="text-base text-muted-foreground flex items-center gap-2 flex-wrap">
               <span className="flex items-center gap-1.5">{speciesIcon()} {currentPilot.species}</span>
               <span className="text-muted-foreground/50 mx-1">|</span>
-              <span className="flex items-center gap-1.5">{sexDisplayIcon(currentPilot.sex)} {currentPilot.sex}</span>
+              <span className="flex items-center gap-1.5">{sexDisplayIcon(currentPilot.sex)} {currentPilot.sex || 'N/A'}</span>
               {currentPilot.pronouns && <span className="text-sm text-muted-foreground/80">({currentPilot.pronouns})</span>}
             </SheetDescription>
           </SheetHeader>

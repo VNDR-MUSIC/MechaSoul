@@ -11,8 +11,9 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import type { PilotGenerationInput as PilotGenInputType, PilotGenerationOutput as PilotGenOutputType, Species } from '@/lib/types';
-import { SpeciesEnum, PilotSexEnum } from '@/lib/types'; // Added PilotSexEnum
+import { SpeciesEnum, PilotSexEnum } from '@/lib/types';
 import {adminStorage} from '@/ai/firebase-admin';
+import { v4 as uuidv4 } from 'uuid';
 
 const PilotInputSchema = z.object({
   pilotDescription: z.string().optional().describe('A detailed description or persona for the pilot.'),
@@ -26,7 +27,7 @@ const PilotOutputSchema = z.object({
   name: z.string().describe('The full name of the pilot.'),
   species: SpeciesEnum.describe('The species of the pilot (Human, Alien Humanoid, or AI Construct).'),
   sex: PilotSexEnum.describe('The sex/gender of the pilot (Male, Female, Non-binary, or Unspecified).'),
-  avatarUrl: z.string().url().optional().describe('A public HTTPS URL to a portrait image of the Pilot. This could be a data URI if not uploaded.'),
+  avatarUrl: z.string().url().nullable().optional().describe('A public HTTPS URL to a portrait image of the Pilot. This could be a data URI if not uploaded, or null.'),
   backstory: z.string().optional().describe('A brief backstory or biographical information for the pilot.'),
   pronouns: z.string().optional().describe('The pronouns the pilot uses (e.g., She/Her, They/Them, He/Him, It/Its).'),
   pilotTrait: z.string().describe('A key trait or specialization of the pilot.'),
@@ -80,7 +81,7 @@ const pilotGenerationFlow = ai.defineFlow(
     console.log(`[PILOT GEN - AI] Generated text details for: ${pilotName}`);
 
     // 2. Generate Pilot Avatar Image
-    let avatarUrl = 'https://placehold.co/300x375.png'; // Default placeholder
+    let avatarUrl: string | null = null; // Initialize as null
     const imagePromptText = `A detailed portrait of a ${textOutput.sex} ${textOutput.species} pilot named '${pilotName}'. Description: "${textOutput.backstory || input.pilotDescription || 'A skilled pilot'}". Style: Ghost in the Shell (GITS) Japanese animation, cyberpunk aesthetic, detailed character portrait, vertical aspect ratio.`;
     
     console.log(`[PILOT IMAGE GEN - AI] Attempting image generation for Pilot: ${pilotName}`);
@@ -105,20 +106,20 @@ const pilotGenerationFlow = ai.defineFlow(
       console.log(`[PILOT IMAGE GEN - AI] Media object from Gemini:`, media);
       console.log(`[PILOT IMAGE GEN - AI] Full Gemini output details:`, JSON.stringify(history, null, 2));
 
-
       if (media?.url) {
-        avatarUrl = media.url; // Data URI
-        console.log(`[PILOT IMAGE GEN - AI] Successfully generated image data URI for ${pilotName}. Length: ${avatarUrl.length}`);
+        let imageDataUri = media.url; 
+        console.log(`[PILOT IMAGE GEN - AI] Successfully generated image data URI for ${pilotName}. Length: ${imageDataUri.length}`);
         
-        if (adminStorage && avatarUrl.startsWith('data:image')) {
-            const matches = avatarUrl.match(/^data:(image\/(.+));base64,(.*)$/);
+        if (adminStorage && imageDataUri.startsWith('data:image')) {
+            const matches = imageDataUri.match(/^data:(image\/(.+));base64,(.*)$/);
             if (matches && matches.length === 4) {
                 const mimeType = matches[1];
                 const fileExtension = matches[2];
                 const base64Data = matches[3];
                 const buffer = Buffer.from(base64Data, 'base64');
                 const pilotIdForFilename = textOutput.name.replace(/\s+/g, '_') || `pilot_${Date.now()}`;
-                const fileName = `pilots/${pilotIdForFilename}_${Date.now()}.${fileExtension}`;
+                const uniqueFilenamePart = uuidv4();
+                const fileName = `pilots/${pilotIdForFilename}_${uniqueFilenamePart}.${fileExtension}`;
                 const file = adminStorage.bucket().file(fileName);
                 
                 await file.save(buffer, { metadata: { contentType: mimeType } });
@@ -126,24 +127,31 @@ const pilotGenerationFlow = ai.defineFlow(
                 avatarUrl = file.publicUrl();
                 console.log(`[PILOT IMAGE GEN - AI] Pilot avatar uploaded to Firebase Storage: ${avatarUrl}`);
             } else {
-                console.warn(`[PILOT IMAGE GEN - AI] Could not parse data URI for Firebase Storage upload for ${pilotName}.`);
+                console.warn(`[PILOT IMAGE GEN - AI] Could not parse data URI for Firebase Storage upload for ${pilotName}. Data URI will be used if available.`);
+                avatarUrl = imageDataUri;
             }
+        } else if (imageDataUri.startsWith('data:image')) {
+             console.log('[PILOT IMAGE GEN - AI] Firebase adminStorage not configured. Using generated data URI directly.');
+            avatarUrl = imageDataUri;
+        } else {
+            console.warn(`[PILOT IMAGE GEN - AI] Generated media.url is not a data URI and adminStorage not used. Cannot process further. URL: ${imageDataUri}`);
+            // avatarUrl remains null
         }
-
       } else {
-        console.warn(`[PILOT IMAGE GEN - AI] Image generation did NOT return a media.url for ${pilotName}. Using placeholder.`);
+        console.warn(`[PILOT IMAGE GEN - AI] Image generation did NOT return a media.url for ${pilotName}. avatarUrl remains null.`);
       }
     } catch (error) {
       console.error(`[PILOT IMAGE GEN - AI] Error during image generation for ${pilotName}:`, error);
        if (error && typeof error === 'object' && (error as any).message) {
         console.error(`[PILOT IMAGE GEN - AI] Error message: ${(error as any).message}`);
       }
+      // avatarUrl remains null
     }
 
     return {
       ...textOutput,
       name: pilotName, 
-      avatarUrl: avatarUrl,
+      avatarUrl: avatarUrl, // This will be null if generation/upload fails
     };
   }
 );

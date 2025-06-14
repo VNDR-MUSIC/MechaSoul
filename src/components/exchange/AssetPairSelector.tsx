@@ -4,8 +4,9 @@
 import type { AssetPair } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
-import { TrendingUp, TrendingDown, ArrowRightLeft } from 'lucide-react';
+import { TrendingUp, TrendingDown, Package } from 'lucide-react'; // Package for generic token
 import Image from 'next/image';
+import { ImagePlaceholder } from '../game/ImagePlaceholder';
 
 interface AssetPairSelectorProps {
   assetPairs: AssetPair[];
@@ -17,21 +18,28 @@ export function AssetPairSelector({ assetPairs, selectedPair, onPairChange }: As
   const priceChangeColor = selectedPair.priceChangePercent && selectedPair.priceChangePercent >= 0 ? 'text-green-500' : 'text-red-500';
   const PriceChangeIcon = selectedPair.priceChangePercent && selectedPair.priceChangePercent >= 0 ? TrendingUp : TrendingDown;
 
-  const baseAssetIconSrc = selectedPair.baseAssetIconUrl || `https://placehold.co/32x32.png`;
+  const baseAssetIconSrc = selectedPair.baseAssetIconUrl;
+  const shouldUseBasePlaceholder = !baseAssetIconSrc || baseAssetIconSrc.includes('placehold.co');
 
   return (
     <Card className="bg-card/70 backdrop-blur-md">
       <CardContent className="p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Image 
-              src={baseAssetIconSrc} 
-              alt={selectedPair.baseAsset} 
-              width={32} 
-              height={32} 
-              className="rounded-full" 
-              data-ai-hint={selectedPair.baseAssetAiHint || "token symbol"}
-            />
+            <div className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center bg-muted/20">
+              {shouldUseBasePlaceholder ? (
+                <ImagePlaceholder iconType={Package} className="w-full h-full" aspectRatio="aspect-square" dataAiHint={selectedPair.baseAssetAiHint || "token symbol"} />
+              ) : (
+                <Image 
+                  src={baseAssetIconSrc!} 
+                  alt={selectedPair.baseAsset} 
+                  width={32} 
+                  height={32} 
+                  className="object-cover"
+                  data-ai-hint={selectedPair.baseAssetAiHint || "token symbol"}
+                />
+              )}
+            </div>
             <Select value={selectedPair.symbol} onValueChange={onPairChange}>
               <SelectTrigger className="w-[150px] text-lg font-bold border-none shadow-none focus:ring-0 !bg-transparent p-0 h-auto">
                 <SelectValue placeholder="Select Pair" />
@@ -76,4 +84,3 @@ export function AssetPairSelector({ assetPairs, selectedPair, onPairChange }: As
     </Card>
   );
 }
-

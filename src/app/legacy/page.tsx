@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { useState, useEffect } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { ImagePlaceholder } from '@/components/game/ImagePlaceholder'; // Import placeholder
 
 const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   if (!rarity) return 50;
@@ -24,7 +25,7 @@ const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   }
 };
 
-const founderMechas: Mecha[] = [
+const founderMechasData: Omit<Mecha, 'imageUrl' | 'qrCodeUrl'>[] = [ // imageUrl and qrCodeUrl will be handled by MechaCard or set to null
   {
     id: 'LEGACY-BRENTWOOD-001',
     name: "Brentwood's Guardian",
@@ -33,8 +34,6 @@ const founderMechas: Mecha[] = [
     description: "A colossal, heavily-armored sentinel, Brentwood's Guardian stands as an unbreachable fortress. Its gleaming white and cobalt blue chassis is adorned with gold trim, signifying its royal status. Towering in height, it features an advanced energy shield system capable of absorbing massive amounts of damage, and its primary weapon is a particle projection cannon integrated into its right arm. Its silhouette is broad and imposing, designed for ultimate defense and steadfast protection.",
     backstory: "Forged by Preston Johnson as a testament to his eldest son Brentwood's quiet strength, unwavering resolve, and protective nature. This Mecha embodies the spirit of a true guardian, destined to shield the innocent and uphold justice within the HyperForge Protocol.",
     designPhilosophy: "To stand as an unyielding bulwark against chaos, a beacon of hope and tactical superiority. Its design prioritizes defense and resilience above all else.",
-    imageUrl: 'https://placehold.co/300x400.png', // data-ai-hint will be "guardian mecha"
-    qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::LEGACY-BRENTWOOD-001`,
     stats: { power: 80, armor: 100, speed: 60, syncRate: 85, luck: 70 },
     marketValue: getInitialMarketValueByRarity("Founder's Legacy"),
     battleHistory: [],
@@ -47,8 +46,6 @@ const founderMechas: Mecha[] = [
     description: "Sleek and aerodynamic, Trenton's Titanwing resembles a formidable fighter jet fused with an agile humanoid form. Its primary colors are crimson red and gunmetal grey, with glowing orange energy conduits tracing its frame. It boasts large, variable-geometry wings for hypersonic flight and maneuverability, and is armed with twin plasma cannons and agile energy blades. Its silhouette is sharp and aggressive, built for speed and aerial dominance.",
     backstory: "Inspired by his son Trenton's bold ambition, sharp intellect, and love for speed, Preston Johnson created the Titanwing. It represents the drive to soar above challenges and command the battlefield with unmatched agility and precision.",
     designPhilosophy: "To rule the skies with unparalleled speed and surgical striking power. Its design emphasizes agility, aerial combat prowess, and rapid engagement.",
-    imageUrl: 'https://placehold.co/300x400.png', // data-ai-hint will be "jet mecha"
-    qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::LEGACY-TRENTON-002`,
     stats: { power: 90, armor: 75, speed: 95, syncRate: 80, luck: 65 },
     marketValue: getInitialMarketValueByRarity("Founder's Legacy"),
     battleHistory: [],
@@ -61,8 +58,6 @@ const founderMechas: Mecha[] = [
     description: "Maxwell's Terraformer is a massive, quadrupedal Mecha built like an unstoppable siege engine. Its chassis is a rugged, earth-toned olive drab and metallic bronze, heavily armored and capable of traversing any terrain. It features a devastating shoulder-mounted railgun and multiple missile pods, designed for overwhelming firepower and battlefield reshaping capabilities. Its silhouette is low-slung and wide, emphasizing stability and raw destructive power.",
     backstory: "Reflecting his youngest son Maxwell's immense creative power, boundless energy, and unyielding determination, Preston Johnson forged the Terraformer. This Mecha is a symbol of the ability to reshape the world and overcome any obstacle through sheer force and ingenuity.",
     designPhilosophy: "To be an unstoppable force of nature, capable of altering the very ground it walks upon and delivering overwhelming offensive might.",
-    imageUrl: 'https://placehold.co/300x400.png', // data-ai-hint will be "tank mecha"
-    qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::LEGACY-MAXWELL-003`,
     stats: { power: 95, armor: 95, speed: 50, syncRate: 75, luck: 75 },
     marketValue: getInitialMarketValueByRarity("Founder's Legacy"),
     battleHistory: [],
@@ -77,8 +72,10 @@ export default function LegacyPage() {
   const [legacyMechas, setLegacyMechas] = useState<Mecha[]>([]);
 
   useEffect(() => {
-    const processedFounderMechas = founderMechas.map(mecha => ({
-      ...mecha,
+    const processedFounderMechas = founderMechasData.map(mechaData => ({
+      ...mechaData,
+      imageUrl: null, // Explicitly set to null to trigger placeholder
+      qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaData.id}`,
     }));
     setLegacyMechas(processedFounderMechas);
   }, []);
@@ -134,7 +131,7 @@ export default function LegacyPage() {
           {legacyMechas.map((mecha) => (
             <MechaCard
               key={mecha.id}
-              mecha={mecha}
+              mecha={mecha} // MechaCard will use ImagePlaceholder due to imageUrl being null
               onViewDetails={viewMechaDetails}
               className="border-2 border-yellow-400/50 shadow-yellow-400/20 hover:shadow-yellow-400/40"
             />
@@ -164,5 +161,3 @@ export default function LegacyPage() {
     </div>
   );
 }
-
-    

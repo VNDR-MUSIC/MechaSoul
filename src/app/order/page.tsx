@@ -11,13 +11,14 @@ import { TradeHistory } from '@/components/exchange/TradeHistory';
 import { OpenOrdersTable } from '@/components/exchange/OpenOrdersTable';
 import { Balances } from '@/components/exchange/Balances';
 import type { AssetPair, OrderBookEntry, TradeEntry, OpenOrderEntry, AssetBalance, Mecha } from '@/lib/types';
-import { CandlestickChart, RefreshCw } from 'lucide-react';
+import { CandlestickChart, RefreshCw, Package } from 'lucide-react'; // Added Package for generic token
 import { Button } from '@/components/ui/button';
 
 const VSD_ICON_URL = "https://indiemedia.llc/vsdlogo.jpg";
-const SOUL_ICON_URL = "https://placehold.co/32x32.png"; 
-const DEFAULT_MECHA_ICON_URL = "https://placehold.co/32x32.png";
-const DEFAULT_MECHA_TOKEN_PRICE = 50; // Default VSD value for MECHA token
+// SOUL_ICON_URL and DEFAULT_MECHA_ICON_URL will now be null to trigger ImagePlaceholder
+const SOUL_ICON_URL = null; 
+const DEFAULT_MECHA_ICON_URL = null;
+const DEFAULT_MECHA_TOKEN_PRICE = 50; 
 
 export default function OrderPage() {
   const [selectedPair, setSelectedPair] = useState<AssetPair | null>(null);
@@ -38,44 +39,20 @@ export default function OrderPage() {
       let mechaTokenAiHint = "mecha token";
       let mechaTokenPrice = DEFAULT_MECHA_TOKEN_PRICE;
 
-      // Prioritize lastForgedMecha for icon and price
       const lastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
       if (lastForgedMechaRaw) {
         try {
           const lastForgedMecha = JSON.parse(lastForgedMechaRaw) as Mecha;
-          if (lastForgedMecha.imageUrl) {
+          if (lastForgedMecha.imageUrl && !lastForgedMecha.imageUrl.includes('placehold.co')) {
              mechaTokenIconUrl = lastForgedMecha.imageUrl;
-             mechaTokenAiHint = "mecha token"; // Keep it generic for the token itself
           }
           if (typeof lastForgedMecha.marketValue === 'number') {
             mechaTokenPrice = lastForgedMecha.marketValue;
           }
         } catch (e) {
           console.error("Error parsing lastForgedMecha for market value/icon", e);
-          const preferredMechaIconRaw = localStorage.getItem('preferredMechaTokenIcon');
-          if (preferredMechaIconRaw) {
-            try {
-              const preferredIconData = JSON.parse(preferredMechaIconRaw);
-              mechaTokenIconUrl = preferredIconData.imageUrl || DEFAULT_MECHA_ICON_URL;
-              mechaTokenAiHint = "mecha token";
-            } catch (prefError) {
-              console.error("Error parsing preferredMechaTokenIcon", prefError);
-            }
-          }
-        }
-      } else {
-        const preferredMechaIconRaw = localStorage.getItem('preferredMechaTokenIcon');
-        if (preferredMechaIconRaw) {
-          try {
-            const preferredIconData = JSON.parse(preferredMechaIconRaw);
-            mechaTokenIconUrl = preferredIconData.imageUrl || DEFAULT_MECHA_ICON_URL;
-            mechaTokenAiHint = "mecha token";
-          } catch (e) {
-            console.error("Error parsing preferredMechaTokenIcon", e);
-          }
         }
       }
-
 
       const initialAssetPairs: AssetPair[] = [
         { 
@@ -88,7 +65,7 @@ export default function OrderPage() {
           low24h: mechaTokenPrice * 0.95, 
           volume24hBase: Math.random() * 1000, 
           volume24hQuote: Math.random() * 1000 * mechaTokenPrice, 
-          baseAssetIconUrl: mechaTokenIconUrl,
+          baseAssetIconUrl: mechaTokenIconUrl, // Can be null
           quoteAssetIconUrl: VSD_ICON_URL,
           baseAssetAiHint: mechaTokenAiHint,
           quoteAssetAiHint: "token currency",
@@ -103,7 +80,7 @@ export default function OrderPage() {
           low24h: 10,
           volume24hBase: Math.random() * 5000,
           volume24hQuote: Math.random() * 5000 * 10.50,
-          baseAssetIconUrl: SOUL_ICON_URL,
+          baseAssetIconUrl: SOUL_ICON_URL, // Will be null
           quoteAssetIconUrl: VSD_ICON_URL,
           baseAssetAiHint: "soul token",
           quoteAssetAiHint: "token currency",
@@ -158,9 +135,8 @@ export default function OrderPage() {
             if (typeof lastForgedMecha.marketValue === 'number') {
                 newMechaPrice = lastForgedMecha.marketValue;
             }
-            if (lastForgedMecha.imageUrl) {
+            if (lastForgedMecha.imageUrl && !lastForgedMecha.imageUrl.includes('placehold.co')) {
                 newMechaIconUrl = lastForgedMecha.imageUrl;
-                newMechaAiHint = "mecha token";
             }
         } catch (e) { /* ignore */ }
     }
@@ -172,7 +148,8 @@ export default function OrderPage() {
         prevSelPair && prevSelPair.symbol === 'MECHA/VSD' ? { ...prevSelPair, lastPrice: newMechaPrice, baseAssetIconUrl: newMechaIconUrl, baseAssetAiHint: newMechaAiHint } : prevSelPair
     );
     setBalances(prevBalances => prevBalances.map(b => 
-        b.asset === 'MECHA' ? { ...b, iconUrl: newMechaIconUrl, aiHint: newMechaAiHint } : b
+        b.asset === 'MECHA' ? { ...b, iconUrl: newMechaIconUrl, aiHint: newMechaAiHint } : 
+        b.asset === 'SOUL' ? { ...b, iconUrl: SOUL_ICON_URL, aiHint: "soul token"} : b // Ensure SOUL uses its placeholder
     ));
 
     if (selectedPair) {

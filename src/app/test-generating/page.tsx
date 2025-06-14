@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 
 
 // Import AI actions
@@ -249,16 +250,24 @@ export default function TestGeneratingPage() {
                 <p className="font-semibold">Output:</p>
                 <pre className="bg-muted p-3 rounded-md text-xs overflow-x-auto max-h-96">{JSON.stringify(results.data, null, 2)}</pre>
                 
-                {(results.testName === "Mecha Design" && results.data?.botImage) && (
+                {(results.testName === "Mecha Design") && (
                   <div>
                     <p className="font-semibold mt-2">Generated Mecha Image:</p>
-                    <Image src={results.data.botImage} alt="Generated Mecha" width={200} height={266} className="rounded-md border" data-ai-hint="generated mecha"/>
+                    {(!results.data?.botImage || results.data.botImage.includes('placehold.co')) ? (
+                        <ImagePlaceholder iconType="mecha" dataAiHint="generated mecha" className="w-[200px] h-[266px]" />
+                    ) : (
+                        <Image src={results.data.botImage} alt="Generated Mecha" width={200} height={266} className="rounded-md border" data-ai-hint="generated mecha"/>
+                    )}
                   </div>
                 )}
-                {(results.testName === "Pilot Design" && results.data?.avatarUrl) && (
+                {(results.testName === "Pilot Design") && (
                   <div>
                     <p className="font-semibold mt-2">Generated Pilot Avatar:</p>
-                    <Image src={results.data.avatarUrl} alt="Generated Pilot" width={200} height={250} className="rounded-md border" data-ai-hint="generated pilot"/>
+                     {(!results.data?.avatarUrl || results.data.avatarUrl.includes('placehold.co')) ? (
+                        <ImagePlaceholder iconType="pilot" dataAiHint="generated pilot" className="w-[200px] h-[250px]" />
+                    ) : (
+                        <Image src={results.data.avatarUrl} alt="Generated Pilot" width={200} height={250} className="rounded-md border" data-ai-hint="generated pilot"/>
+                    )}
                   </div>
                 )}
 

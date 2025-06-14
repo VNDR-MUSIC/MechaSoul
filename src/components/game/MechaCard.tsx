@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ImagePlaceholder } from './ImagePlaceholder';
 
 interface MechaCardProps {
   mecha: Mecha;
@@ -29,7 +30,7 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
   
   const holographicStyle = "relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent";
 
-  let aiHint = "mecha gits"; // Default hint
+  let aiHint = "mecha gits"; 
 
   if (mecha.rarity === "Founder's Legacy") {
     if (mecha.id.includes("BRENTWOOD")) aiHint = "guardian mecha";
@@ -44,38 +45,35 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
     } else {
         aiHint = `${mecha.rarity.toLowerCase()} mecha`;
     }
-    // Further refine hints based on core class keywords
-    if (coreClassLower.includes("tank") || mecha.description?.toLowerCase().includes("tank")) {
-      aiHint = "mecha tank";
-    } else if (coreClassLower.includes("jet") || mecha.description?.toLowerCase().includes("jet") || coreClassLower.includes("sky") || coreClassLower.includes("aerial")) {
-      aiHint = "mecha jet";
-    } else if (coreClassLower.includes("drone") || mecha.description?.toLowerCase().includes("tiny")) {
-      aiHint = "mecha drone";
-    } else if (coreClassLower.includes("quadruped") || mecha.description?.toLowerCase().includes("four-legged")) {
-      aiHint = "quadruped mecha";
-    } else if (coreClassLower.includes("bipedal") || mecha.description?.toLowerCase().includes("humanoid") || mecha.description?.toLowerCase().includes("two legs")) {
-      aiHint = "bipedal mecha";
-    }
+    if (coreClassLower.includes("tank") || mecha.description?.toLowerCase().includes("tank")) aiHint = "mecha tank";
+    else if (coreClassLower.includes("jet") || mecha.description?.toLowerCase().includes("jet") || coreClassLower.includes("sky") || coreClassLower.includes("aerial")) aiHint = "mecha jet";
+    else if (coreClassLower.includes("drone") || mecha.description?.toLowerCase().includes("tiny")) aiHint = "mecha drone";
+    else if (coreClassLower.includes("quadruped") || mecha.description?.toLowerCase().includes("four-legged")) aiHint = "quadruped mecha";
+    else if (coreClassLower.includes("bipedal") || mecha.description?.toLowerCase().includes("humanoid") || mecha.description?.toLowerCase().includes("two legs")) aiHint = "bipedal mecha";
   } else {
     aiHint = `${mecha.rarity.toLowerCase()} mecha`;
   }
-  // Ensure hint is max two words
   aiHint = aiHint.split(' ').slice(0, 2).join(' ');
 
+  const shouldUsePlaceholder = !mecha.imageUrl || mecha.imageUrl.includes('placehold.co');
 
   return (
     <Card className={cn("bg-card/70 backdrop-blur-md shadow-xl hover:shadow-primary/30 transition-all duration-300 flex flex-col group", holographicStyle, className)}>
       <CardHeader className="p-4">
         <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-3">
-          <Image
-            src={mecha.imageUrl || "https://placehold.co/300x400.png"}
-            alt={mecha.name}
-            fill
-            style={{objectFit:"cover"}}
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            className="transform group-hover:scale-105 transition-transform duration-300"
-            data-ai-hint={aiHint}
-          />
+          {shouldUsePlaceholder ? (
+            <ImagePlaceholder iconType="mecha" dataAiHint={aiHint} />
+          ) : (
+            <Image
+              src={mecha.imageUrl!} // We've checked it's not falsy
+              alt={mecha.name}
+              fill
+              style={{objectFit:"cover"}}
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              className="transform group-hover:scale-105 transition-transform duration-300"
+              data-ai-hint={aiHint} // data-ai-hint is on placeholder if used, or here otherwise
+            />
+          )}
            <Badge 
             className={cn(
               "absolute top-2 right-2 text-xs font-bold",
@@ -112,14 +110,18 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
         )}
       </CardContent>
       <CardFooter className="p-4 flex flex-col sm:flex-row justify-between items-center gap-2">
-        <Image 
-          src={mecha.qrCodeUrl || "https://placehold.co/64x64.png"}
-          alt="QR Code" 
-          width={48} 
-          height={48} 
-          className="rounded border border-border p-0.5 bg-white"
-          data-ai-hint="qr code"
-        />
+        {mecha.qrCodeUrl && !mecha.qrCodeUrl.includes('placehold.co') ? (
+          <Image 
+            src={mecha.qrCodeUrl}
+            alt="QR Code" 
+            width={48} 
+            height={48} 
+            className="rounded border border-border p-0.5 bg-white"
+            data-ai-hint="qr code"
+          />
+        ) : (
+           <ImagePlaceholder iconType="generic" className="w-12 h-12" aspectRatio="aspect-square" dataAiHint="qr code" />
+        )}
         {onViewDetails && (
           <Button variant="outline" size="sm" onClick={() => onViewDetails(mecha)} className="border-primary text-primary hover:bg-primary hover:text-primary-foreground w-full sm:w-auto">
             View Details
@@ -129,5 +131,3 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
     </Card>
   );
 }
-
-    
