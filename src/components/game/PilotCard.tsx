@@ -36,8 +36,8 @@ const sexIcon = (sex: Pilot['sex']) => {
 export function PilotCard({ pilot, onViewDetails, className }: PilotCardProps) {
   
   const holographicStyle = "relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent";
-  const pilotSpeciesHint = pilot.species.toLowerCase().split(' ')[0];
-  const pilotSexHint = pilot.sex.toLowerCase();
+  const pilotSpeciesHint = (pilot.species || 'unknown').toLowerCase().split(' ')[0];
+  const pilotSexHint = (pilot.sex || 'unknown').toLowerCase();
 
   return (
     <Card className={cn("bg-card/70 backdrop-blur-md shadow-xl hover:shadow-accent/30 transition-all duration-300 flex flex-col group", holographicStyle, className)}>
