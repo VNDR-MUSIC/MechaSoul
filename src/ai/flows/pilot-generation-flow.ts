@@ -104,14 +104,14 @@ const pilotGenerationFlow = ai.defineFlow(
       });
       
       console.log(`[PILOT IMAGE GEN - AI] Media object from Gemini:`, media);
-      console.log(`[PILOT IMAGE GEN - AI] Full Gemini output details:`, JSON.stringify(history, null, 2));
+      // console.log(`[PILOT IMAGE GEN - AI] Full Gemini output details:`, JSON.stringify(history, null, 2)); // Verbose
 
-      if (media?.url) {
+      if (media?.url && media.url.startsWith('data:image')) {
         let imageDataUri = media.url; 
         console.log(`[PILOT IMAGE GEN - AI] Successfully generated image data URI for ${pilotName}. Length: ${imageDataUri.length}`);
         let uploadedImageUrl: string | null = null;
         
-        if (adminStorage && imageDataUri.startsWith('data:image')) {
+        if (adminStorage) {
             try {
                 const matches = imageDataUri.match(/^data:(image\/(.+));base64,(.*)$/);
                 if (matches && matches.length === 4) {
@@ -133,21 +133,20 @@ const pilotGenerationFlow = ai.defineFlow(
                 }
             } catch (uploadError) {
                 console.error(`[PILOT IMAGE GEN - AI] Firebase Storage upload failed for ${pilotName}:`, uploadError);
-                // uploadedImageUrl remains null
             }
+        } else {
+             console.warn(`[PILOT IMAGE GEN - AI] adminStorage not configured. Skipping Firebase Storage upload for ${pilotName}.`);
         }
         
         if (uploadedImageUrl) {
             avatarUrl = uploadedImageUrl;
-        } else if (imageDataUri.startsWith('data:image')) {
-             console.log('[PILOT IMAGE GEN - AI] Using generated data URI as fallback or because adminStorage was not configured/upload failed.');
-            avatarUrl = imageDataUri;
         } else {
-            console.warn(`[PILOT IMAGE GEN - AI] Generated media.url is not a data URI and no uploaded image available. URL was: ${imageDataUri}`);
-            // avatarUrl remains null
+             // If upload failed or wasn't possible, avatarUrl remains null.
+             // The UI will use a placeholder if avatarUrl is null.
+             console.warn(`[PILOT IMAGE GEN - AI] Avatar for ${pilotName} not uploaded to Firebase Storage. avatarUrl remains null.`);
         }
       } else {
-        console.warn(`[PILOT IMAGE GEN - AI] Image generation did NOT return a media.url for ${pilotName}. avatarUrl remains null.`);
+        console.warn(`[PILOT IMAGE GEN - AI] Image generation did NOT return a valid data URI for ${pilotName}. avatarUrl remains null.`);
       }
     } catch (error) {
       console.error(`[PILOT IMAGE GEN - AI] Error during image generation for ${pilotName}:`, error);
@@ -160,8 +159,7 @@ const pilotGenerationFlow = ai.defineFlow(
     return {
       ...textOutput,
       name: pilotName, 
-      avatarUrl: avatarUrl,
+      avatarUrl: avatarUrl, // This will be the Firebase URL or null
     };
   }
 );
-

@@ -105,12 +105,12 @@ const mechaBotDesignFlow = ai.defineFlow(
 
       console.log(`[MECHA IMAGE GEN - AI] Media object from Gemini:`, media);
 
-      if (media?.url) {
+      if (media?.url && media.url.startsWith('data:image')) {
         let imageDataUri = media.url; 
         console.log(`[MECHA IMAGE GEN - AI] Successfully generated image data URI for ${actualBotName}. Length: ${imageDataUri.length}`);
         let uploadedImageUrl: string | null = null;
 
-        if (adminStorage && imageDataUri.startsWith('data:image')) {
+        if (adminStorage) {
             try {
                 const matches = imageDataUri.match(/^data:(image\/(.+));base64,(.*)$/);
                 if (matches && matches.length === 4) {
@@ -127,25 +127,25 @@ const mechaBotDesignFlow = ai.defineFlow(
                     uploadedImageUrl = file.publicUrl(); 
                     console.log(`[MECHA IMAGE GEN - AI] Image uploaded to Firebase Storage: ${uploadedImageUrl}`);
                 } else {
-                     console.warn(`[MECHA IMAGE GEN - AI] Could not parse data URI for Firebase Storage upload.`);
+                     console.warn(`[MECHA IMAGE GEN - AI] Could not parse data URI for Firebase Storage upload for ${actualBotName}.`);
                 }
             } catch (uploadError) {
                 console.error(`[MECHA IMAGE GEN - AI] Firebase Storage upload failed for ${actualBotName}:`, uploadError);
-                // uploadedImageUrl remains null, will fallback to data URI if possible below
             }
+        } else {
+            console.warn(`[MECHA IMAGE GEN - AI] adminStorage not configured. Skipping Firebase Storage upload for ${actualBotName}.`);
         }
         
         if (uploadedImageUrl) {
             botImage = uploadedImageUrl;
-        } else if (imageDataUri.startsWith('data:image')) {
-            console.log('[MECHA IMAGE GEN - AI] Using generated data URI as fallback or because adminStorage was not configured/upload failed.');
-            botImage = imageDataUri;
         } else {
-            console.warn(`[MECHA IMAGE GEN - AI] Generated media.url is not a data URI and no uploaded image available. URL was: ${imageDataUri}`);
-            // botImage remains null
+            // If upload failed or wasn't possible, botImage remains null.
+            // The UI will use a placeholder if botImage is null.
+            console.warn(`[MECHA IMAGE GEN - AI] Image for ${actualBotName} not uploaded to Firebase Storage. botImage remains null.`);
         }
+
       } else {
-        console.warn(`[MECHA IMAGE GEN - AI] Image generation did NOT return a media.url. botImage remains null.`);
+        console.warn(`[MECHA IMAGE GEN - AI] Image generation did NOT return a valid data URI. botImage remains null.`);
       }
     } catch (error) {
       console.error(`[MECHA IMAGE GEN - AI] Error during image generation for ${actualBotName}:`, error);
@@ -158,7 +158,7 @@ const mechaBotDesignFlow = ai.defineFlow(
     return {
       ...textOutput,
       botName: actualBotName,
-      botImage: botImage,
+      botImage: botImage, // This will be the Firebase URL or null
     };
   }
 );
