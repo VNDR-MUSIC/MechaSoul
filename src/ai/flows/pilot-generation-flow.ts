@@ -70,25 +70,27 @@ const pilotGenerationFlow = ai.defineFlow(
     outputSchema: PilotOutputSchema,
   },
   async (input) => {
-    console.log('[PILOT GEN - AI] Received input:', input);
+    console.log('[PILOT GEN - AI FLOW] Received input:', JSON.stringify(input));
 
     // 1. Generate Pilot Text Details
     const { output: textOutput } = await pilotPrompt(input);
     if (!textOutput) {
+      console.error('[PILOT GEN - AI FLOW] Failed to generate Pilot text details from prompt.');
       throw new Error('Failed to generate Pilot text details.');
     }
     const pilotName = textOutput.name || `Pilot-${Date.now().toString().slice(-4)}`;
-    console.log(`[PILOT GEN - AI] Generated text details for: ${pilotName}`);
+    console.log(`[PILOT GEN - AI FLOW] Generated text details for: ${pilotName}`);
 
     // 2. Generate Pilot Avatar Image
     let avatarUrl: string | null = null;
     const imagePromptText = `A detailed portrait of a ${textOutput.sex || 'pilot'} ${textOutput.species} pilot named '${pilotName}'. Description: "${textOutput.backstory || input.pilotDescription || 'A skilled pilot'}". Style: Ghost in the Shell (GITS) Japanese animation, cyberpunk aesthetic, detailed character portrait, vertical aspect ratio.`;
     
-    console.log(`[PILOT IMAGE GEN - AI] Attempting image generation for Pilot: ${pilotName}`);
-    console.log(`[PILOT IMAGE GEN - AI] Image Prompt Text for Gemini: ${imagePromptText}`);
+    console.log(`[PILOT IMAGE GEN - AI FLOW] Attempting image generation for Pilot: ${pilotName}`);
+    // console.log(`[PILOT IMAGE GEN - AI FLOW] Image Prompt Text for Gemini: ${imagePromptText}`); // Can be verbose
 
     try {
-      const { media, history } = await ai.generate({
+      console.log(`[PILOT IMAGE GEN - AI FLOW] Calling Gemini for image generation...`);
+      const { media } = await ai.generate({
         model: 'googleai/gemini-2.0-flash-exp',
         prompt: imagePromptText,
         config: {
@@ -100,18 +102,17 @@ const pilotGenerationFlow = ai.defineFlow(
             { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
           ],
         },
-        returnToolRequests: true,
+        returnToolRequests: true, // Though not actively using tools here, it's good practice if errors are related to unexpected tool requests.
       });
       
-      console.log(`[PILOT IMAGE GEN - AI] Media object from Gemini:`, media);
-      // console.log(`[PILOT IMAGE GEN - AI] Full Gemini output details:`, JSON.stringify(history, null, 2)); // Verbose
+      console.log(`[PILOT IMAGE GEN - AI FLOW] Media object received from Gemini for ${pilotName}. Has URL: ${!!media?.url}`);
 
       if (media?.url && media.url.startsWith('data:image')) {
-        let imageDataUri = media.url; 
-        console.log(`[PILOT IMAGE GEN - AI] Successfully generated image data URI for ${pilotName}. Length: ${imageDataUri.length}`);
-        let uploadedImageUrl: string | null = null;
+        const imageDataUri = media.url; 
+        console.log(`[PILOT IMAGE GEN - AI FLOW] Successfully generated image data URI for ${pilotName}. Length: ${imageDataUri.length}`);
         
         if (adminStorage) {
+            console.log(`[PILOT IMAGE GEN - AI FLOW] adminStorage is available. Attempting Firebase Storage upload for ${pilotName}.`);
             try {
                 const matches = imageDataUri.match(/^data:(image\/(.+));base64,(.*)$/);
                 if (matches && matches.length === 4) {
@@ -124,42 +125,37 @@ const pilotGenerationFlow = ai.defineFlow(
                     const fileName = `pilots/${pilotIdForFilename}_${uniqueFilenamePart}.${fileExtension}`;
                     const file = adminStorage.bucket().file(fileName);
                     
+                    console.log(`[PILOT IMAGE GEN - AI FLOW] Uploading ${fileName} to Firebase Storage...`);
                     await file.save(buffer, { metadata: { contentType: mimeType } });
                     await file.makePublic();
-                    uploadedImageUrl = file.publicUrl();
-                    console.log(`[PILOT IMAGE GEN - AI] Pilot avatar uploaded to Firebase Storage: ${uploadedImageUrl}`);
+                    avatarUrl = file.publicUrl();
+                    console.log(`[PILOT IMAGE GEN - AI FLOW] Pilot avatar successfully uploaded to Firebase Storage: ${avatarUrl}`);
                 } else {
-                    console.warn(`[PILOT IMAGE GEN - AI] Could not parse data URI for Firebase Storage upload for ${pilotName}.`);
+                    console.warn(`[PILOT IMAGE GEN - AI FLOW] Could not parse data URI for Firebase Storage upload for ${pilotName}. Avatar will be null.`);
+                    avatarUrl = null;
                 }
-            } catch (uploadError) {
-                console.error(`[PILOT IMAGE GEN - AI] Firebase Storage upload failed for ${pilotName}:`, uploadError);
+            } catch (uploadError: any) {
+                console.error(`[PILOT IMAGE GEN - AI FLOW] Firebase Storage upload FAILED for ${pilotName}:`, uploadError.message || uploadError);
+                avatarUrl = null;
             }
         } else {
-             console.warn(`[PILOT IMAGE GEN - AI] adminStorage not configured. Skipping Firebase Storage upload for ${pilotName}.`);
-        }
-        
-        if (uploadedImageUrl) {
-            avatarUrl = uploadedImageUrl;
-        } else {
-             // If upload failed or wasn't possible, avatarUrl remains null.
-             // The UI will use a placeholder if avatarUrl is null.
-             console.warn(`[PILOT IMAGE GEN - AI] Avatar for ${pilotName} not uploaded to Firebase Storage. avatarUrl remains null.`);
+             console.warn(`[PILOT IMAGE GEN - AI FLOW] adminStorage not configured. Skipping Firebase Storage upload for ${pilotName}. avatarUrl will be null.`);
+             avatarUrl = null;
         }
       } else {
-        console.warn(`[PILOT IMAGE GEN - AI] Image generation did NOT return a valid data URI for ${pilotName}. avatarUrl remains null.`);
+        console.warn(`[PILOT IMAGE GEN - AI FLOW] Image generation did NOT return a valid data URI from Gemini for ${pilotName}. avatarUrl remains null.`);
+        avatarUrl = null;
       }
-    } catch (error) {
-      console.error(`[PILOT IMAGE GEN - AI] Error during image generation for ${pilotName}:`, error);
-       if (error && typeof error === 'object' && (error as any).message) {
-        console.error(`[PILOT IMAGE GEN - AI] Error message: ${(error as any).message}`);
-      }
-      // avatarUrl remains null
+    } catch (error: any) {
+      console.error(`[PILOT IMAGE GEN - AI FLOW] Error during Gemini image generation for ${pilotName}:`, error.message || error);
+      avatarUrl = null;
     }
 
+    console.log(`[PILOT GEN - AI FLOW] Final avatarUrl for ${pilotName}: ${avatarUrl}`);
     return {
       ...textOutput,
       name: pilotName, 
-      avatarUrl: avatarUrl, // This will be the Firebase URL or null
+      avatarUrl: avatarUrl,
     };
   }
 );

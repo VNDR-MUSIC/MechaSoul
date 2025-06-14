@@ -70,25 +70,27 @@ const mechaBotDesignFlow = ai.defineFlow(
     outputSchema: GenerateMechaBotOutputSchema,
   },
   async (input) => {
-    console.log('[MECHA GEN - AI] Received input:', input);
+    console.log('[MECHA GEN - AI FLOW] Received input:', JSON.stringify(input));
     const actualBotNameBase = input.botName || `Unit-${String(Date.now()).slice(-4) + String(Math.floor(Math.random()*900)+100)}`;
 
     // 1. Generate Mecha Text Details
     const { output: textOutput } = await mechaBotDesignPrompt(input);
     if (!textOutput) {
+      console.error('[MECHA GEN - AI FLOW] Failed to generate Mecha text details from prompt.');
       throw new Error('Failed to generate Mecha text details.');
     }
     const actualBotName = textOutput.botName || actualBotNameBase;
-    console.log(`[MECHA GEN - AI] Generated text details for: ${actualBotName}`);
+    console.log(`[MECHA GEN - AI FLOW] Generated text details for: ${actualBotName}`);
 
     // 2. Generate Mecha Image
     let botImage: string | null = null;
     const imagePromptText = `A detailed, high-quality digital illustration of a Mecha named '${actualBotName}'. Description: "${textOutput.description}". Design Philosophy: "${textOutput.designPhilosophy}". User Prompt: "${input.designPrompt}". Style: Ghost in the Shell (GITS) Japanese animation, cyberpunk aesthetic, intricate details. Vertical portrait.`;
     
-    console.log(`[MECHA IMAGE GEN - AI] Attempting image generation for Mecha: ${actualBotName}`);
-    console.log(`[MECHA IMAGE GEN - AI] Image Prompt Text for Gemini: ${imagePromptText}`);
+    console.log(`[MECHA IMAGE GEN - AI FLOW] Attempting image generation for Mecha: ${actualBotName}`);
+    // console.log(`[MECHA IMAGE GEN - AI FLOW] Image Prompt Text for Gemini: ${imagePromptText}`); // Can be verbose
 
     try {
+      console.log(`[MECHA IMAGE GEN - AI FLOW] Calling Gemini for image generation...`);
       const { media } = await ai.generate({
         model: 'googleai/gemini-2.0-flash-exp',
         prompt: imagePromptText,
@@ -103,14 +105,14 @@ const mechaBotDesignFlow = ai.defineFlow(
         },
       });
 
-      console.log(`[MECHA IMAGE GEN - AI] Media object from Gemini:`, media);
+      console.log(`[MECHA IMAGE GEN - AI FLOW] Media object received from Gemini for ${actualBotName}. Has URL: ${!!media?.url}`);
 
       if (media?.url && media.url.startsWith('data:image')) {
-        let imageDataUri = media.url; 
-        console.log(`[MECHA IMAGE GEN - AI] Successfully generated image data URI for ${actualBotName}. Length: ${imageDataUri.length}`);
-        let uploadedImageUrl: string | null = null;
-
+        const imageDataUri = media.url; 
+        console.log(`[MECHA IMAGE GEN - AI FLOW] Successfully generated image data URI for ${actualBotName}. Length: ${imageDataUri.length}`);
+        
         if (adminStorage) {
+            console.log(`[MECHA IMAGE GEN - AI FLOW] adminStorage is available. Attempting Firebase Storage upload for ${actualBotName}.`);
             try {
                 const matches = imageDataUri.match(/^data:(image\/(.+));base64,(.*)$/);
                 if (matches && matches.length === 4) {
@@ -122,43 +124,37 @@ const mechaBotDesignFlow = ai.defineFlow(
                     const fileName = `mechas/${actualBotName.replace(/\s+/g, '_')}_${uniqueFilenamePart}.${fileExtension}`;
                     const file = adminStorage.bucket().file(fileName);
                     
+                    console.log(`[MECHA IMAGE GEN - AI FLOW] Uploading ${fileName} to Firebase Storage...`);
                     await file.save(buffer, { metadata: { contentType: mimeType } });
                     await file.makePublic();
-                    uploadedImageUrl = file.publicUrl(); 
-                    console.log(`[MECHA IMAGE GEN - AI] Image uploaded to Firebase Storage: ${uploadedImageUrl}`);
+                    botImage = file.publicUrl(); 
+                    console.log(`[MECHA IMAGE GEN - AI FLOW] Image successfully uploaded to Firebase Storage: ${botImage}`);
                 } else {
-                     console.warn(`[MECHA IMAGE GEN - AI] Could not parse data URI for Firebase Storage upload for ${actualBotName}.`);
+                     console.warn(`[MECHA IMAGE GEN - AI FLOW] Could not parse data URI for Firebase Storage upload for ${actualBotName}. Image will be null.`);
+                     botImage = null;
                 }
-            } catch (uploadError) {
-                console.error(`[MECHA IMAGE GEN - AI] Firebase Storage upload failed for ${actualBotName}:`, uploadError);
+            } catch (uploadError: any) {
+                console.error(`[MECHA IMAGE GEN - AI FLOW] Firebase Storage upload FAILED for ${actualBotName}:`, uploadError.message || uploadError);
+                botImage = null; 
             }
         } else {
-            console.warn(`[MECHA IMAGE GEN - AI] adminStorage not configured. Skipping Firebase Storage upload for ${actualBotName}.`);
+            console.warn(`[MECHA IMAGE GEN - AI FLOW] adminStorage not configured. Skipping Firebase Storage upload for ${actualBotName}. botImage will be null.`);
+            botImage = null;
         }
-        
-        if (uploadedImageUrl) {
-            botImage = uploadedImageUrl;
-        } else {
-            // If upload failed or wasn't possible, botImage remains null.
-            // The UI will use a placeholder if botImage is null.
-            console.warn(`[MECHA IMAGE GEN - AI] Image for ${actualBotName} not uploaded to Firebase Storage. botImage remains null.`);
-        }
-
       } else {
-        console.warn(`[MECHA IMAGE GEN - AI] Image generation did NOT return a valid data URI. botImage remains null.`);
+        console.warn(`[MECHA IMAGE GEN - AI FLOW] Image generation did NOT return a valid data URI from Gemini for ${actualBotName}. botImage remains null.`);
+        botImage = null;
       }
-    } catch (error) {
-      console.error(`[MECHA IMAGE GEN - AI] Error during image generation for ${actualBotName}:`, error);
-      if (error && typeof error === 'object' && (error as any).message) {
-        console.error(`[MECHA IMAGE GEN - AI] Error message: ${(error as any).message}`);
-      }
-      // botImage remains null
+    } catch (error: any) {
+      console.error(`[MECHA IMAGE GEN - AI FLOW] Error during Gemini image generation for ${actualBotName}:`, error.message || error);
+      botImage = null;
     }
 
+    console.log(`[MECHA GEN - AI FLOW] Final botImage URL for ${actualBotName}: ${botImage}`);
     return {
       ...textOutput,
       botName: actualBotName,
-      botImage: botImage, // This will be the Firebase URL or null
+      botImage: botImage,
     };
   }
 );
