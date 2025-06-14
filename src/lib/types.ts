@@ -4,6 +4,9 @@ import { z } from 'zod';
 export const SpeciesEnum = z.enum(['Human', 'Alien Humanoid', 'AI Construct']);
 export type Species = z.infer<typeof SpeciesEnum>;
 
+export const PilotSexEnum = z.enum(['Male', 'Female', 'Non-binary', 'Unspecified']);
+export type PilotSex = z.infer<typeof PilotSexEnum>;
+
 export interface PilotVoiceLinesOutput {
   pilotNarrativeAudioUrl: string; // Data URI for audio
   commsEffectDescription: string; // Textual description for SFX
@@ -13,9 +16,10 @@ export interface Pilot {
   id: string;
   name: string;
   species: Species;
+  sex: PilotSex; // Added pilot sex
   avatarUrl?: string; 
   backstory?: string;
-  pronouns?: string;
+  pronouns?: string; // Pronouns can be distinct from sex
   pilotTrait: string;
   voiceLines?: PilotVoiceLinesOutput; 
 }
@@ -116,16 +120,19 @@ export interface PilotGenerationInput {
   pilotDescription?: string;
   pilotNameSuggestion?: string;
   speciesPreference: Species | 'Any';
+  sexPreference?: PilotSex | 'Any'; // Added sex preference
 }
 
 // Output from pilot-generation-flow.ts - AI is ONLINE
-export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines'>; // This already reflects the desired rich output
+// This will infer PilotSex from the schema in pilot-generation-flow.ts
+export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines'>;
 
 
 // Input for pilot-voice-lines-flow.ts
 export interface PilotVoiceLinesInput {
   pilotName: string;
   pilotSpecies: Species;
+  pilotSex: PilotSex; // Added pilot sex
   pilotDescription: string;
 }
 

@@ -12,16 +12,17 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, UserPlus, AlertTriangle, Sparkles } from 'lucide-react';
 import { generatePilot } from '@/lib/actions'; 
-import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species } from '@/lib/types';
+import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, PilotSex } from '@/lib/types';
+import { PilotSexEnum } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
-import { v4 as uuidv4 } from 'uuid';
 
 const formSchema = z.object({
   pilotDescription: z.string().min(10, "Description must be at least 10 characters.").max(500, "Description cannot exceed 500 characters."),
   pilotNameSuggestion: z.string().optional(),
   speciesPreference: z.enum(['Human', 'Alien Humanoid', 'AI Construct', 'Any']).default('Any'),
+  sexPreference: z.enum([...PilotSexEnum.options, 'Any']).default('Any'), // Allow 'Any' for AI choice
 });
 
 type CustomPilotForgeFormValues = z.infer<typeof formSchema>;
@@ -43,6 +44,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
       pilotDescription: '',
       pilotNameSuggestion: '',
       speciesPreference: 'Any',
+      sexPreference: 'Any',
     },
   });
 
@@ -54,15 +56,22 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
           pilotDescription: data.pilotDescription,
           pilotNameSuggestion: data.pilotNameSuggestion,
           speciesPreference: data.speciesPreference as Species | 'Any',
+          sexPreference: data.sexPreference as PilotSex | 'Any',
         };
         
         const result: PilotGenerationOutput = await generatePilot(inputData);
         
-        const pilotId = `pilot-${uuidv4()}`;
+        // The 'sex' field is now directly part of 'result' due to schema updates in the flow
+        const pilotId = `pilot-${Date.now().toString()}-${Math.random().toString(36).substring(2, 7)}`;
         const newPilot: Pilot = {
           id: pilotId,
-          ...result, // Contains name, species, avatarUrl, backstory, pronouns, pilotTrait from AI
-          // voiceLines will be undefined initially
+          name: result.name,
+          species: result.species,
+          sex: result.sex, // Directly from AI output
+          avatarUrl: result.avatarUrl,
+          backstory: result.backstory,
+          pronouns: result.pronouns,
+          pilotTrait: result.pilotTrait,
         };
         
         let currentRecentlyForged: Pilot[] = [];
@@ -73,7 +82,6 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
           } catch (e) { console.error("Error parsing recentlyForgedPilots from localStorage", e); }
         }
         currentRecentlyForged.unshift(newPilot);
-        // Ensure uniqueness if multiple identical IDs somehow get in (though uuid should prevent this)
         const uniqueRecentlyForged = currentRecentlyForged.filter((pilot, index, self) =>
           index === self.findIndex((p) => p.id === pilot.id)
         );
@@ -84,7 +92,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
         onPilotGenerated(newPilot);
         toast({
           title: "Pilot Designed Successfully!",
-          description: `${newPilot.name} the ${newPilot.species} is ready for assignment.`,
+          description: `${newPilot.name} (${newPilot.sex} ${newPilot.species}) is ready for assignment.`,
         });
         form.reset();
       } catch (err) {
@@ -119,23 +127,44 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
             />
           </div>
 
-          <div>
-            <Label htmlFor="speciesPreference">Species Preference</Label>
-            <Select
-              defaultValue="Any"
-              onValueChange={(value) => form.setValue('speciesPreference', value as CustomPilotForgeFormValues['speciesPreference'])}
-              disabled={isForging}
-            >
-              <SelectTrigger id="speciesPreference">
-                <SelectValue placeholder="Select Species" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Any">Any (Let AI Choose)</SelectItem>
-                <SelectItem value="Human">Human</SelectItem>
-                <SelectItem value="Alien Humanoid">Alien Humanoid</SelectItem>
-                <SelectItem value="AI Construct">AI Construct</SelectItem>
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="speciesPreference">Species Preference</Label>
+              <Select
+                value={form.watch('speciesPreference')}
+                onValueChange={(value) => form.setValue('speciesPreference', value as CustomPilotForgeFormValues['speciesPreference'])}
+                disabled={isForging}
+              >
+                <SelectTrigger id="speciesPreference">
+                  <SelectValue placeholder="Select Species" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Any">Any (Let AI Choose)</SelectItem>
+                  <SelectItem value="Human">Human</SelectItem>
+                  <SelectItem value="Alien Humanoid">Alien Humanoid</SelectItem>
+                  <SelectItem value="AI Construct">AI Construct</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="sexPreference">Sex/Gender Preference</Label>
+              <Select
+                value={form.watch('sexPreference')}
+                onValueChange={(value) => form.setValue('sexPreference', value as CustomPilotForgeFormValues['sexPreference'])}
+                disabled={isForging}
+              >
+                <SelectTrigger id="sexPreference">
+                  <SelectValue placeholder="Select Sex/Gender" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Any">Any (Let AI Choose)</SelectItem>
+                  <SelectItem value="Male">Male</SelectItem>
+                  <SelectItem value="Female">Female</SelectItem>
+                  <SelectItem value="Non-binary">Non-binary</SelectItem>
+                  <SelectItem value="Unspecified">Unspecified</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           <div>

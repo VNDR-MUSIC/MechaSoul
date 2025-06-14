@@ -2,10 +2,10 @@
 'use client';
 
 import Image from 'next/image';
-import type { Pilot } from '@/lib/types';
+import type { Pilot, PilotSex } from '@/lib/types'; // Added PilotSex
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { UserCircle, Sparkles, Users2, Brain, Binary, Eye } from 'lucide-react';
+import { UserCircle, Sparkles, Users2, Brain, Binary, Eye, VenetianMask, UserSquare2 } from 'lucide-react'; // Added VenetianMask, UserSquare2
 import { cn } from '@/lib/utils';
 
 interface PilotCardProps {
@@ -23,10 +23,21 @@ const speciesIcon = (species: Pilot['species']) => {
   }
 };
 
+const sexIcon = (sex: Pilot['sex']) => {
+  switch(sex) {
+    case 'Male': return <UserSquare2 size={12} className="text-sky-400" />; // Simple user icon
+    case 'Female': return <UserSquare2 size={12} className="text-pink-400" />; // Simple user icon
+    case 'Non-binary': return <VenetianMask size={12} className="text-teal-400" />; // More abstract
+    case 'Unspecified': return <UserCircle size={12} className="text-gray-400" />;
+    default: return <UserCircle size={12} />;
+  }
+}
+
 export function PilotCard({ pilot, onViewDetails, className }: PilotCardProps) {
   
   const holographicStyle = "relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent";
   const pilotSpeciesHint = pilot.species.toLowerCase().split(' ')[0];
+  const pilotSexHint = pilot.sex.toLowerCase();
 
   return (
     <Card className={cn("bg-card/70 backdrop-blur-md shadow-xl hover:shadow-accent/30 transition-all duration-300 flex flex-col group", holographicStyle, className)}>
@@ -39,14 +50,16 @@ export function PilotCard({ pilot, onViewDetails, className }: PilotCardProps) {
             style={{objectFit:"cover"}}
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             className="transform group-hover:scale-105 transition-transform duration-300"
-            data-ai-hint={pilot.avatarUrl ? `${pilotSpeciesHint} pilot` : "pilot avatar"}
+            data-ai-hint={pilot.avatarUrl ? `${pilotSpeciesHint} ${pilotSexHint} pilot` : "pilot avatar"}
           />
         </div>
         <CardTitle className="font-headline text-xl truncate text-accent group-hover:text-primary transition-colors">
           {pilot.name}
         </CardTitle>
-        <CardDescription className="text-sm text-muted-foreground flex items-center gap-1.5">
-          {speciesIcon(pilot.species)} {pilot.species} {pilot.pronouns ? `(${pilot.pronouns})` : ''}
+        <CardDescription className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
+          <span className="flex items-center gap-1">{speciesIcon(pilot.species)} {pilot.species}</span>
+          <span className="flex items-center gap-1">{sexIcon(pilot.sex)} {pilot.sex}</span>
+          {pilot.pronouns && <span className="text-xs">({pilot.pronouns})</span>}
         </CardDescription>
       </CardHeader>
       <CardContent className="p-4 pt-0 flex-grow">

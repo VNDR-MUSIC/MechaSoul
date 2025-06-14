@@ -12,11 +12,12 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import { generateAudioFromText } from './elevenlabs-helpers';
-import { SpeciesEnum } from '@/lib/types';
+import { SpeciesEnum, PilotSexEnum, type PilotSex } from '@/lib/types';
 
 const PilotVoiceLinesInputSchema = z.object({
   pilotName: z.string().describe('The name of the pilot.'),
   pilotSpecies: SpeciesEnum.describe('The species of the pilot.'),
+  pilotSex: PilotSexEnum.describe("The sex/gender of the pilot, used for voice selection."),
   pilotDescription: z.string().describe('A brief description or backstory of the pilot to inspire the narrative.'),
 });
 export type PilotVoiceLinesInput = z.infer<typeof PilotVoiceLinesInputSchema>;
@@ -47,6 +48,7 @@ Create a short, first-person narrative monologue (30-60 words) for a pilot, and 
 
 Pilot Name: {{{pilotName}}}
 Pilot Species: {{{pilotSpecies}}}
+Pilot Sex/Gender: {{{pilotSex}}}
 Pilot Description/Backstory: {{{pilotDescription}}}
 
 Based on these details:
@@ -55,26 +57,36 @@ Based on these details:
 `
 });
 
-// Determine a suitable ElevenLabs voice based on species and description
-const getPilotVoiceId = (species: string, description: string): string => {
-    const lowerDescription = description.toLowerCase();
+// ElevenLabs Voice IDs - Examples (You should pick voices you like from their library)
+const femaleVoices = ['21m00Tcm4TlvDq8ikWAM', 'EXhP12tA77t1jZAR6zO9', 'oWAxZDx3wV2R8Xy9V0L5']; // Rachel, Nicole, Lily
+const maleVoices = ['pNInz6obpgDQGcFmaJgB', 'SOg6s71NGE2mUCvMXBa1', 'N2lVS1w4EtoT3dr4eOWO']; // Adam, Adam (deep), Fin
+const neutralVoices = [' رسميMOlV273m9p5uATR9', 'JBFqnCBsd6RMkjVDRZzb']; // Glinda, Dorothy (can be robotic/neutral)
+
+const getPilotVoiceId = (species: string, sex: PilotSex, description: string): string => {
     if (species === 'AI Construct') {
-        return ' رسميMOlV273m9p5uATR9'; // Example: Glinda (can be robotic/androgynous)
+        return neutralVoices[Math.floor(Math.random() * neutralVoices.length)];
     }
-    if (species === 'Alien Humanoid') {
-        if (lowerDescription.includes('female') || lowerDescription.includes('woman') || lowerDescription.includes('her')) {
-            return 'oWAxZDx3wV2R8Xy9V0L5'; // Example: Lily (can sound ethereal/unique)
-        }
-        return 'SOg6s71NGE2mUCvMXBa1'; // Example: Adam (deep, can be alien)
+
+    switch (sex) {
+        case 'Female':
+            return femaleVoices[Math.floor(Math.random() * femaleVoices.length)];
+        case 'Male':
+            return maleVoices[Math.floor(Math.random() * maleVoices.length)];
+        case 'Non-binary':
+        case 'Unspecified':
+        default:
+            // Fallback for Non-binary/Unspecified: try to infer from description or use a mix
+            const lowerDescription = description.toLowerCase();
+            if (lowerDescription.includes('female') || lowerDescription.includes('woman') || lowerDescription.includes('her')) {
+                 return femaleVoices[Math.floor(Math.random() * femaleVoices.length)];
+            }
+            if (lowerDescription.includes('male') || lowerDescription.includes('man') || lowerDescription.includes('him')) {
+                 return maleVoices[Math.floor(Math.random() * maleVoices.length)];
+            }
+            // If no strong indicators, pick from neutral or a mix of male/female
+            const allHumanoidVoices = [...femaleVoices, ...maleVoices, ...neutralVoices];
+            return allHumanoidVoices[Math.floor(Math.random() * allHumanoidVoices.length)];
     }
-    // Human
-    if (lowerDescription.includes('female') || lowerDescription.includes('woman') || lowerDescription.includes('her')) {
-        return '21m00Tcm4TlvDq8ikWAM'; // Example: Rachel (standard female)
-    }
-    if (lowerDescription.includes('male') || lowerDescription.includes('man') || lowerDescription.includes('him')) {
-         return 'pNInz6obpgDQGcFmaJgB'; // Example: Adam (standard male)
-    }
-    return 'EXhP12tA77t1jZAR6zO9'; // Example: Nicole (neutral)
 };
 
 
@@ -95,12 +107,12 @@ const pilotNarrativeFlow = ai.defineFlow(
     console.log('[PILOT VOICE GEN - AI] Generated text:', textOutput);
 
     // 2. Synthesize audio for the narrative
-    const voiceId = getPilotVoiceId(input.pilotSpecies, input.pilotDescription);
+    const voiceId = getPilotVoiceId(input.pilotSpecies, input.pilotSex, input.pilotDescription);
     let narrativeAudioUrl = '';
     try {
         const audioResult = await generateAudioFromText({ text: textOutput.narrativeText, voiceId: voiceId });
         narrativeAudioUrl = audioResult.audioDataUri;
-        console.log('[PILOT VOICE GEN - AI] Audio synthesis successful.');
+        console.log('[PILOT VOICE GEN - AI] Audio synthesis successful using voice ID:', voiceId);
     } catch (error) {
         console.error('[PILOT VOICE GEN - AI] Audio synthesis failed:', error);
         // Keep narrativeAudioUrl as empty string (placeholder)

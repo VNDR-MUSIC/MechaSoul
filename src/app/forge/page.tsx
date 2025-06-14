@@ -2,31 +2,35 @@
 "use client";
 
 import { useState, useTransition, useEffect } from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'; // Corrected import
+import { Tabs, TabsContent } from '@/components/ui/tabs'; // Removed TabsList, TabsTrigger as we use custom buttons
 import { PageTitle } from '@/components/game/PageTitle';
 import { Sparkles, Dices, Bot, User, UserPlus, UserRoundPlus, Loader2, Volume2, Eye, PlayCircle, HelpCircle, GalleryHorizontal } from 'lucide-react';
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotCard } from '@/components/game/PilotCard'; 
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
-import type { Mecha, Pilot, PilotVoiceLinesOutput } from '@/lib/types';
+import type { Mecha, Pilot, PilotSex } from '@/lib/types'; // Added PilotSex
 import { ForgeForm } from '@/components/game/ForgeForm';
 import { RandomForgeSection } from '@/components/game/RandomForgeSection';
 import { CustomPilotForgeForm } from '@/components/game/CustomPilotForgeForm';
 import { RandomPilotForgeSection } from '@/components/game/RandomPilotForgeSection';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'; // CardDescription removed as not used
 import Image from 'next/image'; 
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
 import { generatePilotVoiceLines as callGeneratePilotVoiceLines } from '@/lib/actions';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useBackgroundVideo } from '@/contexts/BackgroundVideoContext';
+import { cn } from '@/lib/utils'; // For conditional classnames
 
 const MAX_GALLERY_ITEMS = 12;
 const PILOT_FORGE_VIDEO_URL = "https://indiemedia.llc/MechaSoul/bg3.mp4";
+const MECHA_FORGE_VIDEO_URL = "https://indiemedia.llc/MechaSoul/bg1.mp4"; // Example, can be different
 
 export default function ForgePage() {
   const [forgeType, setForgeType] = useState<'mecha' | 'pilot'>('mecha');
+  const [subForgeType, setSubForgeType] = useState<'random' | 'custom'>('random');
+
   const [lastGeneratedMecha, setLastGeneratedMecha] = useState<Mecha | null>(null);
   const [lastGeneratedPilot, setLastGeneratedPilot] = useState<Pilot | null>(null);
   
@@ -42,14 +46,15 @@ export default function ForgePage() {
 
   useEffect(() => {
     setIsClient(true);
+    // Initial video set based on default forgeType
     if (forgeType === 'pilot') {
       setOverrideVideoUrl(PILOT_FORGE_VIDEO_URL);
     } else {
-      setOverrideVideoUrl(null);
+      setOverrideVideoUrl(MECHA_FORGE_VIDEO_URL);
     }
 
     return () => {
-      setOverrideVideoUrl(null);
+      setOverrideVideoUrl(null); // Clear override when component unmounts
     };
   }, []); 
 
@@ -57,7 +62,7 @@ export default function ForgePage() {
     if (forgeType === 'pilot') {
       setOverrideVideoUrl(PILOT_FORGE_VIDEO_URL);
     } else {
-      setOverrideVideoUrl(null);
+      setOverrideVideoUrl(MECHA_FORGE_VIDEO_URL);
     }
   }, [forgeType, setOverrideVideoUrl]);
 
@@ -132,7 +137,7 @@ export default function ForgePage() {
   };
 
   const handlePilotGenerated = (newPilot: Pilot) => {
-    const pilotForState = { ...newPilot, voiceLines: undefined };
+    const pilotForState = { ...newPilot, voiceLines: undefined }; // Ensure voiceLines are fresh
     setLastGeneratedPilot(pilotForState);
     setLastGeneratedMecha(null); 
     setIsPilotSheetOpen(false); 
@@ -157,24 +162,32 @@ export default function ForgePage() {
     let updatedPilotWithAudio: Pilot | undefined;
     startPilotVoicesTransition(async () => {
       try {
-        const result = await callGeneratePilotVoices({
+        const result = await callGeneratePilotVoiceLines({
           pilotName: targetPilot.name,
           pilotSpecies: targetPilot.species,
+          pilotSex: targetPilot.sex, // Pass pilot's sex
           pilotDescription: targetPilot.backstory || "A skilled pilot.",
         });
         updatedPilotWithAudio = { ...targetPilot, voiceLines: result };
         
         if (lastGeneratedPilot && lastGeneratedPilot.id === updatedPilotWithAudio.id) {
-            setLastGeneratedPilot(updatedPilotWithAudio);
-            localStorage.setItem('lastForgedPilot', JSON.stringify(updatedPilotWithAudio)); 
-            const recentPilotsRaw = localStorage.getItem('recentlyForgedPilots');
-            if (recentPilotsRaw) {
-                let recentPilotsList = JSON.parse(recentPilotsRaw) as Pilot[];
-                const index = recentPilotsList.findIndex(p => p.id === updatedPilotWithAudio!.id);
-                if (index !== -1) {
-                    recentPilotsList[index] = updatedPilotWithAudio!;
-                    localStorage.setItem('recentlyForgedPilots', JSON.stringify(recentPilotsList));
-                }
+            setLastGeneratedPilot(updatedPilotWithAudio); // Update state for the sheet
+        }
+        // Update localStorage for this pilot if it's the lastForged or in recentlyForged
+        const lastForgedPilotRaw = localStorage.getItem('lastForgedPilot');
+        if(lastForgedPilotRaw) {
+            let lfp = JSON.parse(lastForgedPilotRaw) as Pilot;
+            if(lfp.id === updatedPilotWithAudio.id) {
+                localStorage.setItem('lastForgedPilot', JSON.stringify(updatedPilotWithAudio));
+            }
+        }
+        const recentPilotsRaw = localStorage.getItem('recentlyForgedPilots');
+        if (recentPilotsRaw) {
+            let recentPilotsList = JSON.parse(recentPilotsRaw) as Pilot[];
+            const index = recentPilotsList.findIndex(p => p.id === updatedPilotWithAudio!.id);
+            if (index !== -1) {
+                recentPilotsList[index] = updatedPilotWithAudio!;
+                localStorage.setItem('recentlyForgedPilots', JSON.stringify(recentPilotsList));
             }
         }
         
@@ -199,6 +212,37 @@ export default function ForgePage() {
     return "Recruit or design a skilled pilot to unlock your Mecha's true potential.";
   }
 
+  const ForgeTypeButton = ({ type, label, icon, activeType, colorClass }: { type: 'mecha' | 'pilot', label: string, icon: React.ReactNode, activeType: 'mecha' | 'pilot', colorClass: string }) => (
+    <button
+      onClick={() => { setForgeType(type); setSubForgeType('random'); }} // Reset sub-type on main type change
+      className={cn(
+        "group relative w-28 h-28 md:w-36 md:h-36 rounded-xl overflow-hidden border-4 transition-all duration-300 ease-out focus:outline-none focus:ring-4 flex flex-col items-center justify-center text-white font-semibold shadow-lg",
+        activeType === type ? `${colorClass} scale-105 shadow-xl ring-opacity-50` : 'border-muted opacity-80 hover:opacity-100 hover:border-opacity-50 ring-transparent',
+        activeType === type ? (type === 'mecha' ? 'ring-primary/70' : 'ring-accent/70') : (type === 'mecha' ? 'hover:border-primary/50' : 'hover:border-accent/50')
+      )}
+      aria-label={`Forge ${label}`}
+    >
+      <div className="mb-2">{icon}</div>
+      <span>{label}</span>
+       <div className={cn(
+          "absolute inset-0 transition-opacity duration-300 opacity-20 group-hover:opacity-30",
+          activeType === type ? `${colorClass}` : (type === 'mecha' ? 'bg-primary' : 'bg-accent')
+       )}></div>
+    </button>
+  );
+  
+  const SubForgeTypeButton = ({ type, label, icon, activeType, baseColorClass }: { type: 'random' | 'custom', label: string, icon: React.ReactNode, activeType: 'random' | 'custom', baseColorClass: string }) => (
+     <button
+        onClick={() => setSubForgeType(type)}
+        className={cn(
+            "flex-1 py-3 text-sm md:text-base rounded-md transition-all duration-200 flex items-center justify-center gap-2 border-2",
+            activeType === type ? `${baseColorClass} text-white shadow-md` : `bg-muted/30 border-transparent hover:border-current text-muted-foreground hover:text-foreground`
+        )}
+    >
+        {icon} {label}
+    </button>
+  );
+
 
   return (
     <div className="space-y-8">
@@ -208,99 +252,28 @@ export default function ForgePage() {
         icon={getForgeIcon()}
       />
 
-      <Tabs 
-        value={forgeType} 
-        className="w-full"
-      >
-        <div className="flex justify-center items-center space-x-4 md:space-x-6 mb-10">
-          <button
-            onClick={() => setForgeType('mecha')}
-            className={`group relative w-28 h-28 md:w-36 md:h-36 rounded-xl overflow-hidden border-4 transition-all duration-300 ease-out focus:outline-none focus:ring-4
-                        ${forgeType === 'mecha' ? 'border-primary scale-105 shadow-xl shadow-primary/40 ring-primary/50' : 'border-muted opacity-70 hover:opacity-100 hover:border-primary/50 ring-transparent'}`}
-            aria-label="Forge Mecha"
-          >
-            <Image 
-              src="https://placehold.co/144x144.png" 
-              alt="Forge Mecha" 
-              fill
-              sizes="144px"
-              style={{objectFit:"cover"}}
-              className="transition-transform duration-300 group-hover:scale-110"
-              data-ai-hint="mecha robot" 
-            />
-            <div className={`absolute inset-0 flex items-center justify-center bg-black/50 transition-opacity duration-300 
-                           ${forgeType === 'mecha' ? 'opacity-0' : 'opacity-100 group-hover:opacity-30'}`}>
-              <Bot className="h-10 w-10 md:h-12 md:w-12 text-white/90" />
-            </div>
-            <span className={`absolute bottom-1.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-md text-xs font-semibold shadow-md
-                             ${forgeType === 'mecha' ? 'bg-primary text-primary-foreground' : 'bg-muted/80 text-muted-foreground group-hover:bg-primary/70 group-hover:text-primary-foreground'}`}>
-              Mecha
-            </span>
-          </button>
-
-          <button
-            onClick={() => setForgeType('pilot')}
-            className={`group relative w-28 h-28 md:w-36 md:h-36 rounded-xl overflow-hidden border-4 transition-all duration-300 ease-out focus:outline-none focus:ring-4
-                        ${forgeType === 'pilot' ? 'border-accent scale-105 shadow-xl shadow-accent/30 ring-accent/50' : 'border-muted opacity-70 hover:opacity-100 hover:border-accent/50 ring-transparent'}`}
-            aria-label="Forge Pilot"
-          >
-            <Image 
-              src="https://placehold.co/144x144.png" 
-              alt="Forge Pilot" 
-              fill
-              sizes="144px"
-              style={{objectFit:"cover"}}
-              className="transition-transform duration-300 group-hover:scale-110"
-              data-ai-hint="pilot character" 
-            />
-            <div className={`absolute inset-0 flex items-center justify-center bg-black/50 transition-opacity duration-300 
-                           ${forgeType === 'pilot' ? 'opacity-0' : 'opacity-100 group-hover:opacity-30'}`}>
-              <User className="h-10 w-10 md:h-12 md:w-12 text-white/90" />
-            </div>
-             <span className={`absolute bottom-1.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-md text-xs font-semibold shadow-md
-                             ${forgeType === 'pilot' ? 'bg-accent text-accent-foreground' : 'bg-muted/80 text-muted-foreground group-hover:bg-accent/70 group-hover:text-accent-foreground'}`}>
-              Pilot
-            </span>
-          </button>
-        </div>
+      {/* Main Forge Type Selection */}
+      <div className="flex justify-center items-center space-x-4 md:space-x-6 mb-10">
+        <ForgeTypeButton type="mecha" label="Mecha" icon={<Bot className="h-10 w-10 md:h-12 md:w-12" />} activeType={forgeType} colorClass="bg-gradient-to-br from-primary to-blue-700 border-primary" />
+        <ForgeTypeButton type="pilot" label="Pilot" icon={<User className="h-10 w-10 md:h-12 md:w-12" />} activeType={forgeType} colorClass="bg-gradient-to-br from-accent to-purple-700 border-accent" />
+      </div>
+      
+      {/* Sub Forge Type Selection (Random/Custom) */}
+      <div className="w-full md:w-3/4 lg:w-1/2 mx-auto grid grid-cols-2 gap-3 mb-8">
+        <SubForgeTypeButton type="random" label={forgeType === 'mecha' ? "Random Generation" : "Random Recruitment"} icon={forgeType === 'mecha' ? <Dices className="h-5 w-5" /> : <UserRoundPlus className="h-5 w-5" /> } activeType={subForgeType} baseColorClass={forgeType === 'mecha' ? "bg-primary border-primary/70" : "bg-accent border-accent/70"} />
+        <SubForgeTypeButton type="custom" label={forgeType === 'mecha' ? "Custom Forge" : "Custom Design"} icon={forgeType === 'mecha' ? <Sparkles className="h-5 w-5" /> : <UserPlus className="h-5 w-5" />} activeType={subForgeType} baseColorClass={forgeType === 'mecha' ? "bg-primary border-primary/70" : "bg-accent border-accent/70"} />
+      </div>
 
 
-        <TabsContent value="mecha">
-          <Tabs defaultValue="random" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 md:w-1/2 mx-auto mb-8">
-              <TabsTrigger value="random" className="py-3 text-sm md:text-base">
-                <Dices className="mr-2 h-5 w-5" /> Random Generation
-              </TabsTrigger>
-              <TabsTrigger value="custom" className="py-3 text-sm md:text-base">
-                <Sparkles className="mr-2 h-5 w-5" /> Custom Forge
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="random">
-              <RandomForgeSection onMechaGenerated={handleMechaGenerated} />
-            </TabsContent>
-            <TabsContent value="custom">
-              <ForgeForm onMechaGenerated={handleMechaGenerated} />
-            </TabsContent>
-          </Tabs>
+      <Tabs value={forgeType} className="w-full">
+        <TabsContent value="mecha" className={cn(forgeType === 'mecha' ? "block" : "hidden")}>
+            {subForgeType === 'random' && <RandomForgeSection onMechaGenerated={handleMechaGenerated} />}
+            {subForgeType === 'custom' && <ForgeForm onMechaGenerated={handleMechaGenerated} />}
         </TabsContent>
 
-        <TabsContent value="pilot">
-           <Tabs defaultValue="random" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 md:w-1/2 mx-auto mb-8">
-              <TabsTrigger value="random" className="py-3 text-sm md:text-base">
-                <UserRoundPlus className="mr-2 h-5 w-5" /> Random Recruitment
-              </TabsTrigger>
-              <TabsTrigger value="custom" className="py-3 text-sm md:text-base">
-                <UserPlus className="mr-2 h-5 w-5" /> Custom Design
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="random">
-              <RandomPilotForgeSection onPilotGenerated={handlePilotGenerated} />
-            </TabsContent>
-            <TabsContent value="custom">
-              <CustomPilotForgeForm onPilotGenerated={handlePilotGenerated} />
-            </TabsContent>
-          </Tabs>
+        <TabsContent value="pilot" className={cn(forgeType === 'pilot' ? "block" : "hidden")}>
+            {subForgeType === 'random' && <RandomPilotForgeSection onPilotGenerated={handlePilotGenerated} />}
+            {subForgeType === 'custom' && <CustomPilotForgeForm onPilotGenerated={handlePilotGenerated} />}
         </TabsContent>
       </Tabs>
 
@@ -329,16 +302,16 @@ export default function ForgePage() {
                         fill
                         style={{objectFit:"cover"}}
                         sizes="(max-width: 768px) 100vw, 33vw"
-                        data-ai-hint={`${lastGeneratedPilot.species.toLowerCase()} pilot GITS anime`}
+                        data-ai-hint={`${lastGeneratedPilot.species.toLowerCase()} ${lastGeneratedPilot.sex.toLowerCase()} pilot GITS anime`}
                       />
                     </div>
                   )}
                   <CardTitle className="font-headline text-xl truncate text-accent">
                     {lastGeneratedPilot.name}
                   </CardTitle>
-                  <CardDescription className="text-sm text-muted-foreground">
-                    {lastGeneratedPilot.species} - {lastGeneratedPilot.pronouns}
-                  </CardDescription>
+                  <CardHeader className="text-sm text-muted-foreground p-0">
+                    {lastGeneratedPilot.species} - {lastGeneratedPilot.sex} {lastGeneratedPilot.pronouns ? `(${lastGeneratedPilot.pronouns})` : ''}
+                  </CardHeader>
                 </CardHeader>
                 <CardContent className="p-0 space-y-2">
                   <p className="text-xs text-muted-foreground/90 italic line-clamp-2">
@@ -439,7 +412,7 @@ export default function ForgePage() {
           }}
           onGenerateVoiceLines={async () => { 
             if (lastGeneratedPilot) {
-              const updatedPilotResult = await handleGeneratePilotVoices(lastGeneratedPilot);
+              const updatedPilotResult = await handleGeneratePilotVoices(lastGeneratedPilot); // Pass the current pilot in sheet
               return updatedPilotResult; 
             }
           }} 

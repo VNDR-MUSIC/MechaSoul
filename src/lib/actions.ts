@@ -4,17 +4,26 @@
 import { generateMechaBot, type GenerateMechaBotInput } from '@/ai/flows/mecha-soul-bot-design';
 import { generateCustomVoiceLines, type CustomVoiceLinesInput } from '@/ai/flows/custom-voice-lines';
 import { generatePilotCharacter } from '@/ai/flows/pilot-generation-flow';
-import { generatePilotVoiceLines as generatePilotAudio, type PilotVoiceLinesInput as PilotVoiceInputType } from '@/ai/flows/pilot-voice-lines-flow';
+import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-voice-lines-flow'; // Renamed import
 import { generateAudioFromText, type TextToSpeechInput, type TextToSpeechOutput } from '@/ai/flows/elevenlabs-helpers';
-import type { GenerateMechaBotOutput, CustomVoiceLinesOutput, PilotGenerationInput, PilotGenerationOutput, PilotVoiceLinesOutput } from './types';
+import type { 
+    GenerateMechaBotOutput, 
+    CustomVoiceLinesOutput, 
+    PilotGenerationInput, 
+    PilotGenerationOutput, 
+    PilotVoiceLinesInput, // Updated to use the more specific type from types.ts
+    PilotVoiceLinesOutput 
+} from './types';
 
 
 export async function generateMechaDesign(input: GenerateMechaBotInput): Promise<GenerateMechaBotOutput> {
+  console.log('[ACTION] generateMechaDesign called with:', input);
   try {
-    const result = await generateMechaBot(input); // Calls the AI-enabled flow
+    const result = await generateMechaBot(input);
+    console.log('[ACTION] generateMechaDesign result:', result);
     return result;
   } catch (error) {
-    console.error("Error in generateMechaDesign action (AI ONLINE):", error);
+    console.error("Error in generateMechaDesign action:", error);
     if (error instanceof Error && error.message) {
       throw new Error(error.message);
     }
@@ -23,11 +32,13 @@ export async function generateMechaDesign(input: GenerateMechaBotInput): Promise
 }
 
 export async function generateVoiceLines(input: CustomVoiceLinesInput): Promise<CustomVoiceLinesOutput> {
+  console.log('[ACTION] generateVoiceLines (Mecha) called with:', input);
   try {
-    const result = await generateCustomVoiceLines(input); // Calls the AI-enabled flow
+    const result = await generateCustomVoiceLines(input);
+    console.log('[ACTION] generateVoiceLines (Mecha) result:', result);
     return result;
   } catch (error) {
-    console.error("Error in generateVoiceLines action (Mecha - AI ONLINE):", error);
+    console.error("Error in generateVoiceLines action (Mecha):", error);
     if (error instanceof Error && error.message) {
       throw new Error(error.message);
     }
@@ -36,11 +47,13 @@ export async function generateVoiceLines(input: CustomVoiceLinesInput): Promise<
 }
 
 export async function generatePilot(input: PilotGenerationInput): Promise<PilotGenerationOutput> {
+  console.log('[ACTION] generatePilot called with:', input);
   try {
-    const result = await generatePilotCharacter(input); // Calls the AI-enabled flow
+    const result = await generatePilotCharacter(input);
+    console.log('[ACTION] generatePilot result:', result);
     return result;
   } catch (error) {
-    console.error("Error in generatePilot action (AI ONLINE):", error);
+    console.error("Error in generatePilot action:", error);
     if (error instanceof Error && error.message) {
       throw new Error(error.message);
     }
@@ -48,12 +61,14 @@ export async function generatePilot(input: PilotGenerationInput): Promise<PilotG
   }
 }
 
-export async function generatePilotVoiceLines(input: PilotVoiceInputType): Promise<PilotVoiceLinesOutput> {
+export async function generatePilotVoiceLines(input: PilotVoiceLinesInput): Promise<PilotVoiceLinesOutput> {
+  console.log('[ACTION] generatePilotVoiceLines called with:', input);
   try {
-    const result = await generatePilotAudio(input); // Calls the AI-enabled flow
+    const result = await generatePilotAudio(input);
+    console.log('[ACTION] generatePilotVoiceLines result:', result);
     return result;
   } catch (error) {
-    console.error("Error in generatePilotVoiceLines action (AI ONLINE):", error);
+    console.error("Error in generatePilotVoiceLines action:", error);
     if (error instanceof Error && error.message) {
       throw new Error(error.message);
     }
@@ -62,10 +77,10 @@ export async function generatePilotVoiceLines(input: PilotVoiceInputType): Promi
 }
 
 export async function testElevenLabsTTS(input: TextToSpeechInput): Promise<TextToSpeechOutput> {
-   console.log("[ELEVENLABS TEST] Action called with input:", input);
+   console.log("[ACTION - ELEVENLABS TEST] Action called with input:", input);
   try {
     const result = await generateAudioFromText(input);
-    console.log("[ELEVENLABS TEST] Audio generation successful. Data URI length:", result.audioDataUri.length);
+    console.log("[ACTION - ELEVENLABS TEST] Audio generation successful. Data URI length:", result.audioDataUri.length);
     return result;
   } catch (error) {
     console.error("Error in testElevenLabsTTS action:", error);

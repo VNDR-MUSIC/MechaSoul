@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useState, useEffect, useTransition } from 'react'; 
-import type { Mecha, Pilot, PilotVoiceLinesOutput, LeaderboardEntry } from '@/lib/types';
+import type { Mecha, Pilot, PilotSex, LeaderboardEntry } from '@/lib/types'; // Added PilotSex
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
@@ -157,7 +157,9 @@ export default function HomePage() {
       }
     }
     setFeaturedPilot(pilotToFeature);
-    setLeaderboardEntries([]);
+    // Fetch leaderboard data here or set mock data for now
+    // Example: setLeaderboardEntries(mockLeaderboardData.slice(0,3));
+    setLeaderboardEntries([]); // No actual leaderboard data source yet
 
 
     return () => {
@@ -207,6 +209,7 @@ export default function HomePage() {
   const handlePilotSheetOpenChange = (open: boolean) => {
     setIsPilotSheetOpen(open);
     if (!open) {
+      // Refresh featured pilot data if it was the one being edited
       if (selectedPilotForSheet && featuredPilot && selectedPilotForSheet.id === featuredPilot.id) {
         const storedPilotRaw = localStorage.getItem('lastForgedPilot');
         if (storedPilotRaw) {
@@ -222,6 +225,7 @@ export default function HomePage() {
   };
 
   const handleGenerateFeaturedPilotVoices = async (pilotId: string): Promise<Pilot | void> => {
+    // Determine the correct pilot object to use (either from selected sheet or featured pilot state)
     const targetPilot = selectedPilotForSheet?.id === pilotId ? selectedPilotForSheet : featuredPilot?.id === pilotId ? featuredPilot : null;
     if (!targetPilot) return;
 
@@ -232,26 +236,29 @@ export default function HomePage() {
         const result = await callGeneratePilotVoiceLinesServerAction({
           pilotName: targetPilot.name,
           pilotSpecies: targetPilot.species,
+          pilotSex: targetPilot.sex, // Pass pilot's sex
           pilotDescription: targetPilot.backstory || "A skilled pilot.",
         });
         
         updatedPilotWithAudio = { ...targetPilot, voiceLines: result };
         
+        // Update state for the one that was targeted
         if (selectedPilotForSheet && selectedPilotForSheet.id === updatedPilotWithAudio.id) {
            setSelectedPilotForSheet(updatedPilotWithAudio); 
         }
         if (featuredPilot && featuredPilot.id === updatedPilotWithAudio.id) {
            setFeaturedPilot(updatedPilotWithAudio); 
         }
+        // Also update localStorage
         localStorage.setItem('lastForgedPilot', JSON.stringify(updatedPilotWithAudio));
 
         toast({ title: "Pilot Narrative Audio Generated!", description: `${targetPilot.name}'s story is ready!` });
       } catch (error) {
         toast({ variant: "destructive", title: "Error Generating Pilot Audio", description: (error as Error).message });
-        updatedPilotWithAudio = undefined;
+        updatedPilotWithAudio = undefined; // Ensure it's undefined on error
       }
     });
-    return updatedPilotWithAudio; 
+    return updatedPilotWithAudio; // Return to allow PilotDetailsSheet to update its internal state if needed
   };
 
 
@@ -354,7 +361,7 @@ export default function HomePage() {
                       fill
                       style={{objectFit:"cover"}}
                       sizes="(max-width: 768px) 100vw, (max-width: 1200px) 25vw, 20vw"
-                      data-ai-hint={`${featuredPilot.species.toLowerCase()} pilot GITS anime`}
+                      data-ai-hint={`${featuredPilot.species.toLowerCase()} ${featuredPilot.sex.toLowerCase()} pilot GITS anime`}
                     />
                   </div>
                 )}
@@ -364,7 +371,7 @@ export default function HomePage() {
                       {featuredPilot.name}
                     </CardTitle>
                     <CardDescription className="text-md text-muted-foreground">
-                      {featuredPilot.species} {featuredPilot.pronouns ? `- ${featuredPilot.pronouns}` : ''}
+                      {featuredPilot.species} - {featuredPilot.sex} {featuredPilot.pronouns ? `(${featuredPilot.pronouns})` : ''}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="p-2 flex-grow">

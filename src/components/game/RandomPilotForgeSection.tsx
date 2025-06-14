@@ -5,17 +5,18 @@ import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, Dices, AlertTriangle, UserRoundPlus, Users } from 'lucide-react';
 import { generatePilot } from '@/lib/actions'; 
-import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species } from '@/lib/types';
+import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, PilotSex } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
-import { v4 as uuidv4 } from 'uuid';
 
 interface RandomPilotForgeSectionProps {
   onPilotGenerated: (pilot: Pilot) => void;
 }
 
 const speciesOptions: (Species | 'Any')[] = ['Human', 'Alien Humanoid', 'AI Construct', 'Any'];
+const sexOptions: (PilotSex | 'Any')[] = ['Male', 'Female', 'Non-binary', 'Unspecified', 'Any'];
+
 const randomPilotThemes = [
   "A grizzled veteran with a hidden past.",
   "A young prodigy eager to prove themselves.",
@@ -36,20 +37,27 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
     startForgingTransition(async () => {
       try {
         const randomSpeciesPref = speciesOptions[Math.floor(Math.random() * speciesOptions.length)];
+        const randomSexPref = sexOptions[Math.floor(Math.random() * sexOptions.length)];
         const randomTheme = randomPilotThemes[Math.floor(Math.random() * randomPilotThemes.length)];
 
         const inputData: PilotGenerationInput = {
           pilotDescription: `Generate a random pilot based on the theme: "${randomTheme}". Surprise me.`,
           speciesPreference: randomSpeciesPref,
+          sexPreference: randomSexPref,
         };
 
         const result: PilotGenerationOutput = await generatePilot(inputData);
 
-        const pilotId = `pilot-${uuidv4()}`;
+        const pilotId = `pilot-${Date.now().toString()}-${Math.random().toString(36).substring(2, 7)}`;
         const newPilot: Pilot = {
           id: pilotId,
-          ...result,
-          // voiceLines will be undefined initially
+          name: result.name,
+          species: result.species,
+          sex: result.sex, // AI will determine this, possibly influenced by sexPreference
+          avatarUrl: result.avatarUrl,
+          backstory: result.backstory,
+          pronouns: result.pronouns,
+          pilotTrait: result.pilotTrait,
         };
 
         let currentRecentlyForged: Pilot[] = [];
@@ -70,7 +78,7 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
         onPilotGenerated(newPilot);
         toast({
           title: "Random Pilot Recruited!",
-          description: `${newPilot.name} the ${newPilot.species} has answered the call.`,
+          description: `${newPilot.name} (${newPilot.sex} ${newPilot.species}) has answered the call.`,
         });
       } catch (err) {
         const errorMessage = (err as Error).message || "An unknown error occurred during random pilot recruitment.";
@@ -100,7 +108,7 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
           <Users className="h-16 w-16 text-accent opacity-70" />
         </div>
         <p className="text-muted-foreground text-sm">
-          The AI will generate a pilot with a unique name, species, appearance, and backstory.
+          The AI will generate a pilot with a unique name, species, sex/gender, appearance, and backstory.
         </p>
 
         {error && (

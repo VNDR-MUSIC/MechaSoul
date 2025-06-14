@@ -11,21 +11,21 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import type { PilotGenerationInput as PilotGenInputType, PilotGenerationOutput as PilotGenOutputType, Species } from '@/lib/types';
-import { SpeciesEnum } from '@/lib/types';
+import { SpeciesEnum, PilotSexEnum } from '@/lib/types'; // Added PilotSexEnum
 import {adminStorage} from '@/ai/firebase-admin';
-import { v4 as uuidv4 } from 'uuid';
-
 
 const PilotInputSchema = z.object({
   pilotDescription: z.string().optional().describe('A detailed description or persona for the pilot.'),
   pilotNameSuggestion: z.string().optional().describe('A suggested name for the pilot.'),
   speciesPreference: z.enum(['Human', 'Alien Humanoid', 'AI Construct', 'Any']).default('Any').describe('Preferred species for the pilot. "Any" allows AI choice.'),
+  sexPreference: z.enum(['Male', 'Female', 'Non-binary', 'Unspecified', 'Any']).default('Any').optional().describe('Preferred sex/gender for the pilot. "Any" allows AI choice.'),
 });
 
 // Output schema matches PilotGenerationOutput from types.ts
 const PilotOutputSchema = z.object({
   name: z.string().describe('The full name of the pilot.'),
   species: SpeciesEnum.describe('The species of the pilot (Human, Alien Humanoid, or AI Construct).'),
+  sex: PilotSexEnum.describe('The sex/gender of the pilot (Male, Female, Non-binary, or Unspecified).'),
   avatarUrl: z.string().url().optional().describe('A public HTTPS URL to a portrait image of the Pilot. This could be a data URI if not uploaded.'),
   backstory: z.string().optional().describe('A brief backstory or biographical information for the pilot.'),
   pronouns: z.string().optional().describe('The pronouns the pilot uses (e.g., She/Her, They/Them, He/Him, It/Its).'),
@@ -47,13 +47,15 @@ Create a unique and compelling pilot character based on the following inputs:
 Species Preference: {{{speciesPreference}}}
 {{#if pilotNameSuggestion}}Suggested Name: {{{pilotNameSuggestion}}}{{/if}}
 {{#if pilotDescription}}Pilot Description/Persona: {{{pilotDescription}}}{{/if}}
+{{#if sexPreference}}{{#unless (eq sexPreference "Any")}}Preferred Sex/Gender: {{{sexPreference}}}{{/unless}}{{/if}}
 
 Generate the following details:
 1.  Name: Create a fitting name. If a suggestion is provided, use it as strong inspiration.
 2.  Species: Adhere to the species preference. If "Any", choose one from Human, Alien Humanoid, or AI Construct that fits the character concept.
-3.  Backstory: A concise and engaging backstory (50-80 words).
-4.  Pronouns: Appropriate pronouns for the character (e.g., She/Her, He/Him, They/Them, It/Its for AI Constructs if fitting).
-5.  Pilot Trait: A key personality trait or combat specialization (e.g., "Calm Strategist", "Reckless Daredevil", "Cybernetic Savant").
+3.  Sex/Gender: Determine the pilot's sex or gender (Male, Female, Non-binary). If a preference is provided (and not 'Any'), adhere to it. If not applicable (e.g., for some AI constructs if they don't have one) or ambiguous, use 'Unspecified'.
+4.  Backstory: A concise and engaging backstory (50-80 words).
+5.  Pronouns: Appropriate pronouns for the character (e.g., She/Her, He/Him, They/Them, It/Its for AI Constructs if fitting). Ensure pronouns are consistent with the determined Sex/Gender if applicable.
+6.  Pilot Trait: A key personality trait or combat specialization (e.g., "Calm Strategist", "Reckless Daredevil", "Cybernetic Savant").
 
 The visual style should be consistent with a "Ghost in the Shell" (GITS) Japanese animation aesthetic – detailed, somewhat gritty, and futuristic.
 Make the pilot distinct and memorable. If Alien Humanoid, describe unique visual features. If AI Construct, describe its physical form or digital essence.
@@ -74,18 +76,18 @@ const pilotGenerationFlow = ai.defineFlow(
     if (!textOutput) {
       throw new Error('Failed to generate Pilot text details.');
     }
-    const pilotName = textOutput.name || `Pilot-${Math.floor(Math.random() * 8999) + 1000}`;
+    const pilotName = textOutput.name || `Pilot-${Date.now().toString().slice(-4)}`;
     console.log(`[PILOT GEN - AI] Generated text details for: ${pilotName}`);
 
     // 2. Generate Pilot Avatar Image
     let avatarUrl = 'https://placehold.co/300x375.png'; // Default placeholder
-    const imagePromptText = `A detailed portrait of a ${textOutput.species} pilot named '${pilotName}'. Description: "${textOutput.backstory || input.pilotDescription || 'A skilled pilot'}". Style: Ghost in the Shell (GITS) Japanese animation, cyberpunk aesthetic, detailed character portrait, vertical aspect ratio.`;
+    const imagePromptText = `A detailed portrait of a ${textOutput.sex} ${textOutput.species} pilot named '${pilotName}'. Description: "${textOutput.backstory || input.pilotDescription || 'A skilled pilot'}". Style: Ghost in the Shell (GITS) Japanese animation, cyberpunk aesthetic, detailed character portrait, vertical aspect ratio.`;
     
     console.log(`[PILOT IMAGE GEN - AI] Attempting image generation for Pilot: ${pilotName}`);
     console.log(`[PILOT IMAGE GEN - AI] Image Prompt Text for Gemini: ${imagePromptText}`);
 
     try {
-      const { media } = await ai.generate({
+      const { media, history } = await ai.generate({
         model: 'googleai/gemini-2.0-flash-exp',
         prompt: imagePromptText,
         config: {
@@ -97,9 +99,12 @@ const pilotGenerationFlow = ai.defineFlow(
             { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
           ],
         },
+        returnToolRequests: true,
       });
-
+      
       console.log(`[PILOT IMAGE GEN - AI] Media object from Gemini:`, media);
+      console.log(`[PILOT IMAGE GEN - AI] Full Gemini output details:`, JSON.stringify(history, null, 2));
+
 
       if (media?.url) {
         avatarUrl = media.url; // Data URI
@@ -112,7 +117,8 @@ const pilotGenerationFlow = ai.defineFlow(
                 const fileExtension = matches[2];
                 const base64Data = matches[3];
                 const buffer = Buffer.from(base64Data, 'base64');
-                const fileName = `pilots/${pilotName.replace(/\s+/g, '_')}_${uuidv4()}.${fileExtension}`;
+                const pilotIdForFilename = textOutput.name.replace(/\s+/g, '_') || `pilot_${Date.now()}`;
+                const fileName = `pilots/${pilotIdForFilename}_${Date.now()}.${fileExtension}`;
                 const file = adminStorage.bucket().file(fileName);
                 
                 await file.save(buffer, { metadata: { contentType: mimeType } });
@@ -120,12 +126,12 @@ const pilotGenerationFlow = ai.defineFlow(
                 avatarUrl = file.publicUrl();
                 console.log(`[PILOT IMAGE GEN - AI] Pilot avatar uploaded to Firebase Storage: ${avatarUrl}`);
             } else {
-                console.warn(`[PILOT IMAGE GEN - AI] Could not parse data URI for Firebase Storage upload.`);
+                console.warn(`[PILOT IMAGE GEN - AI] Could not parse data URI for Firebase Storage upload for ${pilotName}.`);
             }
         }
 
       } else {
-        console.warn(`[PILOT IMAGE GEN - AI] Image generation did NOT return a media.url. Using placeholder.`);
+        console.warn(`[PILOT IMAGE GEN - AI] Image generation did NOT return a media.url for ${pilotName}. Using placeholder.`);
       }
     } catch (error) {
       console.error(`[PILOT IMAGE GEN - AI] Error during image generation for ${pilotName}:`, error);
@@ -136,7 +142,7 @@ const pilotGenerationFlow = ai.defineFlow(
 
     return {
       ...textOutput,
-      name: pilotName, // Ensure the potentially AI-refined name is used
+      name: pilotName, 
       avatarUrl: avatarUrl,
     };
   }

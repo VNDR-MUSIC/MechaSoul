@@ -13,12 +13,14 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
 
 // Import AI actions
 import { 
   generateMechaDesign,
   generatePilot,
-  generateVoiceLines as generateMechaVoiceLines, // Renamed for clarity
+  generateVoiceLines as generateMechaVoiceLines, 
   generatePilotVoiceLines,
   testElevenLabsTTS
 } from '@/lib/actions';
@@ -34,8 +36,10 @@ import type {
     PilotVoiceLinesOutput,
     TextToSpeechInput,
     TextToSpeechOutput,
-    Species
+    Species,
+    PilotSex
 } from '@/lib/types';
+import { PilotSexEnum, SpeciesEnum } from '@/lib/types';
 
 
 export default function TestGeneratingPage() {
@@ -51,6 +55,8 @@ export default function TestGeneratingPage() {
   const [pilotDesc, setPilotDesc] = useState("A calm and collected ace pilot, expert in long-range combat.");
   const [pilotName, setPilotName] = useState("Seraph");
   const [pilotSpecies, setPilotSpecies] = useState<Species | 'Any'>("Human");
+  const [pilotSexPref, setPilotSexPref] = useState<PilotSex | 'Any'>("Any");
+
 
   const [ttsText, setTtsText] = useState("Hello from the MechaSoul Forge!");
   const [ttsVoiceId, setTtsVoiceId] = useState("pNInz6obpgDQGcFmaJgB"); // Default: Adam
@@ -135,16 +141,29 @@ export default function TestGeneratingPage() {
             <Label htmlFor="pilotDescTest">Pilot Description</Label>
             <Textarea id="pilotDescTest" value={pilotDesc} onChange={(e) => setPilotDesc(e.target.value)} placeholder="Describe the pilot..." />
           </div>
-           <div>
-            <Label htmlFor="pilotSpeciesTest">Species</Label>
-            <select id="pilotSpeciesTest" value={pilotSpecies} onChange={(e) => setPilotSpecies(e.target.value as Species | 'Any')} className="w-full p-2 border rounded-md bg-background">
-                <option value="Any">Any</option>
-                <option value="Human">Human</option>
-                <option value="Alien Humanoid">Alien Humanoid</option>
-                <option value="AI Construct">AI Construct</option>
-            </select>
-          </div>
-          <Button onClick={() => handleTest(() => generatePilot({ pilotDescription: pilotDesc, pilotNameSuggestion: pilotName, speciesPreference: pilotSpecies }), "Pilot Design")} disabled={isLoading}>
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+             <div>
+                <Label htmlFor="pilotSpeciesTest">Species Preference</Label>
+                <Select id="pilotSpeciesTest" value={pilotSpecies} onValueChange={(value) => setPilotSpecies(value as Species | 'Any')}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="Any">Any</SelectItem>
+                        {SpeciesEnum.options.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+             </div>
+             <div>
+                <Label htmlFor="pilotSexTest">Sex/Gender Preference</Label>
+                <Select id="pilotSexTest" value={pilotSexPref} onValueChange={(value) => setPilotSexPref(value as PilotSex | 'Any')}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="Any">Any</SelectItem>
+                        {PilotSexEnum.options.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+             </div>
+           </div>
+          <Button onClick={() => handleTest(() => generatePilot({ pilotDescription: pilotDesc, pilotNameSuggestion: pilotName, speciesPreference: pilotSpecies, sexPreference: pilotSexPref }), "Pilot Design")} disabled={isLoading}>
              {isLoading ? <Loader2 className="animate-spin" /> : "Run Pilot Test"}
           </Button>
         </CardContent>
@@ -157,7 +176,6 @@ export default function TestGeneratingPage() {
           <CardDescription>Generates text and audio for Mecha voice lines using a Mecha's description.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-           {/* Inputs could be added here if desired, for now uses last generated mecha concept */}
           <Button 
             onClick={() => handleTest(async () => {
                 const mechaData = (results?.testName === "Mecha Design" && results.data) ? results.data as GenerateMechaBotOutput : { botName: "TestMech", description: "A generic test mecha."};
@@ -178,11 +196,10 @@ export default function TestGeneratingPage() {
           <CardDescription>Generates text and audio for Pilot narrative using Pilot details.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-            {/* Inputs could be added here if desired, for now uses last generated pilot concept */}
           <Button 
             onClick={() => handleTest(async () => {
-                const pilotData = (results?.testName === "Pilot Design" && results.data) ? results.data as PilotGenerationOutput : { name: "TestPilot", species: "Human" as Species, description: "A generic test pilot."};
-                return generatePilotVoiceLines({ pilotName: pilotData.name, pilotSpecies: pilotData.species, pilotDescription: pilotData.backstory || pilotData.description || "A pilot." });
+                const pilotData = (results?.testName === "Pilot Design" && results.data) ? results.data as PilotGenerationOutput : { name: "TestPilot", species: "Human" as Species, sex: "Unspecified" as PilotSex, description: "A generic test pilot."};
+                return generatePilotVoiceLines({ pilotName: pilotData.name, pilotSpecies: pilotData.species, pilotSex: pilotData.sex, pilotDescription: pilotData.backstory || pilotData.description || "A pilot." });
             }, "Pilot Narrative Audio")} 
             disabled={isLoading}
           >
@@ -232,7 +249,6 @@ export default function TestGeneratingPage() {
                 <p className="font-semibold">Output:</p>
                 <pre className="bg-muted p-3 rounded-md text-xs overflow-x-auto max-h-96">{JSON.stringify(results.data, null, 2)}</pre>
                 
-                {/* Specific display for image generation tests */}
                 {(results.testName === "Mecha Design" && results.data?.botImage) && (
                   <div>
                     <p className="font-semibold mt-2">Generated Mecha Image:</p>
@@ -246,7 +262,6 @@ export default function TestGeneratingPage() {
                   </div>
                 )}
 
-                {/* Specific display for audio generation tests */}
                 {results.data?.audioDataUri && (
                   <Button onClick={() => playAudio(results.data.audioDataUri)} variant="outline" size="sm" className="mt-2">
                     <PlayCircle className="mr-2 h-4 w-4" /> Play Generated Audio (TTS)
@@ -262,8 +277,6 @@ export default function TestGeneratingPage() {
                     <PlayCircle className="mr-2 h-4 w-4" /> Play Pilot Narrative
                   </Button>
                 )}
-                {/* Add more audio play buttons as needed for other voice lines */}
-
               </div>
             )}
           </CardContent>

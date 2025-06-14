@@ -1,13 +1,13 @@
 
 "use client";
 
-import type { Pilot } from '@/lib/types';
+import type { Pilot, PilotSex } from '@/lib/types'; // Added PilotSex
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
-import { UserCircle, Volume2, Loader2, Sparkles, Binary, Users2, Brain, PlayCircle } from 'lucide-react';
+import { UserCircle, Volume2, Loader2, Sparkles, Binary, Users2, Brain, PlayCircle, VenetianMask, UserSquare2 } from 'lucide-react'; // Added icons
 import { useToast } from '@/hooks/use-toast'; 
 import { useState, useEffect } from 'react';
 
@@ -72,8 +72,20 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange, o
       default: return <UserCircle size={18} />;
     }
   };
+  
+  const sexDisplayIcon = (sex: Pilot['sex']) => {
+    switch(sex) {
+      case 'Male': return <UserSquare2 size={16} className="text-sky-400" />;
+      case 'Female': return <UserSquare2 size={16} className="text-pink-400" />;
+      case 'Non-binary': return <VenetianMask size={16} className="text-teal-400" />;
+      case 'Unspecified': return <UserCircle size={16} className="text-gray-400" />;
+      default: return <UserCircle size={16} />;
+    }
+  };
+
 
   const pilotSpeciesHint = currentPilot.species.toLowerCase().split(' ')[0];
+  const pilotSexHint = currentPilot.sex.toLowerCase();
   const hasActualAudio = currentPilot.voiceLines && currentPilot.voiceLines.pilotNarrativeAudioUrl;
 
   return (
@@ -91,12 +103,15 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange, o
                 fill
                 style={{objectFit:"cover"}}
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                data-ai-hint={`${pilotSpeciesHint} pilot`}
+                data-ai-hint={`${pilotSpeciesHint} ${pilotSexHint} pilot`}
               />
             </div>
             <SheetTitle className="font-headline text-3xl text-accent">{currentPilot.name}</SheetTitle>
-            <SheetDescription className="text-base text-muted-foreground flex items-center gap-2">
-              {speciesIcon()} {currentPilot.species} {currentPilot.pronouns ? `(${currentPilot.pronouns})` : ''}
+            <SheetDescription className="text-base text-muted-foreground flex items-center gap-2 flex-wrap">
+              <span className="flex items-center gap-1.5">{speciesIcon()} {currentPilot.species}</span>
+              <span className="text-muted-foreground/50 mx-1">|</span>
+              <span className="flex items-center gap-1.5">{sexDisplayIcon(currentPilot.sex)} {currentPilot.sex}</span>
+              {currentPilot.pronouns && <span className="text-sm text-muted-foreground/80">({currentPilot.pronouns})</span>}
             </SheetDescription>
           </SheetHeader>
           
