@@ -16,6 +16,7 @@ import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { mockSentinels } from '@/lib/mockData'; // Import mockSentinels
 
 interface OpponentInfo {
   name: string;
@@ -74,7 +75,8 @@ export default function BattlePage() {
   useEffect(() => {
     setIsClient(true);
     if (typeof window !== 'undefined') {
-      setAvailableSentinels([]); 
+      // Load mock sentinels and process them
+      setAvailableSentinels(mockSentinels.map(processLoadedMecha));
     }
   }, []);
 
@@ -281,7 +283,7 @@ export default function BattlePage() {
     setBattleLog(prev => [...prev, ...currentLog]);
 
     const record: BattleRecord = {
-      id: crypto.randomUUID(), // Reverted to crypto.randomUUID()
+      id: crypto.randomUUID(), 
       opponentName: opponentInfo.name,
       opponentImageUrl: opponentInfo.type === 'sentinel' ? opponentInfo.imageUrl : undefined,
       opponentMechaClass: opponentInfo.type === 'sentinel' ? opponentInfo.mechaClass : 'Unknown Class',
@@ -470,42 +472,41 @@ export default function BattlePage() {
         </Card>
       </div>
 
-      {playerMechaIdentified && (
-        <Card className="bg-card/80 backdrop-blur-sm mt-8">
-          <CardHeader>
-            <CardTitle className="font-headline text-xl flex items-center">
-              <ShieldCheck className="mr-2 h-6 w-6 text-green-400" /> Challenge a HyperForge Sentinel (AI)
-            </CardTitle>
-            <CardDescription>Hone your skills against AI-controlled Mechas. (Requires Player Mecha to be identified)</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {availableSentinels.length > 0 ? (
-              <ScrollArea className="w-full">
-                <div className="flex space-x-4 pb-4">
-                  {availableSentinels.slice(0, 5).map(sentinel => (
-                    <Card key={sentinel.id} className="w-[200px] flex-shrink-0 bg-muted/30 hover:shadow-lg">
-                      <CardHeader className="p-2">
-                         <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-2">
-                          <Image src={sentinel.imageUrl} alt={sentinel.name} fill style={{objectFit: 'cover'}} sizes="200px" data-ai-hint="sentinel mecha"/>
-                        </div>
-                        <CardTitle className="text-sm font-semibold truncate">{sentinel.name}</CardTitle>
-                        <CardDescription className="text-xs">{sentinel.coreClass} - {sentinel.rarity}</CardDescription>
-                      </CardHeader>
-                      <CardContent className="p-2 pt-0">
-                        <Button size="sm" variant="outline" className="w-full text-xs" onClick={() => handleChallengeSentinel(sentinel)} disabled={!playerMechaIdentified}>
-                          <Bot className="mr-1.5 h-3 w-3" /> Challenge
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </ScrollArea>
-            ) : (
-              <p className="text-muted-foreground">No HyperForge Sentinels available for challenge currently. More may be added as you forge Mechas or via updates.</p>
-            )}
-          </CardContent>
-        </Card>
-      )}
+      {/* Sentinel Challenge Section - Always visible if Sentinels are available, challenge button enabled if playerMechaIdentified */}
+      <Card className="bg-card/80 backdrop-blur-sm mt-8">
+        <CardHeader>
+          <CardTitle className="font-headline text-xl flex items-center">
+            <ShieldCheck className="mr-2 h-6 w-6 text-green-400" /> Challenge a HyperForge Sentinel (AI)
+          </CardTitle>
+          <CardDescription>Hone your skills against AI-controlled Mechas. Identify your Mecha first to enable challenges.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {availableSentinels.length > 0 ? (
+            <ScrollArea className="w-full">
+              <div className="flex space-x-4 pb-4">
+                {availableSentinels.slice(0, 5).map(sentinel => (
+                  <Card key={sentinel.id} className="w-[200px] flex-shrink-0 bg-muted/30 hover:shadow-lg">
+                    <CardHeader className="p-2">
+                       <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-2">
+                        <Image src={sentinel.imageUrl} alt={sentinel.name} fill style={{objectFit: 'cover'}} sizes="200px" data-ai-hint="sentinel mecha"/>
+                      </div>
+                      <CardTitle className="text-sm font-semibold truncate">{sentinel.name}</CardTitle>
+                      <CardDescription className="text-xs">{sentinel.coreClass} - {sentinel.rarity}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="p-2 pt-0">
+                      <Button size="sm" variant="outline" className="w-full text-xs" onClick={() => handleChallengeSentinel(sentinel)} disabled={!playerMechaIdentified}>
+                        <Bot className="mr-1.5 h-3 w-3" /> Challenge
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </ScrollArea>
+          ) : (
+            <p className="text-muted-foreground">No HyperForge Sentinels available for challenge currently. More may be added as you forge Mechas or via updates.</p>
+          )}
+        </CardContent>
+      </Card>
 
 
       <QRScannerModal
