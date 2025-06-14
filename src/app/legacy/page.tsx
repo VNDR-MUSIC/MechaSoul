@@ -30,10 +30,10 @@ const founderMechas: Mecha[] = [
     name: "Brentwood's Guardian",
     coreClass: 'Aegis Sentinel',
     rarity: "Founder's Legacy",
-    description: "A steadfast protector, Brentwood's Guardian embodies resilience and unwavering defense. Its advanced shield systems and tactical AI make it an unbreachable fortress on the battlefield, inspired by a spirit of quiet strength.",
-    backstory: "Forged as a symbol of enduring protection and keen intellect, this Mecha is a testament to strategic thinking and resilience.",
-    designPhilosophy: "To stand firm against any tide, a beacon of safety and tactical superiority.",
-    imageUrl: 'https://placehold.co/300x400.png',
+    description: "A colossal, heavily-armored sentinel, Brentwood's Guardian stands as an unbreachable fortress. Its gleaming white and cobalt blue chassis is adorned with gold trim, signifying its royal status. Towering in height, it features an advanced energy shield system capable of absorbing massive amounts of damage, and its primary weapon is a particle projection cannon integrated into its right arm. Its silhouette is broad and imposing, designed for ultimate defense and steadfast protection.",
+    backstory: "Forged by Preston Johnson as a testament to his eldest son Brentwood's quiet strength, unwavering resolve, and protective nature. This Mecha embodies the spirit of a true guardian, destined to shield the innocent and uphold justice within the HyperForge Protocol.",
+    designPhilosophy: "To stand as an unyielding bulwark against chaos, a beacon of hope and tactical superiority. Its design prioritizes defense and resilience above all else.",
+    imageUrl: 'https://placehold.co/300x400.png', // data-ai-hint will be "guardian mecha"
     qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::LEGACY-BRENTWOOD-001`,
     stats: { power: 80, armor: 100, speed: 60, syncRate: 85, luck: 70 },
     marketValue: getInitialMarketValueByRarity("Founder's Legacy"),
@@ -44,10 +44,10 @@ const founderMechas: Mecha[] = [
     name: "Trenton's Titanwing",
     coreClass: 'Sky-Lord Corsair',
     rarity: "Founder's Legacy",
-    description: "Resembling a formidable armored jet, Trenton's Titanwing dominates the skies. It combines hypersonic speed with devastating aerial weaponry, embodying bold ambition and a spirit that soars above challenges.",
-    backstory: "Crafted to represent boundless ambition and aerial supremacy, this Mecha is a symbol of reaching new heights and commanding presence.",
-    designPhilosophy: "To command the skies and strike with unmatched precision and speed.",
-    imageUrl: 'https://placehold.co/300x400.png',
+    description: "Sleek and aerodynamic, Trenton's Titanwing resembles a formidable fighter jet fused with an agile humanoid form. Its primary colors are crimson red and gunmetal grey, with glowing orange energy conduits tracing its frame. It boasts large, variable-geometry wings for hypersonic flight and maneuverability, and is armed with twin plasma cannons and agile energy blades. Its silhouette is sharp and aggressive, built for speed and aerial dominance.",
+    backstory: "Inspired by his son Trenton's bold ambition, sharp intellect, and love for speed, Preston Johnson created the Titanwing. It represents the drive to soar above challenges and command the battlefield with unmatched agility and precision.",
+    designPhilosophy: "To rule the skies with unparalleled speed and surgical striking power. Its design emphasizes agility, aerial combat prowess, and rapid engagement.",
+    imageUrl: 'https://placehold.co/300x400.png', // data-ai-hint will be "jet mecha"
     qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::LEGACY-TRENTON-002`,
     stats: { power: 90, armor: 75, speed: 95, syncRate: 80, luck: 65 },
     marketValue: getInitialMarketValueByRarity("Founder's Legacy"),
@@ -58,10 +58,10 @@ const founderMechas: Mecha[] = [
     name: "Maxwell's Terraformer",
     coreClass: 'Juggernaut Behemoth',
     rarity: "Founder's Legacy",
-    description: "A colossal Mecha built like an unstoppable siege tank, Maxwell's Terraformer is a force of nature. Its earth-shattering cannons and immense durability reflect a creative power that can reshape any landscape.",
-    backstory: "Designed to symbolize immense creative power and unstoppable force, this Mecha can reshape battlefields and overcome any obstacle.",
-    designPhilosophy: "To be an unstoppable force of creation and raw power, overcoming all opposition.",
-    imageUrl: 'https://placehold.co/300x400.png',
+    description: "Maxwell's Terraformer is a massive, quadrupedal Mecha built like an unstoppable siege engine. Its chassis is a rugged, earth-toned olive drab and metallic bronze, heavily armored and capable of traversing any terrain. It features a devastating shoulder-mounted railgun and multiple missile pods, designed for overwhelming firepower and battlefield reshaping capabilities. Its silhouette is low-slung and wide, emphasizing stability and raw destructive power.",
+    backstory: "Reflecting his youngest son Maxwell's immense creative power, boundless energy, and unyielding determination, Preston Johnson forged the Terraformer. This Mecha is a symbol of the ability to reshape the world and overcome any obstacle through sheer force and ingenuity.",
+    designPhilosophy: "To be an unstoppable force of nature, capable of altering the very ground it walks upon and delivering overwhelming offensive might.",
+    imageUrl: 'https://placehold.co/300x400.png', // data-ai-hint will be "tank mecha"
     qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::LEGACY-MAXWELL-003`,
     stats: { power: 95, armor: 95, speed: 50, syncRate: 75, luck: 75 },
     marketValue: getInitialMarketValueByRarity("Founder's Legacy"),
@@ -77,14 +77,8 @@ export default function LegacyPage() {
   const [legacyMechas, setLegacyMechas] = useState<Mecha[]>([]);
 
   useEffect(() => {
-    // Directly use the hardcoded founderMechas
-     const processedFounderMechas = founderMechas.map(mecha => ({
+    const processedFounderMechas = founderMechas.map(mecha => ({
       ...mecha,
-      // Add data-ai-hint based on their design
-      imageUrl: mecha.id === 'LEGACY-BRENTWOOD-001' ? 'https://placehold.co/300x400.png' : 
-                mecha.id === 'LEGACY-TRENTON-002' ? 'https://placehold.co/300x400.png' : 
-                'https://placehold.co/300x400.png', // Default for Maxwell or others
-      // dataAiHint attribute will be added in MechaCard component
     }));
     setLegacyMechas(processedFounderMechas);
   }, []);
@@ -106,12 +100,22 @@ export default function LegacyPage() {
   return (
     <div className="space-y-12">
       <PageTitle
-        title="A Legacy Forged"
-        subtitle="A special tribute from a father to his sons."
+        title="A Legacy Forged in Steel"
+        subtitle="The Genesis of the HyperForge Protocol and the Creator's Tribute"
         icon={<Gift size={40} className="text-yellow-400" />}
       />
 
-      <div className="text-center max-w-3xl mx-auto">
+      <section className="prose prose-invert prose-lg max-w-4xl mx-auto text-muted-foreground">
+        <p>
+          The HyperForge Protocol was conceived by the visionary engineer, Dr. Preston Johnson, as more than just a battlefield—it was to be an crucible for innovation, a proving ground for warriors and their sentient Mecha Souls. He envisioned a future where human ingenuity and artificial consciousness could achieve unparalleled synergy. The constant battles within the Protocol are not born of malice, but of a relentless pursuit of perfection, a grand tournament where pilots and their Mechas evolve, adapt, and push the boundaries of possibility. Each clash of steel, each strategic maneuver, contributes to a vast dataset, fueling the evolution of Mecha technology itself.
+        </p>
+        <p>
+          But beyond this grand vision, Preston held a deeply personal motivation. For his three sons, Brentwood, Trenton, and Maxwell, he poured his heart and soul into creating three unique Mechas, each a testament to their individual spirits and strengths. These "Founder's Legacy" Mechas are not merely powerful machines; they are symbols of a father's love and his hopes for their future. They stand as the pinnacle of Mecha design within the HyperForge, their power and sophistication unmatched, a lasting tribute from a creator to his lineage.
+        </p>
+      </section>
+
+
+      <div className="text-center max-w-3xl mx-auto mt-10">
         <p className="text-xl text-foreground leading-relaxed">
           To my sons, <span className="font-bold text-primary">Brentwood</span>, <span className="font-bold text-primary">Trenton</span>, and <span className="font-bold text-primary">Maxwell</span>,
         </p>
@@ -122,7 +126,7 @@ export default function LegacyPage() {
           With all my love, Dad 
           <Heart className="ml-2 h-6 w-6 text-red-500 fill-red-500" />
         </p>
-        <p className="text-lg text-muted-foreground font-semibold">(Preston Johnson)</p>
+         <p className="text-lg text-muted-foreground font-semibold">(Dr. Preston Johnson)</p>
       </div>
 
       {legacyMechas.length > 0 ? (
@@ -133,8 +137,6 @@ export default function LegacyPage() {
               mecha={mecha}
               onViewDetails={viewMechaDetails}
               className="border-2 border-yellow-400/50 shadow-yellow-400/20 hover:shadow-yellow-400/40"
-              // Pass specific hints for legacy mechas to MechaCard
-              // MechaCard will handle applying the data-ai-hint to its Image component
             />
           ))}
         </div>
@@ -157,8 +159,10 @@ export default function LegacyPage() {
       )}
 
       <div className="text-center mt-16 text-sm text-muted-foreground">
-        <p>These Founder's Legacy Mechas are unique, one-of-a-kind creations, symbolizing an enduring bond and limitless potential.</p>
+        <p>These Founder's Legacy Mechas are unique, one-of-a-kind creations, symbolizing an enduring bond and limitless potential within the HyperForge Protocol.</p>
       </div>
     </div>
   );
 }
+
+    

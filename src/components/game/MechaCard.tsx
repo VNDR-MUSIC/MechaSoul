@@ -6,7 +6,7 @@ import type { Mecha } from '@/lib/types';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode } from 'lucide-react'; // Added UserCircle
+import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface MechaCardProps {
@@ -30,18 +30,37 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
   const holographicStyle = "relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent";
 
   let aiHint = "mecha gits"; // Default hint
+
   if (mecha.rarity === "Founder's Legacy") {
     if (mecha.id.includes("BRENTWOOD")) aiHint = "guardian mecha";
     else if (mecha.id.includes("TRENTON")) aiHint = "jet mecha";
     else if (mecha.id.includes("MAXWELL")) aiHint = "tank mecha";
     else aiHint = "founder legacy";
-  } else if (mecha.coreClass?.toLowerCase().includes("tank") || mecha.description?.toLowerCase().includes("tank")) {
-    aiHint = "mecha tank";
-  } else if (mecha.coreClass?.toLowerCase().includes("jet") || mecha.description?.toLowerCase().includes("jet") || mecha.coreClass?.toLowerCase().includes("sky")) {
-    aiHint = "mecha jet";
-  } else if (mecha.coreClass?.toLowerCase().includes("drone") || mecha.description?.toLowerCase().includes("tiny")) {
-    aiHint = "mecha drone";
+  } else if (mecha.coreClass) {
+    const coreClassLower = mecha.coreClass.toLowerCase();
+    const firstWordOfCoreClass = coreClassLower.split(' ')[0];
+    if (firstWordOfCoreClass) {
+        aiHint = `${mecha.rarity.toLowerCase()} ${firstWordOfCoreClass}`;
+    } else {
+        aiHint = `${mecha.rarity.toLowerCase()} mecha`;
+    }
+    // Further refine hints based on core class keywords
+    if (coreClassLower.includes("tank") || mecha.description?.toLowerCase().includes("tank")) {
+      aiHint = "mecha tank";
+    } else if (coreClassLower.includes("jet") || mecha.description?.toLowerCase().includes("jet") || coreClassLower.includes("sky") || coreClassLower.includes("aerial")) {
+      aiHint = "mecha jet";
+    } else if (coreClassLower.includes("drone") || mecha.description?.toLowerCase().includes("tiny")) {
+      aiHint = "mecha drone";
+    } else if (coreClassLower.includes("quadruped") || mecha.description?.toLowerCase().includes("four-legged")) {
+      aiHint = "quadruped mecha";
+    } else if (coreClassLower.includes("bipedal") || mecha.description?.toLowerCase().includes("humanoid") || mecha.description?.toLowerCase().includes("two legs")) {
+      aiHint = "bipedal mecha";
+    }
+  } else {
+    aiHint = `${mecha.rarity.toLowerCase()} mecha`;
   }
+  // Ensure hint is max two words
+  aiHint = aiHint.split(' ').slice(0, 2).join(' ');
 
 
   return (
@@ -110,3 +129,5 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
     </Card>
   );
 }
+
+    
