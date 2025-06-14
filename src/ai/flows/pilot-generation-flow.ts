@@ -10,7 +10,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import type { PilotGenerationInput as PilotGenInputType, PilotGenerationOutput as PilotGenOutputType, Species } from '@/lib/types';
+import type { PilotGenerationInput as PilotGenInputType, PilotGenerationOutput as PilotGenOutputType, Species, PilotSex } from '@/lib/types';
 import { SpeciesEnum, PilotSexEnum } from '@/lib/types';
 import {adminStorage} from '@/ai/firebase-admin';
 import { v4 as uuidv4 } from 'uuid';
@@ -19,7 +19,7 @@ const PilotInputSchema = z.object({
   pilotDescription: z.string().optional().describe('A detailed description or persona for the pilot.'),
   pilotNameSuggestion: z.string().optional().describe('A suggested name for the pilot.'),
   speciesPreference: z.enum(['Human', 'Alien Humanoid', 'AI Construct', 'Any']).default('Any').describe('Preferred species for the pilot. "Any" allows AI choice.'),
-  sexPreference: z.enum(['Male', 'Female', 'Non-binary', 'Unspecified', 'Any']).default('Any').optional().describe('Preferred sex/gender for the pilot. "Any" allows AI choice.'),
+  sexPreference: z.enum([...PilotSexEnum.options, 'Any']).default('Any').optional().describe('Preferred sex/gender for the pilot. "Any" allows AI choice.'),
 });
 
 // Output schema matches PilotGenerationOutput from types.ts
@@ -46,9 +46,9 @@ const pilotPrompt = ai.definePrompt({
 Create a unique and compelling pilot character based on the following inputs:
 
 Species Preference: {{{speciesPreference}}}
+Preferred Sex/Gender: {{{sexPreference}}}
 {{#if pilotNameSuggestion}}Suggested Name: {{{pilotNameSuggestion}}}{{/if}}
 {{#if pilotDescription}}Pilot Description/Persona: {{{pilotDescription}}}{{/if}}
-{{#if sexPreference}}{{#unless (eq sexPreference "Any")}}Preferred Sex/Gender: {{{sexPreference}}}{{/unless}}{{/if}}
 
 Generate the following details:
 1.  Name: Create a fitting name. If a suggestion is provided, use it as strong inspiration.
@@ -82,7 +82,7 @@ const pilotGenerationFlow = ai.defineFlow(
 
     // 2. Generate Pilot Avatar Image
     let avatarUrl: string | null = null; // Initialize as null
-    const imagePromptText = `A detailed portrait of a ${textOutput.sex} ${textOutput.species} pilot named '${pilotName}'. Description: "${textOutput.backstory || input.pilotDescription || 'A skilled pilot'}". Style: Ghost in the Shell (GITS) Japanese animation, cyberpunk aesthetic, detailed character portrait, vertical aspect ratio.`;
+    const imagePromptText = `A detailed portrait of a ${textOutput.sex || 'pilot'} ${textOutput.species} pilot named '${pilotName}'. Description: "${textOutput.backstory || input.pilotDescription || 'A skilled pilot'}". Style: Ghost in the Shell (GITS) Japanese animation, cyberpunk aesthetic, detailed character portrait, vertical aspect ratio.`;
     
     console.log(`[PILOT IMAGE GEN - AI] Attempting image generation for Pilot: ${pilotName}`);
     console.log(`[PILOT IMAGE GEN - AI] Image Prompt Text for Gemini: ${imagePromptText}`);
@@ -155,3 +155,4 @@ const pilotGenerationFlow = ai.defineFlow(
     };
   }
 );
+
