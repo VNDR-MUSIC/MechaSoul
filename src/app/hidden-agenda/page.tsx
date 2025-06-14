@@ -1,7 +1,7 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Lightbulb, Brain, TrendingUp, Puzzle, ShieldCheck, Users, BookOpen } from 'lucide-react';
+import { Lightbulb, Brain, TrendingUp, Puzzle, ShieldCheck, Users } from 'lucide-react'; // Removed BookOpen as it's handled by ImagePlaceholder now
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 
 export default function HiddenAgendaPage() {
@@ -82,7 +82,7 @@ export default function HiddenAgendaPage() {
                   Imagine a generation growing up understanding market forces, the potential of AI, and the principles of digital assets, not through dry textbooks, but through the thrill of forging their ultimate Mecha and mastering an in-game economy. This is education disguised as play, fostering skills for a rapidly evolving world.
                 </p>
               </div>
-              <ImagePlaceholder iconType={BookOpen} dataAiHint="education tech" aspectRatio="aspect-video" className="rounded-lg shadow-md" />
+              <ImagePlaceholder iconType="book-open" dataAiHint="education tech" aspectRatio="aspect-video" className="rounded-lg shadow-md" />
             </div>
           </CardContent>
         </Card>

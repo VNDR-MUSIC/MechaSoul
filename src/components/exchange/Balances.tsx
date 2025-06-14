@@ -7,7 +7,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
 import { ImagePlaceholder } from '../game/ImagePlaceholder';
-import { Package } from 'lucide-react'; // For generic token icon
 
 interface BalancesProps {
   balances: AssetBalance[];
@@ -39,7 +38,7 @@ export function Balances({ balances }: BalancesProps) {
                     <TableCell className="p-1 flex items-center gap-1.5 text-foreground/90">
                       <div className="w-4 h-4 rounded-full overflow-hidden flex items-center justify-center bg-muted/20">
                         {shouldUsePlaceholder ? (
-                          <ImagePlaceholder iconType={Package} className="w-full h-full" aspectRatio="aspect-square" dataAiHint={balance.aiHint || "token symbol"} />
+                          <ImagePlaceholder iconType="package" className="w-full h-full" aspectRatio="aspect-square" dataAiHint={balance.aiHint || "token symbol"} />
                         ) : (
                           <Image 
                             src={iconSrc!} 

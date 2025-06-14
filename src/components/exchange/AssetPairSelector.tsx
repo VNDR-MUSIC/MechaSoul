@@ -4,7 +4,7 @@
 import type { AssetPair } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
-import { TrendingUp, TrendingDown, Package } from 'lucide-react'; // Package for generic token
+import { TrendingUp, TrendingDown } from 'lucide-react';
 import Image from 'next/image';
 import { ImagePlaceholder } from '../game/ImagePlaceholder';
 
@@ -28,7 +28,7 @@ export function AssetPairSelector({ assetPairs, selectedPair, onPairChange }: As
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center bg-muted/20">
               {shouldUseBasePlaceholder ? (
-                <ImagePlaceholder iconType={Package} className="w-full h-full" aspectRatio="aspect-square" dataAiHint={selectedPair.baseAssetAiHint || "token symbol"} />
+                <ImagePlaceholder iconType="package" className="w-full h-full" aspectRatio="aspect-square" dataAiHint={selectedPair.baseAssetAiHint || "token symbol"} />
               ) : (
                 <Image 
                   src={baseAssetIconSrc!} 

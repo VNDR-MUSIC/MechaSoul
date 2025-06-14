@@ -2,21 +2,21 @@
 "use client";
 
 import type { LucideProps } from 'lucide-react';
-import { Bot, UserCircle, ImageIcon, Image as LucideImage } from 'lucide-react'; // Added ImageIcon as default
+import { Bot, UserCircle, ImageIcon, Image as LucideImage, BookOpen, Users, QrCode as LucideQrCode, Trophy as LucideTrophy, Package as LucidePackage, Camera as LucideCamera } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface ImagePlaceholderProps {
-  iconType?: 'mecha' | 'pilot' | 'generic' | React.ElementType<LucideProps>;
+  iconType?: 'mecha' | 'pilot' | 'generic' | 'book-open' | 'bot' | 'users' | 'qr-code' | 'trophy' | 'package' | 'camera' | React.ElementType<LucideProps>;
   className?: string;
   dataAiHint?: string;
-  aspectRatio?: string; // e.g., 'aspect-[3/4]', 'aspect-video', 'aspect-square'
+  aspectRatio?: string; 
 }
 
 export function ImagePlaceholder({
   iconType = 'generic',
   className,
   dataAiHint,
-  aspectRatio = 'aspect-[3/4]', // Default aspect ratio, often for portraits
+  aspectRatio = 'aspect-[3/4]', 
 }: ImagePlaceholderProps) {
   let IconComponent: React.ElementType<LucideProps>;
 
@@ -28,9 +28,30 @@ export function ImagePlaceholder({
       case 'pilot':
         IconComponent = UserCircle;
         break;
+      case 'book-open':
+        IconComponent = BookOpen;
+        break;
+      case 'bot':
+        IconComponent = Bot;
+        break;
+      case 'users':
+        IconComponent = Users;
+        break;
+      case 'qr-code':
+        IconComponent = LucideQrCode;
+        break;
+      case 'trophy':
+        IconComponent = LucideTrophy;
+        break;
+      case 'package':
+        IconComponent = LucidePackage;
+        break;
+      case 'camera':
+        IconComponent = LucideCamera;
+        break;
       case 'generic':
       default:
-        IconComponent = LucideImage; // Using Lucide's Image icon for generic placeholders
+        IconComponent = LucideImage; 
     }
   } else {
     IconComponent = iconType;

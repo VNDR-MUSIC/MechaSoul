@@ -1,8 +1,8 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Info, Sparkles, QrCode, CandlestickChart, Trophy, ShieldCheck, Bot, UserPlus, Briefcase, Users, Brain } from 'lucide-react';
-import Image from 'next/image'; // Keep for VSD token
+import { Info, Sparkles, CandlestickChart, Trophy, ShieldCheck, UserPlus, Briefcase, Bot as BotIcon } from 'lucide-react'; // Renamed Bot import
+import Image from 'next/image'; 
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 
 export default function HowItWorksPage() {
@@ -35,7 +35,7 @@ export default function HowItWorksPage() {
                 <h3 className="font-semibold text-lg text-foreground mb-2">2. Custom Forge (Cost: 7 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
                 <p>For those with a specific vision, the Custom Forge allows you to guide the AI. Provide a detailed text prompt describing your desired Mecha's appearance, style, features, and even weaponry. The AI will then interpret your prompt to generate a bespoke Mecha design and description. This is the premium way to craft a bot that truly reflects your style.</p>
               </div>
-              <ImagePlaceholder iconType={Bot} dataAiHint="forge creation" aspectRatio="aspect-video" />
+              <ImagePlaceholder iconType="bot" dataAiHint="forge creation" aspectRatio="aspect-video" />
             </div>
           </CardContent>
         </Card>
@@ -46,7 +46,7 @@ export default function HowItWorksPage() {
           </CardHeader>
           <CardContent className="space-y-6 text-muted-foreground">
             <div className="grid md:grid-cols-2 gap-6 items-center">
-                 <ImagePlaceholder iconType={Users} dataAiHint="pilot lineup" aspectRatio="aspect-video" className="order-last md:order-first" />
+                 <ImagePlaceholder iconType="users" dataAiHint="pilot lineup" aspectRatio="aspect-video" className="order-last md:order-first" />
               <div>
                 <p className="mb-2">A Mecha is a formidable weapon, but a Pilot is its heart and soul. In the Pilot Hangar (found under the Forge tab), you can recruit or design the skilled individuals who will command your Mecha roster.</p>
                 <p className="mb-4">Pilots bring unique personalities, backstories, and potentially tactical advantages to your Mechas. They come from diverse backgrounds:</p>
@@ -68,11 +68,11 @@ export default function HowItWorksPage() {
 
         <Card className="bg-card/80 backdrop-blur-md">
           <CardHeader>
-            <CardTitle className="font-headline text-2xl flex items-center gap-2"><QrCode className="text-accent" />Battle Hub & QR System: Engage & Explore</CardTitle>
+            <CardTitle className="font-headline text-2xl flex items-center gap-2"><UserPlus className="text-accent" />Battle Hub & QR System: Engage & Explore</CardTitle> 
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
              <div className="grid md:grid-cols-2 gap-6 items-center">
-               <ImagePlaceholder iconType={QrCode} dataAiHint="qr scan" aspectRatio="aspect-video" className="order-last md:order-first" />
+               <ImagePlaceholder iconType="qr-code" dataAiHint="qr scan" aspectRatio="aspect-video" className="order-last md:order-first" />
                 <div>
                     <p className="mb-4">Every Mecha you forge comes with a unique QR code, its digital fingerprint. The Battle Hub is your gateway to interacting with other Mechas and players (conceptually, as direct PvP is simulated for now).</p>
                     <ul className="list-disc list-inside space-y-2 pl-4">
@@ -104,7 +104,7 @@ export default function HowItWorksPage() {
         
         <Card className="bg-card/80 backdrop-blur-md">
           <CardHeader>
-            <CardTitle className="font-headline text-2xl flex items-center gap-2"><Trophy className="text-accent" />Championship & Rankings: Rise to Glory</CardTitle>
+            <CardTitle className="font-headline text-2xl flex items-center gap-2"><UserPlus className="text-accent" />Championship & Rankings: Rise to Glory</CardTitle> 
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <div className="grid md:grid-cols-2 gap-6 items-center">
@@ -117,7 +117,7 @@ export default function HowItWorksPage() {
                     <li><strong>Forge Champion:</strong> The ultimate accolade. Periodically, the top player is crowned Forge Champion, receiving exclusive rewards and eternal bragging rights.</li>
                     </ul>
                 </div>
-                <ImagePlaceholder iconType={Trophy} dataAiHint="trophy champion" aspectRatio="aspect-video" />
+                <ImagePlaceholder iconType="trophy" dataAiHint="trophy champion" aspectRatio="aspect-video" />
             </div>
           </CardContent>
         </Card>
@@ -146,7 +146,7 @@ export default function HowItWorksPage() {
         </p>
         <PageTitle actions={
             <div className="flex flex-col sm:flex-row justify-center gap-4">
-             <Bot className="text-primary" /> 
+             <BotIcon className="text-primary" /> 
             </div>
         } title={""} /> 
       </section>

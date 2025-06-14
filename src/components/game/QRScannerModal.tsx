@@ -3,7 +3,7 @@
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { QrCode, Camera, X } from 'lucide-react';
+import { QrCode, X } from 'lucide-react'; // Camera removed as it's handled by ImagePlaceholder
 import { useToast } from '@/hooks/use-toast';
 import { initialMockMechas } from '@/lib/mockData';
 import { ImagePlaceholder } from './ImagePlaceholder';
@@ -44,7 +44,7 @@ export function QRScannerModal({ isOpen, onOpenChange, onScanSuccess }: QRScanne
         
         <div className="p-6 flex flex-col items-center justify-center space-y-4">
           <div className="w-full h-64 bg-muted rounded-lg flex items-center justify-center relative overflow-hidden">
-            <ImagePlaceholder iconType={Camera} className="opacity-50 w-full h-full" aspectRatio="aspect-auto" dataAiHint="camera view" />
+            <ImagePlaceholder iconType="camera" className="opacity-50 w-full h-full" aspectRatio="aspect-auto" dataAiHint="camera view" />
             <div className="absolute inset-0 border-4 border-dashed border-accent/50 rounded-lg m-4"></div>
           </div>
           <p className="text-sm text-muted-foreground">Simulating QR code scanning...</p>
