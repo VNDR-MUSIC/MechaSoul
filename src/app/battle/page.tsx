@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { PageTitle } from '@/components/game/PageTitle';
-import { QrCode, Swords, ShieldAlert, Info, Bot, ShieldCheck, Fingerprint, UserCheck, LogIn, Send, Coins, Loader2, CheckCircle } from 'lucide-react';
+import { QrCode, Swords, ShieldAlert, Info, Bot, ShieldCheck, Fingerprint, UserCheck, LogIn, Send, Coins, Loader2, CheckCircle, AlertTriangle } from 'lucide-react';
 import { QRScannerModal } from '@/components/game/QRScannerModal';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -16,15 +16,15 @@ import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { mockSentinels as defaultSentinels } from '@/lib/mockData'; // Import mockSentinels
+import { mockSentinels as defaultSentinels } from '@/lib/mockData'; 
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 
 interface OpponentInfo {
   name: string;
-  type: 'qr' | 'sentinel';
+  type: 'qr' | 'sentinel' | 'qr_mecha'; // Added 'qr_mecha'
   id?: string;
   mechaClass?: string;
-  imageUrl?: string | null; // Can be null now
+  imageUrl?: string | null; 
 }
 
 const PICK_A_FIGHT_COST = 5; // VSD
@@ -125,7 +125,9 @@ export default function BattlePage() {
         setPlayerMechaIdentified(true);
         setBattleLog(prev => [...prev, `Player Mecha '${foundMecha!.name}' (ID: ${targetId}) identified and ready for battle. Market Value: ${foundMecha!.marketValue} VSD.`]);
         toast({ title: "Mecha Loaded", description: `${foundMecha!.name} is ready for deployment.` });
-        if (opponentInfo) setCanStartBattle(true);
+        if (opponentInfo && (opponentInfo.type === 'sentinel' || opponentInfo.type === 'qr_mecha')) {
+          setCanStartBattle(true);
+        }
       } else {
         setPlayerMecha(null);
         setPlayerMechaIdentified(false);
@@ -140,8 +142,8 @@ export default function BattlePage() {
     setPlayerMecha(null);
     setPlayerMechaIdentified(false);
     setMechaIdCode('');
-    setOpponentInfo(null); 
-    setCanStartBattle(false);
+    // Do not reset opponentInfo here, allow user to change their mecha while opponent is selected
+    setCanStartBattle(false); // Battle can't start until new mecha is confirmed or if opponent needs re-selection
     setBattleLog(prev => [...prev, "Player Mecha changed. Please identify your new Mecha."]);
   };
 
@@ -152,16 +154,63 @@ export default function BattlePage() {
 
   const handleScanSuccess = (data: string) => {
     resetOpponentState();
+    setIsScannerOpen(false); 
+
     if (data.startsWith("MechaProfile::")) {
       const mechaId = data.split("::")[1];
-      setBattleLog(prev => [...prev, `Scanned Mecha Profile: ${mechaId}. Navigating...`]);
-      router.push(`/mechas/${mechaId}`);
-    } else {
-      setOpponentInfo({ name: data, type: 'qr', id: data, imageUrl: null }); // No image for generic QR
-      setBattleLog(prev => [...prev, `Selected opponent via QR: ${data}. You may need to "Pick a Fight" to engage.`]);
+      setBattleLog(prev => [...prev, `Scanned Mecha Profile ID: ${mechaId}. Attempting to load as opponent...`]);
+
+      if (typeof window !== 'undefined') {
+        let foundOpponentMecha: Mecha | null = null;
+        const allUserMechasMap = new Map<string, Mecha>();
+
+        const storedLastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
+        if (storedLastForgedMechaRaw) {
+          try {
+            const forged = JSON.parse(storedLastForgedMechaRaw) as Mecha;
+            allUserMechasMap.set(forged.id, processLoadedMecha(forged));
+          } catch (e) { console.error("Error parsing lastForgedMecha for opponent", e); }
+        }
+        const recentlyForgedRaw = localStorage.getItem('recentlyForgedMechas');
+        if (recentlyForgedRaw) {
+          try {
+            const recentlyForgedList = JSON.parse(recentlyForgedRaw) as Mecha[];
+            recentlyForgedList.forEach(mecha => {
+              allUserMechasMap.set(mecha.id, processLoadedMecha(mecha));
+            });
+          } catch (e) { console.error("Error parsing recently forged mechas for opponent", e); }
+        }
+        
+        foundOpponentMecha = allUserMechasMap.get(mechaId) || null;
+
+        if (foundOpponentMecha) {
+          setOpponentInfo({
+            name: foundOpponentMecha.name,
+            type: 'qr_mecha',
+            id: foundOpponentMecha.id,
+            mechaClass: foundOpponentMecha.coreClass,
+            imageUrl: foundOpponentMecha.imageUrl
+          });
+          setBattleLog(prev => [...prev, `Opponent Mecha '${foundOpponentMecha.name}' loaded. Identify your Mecha to battle.`]);
+          toast({ title: "Opponent Loaded", description: `${foundOpponentMecha.name} is ready to face you.` });
+          if (playerMechaIdentified) {
+            setCanStartBattle(true);
+          }
+        } else {
+          setBattleLog(prev => [...prev, `Error: Scanned Mecha with ID '${mechaId}' not found in local records.`]);
+          toast({ variant: "destructive", title: "Opponent Not Found", description: `Mecha with ID "${mechaId}" not found locally.` });
+        }
+      }
+    } else { 
+      setOpponentInfo({ name: data, type: 'qr', id: data, imageUrl: null });
+      setBattleLog(prev => [...prev, `Scanned generic QR: ${data}. You may need to "Pick a Fight" to engage if player mecha is identified.`]);
+      if (playerMechaIdentified) {
+         // For generic QR, user still needs to "Pick a Fight", canStartBattle is false until then
+         setCanStartBattle(false); 
+      }
     }
-    setIsScannerOpen(false);
   };
+
 
   const handleChallengeSentinel = (sentinel: Mecha) => {
     resetOpponentState();
@@ -179,15 +228,15 @@ export default function BattlePage() {
   };
 
   const handlePickAFight = () => {
-    if (!opponentInfo || opponentInfo.type !== 'qr') {
-        toast({ variant: "destructive", title: "Invalid Action", description: "Pick a Fight is for QR scanned opponents."});
+    if (!opponentInfo || opponentInfo.type !== 'qr') { // Only for generic QR
+        toast({ variant: "destructive", title: "Invalid Action", description: "Pick a Fight is for generic QR scanned opponents."});
         return;
     }
     if (!playerMechaIdentified) {
         toast({ variant: "destructive", title: "Identify Mecha", description: "Please load your Mecha first."});
         return;
     }
-    setCanStartBattle(true);
+    setCanStartBattle(true); // Now the battle can start
     setBattleLog(prev => [...prev, `You chose to pick a fight with ${opponentInfo.name} for ${PICK_A_FIGHT_COST} VSD (simulated).`]);
     toast({ title: "Fight Initiated!", description: `You are forcing a battle with ${opponentInfo.name}. Cost: ${PICK_A_FIGHT_COST} VSD (Simulated).` });
   };
@@ -257,7 +306,7 @@ export default function BattlePage() {
       return;
     }
     if (!canStartBattle) {
-      setBattleLog(prev => [...prev, "Error: Battle not authorized. Challenge a Sentinel or Pick a Fight."]);
+      setBattleLog(prev => [...prev, "Error: Battle not authorized. Challenge a Sentinel, scan a Mecha, or Pick a Fight."]);
       toast({ variant: "destructive", title: "Battle Error", description: "Battle conditions not met." });
       return;
     }
@@ -283,16 +332,20 @@ export default function BattlePage() {
     
     setBattleLog(prev => [...prev, ...currentLog]);
 
+    const battleDetails = opponentInfo.type === 'sentinel' ? `Challenged HyperForge Sentinel: ${opponentInfo.name}` :
+                          opponentInfo.type === 'qr_mecha' ? `Battled scanned Mecha: ${opponentInfo.name}` :
+                          `Picked fight with generic QR target: ${opponentInfo.name}`;
+
     const record: BattleRecord = {
       id: crypto.randomUUID(), 
       opponentName: opponentInfo.name,
-      opponentImageUrl: opponentInfo.type === 'sentinel' ? opponentInfo.imageUrl || undefined : undefined,
-      opponentMechaClass: opponentInfo.type === 'sentinel' ? opponentInfo.mechaClass : 'Unknown Class',
+      opponentImageUrl: (opponentInfo.type === 'sentinel' || opponentInfo.type === 'qr_mecha') ? opponentInfo.imageUrl || undefined : undefined,
+      opponentMechaClass: (opponentInfo.type === 'sentinel' || opponentInfo.type === 'qr_mecha') ? opponentInfo.mechaClass : 'Unknown Class',
       result: battleResult,
       date: new Date().toISOString(),
       mechaId: playerMecha.id,
       mechaName: playerMecha.name,
-      details: opponentInfo.type === 'sentinel' ? `Challenged HyperForge Sentinel` : `Picked fight with scanned opponent`
+      details: battleDetails
     };
     saveBattleRecord(record);
     setCanStartBattle(false); 
@@ -307,7 +360,7 @@ export default function BattlePage() {
     <div className="space-y-8">
       <PageTitle
         title="Battle Hub"
-        subtitle="Identify your Mecha, then challenge opponents or pick a fight."
+        subtitle="Identify your Mecha, then challenge opponents or scan their QR to fight."
         icon={<Swords size={36} />}
       />
 
@@ -367,17 +420,19 @@ export default function BattlePage() {
 
                 {opponentInfo && playerMechaIdentified && opponentInfo.type === 'qr' && !canStartBattle && (
                   <div className="pt-3 border-t border-border/50 mt-3 space-y-2">
-                     <p className="text-sm text-center text-muted-foreground">Opponent: <span className="font-semibold text-foreground">{opponentInfo.name}</span></p>
+                     <p className="text-sm text-center text-muted-foreground">Opponent: <span className="font-semibold text-foreground">{opponentInfo.name}</span> (Generic QR)</p>
                     <Button onClick={handlePickAFight} className="w-full bg-orange-500 hover:bg-orange-600">
                       <Coins className="mr-2 h-5 w-5" /> Pick a Fight ({PICK_A_FIGHT_COST} VSD)
                     </Button>
                   </div>
                 )}
 
-                {opponentInfo && playerMechaIdentified && opponentInfo.type === 'sentinel' && (
+                {opponentInfo && playerMechaIdentified && (opponentInfo.type === 'sentinel' || opponentInfo.type === 'qr_mecha') && (
                      <Alert variant="default" className="border-green-500/30 bg-green-500/10 mt-2">
                         <CheckCircle className="h-5 w-5 text-green-400" />
-                        <AlertTitle className="text-green-300">Sentinel Challenged!</AlertTitle>
+                        <AlertTitle className="text-green-300">
+                            {opponentInfo.type === 'sentinel' ? 'Sentinel Challenged!' : 'Scanned Opponent Ready!'}
+                        </AlertTitle>
                         <AlertDescription>
                             Ready to fight {opponentInfo.name}.
                         </AlertDescription>
@@ -395,7 +450,7 @@ export default function BattlePage() {
                         <Info className="h-5 w-5 text-accent" />
                         <AlertTitle className="text-accent">Awaiting Opponent</AlertTitle>
                         <AlertDescription>
-                            Scan a QR or select a Sentinel to challenge.
+                            Scan an opponent's Mecha QR or select a Sentinel to challenge.
                         </AlertDescription>
                     </Alert>
                 )}
@@ -521,7 +576,13 @@ export default function BattlePage() {
               </div>
             </ScrollArea>
           ) : (
-            <p className="text-muted-foreground">No HyperForge Sentinels available for challenge currently.</p>
+             <Alert variant="default" className="border-yellow-500/30 bg-yellow-500/10">
+                <AlertTriangle className="h-5 w-5 text-yellow-400" />
+                <AlertTitle className="text-yellow-300">Sentinels Offline</AlertTitle>
+                <AlertDescription>
+                    No HyperForge Sentinels available for challenge currently. Check back later.
+                </AlertDescription>
+            </Alert>
           )}
         </CardContent>
       </Card>
