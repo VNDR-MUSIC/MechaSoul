@@ -1,6 +1,6 @@
 
 import Link from 'next/link';
-import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, Gift, User as UserIcon } from 'lucide-react'; // Removed FlaskConical
+import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, Gift, User as UserIcon } from 'lucide-react';
 import WalletConnectButton from '@/components/game/WalletConnectButton';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -9,15 +9,15 @@ import { MechaSoulLogo } from '@/components/icons/MechaSoulLogo';
 
 const navItems = [
   { href: '/forge', label: 'Forge', icon: <Sparkles className="h-5 w-5" /> },
+  { href: '/my-mechas', label: 'My Mechas', icon: <Bot className="h-5 w-5" /> },
   { href: '/battle', label: 'Battle', icon: <Gamepad2 className="h-5 w-5" /> },
+  { href: '/profile', label: 'Profile', icon: <UserIcon className="h-5 w-5" /> },
   { href: '/order', label: 'Order', icon: <CandlestickChart className="h-5 w-5" /> },
   { href: '/championship', label: 'Championship', icon: <Trophy className="h-5 w-5" /> },
-  { href: '/my-mechas', label: 'My Mechas', icon: <Bot className="h-5 w-5" /> },
-  { href: '/profile', label: 'Profile', icon: <UserIcon className="h-5 w-5" /> },
   { href: '/legacy', label: 'Legacy', icon: <Gift className="h-5 w-5" /> },
   { href: '/how-it-works', label: 'How It Works', icon: <Info className="h-5 w-5" /> },
   { href: '/faq', label: 'FAQ', icon: <HelpCircle className="h-5 w-5" /> },
-  // { href: '/test-generating', label: 'API Tests', icon: <FlaskConical className="h-5 w-5" /> }, // Hidden
+  // { href: '/test-generating', label: 'API Tests', icon: <FlaskConical className="h-5 w-5" /> },
 ];
 
 export default function Header() {

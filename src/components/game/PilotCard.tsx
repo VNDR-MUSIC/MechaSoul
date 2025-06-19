@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { UserCircle, Sparkles, Users2, Brain, Binary, Eye, VenetianMask, UserSquare2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ImagePlaceholder } from './ImagePlaceholder';
+import React from 'react'; // Import React for React.memo
 
 interface PilotCardProps {
   pilot: Pilot;
@@ -34,7 +35,7 @@ const sexIcon = (sex?: Pilot['sex']) => { // Made sex optional for robustness
   }
 }
 
-export function PilotCard({ pilot, onViewDetails, className }: PilotCardProps) {
+const PilotCardComponent = ({ pilot, onViewDetails, className }: PilotCardProps) => {
   
   const holographicStyle = "relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent";
   
@@ -91,3 +92,5 @@ export function PilotCard({ pilot, onViewDetails, className }: PilotCardProps) {
     </Card>
   );
 }
+
+export const PilotCard = React.memo(PilotCardComponent);

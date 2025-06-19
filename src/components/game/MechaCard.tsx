@@ -10,6 +10,7 @@ import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode, Fingerprint } from '
 import { cn } from '@/lib/utils';
 import { ImagePlaceholder } from './ImagePlaceholder';
 import Link from 'next/link';
+import React from 'react'; // Import React for React.memo
 
 interface MechaCardProps {
   mecha: Mecha;
@@ -27,7 +28,7 @@ const rarityColors: Record<Mecha['rarity'], string> = {
   "Founder's Legacy": 'bg-gradient-to-br from-purple-700 via-indigo-600 to-purple-800 text-yellow-300 border-2 border-yellow-400 shadow-lg hover:from-purple-600 hover:to-purple-700',
 };
 
-export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
+const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps) => {
 
   const holographicStyle = "relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent";
   const isRare = mecha.rarity === 'Rare';
@@ -151,3 +152,5 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
     </Card>
   );
 }
+
+export const MechaCard = React.memo(MechaCardComponent);
