@@ -1,7 +1,7 @@
 
 "use client";
 
-import type { Mecha, MechaMetadata } from '@/lib/types';
+import type { Mecha, MechaStats, MechaMetadata } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { ShieldCheck, Loader2, CheckCircle, AlertTriangle, Info, Link as LinkIcon } from 'lucide-react';
 import { useState, useTransition } from 'react';
@@ -21,11 +21,10 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { db } from '@/lib/firebase';
 import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
-import { generateNftMetadata, simulateMintOnPolygon, processMintEvent } from '@/lib/actions'; // Import new actions
+import { initiateMechaMintingProcess, processMintEvent } from '@/lib/actions';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const NFT_MINT_COST = 2; // VSD Lite
-// const SIMULATED_CONTRACT_ADDRESS = "0xMSF001...SimulatedMechaNFT"; // Will get from simulateMintOnPolygon
 
 interface NftMintControlsProps {
   mecha: Mecha;
@@ -46,7 +45,6 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
     }
     if (!userProfile?.walletAddress) {
       toast({ variant: "destructive", title: "Wallet Not Linked", description: "Please link your Polygon wallet in your profile to mint NFTs."});
-      // TODO: Add a button/link here to guide user to profile or wallet linking.
       return;
     }
     if (isCommonMecha) {
@@ -69,38 +67,30 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
     startMintTransition(async () => {
       const spent = await spendVsdLite(NFT_MINT_COST);
       if (!spent) {
-        return; // spendVsdLite handles its own toast
+        return; 
       }
 
       try {
-        // 1. Simulate Metadata Generation (and conceptual IPFS upload for metadata)
-        const nftMetadata: MechaMetadata = await generateNftMetadata(mecha);
-        const tokenURISimulated = `ipfs://simulated-metadata-cid-for-${mecha.id}`; // Placeholder for metadata IPFS URI
+        // Call the refined server action that simulates the entire minting backend flow
+        const mintResult = await initiateMechaMintingProcess(mecha, userProfile.walletAddress!);
 
-        // 2. Simulate Minting Transaction on Polygon
-        const mintResult = await simulateMintOnPolygon(
-          userProfile.walletAddress!, // User's linked Polygon wallet
-          mecha.id, // Using Mecha ID as Token ID for simplicity
-          tokenURISimulated
-        );
-
-        // 3. Update Mecha in Firestore with minting details & stat boost
-        const statBoost = {
-          power: (mecha.stats?.power || 0) + 7,
-          armor: (mecha.stats?.armor || 0) + 7,
-          speed: (mecha.stats?.speed || 0), // No boost for speed
-          syncRate: (mecha.stats?.syncRate || 0), // No boost for syncRate
-          luck: (mecha.stats?.luck || 0), // No boost for luck
+        // Apply the stat boost
+        const boostedStats: MechaStats = {
+          power: (mecha.stats?.power || 0) + (mintResult.statBoost.power || 0),
+          armor: (mecha.stats?.armor || 0) + (mintResult.statBoost.armor || 0),
+          speed: (mecha.stats?.speed || 0) + (mintResult.statBoost.speed || 0),
+          syncRate: (mecha.stats?.syncRate || 0) + (mintResult.statBoost.syncRate || 0),
+          luck: (mecha.stats?.luck || 0) + (mintResult.statBoost.luck || 0),
         };
-
+        
         const updatedMechaDataForFirestore = {
           minted: true,
-          stats: statBoost, // Store boosted stats directly
-          // statBoost: { power: 7, armor: 7, speed: 0, syncRate: 0, luck: 0 }, // Store the boost amount itself if preferred
-          ownerUid: user.uid, // Firebase UID of the owner
-          walletAddress: userProfile.walletAddress, // Polygon wallet address of the owner
-          tokenId: mecha.id, // Using Mecha ID as Token ID
-          tokenURI: tokenURISimulated,
+          stats: boostedStats, // Store fully boosted stats
+          statBoost: mintResult.statBoost, // Store the applied boost amounts
+          ownerUid: user.uid, 
+          walletAddress: userProfile.walletAddress,
+          tokenId: mintResult.tokenId,
+          tokenURI: mintResult.tokenURI,
           contractAddress: mintResult.contractAddress,
           transactionHash: mintResult.transactionHash,
           updatedAt: serverTimestamp(),
@@ -112,11 +102,11 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
         const finalUpdatedMechaObject: Mecha = {
           ...mecha,
           ...updatedMechaDataForFirestore,
-          updatedAt: new Date() as any, // For client-side state update
+          updatedAt: new Date() as any, 
         };
         onMintSuccess(finalUpdatedMechaObject);
 
-        // 4. Simulate processing the mint event (as if a Cloud Function did it)
+        // Conceptually call the "processMintEvent" simulation
         await processMintEvent({
             tokenId: finalUpdatedMechaObject.tokenId!,
             owner: finalUpdatedMechaObject.walletAddress!,
@@ -125,13 +115,16 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
 
         toast({
           title: "NFT Minted Successfully! (Simulated)",
-          description: `${mecha.name} (Token ID: ${finalUpdatedMechaObject.tokenId}) is now 'on-chain'. Stats boosted! ${NFT_MINT_COST} VSD Lite spent.`,
+          description: `${mecha.name} (Token ID: ${finalUpdatedMechaObject.tokenId}) is now 'on-chain'. Stats boosted! ${NFT_MINT_COST} VSD Lite spent. Tx: ${finalUpdatedMechaObject.transactionHash?.substring(0,10)}...`,
           action: <CheckCircle className="text-green-500" />,
         });
 
       } catch (error) {
         console.error("Error during simulated minting process:", error);
-        await useAuth().addVsdLite(NFT_MINT_COST); // Refund VSD Lite
+        // Attempt to refund VSD Lite (best effort for simulation)
+        if (user) { // Check if user context is still available for refund
+           await useAuth().addVsdLite(NFT_MINT_COST);
+        }
         toast({
           variant: "destructive",
           title: "NFT Minting Failed (Simulated)",
@@ -149,7 +142,6 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
     });
   };
 
-
   const canMint = user && userProfile?.walletAddress && !isCommonMecha;
 
   return (
@@ -166,7 +158,7 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
           </div>
           {mecha.contractAddress && (
             <div className="text-xs p-2 rounded-md bg-muted/50 border border-border">
-              <p className="font-medium text-foreground/90">Contract:</p>
+              <p className="font-medium text-foreground/90">Contract Address:</p>
               <div className="flex items-center justify-between">
                 <span className="truncate text-muted-foreground font-mono mr-2" title={mecha.contractAddress}>
                   {mecha.contractAddress}
@@ -192,7 +184,7 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
           )}
            {mecha.tokenURI && (
              <div className="text-xs p-2 rounded-md bg-muted/50 border border-border">
-              <p className="font-medium text-foreground/90">Token URI:</p>
+              <p className="font-medium text-foreground/90">Token URI (Metadata):</p>
               <div className="flex items-center justify-between">
                 <span className="truncate text-muted-foreground font-mono mr-2" title={mecha.tokenURI}>
                   {mecha.tokenURI}
@@ -205,7 +197,7 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
           )}
           {mecha.transactionHash && (
             <div className="text-xs p-2 rounded-md bg-muted/50 border border-border">
-              <p className="font-medium text-foreground/90">Mint TxHash:</p>
+              <p className="font-medium text-foreground/90">Mint Transaction Hash:</p>
                <div className="flex items-center justify-between">
                 <span className="truncate text-muted-foreground font-mono mr-2" title={mecha.transactionHash}>
                   {mecha.transactionHash}
@@ -221,7 +213,7 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
         <>
           <AlertDialog>
             <TooltipProvider>
-               <Tooltip open={!canMint ? undefined : false}>
+               <Tooltip open={!canMint ? undefined : false}> {/* Manage tooltip visibility based on canMint */}
                 <TooltipTrigger asChild>
                   <AlertDialogTrigger asChild>
                     <Button
@@ -235,7 +227,7 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
                 </TooltipTrigger>
                 {!canMint && (
                   <TooltipContent side="bottom">
-                    <p className="flex items-center">
+                    <p className="flex items-center text-xs">
                         <Info size={14} className="mr-1 text-orange-400"/>
                         {!user ? "Sign in to mint." :
                          !userProfile?.walletAddress ? "Link your wallet in Profile to mint." :
@@ -249,7 +241,7 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
               <AlertDialogHeader>
                 <AlertDialogTitle>Confirm NFT Minting (Simulated)</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Minting {mecha.name} as an NFT will simulate recording its unique traits on the Polygon blockchain, provide a stat boost (+7 Power, +7 Armor), and assign a Token ID and Transaction Hash. This action costs <span className="font-bold text-accent">{NFT_MINT_COST} <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Lite" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency"/>VSD Lite</span>. Are you sure?
+                  Minting {mecha.name} as an NFT will simulate recording it on the Polygon blockchain, apply a stat boost (e.g., +7 Power, +7 Armor), and assign blockchain identifiers. This action costs <span className="font-bold text-accent">{NFT_MINT_COST} <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Lite" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency"/>VSD Lite</span>. This is a simulation and no real tokens will be transferred on a live blockchain. Are you sure?
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -279,5 +271,3 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
     </div>
   );
 }
-
-    

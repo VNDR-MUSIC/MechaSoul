@@ -15,8 +15,9 @@ export interface UserProfileData {
   uid: string;
   displayName?: string | null;
   email?: string | null;
-  walletAddress?: string | null; // Added for wallet linking
-  vsdLiteBalance: number;
+  walletAddress?: string | null; // For linked Polygon wallet
+  vsdLiteBalance: number; // Off-chain balance for in-game actions
+  // Potentially: vsdOnChainBalance: string; // For real ERC-20 VSD, represented as string for BigNumber precision
   createdAt: Timestamp | FieldValue;
   updatedAt: Timestamp | FieldValue;
 }
@@ -71,7 +72,6 @@ export interface MechaStats {
   luck: number;
 }
 
-// Reflecting NFT attributes more directly
 export interface NftAttribute {
   trait_type: string;
   value: string | number;
@@ -79,27 +79,25 @@ export interface NftAttribute {
 }
 
 export interface Mecha {
-  id: string; // Will also serve as tokenId for simplicity in simulation
+  id: string;
   name: string;
   coreClass: string;
   rarity: 'Common' | 'Rare' | 'Epic' | 'Legendary' | 'Mythic' | 'Oni' | "Founder's Legacy";
   description: string;
   backstory?: string;
   designPhilosophy?: string;
-  imageUrl: string | null; // This would be the IPFS URL (e.g., ipfs://<CID>)
-  qrCodeUrl: string; // Remains for in-game sharing
-  stats: MechaStats;
-  statBoost?: MechaStats; // To store the off-chain calculated stat boost for minted Mechas
-  marketValue: number; // VSD Lite market value, separate from on-chain trading
-  voiceLines?: CustomVoiceLinesOutput;
+  imageUrl: string | null; // Firebase Storage URL or initial placeholder
+  qrCodeUrl: string;
+  stats: MechaStats; // Base stats
+  statBoost?: Partial<MechaStats>; // The boost amount applied on minting (e.g., { power: 7, armor: 7 })
 
-  // Blockchain specific fields
+  // Blockchain specific fields (populated after minting)
   minted?: boolean;
-  ownerUid?: string | null; // Firebase UID of the owner
-  walletAddress?: string | null; // Polygon address of the owner
-  tokenId?: string | null; // Should be unique, derived from `id` or assigned by contract
+  ownerUid?: string | null; // Firebase UID of the current in-game owner
+  walletAddress?: string | null; // Polygon wallet address of the NFT owner
+  tokenId?: string | null; // The NFT's unique ID on the blockchain (can be same as `id`)
   tokenURI?: string | null; // IPFS URI for the metadata JSON
-  contractAddress?: string | null; // Address of the deployed MechaNFT contract
+  contractAddress?: string | null; // Address of the MechaNFT smart contract
   transactionHash?: string | null; // Hash of the minting transaction
 
   pilotId?: string | null;
@@ -107,18 +105,17 @@ export interface Mecha {
   battleHistory?: BattleRecord[];
   createdAt?: Timestamp | FieldValue;
   updatedAt?: Timestamp | FieldValue;
-  userId?: string | null; // Firebase UID of the creator/initial owner
+  userId?: string | null; // Firebase UID of the creator/initial game owner
+  marketValue: number; // Off-chain VSD Lite market value
 }
 
-// For NFT metadata generation
 export interface MechaMetadata {
   name: string;
   description: string;
   image: string; // e.g., ipfs://<CID_of_image>
-  external_url?: string; // Link to Mecha profile page on your app
+  external_url?: string;
   attributes: NftAttribute[];
 }
-
 
 export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'voiceLines' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId'>;
 export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'voiceLines' | 'pilot' | 'pilotId' | 'createdAt' | 'updatedAt' | 'userId' | 'tokenId' | 'contractAddress' | 'transactionHash' | 'tokenURI' | 'statBoost' | 'ownerUid' | 'walletAddress'> & {
@@ -131,7 +128,6 @@ export interface HangarData {
   pilots: SanitizedPilot[];
   exportTimestamp: string;
 }
-
 
 export interface LeaderboardEntry {
   rank: number;
@@ -148,7 +144,7 @@ export interface GenerateMechaBotInput {
 }
 
 export interface GenerateMechaBotOutput {
-  botImage: string | null; // This is the Firebase Storage URL initially
+  botImage: string | null;
   botName: string;
   description: string;
   backstory: string;
@@ -159,7 +155,6 @@ export interface CustomVoiceLinesInput {
   mechaDescription: string;
   mechaName?: string;
 }
-
 
 export interface PilotGenerationInput {
   pilotDescription?: string;
@@ -174,14 +169,12 @@ export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines' | 'assignedM
   boostAmount?: number;
 };
 
-
 export interface PilotVoiceLinesInput {
   pilotName: string;
   pilotSpecies: Species;
   pilotSex: PilotSex;
   pilotDescription: string;
 }
-
 
 export interface OrderBookEntry {
   price: number;
@@ -234,28 +227,24 @@ export interface AssetPair {
   quoteAssetAiHint?: string;
 }
 
-// For contract configuration storage
+// For contract configuration storage (frontend conceptual type)
 export interface ContractConfig {
-  mechaNftAddress?: string;
-  vsdTokenAddress?: string;
-  marketplaceAddress?: string;
-  lastCheckedBlock?: number; // For event listeners
+  mechaNftContractAddress?: string;
+  vsdTokenContractAddress?: string;
+  marketplaceContractAddress?: string;
+  // lastCheckedBlock?: number; // For event listeners, backend concern
 }
 
-// For marketplace listings
+// For marketplace listings (frontend conceptual type)
 export interface MarketplaceListing {
-  listingId: string; // e.g., mechaNftAddress-tokenId
+  listingId: string;
   nftContractAddress: string;
   tokenId: string;
   sellerWalletAddress: string;
-  priceInVSD: number; // Assuming VSD is used
-  mechaData?: Mecha; // Denormalized Mecha data for quick display
-  listedAt: Timestamp | FieldValue;
+  priceInVSD: number; // Assuming VSD is used (needs to handle BigNumber if real ERC20)
+  mechaDataSnapshot?: Partial<Mecha>; // Denormalized Mecha data for quick display
+  listedAt: Timestamp | FieldValue | string; // Allow string for client-side mock
   status: 'active' | 'sold' | 'cancelled';
 }
 
-
 export type { TextToSpeechInput, TextToSpeechOutput } from '@/ai/flows/elevenlabs-helpers';
-
-
-    

@@ -13,8 +13,9 @@ import type {
     PilotGenerationOutput,
     PilotVoiceLinesInput,
     PilotVoiceLinesOutput,
-    Mecha, // Added Mecha for metadata
-    MechaMetadata, // Added for metadata structure
+    Mecha,
+    MechaStats,
+    MechaMetadata,
     NftAttribute
 } from './types';
 
@@ -26,17 +27,16 @@ export async function generateMechaDesign(input: GenerateMechaBotInput): Promise
   try {
     const result = await generateMechaBot(input);
     console.log('[ACTION] generateMechaDesign result:', JSON.stringify(result));
-    // Simulate IPFS upload if an image was generated
-    if (result.botImage && !result.botImage.startsWith('data:')) { // Assuming botImage is a URL from Firebase Storage
-        // In a real scenario, you'd download this image and upload to IPFS
-        // For simulation, we'll just use a placeholder or assume it's already on IPFS if it's not a data URI.
-        console.log(`[ACTION] Mecha image (${result.botImage}) would be uploaded to IPFS here.`);
-        // For this simulation, if it's a real URL, let's pretend it's an IPFS URL for metadata
-        if(result.botImage.startsWith('https://storage.googleapis.com/')) {
-            lastUploadedImageCID = `simulated-cid-for-${input.botName || 'mecha'}`; // Simulate a CID
-        }
+    
+    // Simulate IPFS upload if an image was generated and available via a URL
+    if (result.botImage && result.botImage.startsWith('https://storage.googleapis.com/')) {
+        // In a real scenario, your "IPFS Uploader" Cloud Function would be triggered by this Firebase Storage upload.
+        // For this simulation, we capture a simulated CID.
+        const { ipfsCid } = await simulateIpfsUpload(result.botImage); // Simulate the IPFS upload part
+        lastUploadedImageCID = ipfsCid; // Store this for metadata generation if needed immediately
+        console.log(`[ACTION_SIM] Simulated IPFS CID for ${result.botImage}: ${ipfsCid}`);
     } else if (result.botImage && result.botImage.startsWith('data:image')) {
-        console.log('[ACTION] Mecha image is a data URI, would need conversion and IPFS upload for real NFT.');
+        console.log('[ACTION_SIM] Mecha image is a data URI, would need actual upload for real IPFS CID.');
         lastUploadedImageCID = `simulated-cid-for-data-uri-${input.botName || 'mecha'}`;
     }
 
@@ -110,19 +110,31 @@ export async function testElevenLabsTTS(input: TextToSpeechInput): Promise<TextT
   }
 }
 
-// --- Placeholder Actions for Blockchain Integration ---
+// --- Simulated Blockchain Integration Actions ---
 
-// Simulates B. Metadata Generator Cloud Function
-export async function generateNftMetadata(mechaData: Mecha): Promise<MechaMetadata> {
-  console.log('[ACTION_SIM] generateNftMetadata called for Mecha ID:', mechaData.id);
-  // In a real scenario, 'lastUploadedImageCID' would come from the IPFS Uploader function result
-  // or be derived from mechaData.imageUrl if it's already an IPFS link.
-  const imageCid = mechaData.imageUrl?.startsWith('ipfs://')
-    ? mechaData.imageUrl
-    : lastUploadedImageCID
-      ? `ipfs://${lastUploadedImageCID}`
-      : `ipfs://YOUR_DEFAULT_IMAGE_CID_HERE`; // Fallback if no image CID available
+/**
+ * Simulates the "IPFS Uploader" Cloud Function (Template C).
+ * In a real scenario, this function would be triggered by a Firebase Storage event.
+ * For simulation, we call it conceptually.
+ */
+async function simulateIpfsUpload(firebaseStorageUrl: string): Promise<{ ipfsCid: string }> {
+    console.log(`[ACTION_SIM_IPFS] Simulating IPFS upload for URL: ${firebaseStorageUrl}`);
+    await new Promise(resolve => setTimeout(resolve, 700)); // Simulate network delay
+    const simulatedCid = `bafybeisimulatedcid${Math.random().toString(36).substring(2, 15)}`;
+    console.log(`[ACTION_SIM_IPFS] Simulated IPFS Upload successful. CID: ${simulatedCid}`);
+    return { ipfsCid: simulatedCid };
+}
 
+/**
+ * Simulates the "Metadata Generator" Cloud Function (Template B).
+ * Takes Mecha data and a (simulated) imageCID to produce NFT metadata.
+ */
+export async function generateNftMetadata(
+  mechaData: Mecha,
+  imageIpfsCid: string // This would come from the IPFS Uploader function
+): Promise<MechaMetadata> {
+  console.log(`[ACTION_SIM_META] Generating NFT Metadata for Mecha ID: ${mechaData.id} with Image CID: ${imageIpfsCid}`);
+  
   const attributes: NftAttribute[] = [
     { trait_type: "Serial Number", value: mechaData.id },
     { trait_type: "Core Class", value: mechaData.coreClass },
@@ -133,86 +145,136 @@ export async function generateNftMetadata(mechaData: Mecha): Promise<MechaMetada
     { trait_type: "SyncRate", value: mechaData.stats.syncRate, display_type: "number" },
     { trait_type: "Luck", value: mechaData.stats.luck, display_type: "number" },
   ];
-  if (mechaData.backstory) attributes.push({ trait_type: "Backstory", value: mechaData.backstory });
-  if (mechaData.designPhilosophy) attributes.push({ trait_type: "Design Philosophy", value: mechaData.designPhilosophy });
+  if (mechaData.backstory) attributes.push({ trait_type: "Backstory Synopsis", value: mechaData.backstory.substring(0, 100) + (mechaData.backstory.length > 100 ? "..." : "") }); // Keep it short for attributes
+  if (mechaData.designPhilosophy) attributes.push({ trait_type: "Design Philosophy Snippet", value: mechaData.designPhilosophy.substring(0,100) + (mechaData.designPhilosophy.length > 100 ? "..." : "") });
 
   const metadata: MechaMetadata = {
     name: mechaData.name,
     description: mechaData.description,
-    image: imageCid,
+    image: `ipfs://${imageIpfsCid}`, // Use the provided image CID
     external_url: `https://your-mechasoul-app.com/mechas/${mechaData.id}`, // Replace with your actual app URL
     attributes: attributes,
   };
-  console.log('[ACTION_SIM] Generated NFT Metadata:', JSON.stringify(metadata));
-  return metadata;
+  
+  // Simulate uploading this metadata JSON to IPFS
+  await new Promise(resolve => setTimeout(resolve, 500)); // Simulate network delay
+  const metadataIpfsCid = `bafkreisimulatedmetadatacid${Math.random().toString(36).substring(2,10)}`;
+  console.log(`[ACTION_SIM_META] Simulated Metadata JSON uploaded to IPFS. Metadata CID: ${metadataIpfsCid}`);
+  
+  // For the purpose of this simulation, we return the metadata object itself.
+  // The `tokenURI` used in the mint call would be `ipfs://${metadataIpfsCid}`.
+  // We'll also add this conceptual `metadataIpfsCid` to the returned object for the frontend to know.
+  return { ...metadata, conceptualMetadataIpfsCid: metadataIpfsCid } as MechaMetadata & { conceptualMetadataIpfsCid: string };
 }
 
-// Simulates C. IPFS Uploader (called conceptually when an image is finalized in storage)
-// For now, this is just a conceptual placeholder.
-// A real implementation would be a Firebase Storage Cloud Function trigger.
-export async function uploadImageToIpfs(firebaseStorageUrl: string): Promise<{ ipfsCid: string }> {
-    console.log(`[ACTION_SIM] uploadImageToIpfs called for URL: ${firebaseStorageUrl}`);
-    // Simulate IPFS upload delay and CID generation
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    const simulatedCid = `bafybeisimulatedcid${Math.random().toString(36).substring(2, 15)}`;
-    lastUploadedImageCID = simulatedCid; // Store for metadata generation
-    console.log(`[ACTION_SIM] Simulated IPFS Upload successful. CID: ${simulatedCid}`);
-    return { ipfsCid: simulatedCid };
-}
 
-// Simulates interacting with a smart contract to mint.
-// In reality, this would involve sending a transaction to the Polygon network.
-export async function simulateMintOnPolygon(
-    ownerWalletAddress: string,
-    tokenId: string,
-    tokenURI: string // IPFS URI of the metadata JSON
-  ): Promise<{ transactionHash: string; contractAddress: string }> {
-  console.log(`[ACTION_SIM] simulateMintOnPolygon called for:
-    Owner: ${ownerWalletAddress}
-    Token ID: ${tokenId}
-    Token URI: ${tokenURI}`);
+/**
+ * Simulates the "handleNftMinting" Cloud Function process, initiated by the frontend.
+ * This server action orchestrates metadata generation, simulated IPFS upload for metadata,
+ * and simulated smart contract minting.
+ */
+export async function initiateMechaMintingProcess(
+  mechaData: Mecha,
+  ownerWalletAddress: string
+): Promise<{
+  transactionHash: string;
+  contractAddress: string;
+  tokenId: string;
+  tokenURI: string; // This will be the IPFS URI of the metadata JSON
+  statBoost: Partial<MechaStats>;
+}> {
+  console.log(`[ACTION_SIM_MINT_FLOW] Initiating minting process for Mecha ID: ${mechaData.id} by Wallet: ${ownerWalletAddress}`);
 
-  // Simulate blockchain transaction delay
-  await new Promise(resolve => setTimeout(resolve, 2500));
+  // 1. Simulate Image IPFS Upload (if not already an IPFS URL)
+  let imageCid = lastUploadedImageCID; // Use previously stored CID if available from generateMechaDesign
+  if (mechaData.imageUrl && mechaData.imageUrl.startsWith('https://storage.googleapis.com/') && !imageCid?.includes(mechaData.id.slice(-10))) { // Check if CID seems related
+      const uploadResult = await simulateIpfsUpload(mechaData.imageUrl);
+      imageCid = uploadResult.ipfsCid;
+  } else if (!imageCid) {
+      // Fallback if no image URL or previous CID (should ideally not happen if image generation is successful)
+      console.warn("[ACTION_SIM_MINT_FLOW] No valid image CID for Mecha, using placeholder for metadata.");
+      imageCid = "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"; // Default placeholder
+  }
+  
+  // 2. Generate NFT Metadata (which also simulates uploading metadata JSON to IPFS)
+  const metadataResult = await generateNftMetadata(mechaData, imageCid!) as MechaMetadata & { conceptualMetadataIpfsCid: string };
+  const tokenURI = `ipfs://${metadataResult.conceptualMetadataIpfsCid}`;
 
-  const simulatedTxHash = `0x${[...Array(64)].map(() => Math.floor(Math.random() * 16).toString(16)).join('')}`;
-  const simulatedContractAddress = "0xPolygonMechaNFTContractAddressSimulated"; // Placeholder
+  // 3. Simulate calling MechaNFT.mint() on Polygon
+  console.log(`[ACTION_SIM_MINT_FLOW] Simulating call to MechaNFT.mint() with Owner: ${ownerWalletAddress}, TokenID: ${mechaData.id}, TokenURI: ${tokenURI}`);
+  await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate blockchain transaction
+  const transactionHash = `0xsim_tx_${Math.random().toString(36).substring(2, 15)}`;
+  const contractAddress = "0xSimulatedMechaNFTContractPolygon"; // Placeholder
+  const tokenId = mechaData.id; // Using Mecha ID as Token ID for simplicity
 
-  console.log(`[ACTION_SIM] Simulated Mint successful. TxHash: ${simulatedTxHash}`);
+  console.log(`[ACTION_SIM_MINT_FLOW] Simulated Mint successful. TxHash: ${transactionHash}, TokenID: ${tokenId}`);
+
+  // 4. Define Stat Boost
+  const statBoost: Partial<MechaStats> = {
+    power: 7, // Example boost
+    armor: 7, // Example boost
+  };
+
   return {
-    transactionHash: simulatedTxHash,
-    contractAddress: simulatedContractAddress,
+    transactionHash,
+    contractAddress,
+    tokenId,
+    tokenURI,
+    statBoost,
   };
 }
 
-// Simulates A. Blockchain Event Listener processing (conceptually)
-// This would be triggered by an actual Cloud Function listening to on-chain events.
-// For the frontend, we can call this after a simulated mint.
+
+/**
+ * Simulates the "Blockchain Event Listener" Cloud Function (Template A) conceptually.
+ * In a real system, this would be a separate Cloud Function triggered by on-chain events.
+ * The frontend calls this after a *simulated* mint to log the conceptual processing.
+ */
 export async function processMintEvent(eventData: { tokenId: string; owner: string; tokenURI: string }): Promise<void> {
-    console.log('[ACTION_SIM] processMintEvent called with:', eventData);
-    // 1. Fetch metadata from IPFS (simulated)
-    console.log(`[ACTION_SIM]   Simulating fetching metadata from IPFS URI: ${eventData.tokenURI}`);
-    // 2. Write to Firestore mechas/{tokenId} (This would be done by the actual Cloud Function)
-    //    - The frontend already saves Mecha data when it's initially created.
-    //    - This function in a real scenario would update Firestore with the on-chain confirmed owner, tokenId, etc.
-    //    - For simulation, we assume the frontend NftMintControls already updated Firestore.
-    // 3. Calculate statBoost (off-chain) - This is already handled in NftMintControls simulation.
-    console.log(`[ACTION_SIM]   Mecha data for tokenId ${eventData.tokenId} would be reconciled/updated in Firestore by the real Cloud Function.`);
+    console.log('[ACTION_SIM_EVENT] Conceptual: processMintEvent (simulated Cloud Function) called with:', eventData);
+    // This function, if real, would:
+    // 1. Fetch metadata from IPFS using eventData.tokenURI.
+    // 2. Reconcile/update the Firestore document for `mechas/{eventData.tokenId}`
+    //    with confirmed on-chain owner, tokenURI, and potentially apply/verify stat boosts.
+    //    This step is crucial for ensuring Firestore reflects the blockchain state.
+    console.log(`[ACTION_SIM_EVENT]   - Would fetch metadata from IPFS: ${eventData.tokenURI}`);
+    console.log(`[ACTION_SIM_EVENT]   - Would update Firestore for mechas/${eventData.tokenId} with owner ${eventData.owner}`);
+    console.log(`[ACTION_SIM_EVENT]   - Would calculate/verify statBoost (if not already done).`);
 }
 
 
-// Simulates linking wallet to Firebase (Step 2 of WALLET-FIREBASE AUTH FLOW)
-// A real implementation requires a backend to verify the signature and create a custom Firebase token.
+/**
+ * Simulates the "verifyWalletAndIssueToken" Cloud Function (Template B from prompt, for auth).
+ * A real implementation requires a backend to verify the signature and create a custom Firebase token.
+ */
 export async function getFirebaseCustomTokenForWallet(walletAddress: string, signature: string): Promise<string> {
-    console.log(`[ACTION_SIM] getFirebaseCustomTokenForWallet called for address: ${walletAddress} with signature (length: ${signature.length})`);
+    console.log(`[ACTION_SIM_AUTH] Simulating getFirebaseCustomTokenForWallet for address: ${walletAddress}`);
     // IMPORTANT: In a real app, your backend would:
-    // 1. Verify the signature against the walletAddress and a known message.
-    // 2. If valid, use the Firebase Admin SDK to create a custom token for the user (creating a Firebase user if one doesn't exist for this wallet).
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    const simulatedCustomToken = `simulated-firebase-custom-token-for-${walletAddress}`;
-    console.log(`[ACTION_SIM]   Returning simulated custom token.`);
+    // 1. Define a standard message for users to sign (e.g., "Sign in to MechaSoul Forge: <nonce>").
+    // 2. Verify the provided `signature` against the `walletAddress` and the known message + nonce.
+    // 3. If valid, use the Firebase Admin SDK to create a custom token. This might involve
+    //    checking if a Firebase user already exists for this wallet or creating one.
+    //    A mapping between walletAddress and Firebase UID would be stored (e.g., in Firestore).
+    if (!signature.startsWith("0xsimulatedsignature")) {
+        // Basic check for our simulation
+        throw new Error("Simulated signature verification failed.");
+    }
+    await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate backend processing
+    const simulatedCustomToken = `simulated-firebase-custom-token-for-${walletAddress}-${Date.now()}`;
+    console.log(`[ACTION_SIM_AUTH]   Returning simulated custom Firebase token.`);
     return simulatedCustomToken;
 }
 
-
-    
+/**
+ * Simulates the "syncVsdBalances" Cloud Function.
+ * This is purely conceptual for the frontend. A real function would listen to Firestore
+ * and interact with the VSDToken ERC-20 contract.
+ */
+export async function simulateSyncVsdBalanceToChain(userId: string, newVsdLiteBalance: number): Promise<void> {
+    console.log(`[ACTION_SIM_VSD_SYNC] Conceptual: VSD Lite balance for user ${userId} changed to ${newVsdLiteBalance}.`);
+    console.log(`[ACTION_SIM_VSD_SYNC]   - A real Cloud Function would now interact with the VSDToken ERC-20 contract.`);
+    // Example: call VSDToken.transfer() or adjust allowances if VSD Lite is being "bridged" or "pegged".
+    // This depends heavily on your VSD tokenomics design.
+    await new Promise(resolve => setTimeout(resolve, 500)); // Simulate interaction
+    console.log(`[ACTION_SIM_VSD_SYNC]   - Simulated on-chain VSD balance sync complete.`);
+}
