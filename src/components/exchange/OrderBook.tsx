@@ -10,6 +10,7 @@ interface OrderBookProps {
   bids: OrderBookEntry[];
   asks: OrderBookEntry[];
   assetPairSymbol: string; // e.g. "MECHA/VSD"
+  lastPrice?: number; // Added to display current price
 }
 
 // Function to calculate cumulative totals for display
@@ -23,7 +24,7 @@ const calculateCumulative = (orders: OrderBookEntry[], side: 'bid' | 'ask'): Ord
 };
 
 
-export function OrderBook({ bids, asks, assetPairSymbol }: OrderBookProps) {
+export function OrderBook({ bids, asks, assetPairSymbol, lastPrice }: OrderBookProps) {
   const [baseAsset, quoteAsset] = assetPairSymbol.split('/');
   const cumulativeBids = calculateCumulative([...bids].sort((a,b) => b.price - a.price), 'bid');
   const cumulativeAsks = calculateCumulative([...asks].sort((a,b) => a.price - b.price), 'ask');
@@ -86,7 +87,7 @@ export function OrderBook({ bids, asks, assetPairSymbol }: OrderBookProps) {
           {/* Current Price Indicator (Simplified) */}
           <div className="h-10 flex items-center justify-center border-y border-border my-1">
             <span className="text-lg font-semibold text-primary">
-              {asks[0] && bids[0] ? ((asks[0].price + bids[0].price) / 2).toFixed(2) : assetPair.lastPrice?.toFixed(2) || '---.--'}
+              {asks[0] && bids[0] ? ((asks[0].price + bids[0].price) / 2).toFixed(2) : lastPrice?.toFixed(2) || '---.--'}
             </span>
             <span className="text-xs text-muted-foreground ml-1">{quoteAsset}</span>
           </div>

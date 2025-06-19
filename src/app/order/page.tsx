@@ -194,7 +194,7 @@ export default function OrderPage() {
         </div>
 
         <div className="lg:col-span-3 space-y-4">
-          <OrderBook bids={orderBook.bids} asks={orderBook.asks} assetPairSymbol={selectedPair.symbol} />
+          <OrderBook bids={orderBook.bids} asks={orderBook.asks} assetPairSymbol={selectedPair.symbol} lastPrice={selectedPair.lastPrice} />
           <TradeHistory trades={trades} assetPairSymbol={selectedPair.symbol} />
         </div>
       </div>
