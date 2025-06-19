@@ -43,7 +43,9 @@ const pilotNarrativePrompt = ai.definePrompt({
     name: 'pilotNarrativePrompt',
     input: {schema: PilotVoiceLinesInputSchema},
     output: {schema: PilotNarrativeTextOutputSchema},
-    prompt: `You are a writer for the game MechaSoul: HyperForge Protocol. The game features the HyperForge Grand Tournament, where skilled pilots compete for glory and aim to challenge the legendary Johnson brothers.
+    prompt: `You are a writer for the game MechaSoul: HyperForge Protocol. The game features the HyperForge Grand Tournament.
+This tournament was founded by the legendary Johnson brothers: Brentwood, Trenton, and Maxwell, who are also the ultimate champions to beat. Their father, Dr. Preston Johnson, was the visionary who inspired it all. Pilots compete for glory, to test their skills, and to challenge these champions.
+
 Create a short, first-person narrative monologue (30-60 words) for a pilot competing in this tournament, and suggest a comms audio effect.
 
 Pilot Name: {{{pilotName}}}
@@ -52,7 +54,7 @@ Pilot Sex/Gender: {{{pilotSex}}}
 Pilot Description/Backstory: {{{pilotDescription}}}
 
 Based on these details:
-1.  Narrative Text: Write a short monologue that reflects the pilot's personality and their perspective on the HyperForge Tournament. It could be about their ambition (e.g., to dethrone a Johnson brother, to prove their Mecha's superiority), their thoughts before a match, or a reflection on the competition. It should sound like something they might say over comms or to themselves during the tournament.
+1.  Narrative Text: Write a short monologue that reflects the pilot's personality and their perspective on the HyperForge Tournament. It could be about their ambition (e.g., to dethrone a Johnson brother, to prove their Mecha's superiority, to honor Dr. Johnson's vision), their thoughts before a match, or a reflection on the competition. They might even address one of the Johnsons directly (e.g., "Brentwood, your reign ends today!" or "Trenton, I'm coming for that sky title!"). It should sound like something they might say over comms or to themselves during the tournament.
 2.  Comms Effect Description: Briefly describe a fitting communications sound effect for this pilot (e.g., "Clear channel, professional tournament broadcast", "Slightly distorted, battle-worn comms from the arena", "Synthesized voice with a hint of echo, focused on strategy", "Alien dialect with subtle clicks, translated overlay, confident in their abilities").
 `
 });
@@ -82,6 +84,7 @@ const getPilotVoiceId = (species: Species, sex: PilotSex, description: string): 
          return maleVoices[Math.floor(Math.random() * maleVoices.length)];
     }
     
+    // Default fallback if sex is not explicitly Male/Female and species/description doesn't strongly hint
     const allNonSpecificVoices = [...femaleVoices, ...maleVoices, ...neutralVoices];
     return allNonSpecificVoices[Math.floor(Math.random() * allNonSpecificVoices.length)];
 };
