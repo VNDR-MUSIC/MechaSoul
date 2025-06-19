@@ -54,7 +54,7 @@ Pilot Sex/Gender: {{{pilotSex}}}
 Pilot Description/Backstory: {{{pilotDescription}}}
 
 Based on these details:
-1.  Narrative Text: Write a short monologue that reflects the pilot's personality and their perspective on the HyperForge Tournament. It could be about their ambition (e.g., to dethrone a Johnson brother, to prove their Mecha's superiority, to honor Dr. Johnson's vision), their thoughts before a match, or a reflection on the competition. They might even address one of the Johnsons directly (e.g., "Brentwood, your reign ends today!" or "Trenton, I'm coming for that sky title!"). It should sound like something they might say over comms or to themselves during the tournament.
+1.  Narrative Text: Write a short monologue that reflects the pilot's personality and their perspective on the HyperForge Tournament. It could be about their ambition (e.g., to dethrone a Johnson brother like Brentwood, Trenton, or Maxwell; to prove their Mecha's superiority; to honor Dr. Johnson's vision), their thoughts before a match, or a reflection on the competition. They might even address one of the Johnsons directly (e.g., "Brentwood, your reign ends today!" or "Trenton, I'm coming for that sky title!"). It should sound like something they might say over comms or to themselves during the tournament.
 2.  Comms Effect Description: Briefly describe a fitting communications sound effect for this pilot (e.g., "Clear channel, professional tournament broadcast", "Slightly distorted, battle-worn comms from the arena", "Synthesized voice with a hint of echo, focused on strategy", "Alien dialect with subtle clicks, translated overlay, confident in their abilities").
 `
 });
@@ -72,10 +72,12 @@ const getPilotVoiceId = (species: Species, sex: PilotSex, description: string): 
         return maleVoices[Math.floor(Math.random() * maleVoices.length)];
     }
 
+    // Fallbacks if sex is not explicitly 'Male' or 'Female'
     if (species === 'AI Construct' && (sex === 'Non-binary' || sex === 'Unspecified')) {
         return neutralVoices[Math.floor(Math.random() * neutralVoices.length)];
     }
 
+    // Further fallbacks based on description for Human/Alien Humanoid if sex is Non-binary/Unspecified
     const lowerDescription = description.toLowerCase();
     if (lowerDescription.includes('female') || lowerDescription.includes('woman') || lowerDescription.includes('her')) {
          return femaleVoices[Math.floor(Math.random() * femaleVoices.length)];
@@ -84,7 +86,7 @@ const getPilotVoiceId = (species: Species, sex: PilotSex, description: string): 
          return maleVoices[Math.floor(Math.random() * maleVoices.length)];
     }
     
-    // Default fallback if sex is not explicitly Male/Female and species/description doesn't strongly hint
+    // Final fallback: if sex is Non-binary/Unspecified for Human/Alien Humanoid and description doesn't give clues, pick from any voice.
     const allNonSpecificVoices = [...femaleVoices, ...maleVoices, ...neutralVoices];
     return allNonSpecificVoices[Math.floor(Math.random() * allNonSpecificVoices.length)];
 };
@@ -124,3 +126,4 @@ const pilotNarrativeFlow = ai.defineFlow(
     };
   }
 );
+
