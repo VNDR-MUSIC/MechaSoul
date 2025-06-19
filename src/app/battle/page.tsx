@@ -28,7 +28,7 @@ interface OpponentInfo {
   mechaClass?: string;
   imageUrl?: string | null;
   serialNumber?: string;
-  stats?: MechaStats; 
+  stats?: MechaStats;
 }
 
 const PICK_A_FIGHT_COST = 5; // VSD
@@ -161,7 +161,7 @@ export default function BattlePage() {
     if (foundOpponentMecha) {
         setOpponentInfo({
             name: foundOpponentMecha.name,
-            type: source === 'qr_mecha' ? 'qr_mecha' : 'manual_mecha', // 'query' can be considered 'qr_mecha' if it came from a scanned link
+            type: source === 'qr_mecha' ? 'qr_mecha' : source === 'query' ? 'qr_mecha' : 'manual_mecha',
             id: foundOpponentMecha.id,
             mechaClass: foundOpponentMecha.coreClass,
             imageUrl: foundOpponentMecha.imageUrl,
@@ -174,9 +174,9 @@ export default function BattlePage() {
             setCanStartBattle(true);
         }
         if (source === 'query') {
-             router.replace('/battle', {scroll: false}); // Clear query param
+             router.replace('/battle', {scroll: false}); 
         }
-        setOpponentMechaIdOrName(''); // Clear input field after successful load
+        setOpponentMechaIdOrName(''); 
         return true;
     } else {
         setBattleLog(prev => [...prev, `Error: Mecha with Serial # or Name '${mechaIdToLoad}' not found.`]);
@@ -188,11 +188,13 @@ export default function BattlePage() {
 
 
   useEffect(() => {
-    const challengeMechaId = searchParams.get('challengeMechaId');
-    if (challengeMechaId) {
-        loadOpponentFromQueryOrManual(challengeMechaId, 'query');
+    if (isClient) { // Ensure client is ready before accessing searchParams or localStorage
+        const challengeMechaId = searchParams.get('challengeMechaId');
+        if (challengeMechaId) {
+            loadOpponentFromQueryOrManual(challengeMechaId, 'query');
+        }
     }
-  }, [searchParams, loadOpponentFromQueryOrManual]);
+  }, [isClient, searchParams, loadOpponentFromQueryOrManual]);
 
 
   const handleLoadPlayerMecha = () => {
