@@ -62,31 +62,35 @@ const femaleVoices = ['21m00Tcm4TlvDq8ikWAM', 'EXhP12tA77t1jZAR6zO9', 'oWAxZDx3w
 const maleVoices = ['pNInz6obpgDQGcFmaJgB', 'SOg6s71NGE2mUCvMXBa1', 'N2lVS1w4EtoT3dr4eOWO']; // Adam, Adam (deep), Fin
 const neutralVoices = [' رسميMOlV273m9p5uATR9', 'JBFqnCBsd6RMkjVDRZzb']; // Glinda, Dorothy (can be robotic/neutral)
 
-const getPilotVoiceId = (species: string, sex: PilotSex, description: string): string => {
+const getPilotVoiceId = (species: Species, sex: PilotSex, description: string): string => {
+    // Prioritize explicit sex designation for voice choice, regardless of species.
+    if (sex === 'Female') {
+        return femaleVoices[Math.floor(Math.random() * femaleVoices.length)];
+    }
+    if (sex === 'Male') {
+        return maleVoices[Math.floor(Math.random() * maleVoices.length)];
+    }
+
+    // If sex is 'Non-binary' or 'Unspecified':
     if (species === 'AI Construct') {
+        // For AI Constructs that are Non-binary or Unspecified, use neutral voices.
         return neutralVoices[Math.floor(Math.random() * neutralVoices.length)];
     }
 
-    switch (sex) {
-        case 'Female':
-            return femaleVoices[Math.floor(Math.random() * femaleVoices.length)];
-        case 'Male':
-            return maleVoices[Math.floor(Math.random() * maleVoices.length)];
-        case 'Non-binary':
-        case 'Unspecified':
-        default:
-            // Fallback for Non-binary/Unspecified: try to infer from description or use a mix
-            const lowerDescription = description.toLowerCase();
-            if (lowerDescription.includes('female') || lowerDescription.includes('woman') || lowerDescription.includes('her')) {
-                 return femaleVoices[Math.floor(Math.random() * femaleVoices.length)];
-            }
-            if (lowerDescription.includes('male') || lowerDescription.includes('man') || lowerDescription.includes('him')) {
-                 return maleVoices[Math.floor(Math.random() * maleVoices.length)];
-            }
-            // If no strong indicators, pick from neutral or a mix of male/female
-            const allHumanoidVoices = [...femaleVoices, ...maleVoices, ...neutralVoices];
-            return allHumanoidVoices[Math.floor(Math.random() * allHumanoidVoices.length)];
+    // For Human or Alien Humanoid pilots with Non-binary or Unspecified sex,
+    // try to infer from description.
+    const lowerDescription = description.toLowerCase();
+    if (lowerDescription.includes('female') || lowerDescription.includes('woman') || lowerDescription.includes('her')) {
+         return femaleVoices[Math.floor(Math.random() * femaleVoices.length)];
     }
+    if (lowerDescription.includes('male') || lowerDescription.includes('man') || lowerDescription.includes('him')) {
+         return maleVoices[Math.floor(Math.random() * maleVoices.length)];
+    }
+    
+    // Default fallback if no other criteria met (e.g., Non-binary Human/Alien with no clear gendered terms in description).
+    // This list includes neutral voices that might fit some non-binary presentations.
+    const allNonSpecificVoices = [...femaleVoices, ...maleVoices, ...neutralVoices];
+    return allNonSpecificVoices[Math.floor(Math.random() * allNonSpecificVoices.length)];
 };
 
 
