@@ -6,20 +6,25 @@ import { PageTitle } from '@/components/game/PageTitle';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { QrCode, User, DownloadCloud, Loader2, Info } from 'lucide-react';
+import { QrCode, User, DownloadCloud, Loader2, Info, AlertTriangle } from 'lucide-react'; // Added AlertTriangle
 import Image from 'next/image';
 import type { Mecha, Pilot, HangarData, SanitizedMecha, SanitizedPilot } from '@/lib/types';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import { useAuth } from '@/contexts/AuthContext';
 
 const QR_CODE_DATA_PREFIX = "MechaSoulHangarData::";
 const MAX_QR_DATA_LENGTH_APPROX = 2000; // Conservative limit for QR data string length
+const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
+const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 
 const sanitizePilotForExport = (pilot: Pilot): SanitizedPilot => {
-  const { avatarUrl, voiceLines, ...rest } = pilot;
+  const { avatarUrl, voiceLines, createdAt, updatedAt, userId, ...rest } = pilot;
   return rest;
 };
 
 const sanitizeMechaForExport = (mecha: Mecha): SanitizedMecha => {
-  const { imageUrl, qrCodeUrl, voiceLines, pilot, ...rest } = mecha;
+  const { imageUrl, qrCodeUrl, voiceLines, pilot, createdAt, updatedAt, userId, ...rest } = mecha;
   return {
     ...rest,
     pilot: pilot ? sanitizePilotForExport(pilot) : undefined,
@@ -32,68 +37,59 @@ export default function ProfilePage() {
   const [isGeneratingQr, setIsGeneratingQr] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [totalItems, setTotalItems] = useState(0);
+  const { user } = useAuth();
 
   useEffect(() => {
     setIsClient(true);
   }, []);
 
-  const gatherHangarData = (): HangarData | null => {
-    if (typeof window === 'undefined') return null;
-
-    const allMechasMap = new Map<string, Mecha>();
-    const allPilotsMap = new Map<string, Pilot>();
-
-    // Load Mechas
-    const storedLastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
-    if (storedLastForgedMechaRaw) {
-      try {
-        const mecha = JSON.parse(storedLastForgedMechaRaw) as Mecha;
-        allMechasMap.set(mecha.id, mecha);
-      } catch (e) { console.error("Error parsing lastForgedMecha", e); }
-    }
-    const recentlyForgedMechasRaw = localStorage.getItem('recentlyForgedMechas');
-    if (recentlyForgedMechasRaw) {
-      try {
-        const mechas = JSON.parse(recentlyForgedMechasRaw) as Mecha[];
-        mechas.forEach(m => allMechasMap.set(m.id, m));
-      } catch (e) { console.error("Error parsing recentlyForgedMechas", e); }
+  const gatherHangarData = async (): Promise<HangarData | null> => {
+    if (!isClient || !db) return null;
+    if (!user) {
+      setError("Please sign in to export your hangar data.");
+      return null;
     }
 
-    // Load Pilots
-    const storedLastForgedPilotRaw = localStorage.getItem('lastForgedPilot');
-    if (storedLastForgedPilotRaw) {
-      try {
-        const pilot = JSON.parse(storedLastForgedPilotRaw) as Pilot;
-        allPilotsMap.set(pilot.id, pilot);
-      } catch (e) { console.error("Error parsing lastForgedPilot", e); }
-    }
-    const recentlyForgedPilotsRaw = localStorage.getItem('recentlyForgedPilots');
-    if (recentlyForgedPilotsRaw) {
-      try {
-        const pilots = JSON.parse(recentlyForgedPilotsRaw) as Pilot[];
-        pilots.forEach(p => allPilotsMap.set(p.id, p));
-      } catch (e) { console.error("Error parsing recentlyForgedPilots", e); }
-    }
-    
-    const sanitizedMechas = Array.from(allMechasMap.values()).map(sanitizeMechaForExport);
-    const sanitizedPilots = Array.from(allPilotsMap.values()).map(sanitizePilotForExport);
+    const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid));
+    const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), where("userId", "==", user.uid));
 
-    setTotalItems(sanitizedMechas.length + sanitizedPilots.length);
+    try {
+      const mechaSnapshots = await getDocs(mechasQuery);
+      const pilotSnapshots = await getDocs(pilotsQuery);
 
-    return {
-      mechas: sanitizedMechas,
-      pilots: sanitizedPilots,
-      exportTimestamp: new Date().toISOString(),
-    };
+      const mechas: Mecha[] = mechaSnapshots.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() } as Mecha));
+      const pilots: Pilot[] = pilotSnapshots.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() } as Pilot));
+
+      const sanitizedMechas = mechas.map(sanitizeMechaForExport);
+      const sanitizedPilots = pilots.map(sanitizePilotForExport);
+
+      setTotalItems(sanitizedMechas.length + sanitizedPilots.length);
+
+      return {
+        mechas: sanitizedMechas,
+        pilots: sanitizedPilots,
+        exportTimestamp: new Date().toISOString(),
+      };
+    } catch (fetchError) {
+      console.error("Error fetching hangar data from Firestore:", fetchError);
+      setError("Could not fetch your hangar data from the cloud.");
+      return null;
+    }
   };
 
-  const handleGenerateQrCode = () => {
+  const handleGenerateQrCode = async () => {
     setError(null);
     setQrCodeUrl(null);
     setIsGeneratingQr(true);
 
-    const hangarData = gatherHangarData();
-    if (!hangarData || (hangarData.mechas.length === 0 && hangarData.pilots.length === 0)) {
+    const hangarData = await gatherHangarData();
+    if (!hangarData) {
+      // Error state already set by gatherHangarData or user not signed in
+      setIsGeneratingQr(false);
+      return;
+    }
+
+    if (hangarData.mechas.length === 0 && hangarData.pilots.length === 0) {
       setError("No Mechas or Pilots found in your hangar to export.");
       setIsGeneratingQr(false);
       return;
@@ -110,7 +106,6 @@ export default function ProfilePage() {
       }
 
       const encodedData = encodeURIComponent(prefixedData);
-      // Using a larger size for better scannability of potentially dense QR codes
       setQrCodeUrl(`https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=${encodedData}`);
     } catch (e) {
       console.error("Error generating QR code data:", e);
@@ -119,6 +114,22 @@ export default function ProfilePage() {
       setIsGeneratingQr(false);
     }
   };
+
+  useEffect(() => {
+    // Update total items count when user changes or on initial load if user is present
+    if (isClient && user) {
+      gatherHangarData().then(data => {
+        if (data) {
+          setTotalItems(data.mechas.length + data.pilots.length);
+        } else {
+          setTotalItems(0);
+        }
+      });
+    } else if (isClient && !user) {
+        setTotalItems(0); // Reset if user logs out
+    }
+  }, [isClient, user]); // Re-run when user state changes
+
 
   if (!isClient) {
     return (
@@ -137,67 +148,77 @@ export default function ProfilePage() {
         icon={<User size={36} />}
       />
 
-      <Card className="bg-card/80 backdrop-blur-sm">
-        <CardHeader>
-          <CardTitle className="font-headline text-xl flex items-center">
-            <DownloadCloud className="mr-2 h-6 w-6 text-primary" /> Export Hangar Data to QR Code
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <p className="text-muted-foreground">
-            Generate a QR code containing your Mecha and Pilot data (excluding images and audio files).
-            You can use this QR code to potentially transfer or backup your hangar information.
-            Currently, your hangar contains {totalItems} item(s).
-          </p>
-          
-          <Alert variant="default" className="border-accent/30 bg-accent/10">
-            <Info className="h-5 w-5 text-accent" />
-            <AlertTitle className="text-accent">Important Notes</AlertTitle>
-            <AlertDescription>
-              <ul className="list-disc list-inside text-sm">
-                <li>This QR code exports textual and statistical data only. Images and audio are NOT included due to size limitations.</li>
-                <li>If your hangar is very large, the generated QR code might become too dense to scan reliably or may exceed data limits for generation.</li>
-                <li>The functionality to *import* this QR data into another game instance is not yet implemented. This is an export-only feature for now.</li>
-              </ul>
-            </AlertDescription>
-          </Alert>
-
-          <Button onClick={handleGenerateQrCode} disabled={isGeneratingQr} className="w-full sm:w-auto">
-            {isGeneratingQr ? (
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            ) : (
-              <QrCode className="mr-2 h-5 w-5" />
-            )}
-            Generate Hangar QR Code
-          </Button>
-
-          {error && (
-            <Alert variant="destructive">
-              <AlertTriangle className="h-5 w-5" />
-              <AlertTitle>Error</AlertTitle>
-              <AlertDescription>{error}</AlertDescription>
+      {!user ? (
+        <Alert variant="default" className="border-accent/30 bg-accent/10">
+          <Info className="h-5 w-5 text-accent" />
+          <AlertTitle className="text-accent">Sign In Required</AlertTitle>
+          <AlertDescription>
+            Please sign in to view your profile and export your hangar data.
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <Card className="bg-card/80 backdrop-blur-sm">
+          <CardHeader>
+            <CardTitle className="font-headline text-xl flex items-center">
+              <DownloadCloud className="mr-2 h-6 w-6 text-primary" /> Export Hangar Data to QR Code
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <p className="text-muted-foreground">
+              Generate a QR code containing your Mecha and Pilot data from the cloud (excluding images and audio files).
+              You can use this QR code to potentially transfer or backup your hangar information.
+              Your cloud hangar currently contains {totalItems} item(s).
+            </p>
+            
+            <Alert variant="default" className="border-accent/30 bg-accent/10">
+              <Info className="h-5 w-5 text-accent" />
+              <AlertTitle className="text-accent">Important Notes</AlertTitle>
+              <AlertDescription>
+                <ul className="list-disc list-inside text-sm">
+                  <li>This QR code exports textual and statistical data only. Images and audio are NOT included due to size limitations.</li>
+                  <li>If your hangar is very large, the generated QR code might become too dense to scan reliably or may exceed data limits for generation.</li>
+                  <li>The functionality to *import* this QR data into another game instance is not yet implemented. This is an export-only feature for now.</li>
+                </ul>
+              </AlertDescription>
             </Alert>
-          )}
 
-          {qrCodeUrl && !error && (
-            <div className="mt-6 p-4 border rounded-md bg-muted/30 flex flex-col items-center">
-              <h3 className="text-lg font-semibold mb-2 text-foreground">Your Hangar QR Code:</h3>
-              <div className="p-2 bg-white rounded-md inline-block shadow-md">
-                <Image
-                  src={qrCodeUrl}
-                  alt="Hangar Data QR Code"
-                  width={350}
-                  height={350}
-                  data-ai-hint="hangar data"
-                />
+            <Button onClick={handleGenerateQrCode} disabled={isGeneratingQr || !user} className="w-full sm:w-auto">
+              {isGeneratingQr ? (
+                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              ) : (
+                <QrCode className="mr-2 h-5 w-5" />
+              )}
+              Generate Hangar QR Code
+            </Button>
+
+            {error && (
+              <Alert variant="destructive">
+                <AlertTriangle className="h-5 w-5" />
+                <AlertTitle>Error</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+
+            {qrCodeUrl && !error && (
+              <div className="mt-6 p-4 border rounded-md bg-muted/30 flex flex-col items-center">
+                <h3 className="text-lg font-semibold mb-2 text-foreground">Your Hangar QR Code:</h3>
+                <div className="p-2 bg-white rounded-md inline-block shadow-md">
+                  <Image
+                    src={qrCodeUrl}
+                    alt="Hangar Data QR Code"
+                    width={350}
+                    height={350}
+                    data-ai-hint="hangar data"
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground mt-2 text-center">
+                  Scan this code. Note: Importing this data is not yet supported.
+                </p>
               </div>
-              <p className="text-xs text-muted-foreground mt-2 text-center">
-                Scan this code. Note: Importing this data is not yet supported.
-              </p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
