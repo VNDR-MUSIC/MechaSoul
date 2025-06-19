@@ -18,14 +18,18 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image'; 
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
-import { generatePilotVoiceLines as callGeneratePilotVoiceLines } from '@/lib/actions';
+import { generatePilotVoiceLines as callGeneratePilotVoiceLinesServerAction } from '@/lib/actions';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useBackgroundVideo } from '@/contexts/BackgroundVideoContext';
 import { cn } from '@/lib/utils'; // For conditional classnames
 
 const MAX_GALLERY_ITEMS = 12;
 const PILOT_FORGE_VIDEO_URL = "https://indiemedia.llc/MechaSoul/bg3.mp4";
-const MECHA_FORGE_VIDEO_URL = "https://indiemedia.llc/MechaSoul/bg1.mp4"; // Example, can be different
+const MECHA_FORGE_VIDEO_URL = "https://indiemedia.llc/MechaSoul/bg1.mp4";
+
+const RECENTLY_FORGED_PILOTS_KEY = 'recentlyForgedPilots';
+const ALL_PILOTS_STORAGE_KEY = 'mechasoul_allPilots';
+const LAST_FORGED_PILOT_KEY = 'lastForgedPilot';
 
 export default function ForgePage() {
   const [forgeType, setForgeType] = useState<'mecha' | 'pilot'>('mecha');
@@ -46,7 +50,6 @@ export default function ForgePage() {
 
   useEffect(() => {
     setIsClient(true);
-    // Initial video set based on default forgeType
     if (forgeType === 'pilot') {
       setOverrideVideoUrl(PILOT_FORGE_VIDEO_URL);
     } else {
@@ -54,7 +57,7 @@ export default function ForgePage() {
     }
 
     return () => {
-      setOverrideVideoUrl(null); // Clear override when component unmounts
+      setOverrideVideoUrl(null); 
     };
   }, []); 
 
@@ -71,7 +74,7 @@ export default function ForgePage() {
     if (typeof window === 'undefined') return;
 
     const storedMechasRaw = localStorage.getItem('recentlyForgedMechas');
-    const storedPilotsRaw = localStorage.getItem('recentlyForgedPilots');
+    const storedPilotsRaw = localStorage.getItem(RECENTLY_FORGED_PILOTS_KEY);
 
     let mechas: Mecha[] = [];
     let pilots: Pilot[] = [];
@@ -137,7 +140,7 @@ export default function ForgePage() {
   };
 
   const handlePilotGenerated = (newPilot: Pilot) => {
-    const pilotForState = { ...newPilot, voiceLines: undefined }; // Ensure voiceLines are fresh
+    const pilotForState = { ...newPilot, voiceLines: undefined }; 
     setLastGeneratedPilot(pilotForState);
     setLastGeneratedMecha(null); 
     setIsPilotSheetOpen(false); 
@@ -155,50 +158,70 @@ export default function ForgePage() {
     setIsPilotSheetOpen(true);
   };
 
-  const handleGeneratePilotVoices = async (pilotToUpdate?: Pilot) => {
-    const targetPilot = pilotToUpdate || lastGeneratedPilot;
-    if (!targetPilot) return;
+  const handleGeneratePilotVoices = async (pilotInput?: Pilot | null): Promise<Pilot | undefined> => {
+    const targetPilot = pilotInput || lastGeneratedPilot;
+    if (!targetPilot) return undefined;
 
     let updatedPilotWithAudio: Pilot | undefined;
-    startPilotVoicesTransition(async () => {
-      try {
-        const result = await callGeneratePilotVoiceLines({
-          pilotName: targetPilot.name,
-          pilotSpecies: targetPilot.species,
-          pilotSex: targetPilot.sex, // Pass pilot's sex
-          pilotDescription: targetPilot.backstory || "A skilled pilot.",
-        });
-        updatedPilotWithAudio = { ...targetPilot, voiceLines: result };
-        
-        if (lastGeneratedPilot && lastGeneratedPilot.id === updatedPilotWithAudio.id) {
-            setLastGeneratedPilot(updatedPilotWithAudio); // Update state for the sheet
+
+    return new Promise((resolve, reject) => {
+      startPilotVoicesTransition(async () => {
+        try {
+          const result = await callGeneratePilotVoiceLinesServerAction({
+            pilotName: targetPilot.name,
+            pilotSpecies: targetPilot.species,
+            pilotSex: targetPilot.sex,
+            pilotDescription: targetPilot.backstory || "A skilled pilot.",
+          });
+          
+          updatedPilotWithAudio = { ...targetPilot, voiceLines: result };
+          
+          // Update component state
+          if (lastGeneratedPilot && lastGeneratedPilot.id === updatedPilotWithAudio.id) {
+              setLastGeneratedPilot(updatedPilotWithAudio);
+          }
+          
+          // Update localStorage for this pilot
+          localStorage.setItem(LAST_FORGED_PILOT_KEY, JSON.stringify(updatedPilotWithAudio));
+          
+          const allPilotsRaw = localStorage.getItem(ALL_PILOTS_STORAGE_KEY);
+          if (allPilotsRaw) {
+              try {
+                  let allPilotsList = JSON.parse(allPilotsRaw) as Pilot[];
+                  const index = allPilotsList.findIndex(p => p.id === updatedPilotWithAudio!.id);
+                  if (index !== -1) {
+                      allPilotsList[index] = updatedPilotWithAudio!;
+                  } else {
+                      allPilotsList.unshift(updatedPilotWithAudio!); // Add if not found
+                  }
+                  localStorage.setItem(ALL_PILOTS_STORAGE_KEY, JSON.stringify(allPilotsList));
+              } catch (e) { console.error("Error updating allPilots in localStorage", e); }
+          }
+
+          const recentPilotsRaw = localStorage.getItem(RECENTLY_FORGED_PILOTS_KEY);
+          if (recentPilotsRaw) {
+              try {
+                  let recentPilotsList = JSON.parse(recentPilotsRaw) as Pilot[];
+                  const index = recentPilotsList.findIndex(p => p.id === updatedPilotWithAudio!.id);
+                  if (index !== -1) {
+                      recentPilotsList[index] = updatedPilotWithAudio!;
+                  } else {
+                      recentPilotsList.unshift(updatedPilotWithAudio!);
+                  }
+                  localStorage.setItem(RECENTLY_FORGED_PILOTS_KEY, JSON.stringify(recentPilotsList.slice(0, 15))); // Cap at 15
+              } catch (e) { console.error("Error updating recentPilots in localStorage", e); }
+          }
+          
+          toast({ title: "Pilot Narrative Audio Generated!", description: `${targetPilot.name}'s story is ready.` });
+          loadGalleryItems(); 
+          resolve(updatedPilotWithAudio);
+        } catch (error) {
+          toast({ variant: "destructive", title: "Error Generating Pilot Audio", description: (error as Error).message });
+          updatedPilotWithAudio = undefined; 
+          reject(error);
         }
-        // Update localStorage for this pilot if it's the lastForged or in recentlyForged
-        const lastForgedPilotRaw = localStorage.getItem('lastForgedPilot');
-        if(lastForgedPilotRaw) {
-            let lfp = JSON.parse(lastForgedPilotRaw) as Pilot;
-            if(lfp.id === updatedPilotWithAudio.id) {
-                localStorage.setItem('lastForgedPilot', JSON.stringify(updatedPilotWithAudio));
-            }
-        }
-        const recentPilotsRaw = localStorage.getItem('recentlyForgedPilots');
-        if (recentPilotsRaw) {
-            let recentPilotsList = JSON.parse(recentPilotsRaw) as Pilot[];
-            const index = recentPilotsList.findIndex(p => p.id === updatedPilotWithAudio!.id);
-            if (index !== -1) {
-                recentPilotsList[index] = updatedPilotWithAudio!;
-                localStorage.setItem('recentlyForgedPilots', JSON.stringify(recentPilotsList));
-            }
-        }
-        
-        toast({ title: "Pilot Narrative Audio Generated!", description: `${targetPilot.name}'s story is ready.` });
-        loadGalleryItems(); 
-      } catch (error) {
-        toast({ variant: "destructive", title: "Error Generating Pilot Audio", description: (error as Error).message });
-        updatedPilotWithAudio = undefined; 
-      }
+      });
     });
-     return updatedPilotWithAudio; 
   };
 
 
@@ -214,7 +237,7 @@ export default function ForgePage() {
 
   const ForgeTypeButton = ({ type, label, icon, activeType, colorClass }: { type: 'mecha' | 'pilot', label: string, icon: React.ReactNode, activeType: 'mecha' | 'pilot', colorClass: string }) => (
     <button
-      onClick={() => { setForgeType(type); setSubForgeType('random'); }} // Reset sub-type on main type change
+      onClick={() => { setForgeType(type); setSubForgeType('random'); }} 
       className={cn(
         "group relative w-28 h-28 md:w-36 md:h-36 rounded-xl overflow-hidden border-4 transition-all duration-300 ease-out focus:outline-none focus:ring-4 flex flex-col items-center justify-center text-white font-semibold shadow-lg",
         activeType === type ? `${colorClass} scale-105 shadow-xl ring-opacity-50` : 'border-muted opacity-80 hover:opacity-100 hover:border-opacity-50 ring-transparent',
@@ -252,13 +275,11 @@ export default function ForgePage() {
         icon={getForgeIcon()}
       />
 
-      {/* Main Forge Type Selection */}
       <div className="flex justify-center items-center space-x-4 md:space-x-6 mb-10">
         <ForgeTypeButton type="mecha" label="Mecha" icon={<Bot className="h-10 w-10 md:h-12 md:w-12" />} activeType={forgeType} colorClass="bg-gradient-to-br from-primary to-blue-700 border-primary" />
         <ForgeTypeButton type="pilot" label="Pilot" icon={<User className="h-10 w-10 md:h-12 md:w-12" />} activeType={forgeType} colorClass="bg-gradient-to-br from-accent to-purple-700 border-accent" />
       </div>
       
-      {/* Sub Forge Type Selection (Random/Custom) */}
       <div className="w-full md:w-3/4 lg:w-1/2 mx-auto grid grid-cols-2 gap-3 mb-8">
         <SubForgeTypeButton type="random" label={forgeType === 'mecha' ? "Random Generation" : "Random Recruitment"} icon={forgeType === 'mecha' ? <Dices className="h-5 w-5" /> : <UserRoundPlus className="h-5 w-5" /> } activeType={subForgeType} baseColorClass={forgeType === 'mecha' ? "bg-primary border-primary/70" : "bg-accent border-accent/70"} />
         <SubForgeTypeButton type="custom" label={forgeType === 'mecha' ? "Custom Forge" : "Custom Design"} icon={forgeType === 'mecha' ? <Sparkles className="h-5 w-5" /> : <UserPlus className="h-5 w-5" />} activeType={subForgeType} baseColorClass={forgeType === 'mecha' ? "bg-primary border-primary/70" : "bg-accent border-accent/70"} />
@@ -319,7 +340,7 @@ export default function ForgePage() {
                   </p>
                   <div className="flex flex-col space-y-2 pt-2 border-t border-border/50 mt-2">
                     {!lastGeneratedPilot.voiceLines?.pilotNarrativeAudioUrl ? (
-                      <Button onClick={() => handleGeneratePilotVoices()} disabled={isLoadingPilotVoices} className="w-full bg-accent/80 hover:bg-accent/70 text-accent-foreground text-xs py-2 h-auto" size="sm">
+                      <Button onClick={() => handleGeneratePilotVoices(lastGeneratedPilot)} disabled={isLoadingPilotVoices} className="w-full bg-accent/80 hover:bg-accent/70 text-accent-foreground text-xs py-2 h-auto" size="sm">
                         {isLoadingPilotVoices ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
                         Generate Narrative Audio
                       </Button>
@@ -412,7 +433,7 @@ export default function ForgePage() {
           }}
           onGenerateVoiceLines={async () => { 
             if (lastGeneratedPilot) {
-              const updatedPilotResult = await handleGeneratePilotVoices(lastGeneratedPilot); // Pass the current pilot in sheet
+              const updatedPilotResult = await handleGeneratePilotVoices(lastGeneratedPilot); 
               return updatedPilotResult; 
             }
           }} 
@@ -422,3 +443,6 @@ export default function ForgePage() {
     </div>
   );
 }
+
+
+    
