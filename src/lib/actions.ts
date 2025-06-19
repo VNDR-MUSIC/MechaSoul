@@ -4,23 +4,23 @@
 import { generateMechaBot, type GenerateMechaBotInput } from '@/ai/flows/mecha-soul-bot-design';
 import { generateCustomVoiceLines, type CustomVoiceLinesInput } from '@/ai/flows/custom-voice-lines';
 import { generatePilotCharacter } from '@/ai/flows/pilot-generation-flow';
-import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-voice-lines-flow'; // Renamed import
+import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-voice-lines-flow'; 
 import { generateAudioFromText, type TextToSpeechInput, type TextToSpeechOutput } from '@/ai/flows/elevenlabs-helpers';
 import type { 
     GenerateMechaBotOutput, 
     CustomVoiceLinesOutput, 
     PilotGenerationInput, 
     PilotGenerationOutput, 
-    PilotVoiceLinesInput, // Updated to use the more specific type from types.ts
+    PilotVoiceLinesInput, 
     PilotVoiceLinesOutput 
 } from './types';
 
 
 export async function generateMechaDesign(input: GenerateMechaBotInput): Promise<GenerateMechaBotOutput> {
-  console.log('[ACTION] generateMechaDesign called with:', input);
+  console.log('[ACTION] generateMechaDesign called with:', JSON.stringify(input));
   try {
     const result = await generateMechaBot(input);
-    console.log('[ACTION] generateMechaDesign result:', result);
+    console.log('[ACTION] generateMechaDesign result:', JSON.stringify(result));
     return result;
   } catch (error) {
     console.error("Error in generateMechaDesign action:", error);
@@ -32,10 +32,10 @@ export async function generateMechaDesign(input: GenerateMechaBotInput): Promise
 }
 
 export async function generateVoiceLines(input: CustomVoiceLinesInput): Promise<CustomVoiceLinesOutput> {
-  console.log('[ACTION] generateVoiceLines (Mecha) called with:', input);
+  console.log('[ACTION] generateVoiceLines (Mecha) called with:', JSON.stringify(input));
   try {
     const result = await generateCustomVoiceLines(input);
-    console.log('[ACTION] generateVoiceLines (Mecha) result:', result);
+    console.log('[ACTION] generateVoiceLines (Mecha) result obtained.'); // Avoid logging large data URI
     return result;
   } catch (error) {
     console.error("Error in generateVoiceLines action (Mecha):", error);
@@ -47,10 +47,10 @@ export async function generateVoiceLines(input: CustomVoiceLinesInput): Promise<
 }
 
 export async function generatePilot(input: PilotGenerationInput): Promise<PilotGenerationOutput> {
-  console.log('[ACTION] generatePilot called with:', input);
+  console.log('[ACTION] generatePilot called with:', JSON.stringify(input));
   try {
     const result = await generatePilotCharacter(input);
-    console.log('[ACTION] generatePilot result:', result);
+    console.log('[ACTION] generatePilot result:', JSON.stringify(result));
     return result;
   } catch (error) {
     console.error("Error in generatePilot action:", error);
@@ -62,10 +62,10 @@ export async function generatePilot(input: PilotGenerationInput): Promise<PilotG
 }
 
 export async function generatePilotVoiceLines(input: PilotVoiceLinesInput): Promise<PilotVoiceLinesOutput> {
-  console.log('[ACTION] generatePilotVoiceLines called with:', input);
+  console.log('[ACTION] generatePilotVoiceLines called with:', JSON.stringify(input));
   try {
     const result = await generatePilotAudio(input);
-    console.log('[ACTION] generatePilotVoiceLines result:', result);
+    console.log('[ACTION] generatePilotVoiceLines result obtained.'); // Avoid logging large data URI
     return result;
   } catch (error) {
     console.error("Error in generatePilotVoiceLines action:", error);
@@ -77,7 +77,7 @@ export async function generatePilotVoiceLines(input: PilotVoiceLinesInput): Prom
 }
 
 export async function testElevenLabsTTS(input: TextToSpeechInput): Promise<TextToSpeechOutput> {
-   console.log("[ACTION - ELEVENLABS TEST] Action called with input:", input);
+   console.log("[ACTION - ELEVENLABS TEST] Action called with input:", JSON.stringify(input));
   try {
     const result = await generateAudioFromText(input);
     console.log("[ACTION - ELEVENLABS TEST] Audio generation successful. Data URI length:", result.audioDataUri.length);

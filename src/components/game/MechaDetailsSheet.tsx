@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
-import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, ListCollapse, History, DollarSign } from 'lucide-react';
+import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, ListCollapse, History, DollarSign, Fingerprint } from 'lucide-react';
 import { useState, useTransition, useEffect } from 'react';
 import { generateVoiceLines } from '@/lib/actions'; 
 import { useToast } from '@/hooks/use-toast';
@@ -104,6 +104,16 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
                 localStorage.setItem('recentlyForgedMechas', JSON.stringify(recentlyForged));
             }
         }
+        const allMechasRaw = localStorage.getItem('mechasoul_allMechas');
+        if (allMechasRaw) {
+            let allMechas = JSON.parse(allMechasRaw) as Mecha[];
+            const index = allMechas.findIndex(m => m.id === currentMecha.id);
+            if (index !== -1) {
+                allMechas[index].voiceLines = result;
+                localStorage.setItem('mechasoul_allMechas', JSON.stringify(allMechas));
+            }
+        }
+
 
         toast({ title: "Voice Lines & Audio Generated!", description: `${currentMecha.name} is ready to speak!` });
       } catch (error) {
@@ -130,15 +140,15 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
 
   const handleShareOnX = () => {
     if (!currentMecha) return;
-    const text = `Check out my MechaSoul Bot: ${currentMecha.name}! Forged in the HyperForge Protocol. Market Value: ${currentMecha.marketValue} VSD`;
-    const url = window.location.href;
+    const text = `Check out my MechaSoul Bot: ${currentMecha.name}! Forged in the HyperForge Protocol. Market Value: ${currentMecha.marketValue} VSD. Serial #: ${currentMecha.id}`;
+    const url = window.location.origin + `/mechas/${currentMecha.id}`; // Use canonical URL
     const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
     window.open(twitterUrl, '_blank');
   };
 
   const handleCopyLink = () => {
     if (!currentMecha) return;
-    const url = window.location.href;
+    const url = window.location.origin + `/mechas/${currentMecha.id}`; // Use canonical URL
     navigator.clipboard.writeText(url).then(() => {
       toast({ title: "Link Copied!", description: "Mecha profile link copied to clipboard." });
     }).catch(err => {
@@ -191,7 +201,10 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
               </Badge>
             </div>
             <SheetTitle className="font-headline text-3xl text-primary">{currentMecha.name}</SheetTitle>
-            <SheetDescription className="text-base text-muted-foreground flex items-center gap-2">
+             <p className="text-sm font-mono text-red-400/90 flex items-center gap-1" title="Serial Number">
+               <Fingerprint size={14} />{currentMecha.id}
+            </p>
+            <SheetDescription className="text-base text-muted-foreground flex items-center gap-2 pt-1">
               <Cpu size={18} /> {currentMecha.coreClass}
             </SheetDescription>
              <div className="text-sm text-accent font-semibold flex items-center gap-1 pt-1">

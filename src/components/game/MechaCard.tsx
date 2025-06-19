@@ -6,7 +6,7 @@ import type { Mecha } from '@/lib/types';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode } from 'lucide-react';
+import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode, Fingerprint } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ImagePlaceholder } from './ImagePlaceholder';
 
@@ -65,13 +65,13 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
             <ImagePlaceholder iconType="mecha" dataAiHint={aiHint} />
           ) : (
             <Image
-              src={mecha.imageUrl!} // We've checked it's not falsy
+              src={mecha.imageUrl!} 
               alt={mecha.name}
               fill
               style={{objectFit:"cover"}}
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               className="transform group-hover:scale-105 transition-transform duration-300"
-              data-ai-hint={aiHint} // data-ai-hint is on placeholder if used, or here otherwise
+              data-ai-hint={aiHint}
             />
           )}
            <Badge 
@@ -87,7 +87,10 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
         <CardTitle className="font-headline text-xl truncate text-primary group-hover:text-accent transition-colors">
           {mecha.name}
         </CardTitle>
-        <CardDescription className="text-sm text-muted-foreground flex items-center gap-2">
+        <p className="text-xs font-mono text-red-400/90 flex items-center gap-1 mt-0.5" title="Serial Number">
+          <Fingerprint size={12} />{mecha.id}
+        </p>
+        <CardDescription className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
           <Cpu size={14} /> {mecha.coreClass}
           {mecha.pilot && (
             <>
