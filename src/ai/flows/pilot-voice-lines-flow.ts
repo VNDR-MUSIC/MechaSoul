@@ -12,7 +12,7 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import { generateAudioFromText } from './elevenlabs-helpers';
-import { SpeciesEnum, PilotSexEnum, type PilotSex } from '@/lib/types';
+import { SpeciesEnum, PilotSexEnum, type PilotSex, type Species } from '@/lib/types';
 
 const PilotVoiceLinesInputSchema = z.object({
   pilotName: z.string().describe('The name of the pilot.'),
@@ -43,8 +43,8 @@ const pilotNarrativePrompt = ai.definePrompt({
     name: 'pilotNarrativePrompt',
     input: {schema: PilotVoiceLinesInputSchema},
     output: {schema: PilotNarrativeTextOutputSchema},
-    prompt: `You are a writer for the game MechaSoul: HyperForge Protocol.
-Create a short, first-person narrative monologue (30-60 words) for a pilot, and suggest a comms audio effect.
+    prompt: `You are a writer for the game MechaSoul: HyperForge Protocol. The game features the HyperForge Grand Tournament, where skilled pilots compete for glory and aim to challenge the legendary Johnson brothers.
+Create a short, first-person narrative monologue (30-60 words) for a pilot competing in this tournament, and suggest a comms audio effect.
 
 Pilot Name: {{{pilotName}}}
 Pilot Species: {{{pilotSpecies}}}
@@ -52,8 +52,8 @@ Pilot Sex/Gender: {{{pilotSex}}}
 Pilot Description/Backstory: {{{pilotDescription}}}
 
 Based on these details:
-1.  Narrative Text: Write a short monologue that reflects the pilot's personality, motivations, or a glimpse into their thoughts. It should sound like something they might say over comms or to themselves.
-2.  Comms Effect Description: Briefly describe a fitting communications sound effect for this pilot (e.g., "Clear channel, professional tone", "Slightly distorted, battle-worn", "Synthesized voice with a hint of echo", "Alien dialect with subtle clicks, translated overlay").
+1.  Narrative Text: Write a short monologue that reflects the pilot's personality and their perspective on the HyperForge Tournament. It could be about their ambition (e.g., to dethrone a Johnson brother, to prove their Mecha's superiority), their thoughts before a match, or a reflection on the competition. It should sound like something they might say over comms or to themselves during the tournament.
+2.  Comms Effect Description: Briefly describe a fitting communications sound effect for this pilot (e.g., "Clear channel, professional tournament broadcast", "Slightly distorted, battle-worn comms from the arena", "Synthesized voice with a hint of echo, focused on strategy", "Alien dialect with subtle clicks, translated overlay, confident in their abilities").
 `
 });
 
@@ -63,7 +63,6 @@ const maleVoices = ['pNInz6obpgDQGcFmaJgB', 'SOg6s71NGE2mUCvMXBa1', 'N2lVS1w4Eto
 const neutralVoices = [' رسميMOlV273m9p5uATR9', 'JBFqnCBsd6RMkjVDRZzb']; // Glinda, Dorothy (can be robotic/neutral)
 
 const getPilotVoiceId = (species: Species, sex: PilotSex, description: string): string => {
-    // Prioritize explicit sex designation for voice choice, regardless of species.
     if (sex === 'Female') {
         return femaleVoices[Math.floor(Math.random() * femaleVoices.length)];
     }
@@ -71,14 +70,10 @@ const getPilotVoiceId = (species: Species, sex: PilotSex, description: string): 
         return maleVoices[Math.floor(Math.random() * maleVoices.length)];
     }
 
-    // If sex is 'Non-binary' or 'Unspecified':
-    if (species === 'AI Construct') {
-        // For AI Constructs that are Non-binary or Unspecified, use neutral voices.
+    if (species === 'AI Construct' && (sex === 'Non-binary' || sex === 'Unspecified')) {
         return neutralVoices[Math.floor(Math.random() * neutralVoices.length)];
     }
 
-    // For Human or Alien Humanoid pilots with Non-binary or Unspecified sex,
-    // try to infer from description.
     const lowerDescription = description.toLowerCase();
     if (lowerDescription.includes('female') || lowerDescription.includes('woman') || lowerDescription.includes('her')) {
          return femaleVoices[Math.floor(Math.random() * femaleVoices.length)];
@@ -87,8 +82,6 @@ const getPilotVoiceId = (species: Species, sex: PilotSex, description: string): 
          return maleVoices[Math.floor(Math.random() * maleVoices.length)];
     }
     
-    // Default fallback if no other criteria met (e.g., Non-binary Human/Alien with no clear gendered terms in description).
-    // This list includes neutral voices that might fit some non-binary presentations.
     const allNonSpecificVoices = [...femaleVoices, ...maleVoices, ...neutralVoices];
     return allNonSpecificVoices[Math.floor(Math.random() * allNonSpecificVoices.length)];
 };

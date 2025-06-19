@@ -57,13 +57,15 @@ Generate the following details for the Mecha:
     *   Locomotion: Bipedal, quadrupedal, tracked, hovering, flying, wheeled.
     *   Color Scheme: Describe primary, secondary, and accent colors. Consider metallic finishes, matte, camouflage, vibrant or muted palettes.
     *   Weapon Systems: Describe unique integrated or handheld weapons (e.g., energy claws, shoulder-mounted cannons, particle whips, sniper rifles, missile pods).
-    *   Aesthetic Details: Consider elements like sponsor decals (e.g., 'Trident Corp logo', 'CyberDyne Systems emblem'), custom paint jobs, battle wear (scratches, dents, scorch marks), or pristine condition.
+    *   Aesthetic Details: Consider elements like sponsor decals (e.g., 'Trident Corp logo', 'CyberDyne Systems emblem'), custom paint jobs (e.g., 'racing stripes', 'digital camo'), battle wear (scratches, dents, scorch marks), or pristine condition.
     *   Overall Style: Aim for a Ghost in the Shell (GITS) Japanese animation aesthetic – intricate, futuristic, cyberpunk.
 3.  Backstory: A short, intriguing backstory for the Mecha (around 70-100 words).
 4.  Design Philosophy: A brief statement on the Mecha's design principles (around 30-50 words).
 
-PREMIUM MECHAS (Higher Rarity - Epic, Legendary, Mythic, Oni):
-If the design prompt implies advanced technology, unique capabilities, or a powerful theme that would suggest a higher rarity, ensure the "Description" and "Design Philosophy" reflect a noticeably MORE INTRICATE, POWERFUL-LOOKING, or UNIQUE design. These Mechas should feel special, formidable, and visually distinct from common units. Consider features like:
+RARITY CONSIDERATIONS:
+*   COMMON MECHAS: Standard, reliable, but not overly flashy.
+*   RARE MECHAS: Show clear improvements over Common. Their "Description" should mention features like "noticeably refined components," "enhanced sensor suites," "customized weapon tuning," "a more polished finish," or "a distinct but not overly complex design feature." They should feel like a step up in quality and performance.
+*   PREMIUM MECHAS (Higher Rarity - Epic, Legendary, Mythic, Oni): If the design prompt implies advanced technology, unique capabilities, or a powerful theme that would suggest a higher rarity, ensure the "Description" and "Design Philosophy" reflect a noticeably MORE INTRICATE, POWERFUL-LOOKING, or UNIQUE design. These Mechas should feel special, formidable, and visually distinct from common and rare units. Consider features like:
     *   Unique energy signatures or glowing components.
     *   Advanced or exotic materials in their construction.
     *   More complex mechanical details or articulated parts.
@@ -98,7 +100,6 @@ const mechaBotDesignFlow = ai.defineFlow(
     const imagePromptText = `A detailed, high-quality digital illustration of a Mecha named '${actualBotName}'. Key characteristics: "${textOutput.description}". Design Philosophy: "${textOutput.designPhilosophy}". User's original prompt inspiration: "${input.designPrompt}". Style: Ghost in the Shell (GITS) Japanese animation, cyberpunk aesthetic, intricate details, visually striking. Vertical portrait.`;
     
     console.log(`[MECHA IMAGE GEN - AI FLOW] Attempting image generation for Mecha: ${actualBotName}`);
-    // console.log(`[MECHA IMAGE GEN - AI FLOW] Image Prompt Text for Gemini: ${imagePromptText}`); 
 
     try {
       console.log(`[MECHA IMAGE GEN - AI FLOW] Calling Gemini for image generation...`);
