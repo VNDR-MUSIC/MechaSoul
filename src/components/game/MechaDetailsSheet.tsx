@@ -1,26 +1,36 @@
 
 "use client";
 
-import type { Mecha, CustomVoiceLinesOutput, BattleRecord } from '@/lib/types';
+import type { Mecha, CustomVoiceLinesOutput, BattleRecord, Pilot } from '@/lib/types';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
-import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, ListCollapse, History, DollarSign, Fingerprint } from 'lucide-react';
-import { useState, useTransition, useEffect } from 'react';
-import { generateVoiceLines } from '@/lib/actions'; 
+import Link from 'next/link';
+import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck } from 'lucide-react'; // Replaced LinkBreak with Unlink
+import { useState, useTransition, useEffect, useCallback } from 'react';
+import { generateVoiceLines } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { NftMintControls } from './NftMintControls';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, formatDistanceToNowStrict } from 'date-fns';
 import { ImagePlaceholder } from './ImagePlaceholder';
+import { PilotAssignmentModal } from './PilotAssignmentModal';
+import { calculateBoostedStats, getStatBoostText } from '@/lib/utils';
+import { useRouter } from 'next/navigation';
+
+
+const ALL_MECHAS_STORAGE_KEY = 'mechasoul_allMechas';
+const ALL_PILOTS_STORAGE_KEY = 'mechasoul_allPilots';
+const LAST_FORGED_MECHA_KEY = 'lastForgedMecha';
+const RECENTLY_FORGED_MECHAS_KEY = 'recentlyForgedMechas';
 
 interface MechaDetailsSheetProps {
   mecha: Mecha | null;
   isOpen: boolean;
-  onOpenChange: (isOpen: boolean) => void;
+  onOpenChange: (isOpen: boolean, updatedMecha?: Mecha) => void;
 }
 
 const rarityColors: Record<Mecha['rarity'], string> = {
@@ -47,25 +57,98 @@ const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
     }
   };
 
+const ensureMechaDataIntegrity = (mecha: Mecha): Mecha => {
+  return {
+    ...mecha,
+    stats: mecha.stats || { power: 50, armor: 50, speed: 50, syncRate: 50, luck: 50 },
+    pilot: mecha.pilot || null, 
+    pilotId: mecha.pilotId || null,
+    battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
+    marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
+    voiceLines: mecha.voiceLines || undefined,
+  };
+};
 
-export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsSheetProps) {
-  const [currentMecha, setCurrentMecha] = useState<Mecha | null>(mecha);
+const ensurePilotDataIntegrity = (pilot: Pilot): Pilot => {
+  return {
+    ...pilot,
+    boostType: pilot.boostType || 'None',
+    boostAmount: pilot.boostAmount || 0,
+    assignedMechaId: pilot.assignedMechaId || null,
+    lastPilotedTimestamp: pilot.lastPilotedTimestamp || null,
+    lastPilotedMechaId: pilot.lastPilotedMechaId || null,
+  };
+};
+
+const getAllPilotsFromStorage = (): Pilot[] => {
+  if (typeof window === 'undefined') return [];
+  const storedAllPilotsRaw = localStorage.getItem(ALL_PILOTS_STORAGE_KEY);
+  if (storedAllPilotsRaw) {
+    try {
+      const pilots = JSON.parse(storedAllPilotsRaw) as Pilot[];
+      return pilots.map(ensurePilotDataIntegrity);
+    } catch (e) { console.error("Error parsing allPilots from localStorage", e); }
+  }
+  return [];
+};
+
+
+export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }: MechaDetailsSheetProps) {
+  const [currentMecha, setCurrentMecha] = useState<Mecha | null>(initialMecha ? ensureMechaDataIntegrity(initialMecha) : null);
   const [isLoadingVoiceLines, startVoiceLinesTransition] = useTransition();
   const { toast } = useToast();
   const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
+  const [isPilotModalOpen, setIsPilotModalOpen] = useState(false);
+  const router = useRouter();
+
+  const updateMechaInLocalStorage = useCallback((updatedMecha: Mecha) => {
+    if (typeof window === 'undefined') return;
+
+    const updateList = (key: string, item: Mecha) => {
+      const rawList = localStorage.getItem(key);
+      if (rawList) {
+        try {
+          let list = JSON.parse(rawList) as Mecha[];
+          const index = list.findIndex(m => m.id === item.id);
+          if (index !== -1) {
+            list[index] = item;
+            localStorage.setItem(key, JSON.stringify(list));
+          }
+        } catch (e) { console.error(`Error updating ${key}`, e); }
+      }
+    };
+    
+    updateList(ALL_MECHAS_STORAGE_KEY, updatedMecha);
+    updateList(RECENTLY_FORGED_MECHAS_KEY, updatedMecha);
+
+    const lastForgedRaw = localStorage.getItem(LAST_FORGED_MECHA_KEY);
+    if (lastForgedRaw) {
+        try {
+            const lastForged = JSON.parse(lastForgedRaw) as Mecha;
+            if (lastForged.id === updatedMecha.id) {
+                localStorage.setItem(LAST_FORGED_MECHA_KEY, JSON.stringify(updatedMecha));
+            }
+        } catch (e) { console.error("Error updating lastForgedMecha", e); }
+    }
+  }, []);
 
   useEffect(() => {
-    if (mecha) {
-      setCurrentMecha({ 
-        ...mecha, 
-        battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
-        marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
-        voiceLines: mecha.voiceLines || undefined
-      });
+    if (initialMecha) {
+      let resolvedMecha = ensureMechaDataIntegrity(initialMecha);
+      if (resolvedMecha.pilotId && !resolvedMecha.pilot) {
+        const allPilots = getAllPilotsFromStorage();
+        const assignedPilot = allPilots.find(p => p.id === resolvedMecha.pilotId);
+        if (assignedPilot) {
+          resolvedMecha.pilot = ensurePilotDataIntegrity(assignedPilot);
+        }
+      } else if (resolvedMecha.pilot) {
+         resolvedMecha.pilot = ensurePilotDataIntegrity(resolvedMecha.pilot);
+      }
+      setCurrentMecha(resolvedMecha);
     } else {
       setCurrentMecha(null);
     }
-  }, [mecha]);
+  }, [initialMecha]);
 
   useEffect(() => {
     return () => {
@@ -81,51 +164,22 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
     if (!currentMecha) return;
     startVoiceLinesTransition(async () => {
       try {
-        const result = await generateVoiceLines({ 
-            mechaDescription: currentMecha.description, 
+        const result = await generateVoiceLines({
+            mechaDescription: currentMecha.description, // For context
             mechaName: currentMecha.name,
         });
-        setCurrentMecha(prev => prev ? { ...prev, voiceLines: result } : null);
-        
-        const lastForgedRaw = localStorage.getItem('lastForgedMecha');
-        if(lastForgedRaw) {
-            let lastForged = JSON.parse(lastForgedRaw) as Mecha;
-            if(lastForged.id === currentMecha.id) {
-                lastForged.voiceLines = result;
-                localStorage.setItem('lastForgedMecha', JSON.stringify(lastForged));
-            }
-        }
-        const recentlyForgedRaw = localStorage.getItem('recentlyForgedMechas');
-        if(recentlyForgedRaw) {
-            let recentlyForged = JSON.parse(recentlyForgedRaw) as Mecha[];
-            const index = recentlyForged.findIndex(m => m.id === currentMecha.id);
-            if(index !== -1) {
-                recentlyForged[index].voiceLines = result;
-                localStorage.setItem('recentlyForgedMechas', JSON.stringify(recentlyForged));
-            }
-        }
-        const allMechasRaw = localStorage.getItem('mechasoul_allMechas');
-        if (allMechasRaw) {
-            let allMechas = JSON.parse(allMechasRaw) as Mecha[];
-            const index = allMechas.findIndex(m => m.id === currentMecha.id);
-            if (index !== -1) {
-                allMechas[index].voiceLines = result;
-                localStorage.setItem('mechasoul_allMechas', JSON.stringify(allMechas));
-            }
-        }
-
-
-        toast({ title: "Voice Lines & Audio Generated!", description: `${currentMecha.name} is ready to speak!` });
+        const updatedMecha = { ...currentMecha, voiceLines: result };
+        setCurrentMecha(updatedMecha);
+        updateMechaInLocalStorage(updatedMecha); 
+        toast({ title: "Mecha SFX Generated!", description: `${currentMecha.name}'s weapon sound is ready!` });
       } catch (error) {
-        toast({ variant: "destructive", title: "Error Generating Audio", description: (error as Error).message });
+        toast({ variant: "destructive", title: "Error Generating SFX", description: (error as Error).message });
       }
     });
   };
 
   const playAudio = (audioUrl?: string) => {
-    if (audioPlayer) {
-      audioPlayer.pause();
-    }
+    if (audioPlayer) audioPlayer.pause();
     if (audioUrl && audioUrl !== '') {
       const newAudio = new Audio(audioUrl);
       setAudioPlayer(newAudio);
@@ -134,21 +188,21 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
         toast({ variant: "destructive", title: "Playback Error", description: "Could not play audio."});
       });
     } else {
-      toast({ variant: "default", title: "No Audio Available", description: "Audio for this line is not available."});
+      toast({ variant: "default", title: "No Audio Available", description: "Audio for this SFX is not available."});
     }
   };
 
   const handleShareOnX = () => {
     if (!currentMecha) return;
     const text = `Check out my MechaSoul Bot: ${currentMecha.name}! Forged in the HyperForge Protocol. Market Value: ${currentMecha.marketValue} VSD. Serial #: ${currentMecha.id}`;
-    const url = window.location.origin + `/mechas/${currentMecha.id}`; // Use canonical URL
+    const url = `${window.location.origin}/mechas/${currentMecha.id}`;
     const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
     window.open(twitterUrl, '_blank');
   };
 
   const handleCopyLink = () => {
     if (!currentMecha) return;
-    const url = window.location.origin + `/mechas/${currentMecha.id}`; // Use canonical URL
+    const url = `${window.location.origin}/mechas/${currentMecha.id}`;
     navigator.clipboard.writeText(url).then(() => {
       toast({ title: "Link Copied!", description: "Mecha profile link copied to clipboard." });
     }).catch(err => {
@@ -157,43 +211,102 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
     });
   };
 
+  const handleAssignPilot = (pilotToAssign: Pilot) => {
+    if (!currentMecha) return;
+
+    const allPilots = getAllPilotsFromStorage();
+    const updatedPilots = allPilots.map(p => {
+      if (p.id === pilotToAssign.id) { 
+        return {
+          ...p,
+          assignedMechaId: currentMecha.id,
+          lastPilotedTimestamp: new Date().toISOString(),
+          lastPilotedMechaId: currentMecha.id, 
+        };
+      }
+      if (p.assignedMechaId === currentMecha.id && p.id !== pilotToAssign.id) { 
+        return { ...p, assignedMechaId: null };
+      }
+      return p;
+    });
+    localStorage.setItem(ALL_PILOTS_STORAGE_KEY, JSON.stringify(updatedPilots));
+    
+    const assignedPilotFull = updatedPilots.find(p => p.id === pilotToAssign.id);
+
+    const updatedMecha: Mecha = {
+      ...currentMecha,
+      pilotId: pilotToAssign.id,
+      pilot: assignedPilotFull ? ensurePilotDataIntegrity(assignedPilotFull) : null,
+    };
+    setCurrentMecha(updatedMecha);
+    updateMechaInLocalStorage(updatedMecha);
+    toast({ title: "Pilot Assigned", description: `${pilotToAssign.name} is now piloting ${currentMecha.name}.` });
+    setIsPilotModalOpen(false);
+  };
+
+  const handleDetachPilot = () => {
+    if (!currentMecha || !currentMecha.pilotId) return;
+
+    const pilotIdToDetach = currentMecha.pilotId;
+    const allPilots = getAllPilotsFromStorage();
+    const updatedPilots = allPilots.map(p => {
+      if (p.id === pilotIdToDetach) {
+        return {
+          ...p,
+          assignedMechaId: null,
+        };
+      }
+      return p;
+    });
+    localStorage.setItem(ALL_PILOTS_STORAGE_KEY, JSON.stringify(updatedPilots));
+
+    const updatedMecha: Mecha = {
+      ...currentMecha,
+      pilotId: null,
+      pilot: null,
+    };
+    setCurrentMecha(updatedMecha);
+    updateMechaInLocalStorage(updatedMecha);
+    toast({ title: "Pilot Detached", description: `Pilot has been detached from ${currentMecha.name}.` });
+  };
+
 
   if (!currentMecha) return null;
 
   const sortedBattleHistory = currentMecha.battleHistory?.sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime());
-  const hasAudioData = currentMecha.voiceLines && (
-    currentMecha.voiceLines.battleCryAudioUrl ||
-    currentMecha.voiceLines.weaponSoundAudioUrl ||
-    currentMecha.voiceLines.voiceLineOnHitAudioUrl ||
-    currentMecha.voiceLines.voiceLineOnMissAudioUrl ||
-    currentMecha.voiceLines.voiceLineOnDefendAudioUrl
-  );
+  const hasAudioData = currentMecha.voiceLines && currentMecha.voiceLines.weaponSoundAudioUrl;
 
   const shouldUsePlaceholderImage = !currentMecha.imageUrl || currentMecha.imageUrl.includes('placehold.co');
   const shouldUsePlaceholderQR = !currentMecha.qrCodeUrl || currentMecha.qrCodeUrl.includes('placehold.co');
   const pilotShouldUsePlaceholder = !currentMecha.pilot?.avatarUrl || currentMecha.pilot.avatarUrl.includes('placehold.co');
 
+  const effectiveStats = calculateBoostedStats(currentMecha.stats, currentMecha.pilot);
+  const hasBoost = currentMecha.pilot && currentMecha.pilot.boostType !== 'None' && (currentMecha.pilot.boostAmount || 0) > 0;
+
+
   return (
     <Sheet open={isOpen} onOpenChange={(open) => {
-      onOpenChange(open);
+      onOpenChange(open, currentMecha || undefined);
       if (!open && audioPlayer) audioPlayer.pause();
     }}>
       <SheetContent className="sm:max-w-lg w-full flex flex-col p-0" side="right">
         <ScrollArea className="flex-grow">
           <SheetHeader className="p-6">
             <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden mb-4 border border-border">
-              {shouldUsePlaceholderImage ? (
-                <ImagePlaceholder iconType="mecha" dataAiHint="mecha portrait" />
-              ) : (
-                <Image
-                  src={currentMecha.imageUrl!}
-                  alt={currentMecha.name}
-                  fill
-                  style={{objectFit:"cover"}}
-                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                  data-ai-hint="mecha portrait"
-                />
-              )}
+               <Link href={`/battle?challengeMechaId=${currentMecha.id}`} title="Click image to challenge this Mecha in Battle Hub">
+                {shouldUsePlaceholderImage ? (
+                  <ImagePlaceholder iconType="mecha" dataAiHint="mecha portrait" />
+                ) : (
+                  <Image
+                    src={currentMecha.imageUrl!}
+                    alt={currentMecha.name}
+                    fill
+                    style={{objectFit:"cover"}}
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    data-ai-hint="mecha portrait"
+                  />
+                )}
+              </Link>
               <Badge
                 className={`absolute top-2 right-2 text-sm font-bold ${rarityColors[currentMecha.rarity] || 'bg-gray-500'} ${currentMecha.rarity !== "Founder's Legacy" ? "text-white" : ""}`}
               >
@@ -246,64 +359,70 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
               )}
             </Accordion>
 
-            {currentMecha.pilot && (
-              <>
-                <Separator />
-                <div>
-                  <h4 className="font-semibold text-lg mb-3 text-foreground flex items-center gap-2">
-                    <UserCircle size={20} className="text-accent" /> Pilot Information
-                  </h4>
-                  <div className="flex items-start gap-4">
-                    <div className="relative w-20 h-[100px] rounded-md border overflow-hidden flex-shrink-0">
-                      {pilotShouldUsePlaceholder || !currentMecha.pilot.avatarUrl ? (
-                         <ImagePlaceholder iconType="pilot" dataAiHint={`${currentMecha.pilot.species.toLowerCase().split(' ')[0]} pilot`} className="w-full h-full" aspectRatio="aspect-[4/5]" />
-                      ) : (
-                        <Image
-                          src={currentMecha.pilot.avatarUrl}
-                          alt={currentMecha.pilot.name}
-                          fill
-                          style={{objectFit:"cover"}}
-                          sizes="80px"
-                          data-ai-hint={`${currentMecha.pilot.species.toLowerCase().split(' ')[0]} pilot`}
-                        />
-                      )}
+            <Separator />
+             <div>
+                <h4 className="font-semibold text-lg mb-3 text-foreground flex items-center gap-2">
+                    <UserCircle size={20} className="text-accent" /> Pilot Assignment
+                </h4>
+                {currentMecha.pilot ? (
+                    <div className="p-3 rounded-md bg-muted/50 border border-border space-y-3">
+                        <div className="flex items-start gap-3">
+                            <div className="relative w-16 h-20 rounded-md border overflow-hidden flex-shrink-0">
+                                {pilotShouldUsePlaceholder || !currentMecha.pilot.avatarUrl ? (
+                                    <ImagePlaceholder iconType="pilot" dataAiHint={`${currentMecha.pilot.species.toLowerCase().split(' ')[0]} pilot`} className="w-full h-full" aspectRatio="aspect-[4/5]" />
+                                ) : (
+                                    <Image src={currentMecha.pilot.avatarUrl} alt={currentMecha.pilot.name} fill style={{objectFit:"cover"}} sizes="64px" data-ai-hint={`${currentMecha.pilot.species.toLowerCase().split(' ')[0]} pilot`} />
+                                )}
+                            </div>
+                            <div className="text-sm">
+                                <p className="font-semibold text-foreground">{currentMecha.pilot.name}</p>
+                                <p className="text-xs text-muted-foreground">{currentMecha.pilot.species} - {currentMecha.pilot.pilotTrait}</p>
+                                <p className="text-xs text-accent">{getStatBoostText(currentMecha.pilot)}</p>
+                            </div>
+                        </div>
+                        <Button onClick={handleDetachPilot} variant="outline" size="sm" className="w-full text-destructive border-destructive/50 hover:bg-destructive/10 hover:text-destructive-foreground">
+                            <Unlink className="mr-2 h-4 w-4" /> Detach Pilot
+                        </Button>
                     </div>
-                    <div className="text-sm space-y-1">
-                      <p><strong>Name:</strong> <span className="text-muted-foreground">{currentMecha.pilot.name}</span></p>
-                      <p><strong>Species:</strong> <span className="text-muted-foreground">{currentMecha.pilot.species}</span></p>
-                      {currentMecha.pilot.pronouns && <p><strong>Pronouns:</strong> <span className="text-muted-foreground">{currentMecha.pilot.pronouns}</span></p>}
-                      {currentMecha.pilot.pilotTrait && (
-                        <p className="flex items-start">
-                          <Sparkles size={16} className="mr-1.5 text-yellow-400 shrink-0 mt-0.5" />
-                          <strong>Trait:</strong> <span className="text-muted-foreground italic ml-1">{currentMecha.pilot.pilotTrait}</span>
-                        </p>
-                      )}
-                      {currentMecha.pilot.backstory && <p><strong>Bio:</strong> <span className="text-muted-foreground italic">{currentMecha.pilot.backstory}</span></p>}
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
+                ) : (
+                    <p className="text-sm text-muted-foreground mb-2">No pilot assigned to this Mecha.</p>
+                )}
+                <Button onClick={() => setIsPilotModalOpen(true)} variant="default" size="sm" className="w-full mt-2 bg-primary hover:bg-primary/90">
+                   {currentMecha.pilot ? <UserCheck className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
+                   {currentMecha.pilot ? 'Change Pilot' : 'Assign Pilot'}
+                </Button>
+            </div>
+
 
             {currentMecha.stats && (
               <>
                 <Separator />
                 <div>
-                  <h4 className="font-semibold text-lg mb-3 text-foreground">Base Stats</h4>
+                  <h4 className="font-semibold text-lg mb-3 text-foreground">
+                    {hasBoost ? "Effective Stats (with Pilot Boost)" : "Base Stats"}
+                  </h4>
                   <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-                    {(['Power', 'Armor', 'Speed', 'SyncRate', 'Luck'] as const).map(statKey => (
-                      <div key={statKey} className="flex justify-between items-center text-sm">
-                        <span className="flex items-center text-muted-foreground">
-                          {statKey === 'Power' && <Zap size={16} className="mr-2 text-red-400" />}
-                          {statKey === 'Armor' && <Shield size={16} className="mr-2 text-blue-400" />}
-                          {statKey === 'Speed' && <BarChartBig size={16} className="mr-2 text-green-400" />}
-                          {statKey === 'SyncRate' && <HelpCircle size={16} className="mr-2 text-yellow-400" />}
-                          {statKey === 'Luck' && <Star size={16} className="mr-2 text-purple-400" />}
-                          {statKey}:
-                        </span>
-                        <span className="font-medium text-foreground">{currentMecha.stats?.[statKey.toLowerCase() as keyof Mecha['stats']]}</span>
-                      </div>
-                    ))}
+                    {(['Power', 'Armor', 'Speed', 'SyncRate', 'Luck'] as const).map(statKey => {
+                      const baseValue = currentMecha.stats[statKey.toLowerCase() as keyof Mecha['stats']];
+                      const boostedValue = effectiveStats[statKey.toLowerCase() as keyof Mecha['stats']];
+                      const isBoosted = hasBoost && baseValue !== boostedValue;
+                      return (
+                        <div key={statKey} className="flex justify-between items-center text-sm">
+                          <span className="flex items-center text-muted-foreground">
+                            {statKey === 'Power' && <Zap size={16} className="mr-2 text-red-400" />}
+                            {statKey === 'Armor' && <Shield size={16} className="mr-2 text-blue-400" />}
+                            {statKey === 'Speed' && <BarChartBig size={16} className="mr-2 text-green-400" />}
+                            {statKey === 'SyncRate' && <HelpCircle size={16} className="mr-2 text-yellow-400" />}
+                            {statKey === 'Luck' && <Star size={16} className="mr-2 text-purple-400" />}
+                            {statKey}:
+                          </span>
+                          <span className="font-medium text-foreground">
+                            {boostedValue}
+                            {isBoosted && <span className="text-xs text-green-400 ml-1">(+{boostedValue - baseValue})</span>}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </>
@@ -312,42 +431,18 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
             <Separator />
 
              <div>
-              <h4 className="font-semibold text-lg mb-3 text-foreground">Audio Profile (Mecha)</h4>
+              <h4 className="font-semibold text-lg mb-3 text-foreground">Audio Profile (Mecha SFX)</h4>
               <Button onClick={handleGenerateVoiceLines} className="w-full bg-accent hover:bg-accent/90" disabled={isLoadingVoiceLines}>
                 {isLoadingVoiceLines ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
-                Generate Voice Lines & SFX
+                Generate Weapon SFX
               </Button>
-              
+
               {currentMecha.voiceLines && hasAudioData && (
                 <div className="space-y-2 text-sm mt-3">
-                  {currentMecha.voiceLines.battleCryAudioUrl && (
-                    <div className="flex items-center justify-between">
-                      <p><strong>Battle Cry</strong></p>
-                      <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.voiceLines?.battleCryAudioUrl)}> <PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
-                    </div>
-                  )}
                   {currentMecha.voiceLines.weaponSoundAudioUrl && (
                     <div className="flex items-center justify-between">
-                      <p><strong>Weapon Sound</strong> (<span className="italic text-muted-foreground text-xs">{currentMecha.voiceLines.weaponSoundVocalizationText}</span>)</p>
+                      <p><strong>Weapon SFX</strong> (<span className="italic text-muted-foreground text-xs">{currentMecha.voiceLines.weaponSoundVocalizationText}</span>)</p>
                       <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.voiceLines?.weaponSoundAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
-                    </div>
-                  )}
-                  {currentMecha.voiceLines.voiceLineOnHitAudioUrl && (
-                    <div className="flex items-center justify-between">
-                      <p><strong>On Hit</strong></p>
-                      <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.voiceLines?.voiceLineOnHitAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
-                    </div>
-                  )}
-                   {currentMecha.voiceLines.voiceLineOnMissAudioUrl && (
-                    <div className="flex items-center justify-between">
-                      <p><strong>On Miss</strong></p>
-                      <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.voiceLines?.voiceLineOnMissAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
-                    </div>
-                  )}
-                   {currentMecha.voiceLines.voiceLineOnDefendAudioUrl && (
-                    <div className="flex items-center justify-between">
-                      <p><strong>On Defend</strong></p>
-                      <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.voiceLines?.voiceLineOnDefendAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
                     </div>
                   )}
                 </div>
@@ -394,17 +489,19 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
             <div>
               <h4 className="font-semibold text-lg mb-2 text-foreground">QR Code & Sharing</h4>
               <div className="flex justify-center p-2 bg-white rounded-md w-32 h-32 mx-auto shadow-md">
-                {shouldUsePlaceholderQR ? (
-                  <ImagePlaceholder iconType="generic" dataAiHint="qr code" aspectRatio="aspect-square" className="w-full h-full" />
-                ) : (
-                  <Image
-                    src={currentMecha.qrCodeUrl!}
-                    alt={`${currentMecha.name} QR Code`}
-                    width={128}
-                    height={128}
-                    data-ai-hint="qr code"
-                  />
-                )}
+                 <Link href={`/battle?challengeMechaId=${currentMecha.id}`} title="Click QR to challenge this Mecha in Battle Hub" className="cursor-pointer">
+                    {shouldUsePlaceholderQR ? (
+                    <ImagePlaceholder iconType="qr-code" dataAiHint="qr code" aspectRatio="aspect-square" className="w-full h-full" />
+                    ) : (
+                    <Image
+                        src={currentMecha.qrCodeUrl!}
+                        alt={`${currentMecha.name} QR Code`}
+                        width={128}
+                        height={128}
+                        data-ai-hint="qr code"
+                    />
+                    )}
+                 </Link>
               </div>
               <div className="mt-4 flex flex-col sm:flex-row gap-2 justify-center">
                 <Button variant="outline" onClick={handleShareOnX} className="flex-1">
@@ -421,11 +518,21 @@ export function MechaDetailsSheet({ mecha, isOpen, onOpenChange }: MechaDetailsS
         </ScrollArea>
         <SheetFooter className="p-6 border-t bg-background">
           <Button variant="outline" onClick={() => {
-            onOpenChange(false);
+            onOpenChange(false, currentMecha || undefined);
             if (audioPlayer) audioPlayer.pause();
           }} className="w-full">Close</Button>
         </SheetFooter>
+
+        {currentMecha && (
+            <PilotAssignmentModal
+                isOpen={isPilotModalOpen}
+                onOpenChange={setIsPilotModalOpen}
+                targetMecha={currentMecha}
+                onAssignPilot={handleAssignPilot}
+            />
+        )}
       </SheetContent>
     </Sheet>
   );
 }
+

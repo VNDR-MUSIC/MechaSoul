@@ -7,30 +7,35 @@ export type Species = z.infer<typeof SpeciesEnum>;
 export const PilotSexEnum = z.enum(['Male', 'Female', 'Non-binary', 'Unspecified']);
 export type PilotSex = z.infer<typeof PilotSexEnum>;
 
+export const StatBoostTypeEnum = z.enum(['Power', 'Armor', 'Speed', 'SyncRate', 'Luck', 'None']);
+export type StatBoostType = z.infer<typeof StatBoostTypeEnum>;
+
 export interface PilotVoiceLinesOutput {
-  pilotNarrativeAudioUrl: string; 
-  commsEffectDescription: string; 
+  pilotNarrativeAudioUrl: string;
+  commsEffectDescription: string;
 }
 
 export interface Pilot {
   id: string;
   name: string;
   species: Species;
-  sex: PilotSex; 
-  avatarUrl?: string | null; // Can be null
+  sex: PilotSex;
+  avatarUrl?: string | null;
   backstory?: string;
-  pronouns?: string; 
+  pronouns?: string;
   pilotTrait: string;
-  voiceLines?: PilotVoiceLinesOutput; 
+  voiceLines?: PilotVoiceLinesOutput;
+  assignedMechaId?: string | null; // ID of Mecha this pilot is currently assigned to
+  lastPilotedTimestamp?: string | null; // ISO string for cooldown
+  lastPilotedMechaId?: string | null; // ID of the last Mecha piloted (for cooldown logic)
+  boostType?: StatBoostType;
+  boostAmount?: number;
 }
 
+// Updated for Mecha SFX focus
 export interface CustomVoiceLinesOutput {
-  battleCryAudioUrl: string;        
-  weaponSoundAudioUrl: string;      
-  weaponSoundVocalizationText: string; 
-  voiceLineOnHitAudioUrl: string;   
-  voiceLineOnMissAudioUrl: string;  
-  voiceLineOnDefendAudioUrl: string;
+  weaponSoundAudioUrl: string;
+  weaponSoundVocalizationText: string;
 }
 
 export interface BattleRecord {
@@ -39,10 +44,18 @@ export interface BattleRecord {
   opponentImageUrl?: string;
   opponentMechaClass?: string;
   result: 'Victory' | 'Defeat' | 'Draw';
-  date: string; 
-  mechaName: string; 
-  mechaId: string;   
-  details?: string; 
+  date: string;
+  mechaName: string;
+  mechaId: string;
+  details?: string;
+}
+
+export interface MechaStats {
+  speed: number;
+  power: number;
+  armor: number;
+  syncRate: number;
+  luck: number;
 }
 
 export interface Mecha {
@@ -53,27 +66,22 @@ export interface Mecha {
   description: string;
   backstory?: string;
   designPhilosophy?: string;
-  imageUrl: string | null; // Can be null
-  qrCodeUrl: string; 
-  stats?: {
-    speed: number;
-    power: number;
-    armor: number;
-    syncRate: number;
-    luck: number;
-  };
+  imageUrl: string | null;
+  qrCodeUrl: string;
+  stats: MechaStats; // Made stats non-optional
   marketValue: number;
-  voiceLines?: CustomVoiceLinesOutput; 
+  voiceLines?: CustomVoiceLinesOutput; // Updated to new structure
   minted?: boolean;
   owner?: string;
-  pilot?: Pilot; 
+  pilotId?: string | null; // ID of the assigned pilot
+  pilot?: Pilot | null; // Optional: full pilot object when resolved
   battleHistory?: BattleRecord[];
 }
 
 // For QR Export - sanitized versions
-export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'voiceLines'>;
-export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'voiceLines' | 'pilot'> & {
-  pilot?: SanitizedPilot; 
+export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'voiceLines' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId'>;
+export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'voiceLines' | 'pilot' | 'pilotId'> & {
+  pilot?: SanitizedPilot;
 };
 
 export interface HangarData {
@@ -89,7 +97,7 @@ export interface LeaderboardEntry {
   mechaName: string;
   tier: 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Oni Class';
   points: number;
-  playerAvatar?: string | null; // Can be null
+  playerAvatar?: string | null;
 }
 
 // Input for mecha-soul-bot-design.ts flow
@@ -100,18 +108,17 @@ export interface GenerateMechaBotInput {
 
 // Output from mecha-soul-bot-design.ts flow - AI is ONLINE
 export interface GenerateMechaBotOutput {
-  botImage: string | null; // Can be null
+  botImage: string | null;
   botName: string;
   description: string;
   backstory: string;
   designPhilosophy: string;
 }
 
-// Input for custom-voice-lines.ts (for Mechas)
+// Input for custom-voice-lines.ts (for Mechas) - Updated for SFX focus
 export interface CustomVoiceLinesInput {
-  mechaDescription: string;
+  mechaDescription: string; // To give context for the SFX
   mechaName?: string;
-  battleCrySuggestion?: string;
 }
 
 
@@ -120,12 +127,14 @@ export interface PilotGenerationInput {
   pilotDescription?: string;
   pilotNameSuggestion?: string;
   speciesPreference: Species | 'Any';
-  sexPreference?: PilotSex | 'Any'; 
+  sexPreference?: PilotSex | 'Any';
 }
 
 // Output from pilot-generation-flow.ts - AI is ONLINE
-export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines'> & {
-  avatarUrl?: string | null; // Ensure avatarUrl can be null here too
+export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId'> & {
+  avatarUrl?: string | null;
+  boostType?: StatBoostType;
+  boostAmount?: number;
 };
 
 
@@ -133,7 +142,7 @@ export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines'> & {
 export interface PilotVoiceLinesInput {
   pilotName: string;
   pilotSpecies: Species;
-  pilotSex: PilotSex; 
+  pilotSex: PilotSex;
   pilotDescription: string;
 }
 
@@ -170,7 +179,7 @@ export interface AssetBalance {
   asset: string;
   total: number;
   available: number;
-  iconUrl?: string | null; // Can be null
+  iconUrl?: string | null;
   aiHint?: string;
 }
 
@@ -184,10 +193,11 @@ export interface AssetPair {
   low24h?: number;
   volume24hBase?: number;
   volume24hQuote?: number;
-  baseAssetIconUrl?: string | null; // Can be null
-  quoteAssetIconUrl?: string | null; // Can be null
-  baseAssetAiHint?: string; 
-  quoteAssetAiHint?: string; 
+  baseAssetIconUrl?: string | null;
+  quoteAssetIconUrl?: string | null;
+  baseAssetAiHint?: string;
+  quoteAssetAiHint?: string;
 }
 
 export type { TextToSpeechInput, TextToSpeechOutput } from '@/ai/flows/elevenlabs-helpers';
+

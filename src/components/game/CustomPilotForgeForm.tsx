@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, UserPlus, AlertTriangle, Sparkles } from 'lucide-react';
 import { generatePilot } from '@/lib/actions';
-import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, PilotSex } from '@/lib/types';
+import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, PilotSex, StatBoostType } from '@/lib/types';
 import { PilotSexEnum } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
@@ -84,6 +84,11 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
           backstory: result.backstory,
           pronouns: result.pronouns,
           pilotTrait: result.pilotTrait,
+          boostType: result.boostType || 'None',
+          boostAmount: result.boostAmount || 0,
+          assignedMechaId: null,
+          lastPilotedTimestamp: null,
+          lastPilotedMechaId: null,
         };
 
         localStorage.setItem(LAST_FORGED_PILOT_KEY, JSON.stringify(newPilot));
@@ -109,7 +114,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
         onPilotGenerated(newPilot);
         toast({
           title: "Pilot Designed Successfully!",
-          description: `${newPilot.name} (${newPilot.sex} ${newPilot.species}) is ready for assignment.`,
+          description: `${newPilot.name} (${newPilot.sex} ${newPilot.species}) is ready. Boost: ${newPilot.boostType !== 'None' ? '+' + newPilot.boostAmount + ' ' + newPilot.boostType : 'None'}`,
         });
         form.reset();
       } catch (err) {
@@ -129,7 +134,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
       <CardHeader>
         <CardTitle className="font-headline text-2xl flex items-center"><UserPlus className="mr-2 h-6 w-6 text-accent" />Custom Pilot Design</CardTitle>
         <CardDescription>
-          Provide a detailed profile for the AI to design your unique pilot. Cost: <span className="font-bold text-accent">3 VSD</span>.
+          Provide a detailed profile for the AI to design your unique pilot, including their specialized trait and potential stat boost. Cost: <span className="font-bold text-accent">3 VSD</span>.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -187,11 +192,11 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
           <div>
             <Label htmlFor="pilotDescription">Pilot Profile & Persona</Label>
             <p className="text-sm text-muted-foreground mb-2">
-              Describe your pilot's appearance, personality, background, or any key characteristics. The AI will use this to craft their full profile.
+              Describe your pilot's appearance, personality, background, or any key characteristics. The AI will use this to craft their full profile, trait, and stat boost.
             </p>
             <Textarea
               id="pilotDescription"
-              placeholder="e.g., A stoic veteran Human pilot with cybernetic eyes, known for her calm under pressure and unmatched tactical skills. Prefers long-range engagements."
+              placeholder="e.g., A stoic veteran Human pilot with cybernetic eyes, known for her calm under pressure and unmatched tactical skills. Prefers long-range engagements and specializes in enhancing Mecha Armor."
               {...form.register('pilotDescription')}
               className="min-h-[120px] text-base"
               disabled={isForging}

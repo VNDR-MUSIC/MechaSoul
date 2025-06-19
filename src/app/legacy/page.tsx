@@ -4,12 +4,12 @@
 import { PageTitle } from '@/components/game/PageTitle';
 import { MechaCard } from '@/components/game/MechaCard';
 import type { Mecha } from '@/lib/types';
-import { Gift, Heart, Info, Users, Award, Sparkles, History } from 'lucide-react';
+import { Gift, Heart, Info, Users, Award, Sparkles, History, Briefcase, DramaMasks, MapPin, Target } from 'lucide-react'; // Added new icons
 import { useRouter } from 'next/navigation';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { useState, useEffect } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { ImagePlaceholder } from '@/components/game/ImagePlaceholder'; // Import placeholder
+import { ImagePlaceholder } from '@/components/game/ImagePlaceholder'; 
 
 const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   if (!rarity) return 50;
@@ -20,7 +20,7 @@ const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
     case 'Legendary': return 200;
     case 'Mythic': return 300;
     case 'Oni': return 500;
-    case "Founder's Legacy": return 350; // Slightly increased for prestige
+    case "Founder's Legacy": return 350; 
     default: return 50;
   }
 };
@@ -28,8 +28,8 @@ const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
 const founderMechasData: Omit<Mecha, 'imageUrl' | 'qrCodeUrl'>[] = [
   {
     id: 'LEGACY-BRENTWOOD-001',
-    name: "Brentwood's Aegis Prime", // Renamed slightly for gravitas
-    coreClass: 'Royal Vanguard', // Class emphasizing his role
+    name: "Brentwood's Aegis Prime", 
+    coreClass: 'Royal Vanguard', 
     rarity: "Founder's Legacy",
     description: "A colossal, heavily-armored sentinel, Brentwood's Aegis Prime stands as an unbreachable fortress. Its gleaming white and cobalt blue chassis is adorned with gold trim, signifying its champion status. Towering in height, it features an advanced energy shield system capable of absorbing massive amounts of damage, and its primary weapon is a particle projection cannon integrated into its right arm. Its silhouette is broad and imposing, designed for ultimate defense and steadfast protection – the final bastion of the HyperForge Arena.",
     backstory: "The first of the Johnson brothers' masterpieces, Aegis Prime is piloted by the eldest, Brentwood. It embodies his quiet strength, unwavering resolve, and protective nature. This Mecha is the ultimate defender, a testament to Brentwood's dedication to fair play and the integrity of the Tournament.",
@@ -40,8 +40,8 @@ const founderMechasData: Omit<Mecha, 'imageUrl' | 'qrCodeUrl'>[] = [
   },
   {
     id: 'LEGACY-TRENTON-002',
-    name: "Trenton's Sky Emperor", // Renamed for more dramatic flair
-    coreClass: 'Celestial Striker', // Class for aerial dominance
+    name: "Trenton's Sky Emperor", 
+    coreClass: 'Celestial Striker', 
     rarity: "Founder's Legacy",
     description: "Sleek and hyper-aerodynamic, Trenton's Sky Emperor resembles a formidable fighter jet fused with an agile humanoid form, a god of the digital skies. Its primary colors are crimson red and gunmetal grey, with glowing orange energy conduits tracing its frame. It boasts large, variable-geometry wings for hypersonic flight and impossible maneuverability, and is armed with twin plasma cannons and razor-sharp energy blades. Its silhouette is sharp and aggressive, built for speed and absolute aerial dominance.",
     backstory: "Piloted by the ambitious Trenton Johnson, the Sky Emperor is a marvel of speed and precision. It reflects Trenton's bold vision, sharp intellect, and love for high-octane competition. This Mecha is designed to outmaneuver and overwhelm, a symbol of Trenton's relentless pursuit of excellence.",
@@ -52,8 +52,8 @@ const founderMechasData: Omit<Mecha, 'imageUrl' | 'qrCodeUrl'>[] = [
   },
   {
     id: 'LEGACY-MAXWELL-003',
-    name: "Maxwell's World Breaker", // More impactful name
-    coreClass: 'Apex Juggernaut', // Class for overwhelming power
+    name: "Maxwell's World Breaker", 
+    coreClass: 'Apex Juggernaut', 
     rarity: "Founder's Legacy",
     description: "Maxwell's World Breaker is a massive, quadrupedal Mecha built like an unstoppable siege engine, a force of nature barely contained. Its chassis is a rugged, earth-toned olive drab and metallic bronze, heavily armored and capable of traversing any terrain. It features a devastating shoulder-mounted railgun, seismic shockwave emitters, and multiple missile pods, designed for overwhelming firepower and battlefield reshaping capabilities. Its silhouette is low-slung and wide, emphasizing stability and raw, untamed destructive power.",
     backstory: "The youngest Johnson, Maxwell, pilots the World Breaker, a Mecha that mirrors his immense creative power, boundless energy, and unyielding determination. It's a symbol of raw potential and the ability to overcome any obstacle through sheer force of will and ingenuity. Few can withstand its onslaught.",
@@ -74,7 +74,7 @@ export default function LegacyPage() {
   useEffect(() => {
     const processedFounderMechas = founderMechasData.map(mechaData => ({
       ...mechaData,
-      imageUrl: null, // Explicitly set to null to trigger placeholder
+      imageUrl: null, 
       qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaData.id}`,
     }));
     setLegacyMechas(processedFounderMechas);
@@ -98,44 +98,52 @@ export default function LegacyPage() {
     <div className="space-y-12">
       <PageTitle
         title="The HyperForge Legacy: Tournament of Champions"
-        subtitle="Where legends are forged, and the sons of a visionary challenge the world."
+        subtitle="Where legends are forged, corporations clash, and the sons of a visionary guard their thrones."
         icon={<Award size={40} className="text-yellow-400" />}
       />
 
       <section className="prose prose-invert prose-lg max-w-5xl mx-auto text-muted-foreground space-y-6">
         <p className="text-2xl font-headline text-primary italic text-center">
-          "In the heart of the digital frontier, where circuits hummed with untold potential, a new era of competition was born..."
+          "In the neon-drenched arenas of Neo-Kyoto, where steel met soul, the HyperForge Tournament wasn't just a game... it was a crucible."
         </p>
         
         <p>
-          The year is 2242. The world throngs to the electrifying spectacle of the <strong className="text-foreground">HyperForge Grand Tournament</strong> – the ultimate proving ground for Mecha pilots and their sentient Soul Bots. This isn't a war; it's the pinnacle of sport, a dazzling display of skill, strategy, and bleeding-edge technology. And at its heart stand three figures, the architects of this grand arena: <strong className="text-primary">Brentwood, Trenton, and Maxwell Johnson</strong>.
+          The year is 2242. The <strong className="text-foreground">HyperForge Grand Tournament</strong> electrifies the globe. It's the zenith of Mecha piloting, a dazzling spectacle of strategy, skill, and sentient Soul Bots. Yet, beneath the roar of the crowds and the clash of titans, a complex drama unfolds. At its center: the enigmatic Johnson brothers – <strong className="text-primary">Brentwood, Trenton, and Maxwell</strong> – creators of this grand arena, and the ultimate champions to dethrone.
         </p>
 
-        <div className="border-l-4 border-accent pl-6 py-2 my-8 bg-card/50 backdrop-blur-sm rounded-r-lg">
-          <h3 className="font-headline text-2xl text-accent flex items-center gap-2"><History className="h-7 w-7"/>Echoes of Childhood: The First Sparks</h3>
+        <div className="border-l-4 border-accent pl-6 py-4 my-8 bg-card/50 backdrop-blur-sm rounded-r-lg shadow-md">
+          <h3 className="font-headline text-2xl text-accent flex items-center gap-2"><History className="h-7 w-7"/>Echoes of Genesis: A Father's Dream, A Brothers' Pact</h3>
           <p className="mt-2">
-            Their story began decades earlier, not in gleaming stadiums, but in the cluttered workshop of their father, the visionary Dr. Preston Johnson. As children, the brothers were inseparable, their young minds captivated by the nascent field of Mecha-robotics. Dr. Johnson, a titan of innovation, nurtured their passion, guiding their small hands as they pieced together their first rudimentary battle bots. Scrap metal became chassis, old processors sparked into rudimentary consciousness, and kitchen tables transformed into miniature arenas. These were more than toys; they were the seeds of a global phenomenon.
-          </p>
-          <p className="mt-2">
-            What started as playful rivalries between brothers, fueled by youthful exuberance and a shared dream, slowly evolved. The designs grew more complex, the AI more sophisticated. Dr. Johnson saw in their passion not just a hobby, but the future of human-machine synergy. He provided the tools, the knowledge, and the unwavering belief that their "games" could one day change the world.
+            Decades prior, in the flickering light of their father's workshop, the Johnson brothers forged their first battle bots from scrap and dreams. Dr. Preston Johnson, a maverick roboticist, fanned the flames of their youthful rivalry, teaching them that every gear and circuit held a spark of potential. He envisioned a future where human and machine could achieve a perfect synergy, a dance of mind and metal. These weren't just childhood games; they were the genesis of a revolution.
           </p>
         </div>
 
         <div>
-          <h3 className="font-headline text-2xl text-primary flex items-center gap-2"><Sparkles className="h-7 w-7"/>The Tournament Forged: A New Horizon</h3>
+          <h3 className="font-headline text-2xl text-primary flex items-center gap-2"><Sparkles className="h-7 w-7"/>The Tournament Forged: A New Horizon, Old Grudges</h3>
           <p className="mt-2">
-            Years passed. The brothers, now men, carried their father's legacy and their shared childhood dream forward. They envisioned a global stage, a tournament that would push the boundaries of Mecha piloting and design, a place where skill, innovation, and spirit would be the ultimate currency. Thus, the HyperForge Grand Tournament was born – a self-sustaining ecosystem where pilots from every corner of the globe could test their mettle, innovate, and etch their names into legend.
-          </p>
-          <p className="mt-2">
-            The constant "battles" within the HyperForge are not driven by animosity, but by an unyielding quest for greatness. It's a relentless pursuit of perfection, a dance of steel and strategy where pilots and their Mechas evolve, adapt, and redefine what's possible. Each clash, each maneuver, contributes to a living archive, fueling the next generation of Mecha technology and pilot training.
+            Carrying their father's vision, the brothers, now titans of the tech world, launched the HyperForge. It became a global phenomenon, a self-sustaining ecosystem where pilots and their Mechas evolve. But the tournament is more than sport. It's a battleground for corporate ambitions and deeply personal vendettas.
           </p>
         </div>
+        
+        <div className="grid md:grid-cols-2 gap-8 my-10 items-start">
+            <div className="space-y-4 p-4 rounded-lg bg-card/40 border border-border/50">
+                <h4 className="font-headline text-xl text-accent flex items-center gap-2"><Briefcase className="h-6 w-6"/>The Corporate Shadow War</h4>
+                <p>Mega-corporations like <strong className="text-foreground">CyberDyne Systems</strong>, <strong className="text-foreground">Trident Corp</strong>, and the elusive <strong className="text-foreground">Oni Industries</strong> pour billions into their sponsored teams. For them, HyperForge is the ultimate R&amp;D lab and marketing stage. Victory means technological supremacy, lucrative military contracts, and global influence. Their pilots are often bound by iron-clad contracts, their Mechas testbeds for experimental and sometimes ethically dubious technology. Espionage, sabotage, and poaching top pilots are common tactics in this high-stakes game of corporate chess.
+                </p>
+            </div>
+            <div className="space-y-4 p-4 rounded-lg bg-card/40 border border-border/50">
+                <h4 className="font-headline text-xl text-accent flex items-center gap-2"><DramaMasks className="h-6 w-6"/>Pilot Dramas & Team Rivalries</h4>
+                <p>Each team and pilot brings a unique story. The <strong className="text-foreground">Solaris Sentinels</strong>, backed by renewable energy giant Helios Corp, fight for a sustainable future, their Mechas often adorned with solar panels and nature-inspired motifs. They clash ideologically and physically with the <strong className="text-foreground">Crimson Syndicate</strong>, rumored to have ties to underground tech cults, whose pilots are known for their aggressive, almost berserker-like combat styles. Star pilots, like the stoic ace <strong className="text-foreground">'Raven'</strong> or the flamboyant crowd-pleaser <strong className="text-foreground">'Zero-G'</strong>, have their own loyal fanbases, bitter rivals, and hidden motivations – from avenging fallen comrades to seeking redemption for past failures.
+                </p>
+            </div>
+        </div>
+
 
         <div className="text-center py-8 my-8 bg-card/30 backdrop-blur-sm rounded-lg shadow-xl">
           <Users size={48} className="text-primary mx-auto mb-4 animate-pulse" />
           <h2 className="font-headline text-3xl font-semibold mb-2 text-primary">The Champions' Throne: The Founder's Legacy Mechas</h2>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-            At the apex of the HyperForge Tournament stand Brentwood, Trenton, and Maxwell, each piloting a Mecha of unparalleled power and sophistication – the "Founder's Legacy" series. These are not merely machines; they are extensions of their creators' souls, the benchmarks against which all aspirants are measured. To face a Johnson is to challenge a legend. To defeat one... is to become one.
+            At the apex of the HyperForge Tournament stand Brentwood, Trenton, and Maxwell, each piloting a Mecha of unparalleled power and sophistication – the "Founder's Legacy" series. These are not merely machines; they are extensions of their creators' souls, the benchmarks against which all aspirants are measured. To face a Johnson is to challenge a legend. To defeat one... is to become one, seizing not just victory, but a piece of the HyperForge itself. Many believe the brothers hold secrets to Mecha-Pilot synchronization that could revolutionize the sport, making their defeat even more coveted.
           </p>
         </div>
       </section>
@@ -163,12 +171,12 @@ export default function LegacyPage() {
       
       <section className="prose prose-invert prose-lg max-w-4xl mx-auto text-muted-foreground space-y-6 mt-16">
         <div className="border-t-2 border-primary pt-8 text-center">
-            <h3 className="font-headline text-2xl text-primary flex items-center gap-2 justify-center"><Gift className="h-7 w-7"/>A Father's Pride</h3>
+            <h3 className="font-headline text-2xl text-primary flex items-center gap-2 justify-center"><Gift className="h-7 w-7"/>A Father's Pride, A World's Stage</h3>
             <p className="mt-4 text-xl text-foreground leading-relaxed italic">
             "To my sons, <span className="font-bold text-primary">Brentwood</span>, <span className="font-bold text-primary">Trenton</span>, and <span className="font-bold text-primary">Maxwell</span>,"
             </p>
             <p className="mt-2 text-lg text-muted-foreground leading-relaxed">
-            "Watching you transform childhood dreams into this grand spectacle fills me with immeasurable pride. These Mechas, born from your passion and my guidance, are more than steel and code; they are symbols of your unique spirits. May your tournament inspire countless others to reach for greatness, to innovate with courage, and to lead with heart. Your legacy is not just in these machines, but in the community you build and the dreams you ignite."
+            "From humble workshop beginnings to this global arena, your journey astonishes. These Mechas, symbols of your unique spirits, now stand as titans. The corporations vie, the pilots dream, the world watches. Remember the core of it all: the spark of creation, the thrill of fair challenge, the bond between pilot and machine. May your HyperForge Tournament not just entertain, but inspire innovation, courage, and integrity in all who enter its gates. Your legacy is not just in steel, but in the echoes of every battle, every triumph, every heart you ignite."
             </p>
             <p className="mt-6 text-xl text-foreground flex items-center justify-center">
             With enduring love, Dad 
@@ -187,7 +195,7 @@ export default function LegacyPage() {
       )}
 
       <div className="text-center mt-16 text-sm text-muted-foreground">
-        <p>The HyperForge Grand Tournament awaits your challenge. Do you have what it takes to claim a legacy?</p>
+        <p>The HyperForge Grand Tournament: Where glory is sought, fortunes are made, and legends are forged in fire and steel. Do you have what it takes?</p>
       </div>
     </div>
   );

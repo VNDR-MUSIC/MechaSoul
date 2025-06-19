@@ -11,7 +11,7 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import type { PilotGenerationInput as PilotGenInputType, PilotGenerationOutput as PilotGenOutputType, Species, PilotSex } from '@/lib/types';
-import { SpeciesEnum, PilotSexEnum } from '@/lib/types';
+import { SpeciesEnum, PilotSexEnum, StatBoostTypeEnum } from '@/lib/types';
 import {adminStorage} from '@/ai/firebase-admin';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -30,11 +30,14 @@ const PilotOutputSchema = z.object({
   avatarUrl: z.string().url().nullable().optional().describe('A public HTTPS URL to a portrait image of the Pilot. This could be a data URI if not uploaded, or null.'),
   backstory: z.string().optional().describe('A brief backstory or biographical information for the pilot.'),
   pronouns: z.string().optional().describe('The pronouns the pilot uses (e.g., She/Her, They/Them, He/Him, It/Its).'),
-  pilotTrait: z.string().describe('A key trait or specialization of the pilot.'),
+  pilotTrait: z.string().describe('A key trait or specialization of the pilot (e.g., "Calm Strategist", "Reckless Daredevil", "Cybernetic Savant", "Boosts Mecha Power slightly"). This trait should hint at potential stat boosts.'),
+  boostType: StatBoostTypeEnum.optional().describe("The primary Mecha stat this pilot boosts (Power, Armor, Speed, SyncRate, Luck). If 'None' or unspecified, no direct stat boost is implied from this field, rely on trait description only."),
+  boostAmount: z.number().int().min(0).max(20).optional().describe("The amount of the stat boost, if any (e.g., 5, 10, 15). Applies to the boostType. Keep boosts balanced, typically 5-10 for noticeable effects, max 20 for very specialized pilots."),
 });
 
 
 export async function generatePilotCharacter(input: PilotGenInputType): Promise<PilotGenOutputType> {
+  console.log('[PILOT GEN - AI ACTION] Received input:', JSON.stringify(input));
   return pilotGenerationFlow(input);
 }
 
@@ -56,7 +59,9 @@ Generate the following details:
 3.  Sex/Gender: Determine the pilot's sex or gender (Male, Female, Non-binary). If a preference is provided (and not 'Any'), adhere to it. If not applicable (e.g., for some AI constructs if they don't have one) or ambiguous, use 'Unspecified'.
 4.  Backstory: A concise and engaging backstory (50-80 words).
 5.  Pronouns: Appropriate pronouns for the character (e.g., She/Her, He/Him, They/Them, It/Its for AI Constructs if fitting). Ensure pronouns are consistent with the determined Sex/Gender if applicable.
-6.  Pilot Trait: A key personality trait or combat specialization (e.g., "Calm Strategist", "Reckless Daredevil", "Cybernetic Savant").
+6.  Pilot Trait: A key personality trait or combat specialization (e.g., "Calm Strategist", "Reckless Daredevil", "Cybernetic Savant who excels at boosting Mecha Armor", "Hotshot Ace that slightly enhances Mecha Speed"). This trait should be descriptive and subtly hint at a potential stat boost.
+7.  Boost Type: Based on the Pilot Trait, determine if this pilot provides a specific stat boost to their Mecha. Choose from: Power, Armor, Speed, SyncRate, Luck. If no specific stat is boosted, use 'None'.
+8.  Boost Amount: If a Boost Type other than 'None' is selected, specify a numerical boost amount (integer, 0-20, typically 5, 10, or 15 for balance). If Boost Type is 'None', this should be 0 or omitted. Example: A "Power Specialist" trait might give a Boost Type of "Power" and a Boost Amount of 10.
 
 The visual style should be consistent with a "Ghost in the Shell" (GITS) Japanese animation aesthetic – detailed, somewhat gritty, and futuristic.
 Make the pilot distinct and memorable. If Alien Humanoid, describe unique visual features. If AI Construct, describe its physical form or digital essence.
@@ -80,13 +85,14 @@ const pilotGenerationFlow = ai.defineFlow(
     }
     const pilotName = textOutput.name || `Pilot-${Date.now().toString().slice(-4)}`;
     console.log(`[PILOT GEN - AI FLOW] Generated text details for: ${pilotName}`);
+    console.log(`[PILOT GEN - AI FLOW] Generated boostType: ${textOutput.boostType}, boostAmount: ${textOutput.boostAmount}`);
+
 
     // 2. Generate Pilot Avatar Image
     let avatarUrl: string | null = null;
-    const imagePromptText = `A detailed portrait of a ${textOutput.sex || 'pilot'} ${textOutput.species} pilot named '${pilotName}'. Description: "${textOutput.backstory || input.pilotDescription || 'A skilled pilot'}". Style: Ghost in the Shell (GITS) Japanese animation, cyberpunk aesthetic, detailed character portrait, vertical aspect ratio.`;
+    const imagePromptText = `A detailed portrait of a ${textOutput.sex || 'pilot'} ${textOutput.species} pilot named '${pilotName}'. Description: "${textOutput.backstory || input.pilotDescription || 'A skilled pilot'}". Key trait: "${textOutput.pilotTrait}". Style: Ghost in the Shell (GITS) Japanese animation, cyberpunk aesthetic, detailed character portrait, vertical aspect ratio.`;
     
     console.log(`[PILOT IMAGE GEN - AI FLOW] Attempting image generation for Pilot: ${pilotName}`);
-    // console.log(`[PILOT IMAGE GEN - AI FLOW] Image Prompt Text for Gemini: ${imagePromptText}`); // Can be verbose
 
     try {
       console.log(`[PILOT IMAGE GEN - AI FLOW] Calling Gemini for image generation...`);
@@ -95,20 +101,20 @@ const pilotGenerationFlow = ai.defineFlow(
         prompt: imagePromptText,
         config: {
           responseModalities: ['TEXT', 'IMAGE'],
-           safetySettings: [ 
+           safetySettings: [
             { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
             { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
             { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
             { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
           ],
         },
-        returnToolRequests: true, // Though not actively using tools here, it's good practice if errors are related to unexpected tool requests.
+        returnToolRequests: true,
       });
       
       console.log(`[PILOT IMAGE GEN - AI FLOW] Media object received from Gemini for ${pilotName}. Has URL: ${!!media?.url}`);
 
       if (media?.url && media.url.startsWith('data:image')) {
-        const imageDataUri = media.url; 
+        const imageDataUri = media.url;
         console.log(`[PILOT IMAGE GEN - AI FLOW] Successfully generated image data URI for ${pilotName}. Length: ${imageDataUri.length}`);
         
         if (adminStorage) {
@@ -131,19 +137,20 @@ const pilotGenerationFlow = ai.defineFlow(
                     avatarUrl = file.publicUrl();
                     console.log(`[PILOT IMAGE GEN - AI FLOW] Pilot avatar successfully uploaded to Firebase Storage: ${avatarUrl}`);
                 } else {
-                    console.warn(`[PILOT IMAGE GEN - AI FLOW] Could not parse data URI for Firebase Storage upload for ${pilotName}. Avatar will be null.`);
-                    avatarUrl = null;
+                    console.warn(`[PILOT IMAGE GEN - AI FLOW] Could not parse data URI for Firebase Storage upload for ${pilotName}. Using data URI as fallback.`);
+                    avatarUrl = imageDataUri; // Fallback to data URI
                 }
             } catch (uploadError: any) {
                 console.error(`[PILOT IMAGE GEN - AI FLOW] Firebase Storage upload FAILED for ${pilotName}:`, uploadError.message || uploadError);
-                avatarUrl = null;
+                console.log(`[PILOT IMAGE GEN - AI FLOW] Using data URI as fallback for ${pilotName} due to Firebase Storage upload failure.`);
+                avatarUrl = imageDataUri; // Fallback to data URI
             }
         } else {
-             console.warn(`[PILOT IMAGE GEN - AI FLOW] adminStorage not configured. Skipping Firebase Storage upload for ${pilotName}. avatarUrl will be null.`);
-             avatarUrl = null;
+             console.warn(`[PILOT IMAGE GEN - AI FLOW] adminStorage not configured. Using data URI for ${pilotName}.`);
+             avatarUrl = imageDataUri; // Use data URI if storage not available
         }
       } else {
-        console.warn(`[PILOT IMAGE GEN - AI FLOW] Image generation did NOT return a valid data URI from Gemini for ${pilotName}. avatarUrl remains null.`);
+        console.warn(`[PILOT IMAGE GEN - AI FLOW] Image generation did NOT return a valid data URI from Gemini for ${pilotName}. avatarUrl will be null.`);
         avatarUrl = null;
       }
     } catch (error: any) {
@@ -151,11 +158,14 @@ const pilotGenerationFlow = ai.defineFlow(
       avatarUrl = null;
     }
 
-    console.log(`[PILOT GEN - AI FLOW] Final avatarUrl for ${pilotName}: ${avatarUrl}`);
+    console.log(`[PILOT GEN - AI FLOW] Final avatarUrl for ${pilotName}: ${avatarUrl ? avatarUrl.substring(0,100)+'...' : 'null'}`);
     return {
       ...textOutput,
-      name: pilotName, 
+      name: pilotName,
       avatarUrl: avatarUrl,
+      boostType: textOutput.boostType || 'None',
+      boostAmount: textOutput.boostAmount || 0,
     };
   }
 );
+

@@ -5,7 +5,7 @@ import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, Dices, AlertTriangle, UserRoundPlus, Users } from 'lucide-react';
 import { generatePilot } from '@/lib/actions';
-import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, PilotSex } from '@/lib/types';
+import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, PilotSex, StatBoostType } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
@@ -18,11 +18,11 @@ const speciesOptions: (Species | 'Any')[] = ['Human', 'Alien Humanoid', 'AI Cons
 const sexOptions: (PilotSex | 'Any')[] = ['Male', 'Female', 'Non-binary', 'Unspecified', 'Any'];
 
 const randomPilotThemes = [
-  "A grizzled veteran with a hidden past.",
-  "A young prodigy eager to prove themselves.",
-  "An enigmatic alien with unique sensory abilities.",
-  "A logical AI construct seeking to understand human emotion.",
-  "A charismatic leader who inspires their squad."
+  "A grizzled veteran with a hidden past, known for enhancing Mecha defenses.",
+  "A young prodigy eager to prove themselves, specializing in boosting Mecha speed.",
+  "An enigmatic alien with unique sensory abilities, capable of increasing Mecha's luck factor.",
+  "A logical AI construct seeking to understand human emotion, focusing on optimizing Mecha power output.",
+  "A charismatic leader who inspires their squad, slightly improving overall Mecha sync rate."
 ];
 
 const RECENTLY_FORGED_PILOTS_KEY = 'recentlyForgedPilots';
@@ -54,7 +54,7 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
         const randomTheme = randomPilotThemes[Math.floor(Math.random() * randomPilotThemes.length)];
 
         const inputData: PilotGenerationInput = {
-          pilotDescription: `Generate a random pilot based on the theme: "${randomTheme}". Surprise me.`,
+          pilotDescription: `Generate a random pilot based on the theme: "${randomTheme}". Surprise me. Their trait should hint at a stat boost.`,
           speciesPreference: randomSpeciesPref,
           sexPreference: randomSexPref,
         };
@@ -71,6 +71,11 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
           backstory: result.backstory,
           pronouns: result.pronouns,
           pilotTrait: result.pilotTrait,
+          boostType: result.boostType || 'None',
+          boostAmount: result.boostAmount || 0,
+          assignedMechaId: null,
+          lastPilotedTimestamp: null,
+          lastPilotedMechaId: null,
         };
 
         localStorage.setItem(LAST_FORGED_PILOT_KEY, JSON.stringify(newPilot));
@@ -96,7 +101,7 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
         onPilotGenerated(newPilot);
         toast({
           title: "Random Pilot Recruited!",
-          description: `${newPilot.name} (${newPilot.sex} ${newPilot.species}) has answered the call.`,
+          description: `${newPilot.name} (${newPilot.sex} ${newPilot.species}) has answered the call. Boost: ${newPilot.boostType !== 'None' ? '+' + newPilot.boostAmount + ' ' + newPilot.boostType : 'None'}`,
         });
       } catch (err) {
         const errorMessage = (err as Error).message || "An unknown error occurred during random pilot recruitment.";
@@ -126,7 +131,7 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
           <Users className="h-16 w-16 text-accent opacity-70" />
         </div>
         <p className="text-muted-foreground text-sm">
-          The AI will generate a pilot with a unique name, species, sex/gender, appearance, and backstory.
+          The AI will generate a pilot with a unique name, species, sex/gender, appearance, trait, stat boost, and backstory.
         </p>
 
         {error && (

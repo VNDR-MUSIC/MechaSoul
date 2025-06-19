@@ -1,15 +1,16 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import type { Mecha } from '@/lib/types';
+import type { Mecha, Pilot, MechaStats } from '@/lib/types';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { PageTitle } from '@/components/game/PageTitle';
 import { Bot, AlertTriangle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const ALL_MECHAS_STORAGE_KEY = 'mechasoul_allMechas';
+const ALL_PILOTS_STORAGE_KEY = 'mechasoul_allPilots'; // Added for pilot resolution
 const LAST_FORGED_MECHA_KEY = 'lastForgedMecha';
 const RECENTLY_FORGED_MECHAS_KEY = 'recentlyForgedMechas';
 
@@ -26,38 +27,70 @@ const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
     default: return 50;
   }
 };
+const defaultStats: MechaStats = { power: 50, armor: 50, speed: 50, syncRate: 50, luck: 50 };
 
-const ensureMechaDataIntegrity = (mecha: Mecha): Mecha => {
+const ensurePilotDataIntegrity = (pilot: Pilot): Pilot => ({
+  ...pilot,
+  boostType: pilot.boostType || 'None',
+  boostAmount: pilot.boostAmount || 0,
+  assignedMechaId: pilot.assignedMechaId || null,
+  lastPilotedTimestamp: pilot.lastPilotedTimestamp || null,
+  lastPilotedMechaId: pilot.lastPilotedMechaId || null,
+});
+
+
+const ensureMechaDataIntegrity = (mecha: Mecha, allPilots: Pilot[]): Mecha => {
+  let resolvedPilot: Pilot | null = null;
+  if (mecha.pilotId) {
+    const foundPilot = allPilots.find(p => p.id === mecha.pilotId);
+    if (foundPilot) {
+      resolvedPilot = ensurePilotDataIntegrity(foundPilot);
+    }
+  } else if (mecha.pilot) { // Fallback for older data structure
+     resolvedPilot = ensurePilotDataIntegrity(mecha.pilot);
+  }
   return {
     ...mecha,
-    pilot: mecha.pilot || undefined,
+    pilot: resolvedPilot,
+    pilotId: resolvedPilot ? resolvedPilot.id : null,
     backstory: mecha.backstory || "No detailed backstory available.",
     designPhilosophy: mecha.designPhilosophy || "Standard HyperForge construction.",
     battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
     qrCodeUrl: mecha.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mecha.id}`,
     marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
     voiceLines: mecha.voiceLines || undefined,
+    stats: mecha.stats || defaultStats,
   };
 };
 
-const getAllUserMechasFromStorage = (): Mecha[] => {
+const getAllUserPilotsFromStorage = (): Pilot[] => {
+  if (typeof window === 'undefined') return [];
+  const storedAllPilotsRaw = localStorage.getItem(ALL_PILOTS_STORAGE_KEY);
+  if (storedAllPilotsRaw) {
+    try {
+      return (JSON.parse(storedAllPilotsRaw) as Pilot[]).map(ensurePilotDataIntegrity);
+    } catch (e) { console.error("Error parsing allPilots from localStorage", e); }
+  }
+  return [];
+};
+
+const getAllUserMechasFromStorage = (allPilots: Pilot[]): Mecha[] => {
   if (typeof window === 'undefined') return [];
   const storedAllMechasRaw = localStorage.getItem(ALL_MECHAS_STORAGE_KEY);
   if (storedAllMechasRaw) {
     try {
       const mechas = JSON.parse(storedAllMechasRaw) as Mecha[];
-      return mechas.map(ensureMechaDataIntegrity);
+      return mechas.map(m => ensureMechaDataIntegrity(m, allPilots));
     } catch (e) {
       console.error("Error parsing allMechas from localStorage", e);
     }
   }
-  // Fallback for users who might have data under old keys
   const allUserMechasMap = new Map<string, Mecha>();
   const storedLastForgedMechaRaw = localStorage.getItem(LAST_FORGED_MECHA_KEY);
   if (storedLastForgedMechaRaw) {
     try {
       const forged = JSON.parse(storedLastForgedMechaRaw) as Mecha;
-      allUserMechasMap.set(forged.id, ensureMechaDataIntegrity(forged));
+      allUserMechasMap.set(forged.id, ensureMechaDataIntegrity(forged, allPilots));
     } catch (e) { console.error("Error parsing lastForgedMecha (fallback)", e); }
   }
   const recentlyForgedRaw = localStorage.getItem(RECENTLY_FORGED_MECHAS_KEY);
@@ -65,7 +98,7 @@ const getAllUserMechasFromStorage = (): Mecha[] => {
     try {
       const recentlyForgedList = JSON.parse(recentlyForgedRaw) as Mecha[];
       recentlyForgedList.forEach(mecha => {
-        allUserMechasMap.set(mecha.id, ensureMechaDataIntegrity(mecha));
+        allUserMechasMap.set(mecha.id, ensureMechaDataIntegrity(mecha, allPilots));
       });
     } catch (e) { console.error("Error parsing recently forged mechas (fallback)", e); }
   }
@@ -87,26 +120,33 @@ export default function MechaDetailPage() {
     setIsClient(true);
   }, []);
 
+  const loadMecha = useCallback(() => {
+     if (!isClient || !mechaId) return;
+      setIsLoading(true);
+      const allPilots = getAllUserPilotsFromStorage();
+      const allUserMechas = getAllUserMechasFromStorage(allPilots);
+      const foundMecha = allUserMechas.find(m => m.id === mechaId) || null;
+
+      if (foundMecha) {
+        setSelectedMecha(ensureMechaDataIntegrity(foundMecha, allPilots));
+        setIsSheetOpen(true);
+      } else {
+        setSelectedMecha(null);
+      }
+      setIsLoading(false);
+  }, [isClient, mechaId]);
+
   useEffect(() => {
-    if (!isClient || !mechaId) return;
+    loadMecha();
+  }, [loadMecha]);
 
-    setIsLoading(true);
-    const allUserMechas = getAllUserMechasFromStorage();
-    const foundMecha = allUserMechas.find(m => m.id === mechaId) || null;
-
-    if (foundMecha) {
-      setSelectedMecha(ensureMechaDataIntegrity(foundMecha)); // Ensure data integrity
-      setIsSheetOpen(true);
-    } else {
-      setSelectedMecha(null);
-    }
-    setIsLoading(false);
-  }, [mechaId, isClient]);
-
-  const handleSheetOpenChange = (open: boolean) => {
+  const handleSheetOpenChange = (open: boolean, updatedMecha?: Mecha) => {
     setIsSheetOpen(open);
     if (!open) {
       router.push('/my-mechas');
+    } else if (updatedMecha) {
+        const allPilots = getAllUserPilotsFromStorage();
+        setSelectedMecha(ensureMechaDataIntegrity(updatedMecha, allPilots));
     }
   };
 
