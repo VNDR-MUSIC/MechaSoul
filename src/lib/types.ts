@@ -84,18 +84,23 @@ export interface Mecha {
   marketValue: number;
   voiceLines?: CustomVoiceLinesOutput;
   minted?: boolean;
-  owner?: string;
+  owner?: string; // Could be user UID or wallet address in a real scenario
   pilotId?: string | null;
   pilot?: Pilot | null;
   battleHistory?: BattleRecord[];
   createdAt?: Timestamp | FieldValue;
   updatedAt?: Timestamp | FieldValue;
   userId?: string | null;
+  // Simulated on-chain data
+  tokenId?: string | null;
+  contractAddress?: string | null;
+  transactionHash?: string | null;
 }
 
 export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'voiceLines' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId'>;
-export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'voiceLines' | 'pilot' | 'pilotId' | 'createdAt' | 'updatedAt' | 'userId'> & {
+export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'voiceLines' | 'pilot' | 'pilotId' | 'createdAt' | 'updatedAt' | 'userId' | 'tokenId' | 'contractAddress' | 'transactionHash'> & {
   pilot?: SanitizedPilot;
+  minted?: boolean; // Keep minted status for export
 };
 
 export interface HangarData {
@@ -157,8 +162,8 @@ export interface PilotVoiceLinesInput {
 
 export interface OrderBookEntry {
   price: number;
-  size: number;
-  total?: number;
+  size: number; // For asks, this will represent "1" unit
+  total?: number; // For asks, this will be cumulative count
   type: 'bid' | 'ask';
 }
 

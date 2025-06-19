@@ -3,7 +3,7 @@
 
 import type { Mecha } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { ShieldCheck, Loader2, CheckCircle, AlertTriangle, Info } from 'lucide-react';
+import { ShieldCheck, Loader2, CheckCircle, AlertTriangle, Info, Link as LinkIcon } from 'lucide-react'; // Added LinkIcon
 import { useState, useTransition } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -21,10 +21,12 @@ import Image from 'next/image';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { db } from '@/lib/firebase';
 import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
-import { useAuth } from '@/contexts/AuthContext'; // Import useAuth
+import { useAuth } from '@/contexts/AuthContext';
+import { v4 as uuidv4 } from 'uuid'; // For generating unique-ish IDs
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const NFT_MINT_COST = 2; // VSD Lite
+const SIMULATED_CONTRACT_ADDRESS = "0xMSF001...SimulatedMechaNFT"; // Placeholder
 
 interface NftMintControlsProps {
   mecha: Mecha;
@@ -34,7 +36,7 @@ interface NftMintControlsProps {
 export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) {
   const [isMinting, startMintTransition] = useTransition();
   const { toast } = useToast();
-  const { user, vsdLiteBalance, spendVsdLite } = useAuth(); // Get VSD Lite balance and spend function
+  const { user, vsdLiteBalance, spendVsdLite } = useAuth();
 
   const isCommonMecha = mecha.rarity === 'Common';
 
@@ -63,13 +65,11 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
     startMintTransition(async () => {
       const spent = await spendVsdLite(NFT_MINT_COST);
       if (!spent) {
-        // spendVsdLite already shows a toast for insufficient funds or error
         return;
       }
 
-      // Simulate minting delay - in a real app, this would be blockchain interaction
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      const success = Math.random() > 0.2; // Simulate 80% success rate
+      await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate minting delay
+      const success = Math.random() > 0.1; // Simulate 90% success rate
 
       if (success) {
         const updatedStats = {
@@ -78,11 +78,18 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
           armor: (mecha.stats?.armor || 0) + 7,
         };
         
+        // Generate simulated on-chain data
+        const tokenId = `MS-${mecha.id.slice(-6)}-${Math.floor(Math.random() * 10000)}`;
+        const transactionHash = `0x${uuidv4().replace(/-/g, '')}`;
+
         const updatedMechaData = {
           minted: true,
           stats: updatedStats,
+          owner: user.uid, 
+          tokenId: tokenId,
+          contractAddress: SIMULATED_CONTRACT_ADDRESS,
+          transactionHash: transactionHash,
           updatedAt: serverTimestamp(),
-          owner: user.uid, // Assign current user as owner
         };
 
         try {
@@ -92,20 +99,18 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
           const finalUpdatedMechaObject: Mecha = {
             ...mecha,
             ...updatedMechaData,
-            updatedAt: new Date() as any, // For immediate client update
+            updatedAt: new Date() as any, 
           };
           onMintSuccess(finalUpdatedMechaObject);
           
           toast({
-            title: "NFT Minted Successfully!",
-            description: `${mecha.name} is now on the blockchain (simulated). Stats boosted! ${NFT_MINT_COST} VSD Lite spent.`,
+            title: "NFT Minted Successfully! (Simulated)",
+            description: `${mecha.name} (Token ID: ${tokenId}) is now 'on-chain'. Stats boosted! ${NFT_MINT_COST} VSD Lite spent.`,
             action: <CheckCircle className="text-green-500" />,
           });
         } catch (firestoreError) {
             console.error("Error updating Firestore after mint:", firestoreError);
-            // Ideally, refund VSD Lite here if Firestore update fails after simulated mint
-            // For now, we'll just notify the user.
-            await useAuth().addVsdLite(NFT_MINT_COST); // Attempt to refund, AuthContext handles toasts
+            await useAuth().addVsdLite(NFT_MINT_COST); 
             toast({
               variant: "destructive",
               title: "NFT Minting Partially Failed",
@@ -113,11 +118,10 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
             });
         }
       } else {
-        // Refund VSD Lite if simulated minting fails before Firestore attempt
         await useAuth().addVsdLite(NFT_MINT_COST);
         toast({
           variant: "destructive",
-          title: "NFT Minting Failed",
+          title: "NFT Minting Failed (Simulated)",
           description: `Could not mint Mecha. ${NFT_MINT_COST} VSD Lite has been refunded. Please try again later.`,
           action: <AlertTriangle className="text-red-500" />,
         });
@@ -125,16 +129,65 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
     });
   };
 
+  const copyToClipboard = (text: string, label: string) => {
+    navigator.clipboard.writeText(text).then(() => {
+      toast({ title: `${label} Copied!`, description: `${text} copied to clipboard.` });
+    }).catch(err => {
+      toast({ variant: "destructive", title: "Copy Failed", description: `Could not copy ${label}.` });
+    });
+  };
+
   return (
     <div>
-      <h4 className="font-semibold text-lg mb-3 text-foreground">NFT Status</h4>
+      <h4 className="font-semibold text-lg mb-3 text-foreground">NFT Status & On-Chain Info (Simulated)</h4>
       {mecha.minted ? (
-        <div className="flex items-center p-3 rounded-md bg-green-500/10 border border-green-500/30">
-          <CheckCircle className="h-6 w-6 text-green-400 mr-3" />
-          <div>
-            <p className="font-medium text-green-300">Mecha Minted as NFT</p>
-            <p className="text-xs text-green-400/80">Owner: {mecha.owner || 'Your Wallet (0x...abc)'}</p>
+        <div className="space-y-3">
+          <div className="flex items-center p-3 rounded-md bg-green-500/10 border border-green-500/30">
+            <CheckCircle className="h-6 w-6 text-green-400 mr-3 flex-shrink-0" />
+            <div>
+              <p className="font-medium text-green-300">Mecha Minted as NFT</p>
+              <p className="text-xs text-green-400/80">Owner UID: {mecha.owner || 'N/A'}</p>
+            </div>
           </div>
+          {mecha.contractAddress && (
+            <div className="text-xs p-2 rounded-md bg-muted/50 border border-border">
+              <p className="font-medium text-foreground/90">Contract:</p>
+              <div className="flex items-center justify-between">
+                <span className="truncate text-muted-foreground font-mono mr-2" title={mecha.contractAddress}>
+                  {mecha.contractAddress}
+                </span>
+                <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => copyToClipboard(mecha.contractAddress!, "Contract Address")}>
+                  <LinkIcon size={12} />
+                </Button>
+              </div>
+            </div>
+          )}
+          {mecha.tokenId && (
+             <div className="text-xs p-2 rounded-md bg-muted/50 border border-border">
+              <p className="font-medium text-foreground/90">Token ID:</p>
+              <div className="flex items-center justify-between">
+                <span className="truncate text-muted-foreground font-mono mr-2" title={mecha.tokenId}>
+                  {mecha.tokenId}
+                </span>
+                 <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => copyToClipboard(mecha.tokenId!, "Token ID")}>
+                  <LinkIcon size={12} />
+                </Button>
+              </div>
+            </div>
+          )}
+          {mecha.transactionHash && (
+            <div className="text-xs p-2 rounded-md bg-muted/50 border border-border">
+              <p className="font-medium text-foreground/90">Mint TxHash:</p>
+               <div className="flex items-center justify-between">
+                <span className="truncate text-muted-foreground font-mono mr-2" title={mecha.transactionHash}>
+                  {mecha.transactionHash}
+                </span>
+                <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => copyToClipboard(mecha.transactionHash!, "Transaction Hash")}>
+                  <LinkIcon size={12} />
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <>
@@ -164,9 +217,9 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
             </TooltipProvider>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Confirm NFT Minting</AlertDialogTitle>
+                <AlertDialogTitle>Confirm NFT Minting (Simulated)</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Minting {mecha.name} as an NFT will record its unique traits on the blockchain (simulated) and provide a slight stat boost. This action costs <span className="font-bold text-accent">{NFT_MINT_COST} <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Lite" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency"/>VSD Lite</span>. Are you sure you want to proceed?
+                  Minting {mecha.name} as an NFT will record its unique traits 'on-chain' (simulated), provide a slight stat boost (+7 Power, +7 Armor), and assign a simulated Token ID and Transaction Hash. This action costs <span className="font-bold text-accent">{NFT_MINT_COST} <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Lite" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency"/>VSD Lite</span>. Are you sure?
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -189,7 +242,7 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
       )}
       {!isCommonMecha && !mecha.minted && user && (
         <p className="text-xs text-muted-foreground mt-2">
-          Minting provides true ownership (simulated), enables trading (conceptual), and gives a small stat increase. {NFT_MINT_COST} VSD Lite required.
+          Minting provides simulated on-chain ownership, enables future trading (conceptual), and gives a permanent stat increase. {NFT_MINT_COST} VSD Lite required.
         </p>
       )}
     </div>

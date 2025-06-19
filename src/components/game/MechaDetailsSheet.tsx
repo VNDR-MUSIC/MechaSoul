@@ -9,7 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck } from 'lucide-react';
+import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network } from 'lucide-react'; // Added Hash, FileJson, Network
 import { useState, useTransition, useEffect, useCallback } from 'react';
 import { generateVoiceLines } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -76,6 +76,9 @@ const ensureMechaDataIntegrityLocal = (mecha: Mecha): Mecha => {
     battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
     marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
     voiceLines: mecha.voiceLines || undefined,
+    tokenId: mecha.tokenId || null,
+    contractAddress: mecha.contractAddress || null,
+    transactionHash: mecha.transactionHash || null,
   };
 };
 
@@ -143,20 +146,18 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
 
   const handleShareOnX = () => {
     if (!currentMecha) return;
-    const text = `Check out my MechaSoul Bot: ${currentMecha.name}! Forged in the HyperForge Protocol. Market Value: ${currentMecha.marketValue} VSD. Serial #: ${currentMecha.id}`;
+    const text = `Check out my MechaSoul Bot: ${currentMecha.name}! Forged in the HyperForge Protocol. Market Value: ${currentMecha.marketValue} VSD. Serial #: ${currentMecha.id}${currentMecha.minted && currentMecha.tokenId ? ` Token ID: ${currentMecha.tokenId}` : ''}`;
     const url = `${window.location.origin}/mechas/${currentMecha.id}`;
     const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
     window.open(twitterUrl, '_blank');
   };
 
-  const handleCopyLink = () => {
-    if (!currentMecha) return;
-    const url = `${window.location.origin}/mechas/${currentMecha.id}`;
-    navigator.clipboard.writeText(url).then(() => {
-      toast({ title: "Link Copied!", description: "Mecha profile link copied to clipboard." });
+  const handleCopyLink = (textToCopy: string, label: string) => {
+    navigator.clipboard.writeText(textToCopy).then(() => {
+      toast({ title: `${label} Copied!`, description: `${label} copied to clipboard.` });
     }).catch(err => {
-      console.error('Failed to copy: ', err);
-      toast({ variant: "destructive", title: "Copy Failed", description: "Could not copy link to clipboard." });
+      console.error(`Failed to copy ${label}: `, err);
+      toast({ variant: "destructive", title: "Copy Failed", description: `Could not copy ${label} to clipboard.` });
     });
   };
 
@@ -165,29 +166,25 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
 
     const batch = writeBatch(db);
 
-    // 1. Update the assigned pilot
     const assignedPilotRef = doc(db, PILOT_COLLECTION_NAME, pilotToAssign.id);
     batch.update(assignedPilotRef, {
       assignedMechaId: currentMecha.id,
-      lastPilotedTimestamp: new Date().toISOString(), // Store as ISO string
+      lastPilotedTimestamp: new Date().toISOString(), 
       lastPilotedMechaId: currentMecha.id,
       updatedAt: serverTimestamp()
     });
 
-    // 2. If there was a previous pilot on this Mecha, detach them
     if (currentMecha.pilotId && currentMecha.pilotId !== pilotToAssign.id) {
       const previousPilotRef = doc(db, PILOT_COLLECTION_NAME, currentMecha.pilotId);
       batch.update(previousPilotRef, {
-        assignedMechaId: null, // Detach
+        assignedMechaId: null, 
         updatedAt: serverTimestamp()
       });
     }
     
-    // 3. Update the Mecha itself
     const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, currentMecha.id);
     batch.update(mechaDocRef, {
       pilotId: pilotToAssign.id,
-      // pilot: pilotToAssign, // Storing full pilot object can lead to data duplication. Prefer pilotId.
       updatedAt: serverTimestamp()
     });
 
@@ -196,7 +193,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
       const updatedMechaWithPilot = { ...currentMecha, pilotId: pilotToAssign.id, pilot: ensurePilotDataIntegrityLocal(pilotToAssign) };
       setCurrentMecha(updatedMechaWithPilot);
       toast({ title: "Pilot Assigned", description: `${pilotToAssign.name} is now piloting ${currentMecha.name}.` });
-      onOpenChange(isOpen, updatedMechaWithPilot); // Notify parent
+      onOpenChange(isOpen, updatedMechaWithPilot); 
     } catch (error) {
       console.error("Error assigning pilot:", error);
       toast({ variant: "destructive", title: "Assignment Failed", description: "Could not assign pilot." });
@@ -211,18 +208,15 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     const pilotIdToDetach = currentMecha.pilotId;
     const batch = writeBatch(db);
 
-    // 1. Update the pilot being detached
     const pilotRef = doc(db, PILOT_COLLECTION_NAME, pilotIdToDetach);
     batch.update(pilotRef, {
       assignedMechaId: null,
       updatedAt: serverTimestamp()
     });
 
-    // 2. Update the Mecha
     const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, currentMecha.id);
     batch.update(mechaDocRef, {
       pilotId: null,
-      // pilot: null, // Remove pilot object
       updatedAt: serverTimestamp()
     });
     
@@ -231,7 +225,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
       const updatedMechaNoPilot = { ...currentMecha, pilotId: null, pilot: null };
       setCurrentMecha(updatedMechaNoPilot);
       toast({ title: "Pilot Detached", description: `Pilot has been detached from ${currentMecha.name}.` });
-      onOpenChange(isOpen, updatedMechaNoPilot); // Notify parent
+      onOpenChange(isOpen, updatedMechaNoPilot); 
     } catch (error) {
       console.error("Error detaching pilot:", error);
       toast({ variant: "destructive", title: "Detach Failed", description: "Could not detach pilot." });
@@ -239,9 +233,8 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
   };
 
   const handleNftMinted = (mintedMecha: Mecha) => {
-    // This function is called by NftMintControls when minting is successful
     setCurrentMecha(ensureMechaDataIntegrityLocal(mintedMecha));
-    onOpenChange(isOpen, ensureMechaDataIntegrityLocal(mintedMecha)); // Notify parent
+    onOpenChange(isOpen, ensureMechaDataIntegrityLocal(mintedMecha)); 
   };
 
 
@@ -260,7 +253,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
 
   return (
     <Sheet open={isOpen} onOpenChange={(openState) => {
-      onOpenChange(openState, currentMecha || undefined); // Pass current state of mecha on close
+      onOpenChange(openState, currentMecha || undefined); 
       if (!openState && audioPlayer) audioPlayer.pause();
     }}>
       <SheetContent className="sm:max-w-lg w-full flex flex-col p-0" side="right">
@@ -425,6 +418,53 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
 
             <Separator />
             <NftMintControls mecha={currentMecha} onMintSuccess={handleNftMinted} />
+            
+            {currentMecha.minted && (currentMecha.contractAddress || currentMecha.tokenId || currentMecha.transactionHash) && (
+                <Accordion type="single" collapsible className="w-full">
+                    <AccordionItem value="onchain-info" className="border-b-0">
+                        <AccordionTrigger className="font-semibold text-sm text-muted-foreground hover:no-underline py-2">
+                            <div className="flex items-center gap-2"><Network size={16} /> Simulated On-Chain Details</div>
+                        </AccordionTrigger>
+                        <AccordionContent className="pt-2 space-y-2 text-xs">
+                            {currentMecha.contractAddress && (
+                                <div className="flex items-center justify-between">
+                                    <span className="text-muted-foreground">Contract:</span>
+                                    <div className="flex items-center">
+                                        <span className="font-mono text-foreground/80 truncate max-w-[120px] sm:max-w-[150px]" title={currentMecha.contractAddress}>{currentMecha.contractAddress}</span>
+                                        <Button variant="ghost" size="icon" className="h-5 w-5 ml-1" onClick={() => handleCopyLink(currentMecha.contractAddress!, 'Contract Address')}>
+                                            <ClipboardCopy size={12} />
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
+                            {currentMecha.tokenId && (
+                                <div className="flex items-center justify-between">
+                                    <span className="text-muted-foreground">Token ID:</span>
+                                    <div className="flex items-center">
+                                        <span className="font-mono text-foreground/80 truncate max-w-[120px] sm:max-w-[150px]" title={currentMecha.tokenId}>{currentMecha.tokenId}</span>
+                                         <Button variant="ghost" size="icon" className="h-5 w-5 ml-1" onClick={() => handleCopyLink(currentMecha.tokenId!, 'Token ID')}>
+                                            <ClipboardCopy size={12} />
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
+                            {currentMecha.transactionHash && (
+                                <div className="flex items-center justify-between">
+                                    <span className="text-muted-foreground">Mint TxHash:</span>
+                                    <div className="flex items-center">
+                                        <span className="font-mono text-foreground/80 truncate max-w-[120px] sm:max-w-[150px]" title={currentMecha.transactionHash}>{currentMecha.transactionHash}</span>
+                                         <Button variant="ghost" size="icon" className="h-5 w-5 ml-1" onClick={() => handleCopyLink(currentMecha.transactionHash!, 'Transaction Hash')}>
+                                            <ClipboardCopy size={12} />
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
+                        </AccordionContent>
+                    </AccordionItem>
+                </Accordion>
+            )}
+
+
             <Separator />
 
             <Accordion type="single" collapsible className="w-full">
@@ -482,7 +522,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                   <Twitter className="mr-2 h-4 w-4 text-[#1DA1F2]" />
                    Share on X
                 </Button>
-                <Button variant="outline" onClick={handleCopyLink} className="flex-1">
+                <Button variant="outline" onClick={() => handleCopyLink(`${window.location.origin}/mechas/${currentMecha.id}`, 'Mecha Profile Link')} className="flex-1">
                   <ClipboardCopy className="mr-2 h-4 w-4" />
                   Copy Link
                 </Button>
@@ -509,4 +549,3 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     </Sheet>
   );
 }
-
