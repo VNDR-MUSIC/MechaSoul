@@ -223,7 +223,7 @@ export default function BattlePage() {
 
 
   useEffect(() => {
-    if (isClient) { 
+    if (isClient) { // Ensure this runs only on the client
         const challengeMechaId = searchParams.get('challengeMechaId');
         if (challengeMechaId) {
             console.log(`[BATTLE] Found challengeMechaId in query params: ${challengeMechaId}`);
