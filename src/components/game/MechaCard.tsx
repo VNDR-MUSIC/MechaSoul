@@ -29,8 +29,10 @@ const rarityColors: Record<Mecha['rarity'], string> = {
 export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
   
   const holographicStyle = "relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent";
+  const isRare = mecha.rarity === 'Rare';
 
   let aiHint = "mecha gits"; 
+  const descriptionLower = mecha.description?.toLowerCase() || "";
 
   if (mecha.rarity === "Founder's Legacy") {
     if (mecha.id.includes("BRENTWOOD")) aiHint = "guardian mecha";
@@ -40,16 +42,20 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
   } else if (mecha.coreClass) {
     const coreClassLower = mecha.coreClass.toLowerCase();
     const firstWordOfCoreClass = coreClassLower.split(' ')[0];
-    if (firstWordOfCoreClass) {
+    
+    if (descriptionLower.includes("sponsor") || descriptionLower.includes("decal")) aiHint = "sponsored mecha";
+    else if (descriptionLower.includes("battle-worn") || descriptionLower.includes("scratched")) aiHint = "worn mecha";
+    else if (firstWordOfCoreClass) {
         aiHint = `${mecha.rarity.toLowerCase()} ${firstWordOfCoreClass}`;
     } else {
         aiHint = `${mecha.rarity.toLowerCase()} mecha`;
     }
-    if (coreClassLower.includes("tank") || mecha.description?.toLowerCase().includes("tank")) aiHint = "mecha tank";
-    else if (coreClassLower.includes("jet") || mecha.description?.toLowerCase().includes("jet") || coreClassLower.includes("sky") || coreClassLower.includes("aerial")) aiHint = "mecha jet";
-    else if (coreClassLower.includes("drone") || mecha.description?.toLowerCase().includes("tiny")) aiHint = "mecha drone";
-    else if (coreClassLower.includes("quadruped") || mecha.description?.toLowerCase().includes("four-legged")) aiHint = "quadruped mecha";
-    else if (coreClassLower.includes("bipedal") || mecha.description?.toLowerCase().includes("humanoid") || mecha.description?.toLowerCase().includes("two legs")) aiHint = "bipedal mecha";
+
+    if (coreClassLower.includes("tank") || descriptionLower.includes("tank")) aiHint = "mecha tank";
+    else if (coreClassLower.includes("jet") || descriptionLower.includes("jet") || coreClassLower.includes("sky") || coreClassLower.includes("aerial")) aiHint = "mecha jet";
+    else if (coreClassLower.includes("drone") || descriptionLower.includes("tiny")) aiHint = "mecha drone";
+    else if (coreClassLower.includes("quadruped") || descriptionLower.includes("four-legged")) aiHint = "quadruped mecha";
+    else if (coreClassLower.includes("bipedal") || descriptionLower.includes("humanoid") || descriptionLower.includes("two legs")) aiHint = "bipedal mecha";
   } else {
     aiHint = `${mecha.rarity.toLowerCase()} mecha`;
   }
@@ -58,7 +64,14 @@ export function MechaCard({ mecha, onViewDetails, className }: MechaCardProps) {
   const shouldUsePlaceholder = !mecha.imageUrl || mecha.imageUrl.includes('placehold.co');
 
   return (
-    <Card className={cn("bg-card/70 backdrop-blur-md shadow-xl hover:shadow-primary/30 transition-all duration-300 flex flex-col group", holographicStyle, className)}>
+    <Card 
+      className={cn(
+        "bg-card/70 backdrop-blur-md shadow-xl hover:shadow-primary/30 transition-all duration-300 flex flex-col group", 
+        holographicStyle, 
+        isRare && "animate-pulse-border-rare", // Apply pulsating border for Rare mechas
+        className
+      )}
+    >
       <CardHeader className="p-4">
         <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-3">
           {shouldUsePlaceholder ? (

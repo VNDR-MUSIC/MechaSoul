@@ -36,6 +36,7 @@ const ensureMechaDataIntegrity = (mecha: Mecha): Mecha => {
     battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
     qrCodeUrl: mecha.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mecha.id}`,
     marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
+    voiceLines: mecha.voiceLines || undefined,
   };
 };
 
@@ -94,7 +95,7 @@ export default function MechaDetailPage() {
     const foundMecha = allUserMechas.find(m => m.id === mechaId) || null;
 
     if (foundMecha) {
-      setSelectedMecha(foundMecha);
+      setSelectedMecha(ensureMechaDataIntegrity(foundMecha)); // Ensure data integrity
       setIsSheetOpen(true);
     } else {
       setSelectedMecha(null);
@@ -144,7 +145,7 @@ export default function MechaDetailPage() {
       />
       {isSheetOpen && (
         <div className="mt-8 text-center text-muted-foreground/70 italic">
-          <p>Viewing details for {selectedMecha.name}. Close the side panel to return.</p>
+          <p>Viewing details for {selectedMecha.name}. Close the side panel to return to "My Mechas".</p>
         </div>
       )}
     </div>

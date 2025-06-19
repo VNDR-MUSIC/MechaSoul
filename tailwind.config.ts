@@ -1,3 +1,4 @@
+
 import type {Config} from 'tailwindcss';
 
 export default {
@@ -104,6 +105,10 @@ export default {
           '0%, 100%': { 'ring-width': '4px', 'ring-opacity': '0.7' },
           '50%': { 'ring-width': '10px', 'ring-opacity': '0.3' },
         },
+        'pulse-border-rare': {
+          '0%, 100%': { 'box-shadow': '0 0 0px 0px hsl(var(--primary) / 0.5)', 'border-color': 'hsl(var(--primary) / 0.7)' },
+          '50%': { 'box-shadow': '0 0 8px 3px hsl(var(--primary) / 0.3)', 'border-color': 'hsl(var(--primary) / 1)' },
+        }
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
@@ -112,6 +117,7 @@ export default {
         'fadeIn': 'fadeIn 0.5s ease-in-out',
         'slideUp': 'slideUp 0.5s ease-out forwards',
         'pulse-ring': 'pulse-ring 2s infinite ease-in-out',
+        'pulse-border-rare': 'pulse-border-rare 2.5s infinite ease-in-out',
       },
     },
   },
