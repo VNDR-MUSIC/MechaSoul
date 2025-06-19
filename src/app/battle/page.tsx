@@ -17,7 +17,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { mockSentinels as defaultSentinels } from '@/lib/mockData'; // Sentinels remain mock for now
+import { mockSentinels as defaultSentinels } from '@/lib/mockData'; 
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 import { calculateBoostedStats } from '@/lib/utils';
 import { db } from '@/lib/firebase';
@@ -33,7 +33,7 @@ interface OpponentInfo {
   id?: string;
   mechaClass?: string;
   imageUrl?: string | null;
-  serialNumber?: string; // Keep for consistency, maps to Mecha.id
+  serialNumber?: string; 
   stats?: MechaStats;
 }
 
@@ -70,7 +70,7 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
   if (mecha.pilotId) {
     const foundPilot = allPilots.find(p => p.id === mecha.pilotId);
     if (foundPilot) resolvedPilot = ensurePilotDataIntegrity(foundPilot);
-  } else if (mecha.pilot) { // Fallback for older data structure
+  } else if (mecha.pilot) { 
      resolvedPilot = ensurePilotDataIntegrity(mecha.pilot);
   }
   return {
@@ -90,42 +90,47 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
   };
 };
 
-// Fetch all pilots from Firestore (simplified version for battle page context)
 const getAllPilotsFromFirestore = async (): Promise<Pilot[]> => {
-  if (!db) return [];
+  if (!db) {
+    console.warn("[BATTLE] Firestore not available for getAllPilotsFromFirestore.");
+    return [];
+  }
   try {
     const pilotsSnapshot = await getDocs(collection(db, PILOT_COLLECTION_NAME));
-    return pilotsSnapshot.docs.map(doc => ensurePilotDataIntegrity({id: doc.id, ...doc.data()} as Pilot));
+    const pilots = pilotsSnapshot.docs.map(doc => ensurePilotDataIntegrity({id: doc.id, ...doc.data()} as Pilot));
+    console.log(`[BATTLE] Fetched ${pilots.length} pilots from Firestore.`);
+    return pilots;
   } catch (error) {
-    console.error("Error fetching pilots from Firestore:", error);
+    console.error("[BATTLE] Error fetching pilots from Firestore:", error);
     return [];
   }
 };
 
-// Fetch a single Mecha from Firestore by ID or Name
 const getMechaFromFirestore = async (idOrName: string, allPilots: Pilot[]): Promise<Mecha | null> => {
-  if (!db) return null;
+  if (!db) {
+    console.warn(`[BATTLE] Firestore not available for getMechaFromFirestore (idOrName: ${idOrName}).`);
+    return null;
+  }
   try {
-    // Try fetching by ID first
     const docRefById = doc(db, MECHA_COLLECTION_NAME, idOrName);
     const docSnapById = await getDoc(docRefById);
     if (docSnapById.exists()) {
+      console.log(`[BATTLE] Mecha found by ID '${idOrName}' in Firestore.`);
       return ensureMechaDataIntegrity({ id: docSnapById.id, ...docSnapById.data() }, allPilots);
     }
+    console.log(`[BATTLE] Mecha not found by ID '${idOrName}', trying by name...`);
 
-    // If not found by ID, try fetching by name (case-insensitive for flexibility)
-    // This requires an exact match on name for simplicity, can be expanded to case-insensitive query if needed
-    // For case-insensitive, you'd typically store a lowercase version of the name and query that.
-    // Firestore queries for exact match on name:
     const q = query(collection(db, MECHA_COLLECTION_NAME), where("name", "==", idOrName));
     const querySnapshotByName = await getDocs(q);
     if (!querySnapshotByName.empty) {
         const mechaDoc = querySnapshotByName.docs[0];
+        console.log(`[BATTLE] Mecha found by Name '${idOrName}' (ID: ${mechaDoc.id}) in Firestore.`);
         return ensureMechaDataIntegrity({ id: mechaDoc.id, ...mechaDoc.data() }, allPilots);
     }
+    console.log(`[BATTLE] Mecha with ID or Name '${idOrName}' not found in Firestore.`);
     return null;
   } catch (error) {
-    console.error("Error fetching Mecha from Firestore:", error);
+    console.error(`[BATTLE] Error fetching Mecha '${idOrName}' from Firestore:`, error);
     return null;
   }
 };
@@ -148,41 +153,47 @@ export default function BattlePage() {
   const [canStartBattle, setCanStartBattle] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const availableSentinels = useMemo(() => defaultSentinels.map(s => ensureMechaDataIntegrity(s, [])), []); // Sentinels don't have pilots from Firestore
+  const availableSentinels = useMemo(() => defaultSentinels.map(s => ensureMechaDataIntegrity(s, [])), []); 
 
   useEffect(() => {
     setIsClient(true);
   }, []);
 
   const loadOpponentFromQueryOrManual = useCallback(async (mechaIdToLoad: string, source: 'query' | 'manual_input' | 'qr_mecha') => {
-    if (!isClient || !mechaIdToLoad || !db) return false;
+    if (!isClient || !mechaIdToLoad) {
+        console.warn("[BATTLE] loadOpponentFromQueryOrManual called too early or with no ID.");
+        return false;
+    }
+    if (!db) {
+      toast({ variant: "destructive", title: "Database Error", description: "Firestore connection not available." });
+      return false;
+    }
     setIsProcessing(true);
+    setBattleLog(prev => [...prev, `Attempting to load opponent Mecha: '${mechaIdToLoad}'...`]);
 
-    const allPilots = await getAllPilotsFromFirestore(); // Fetch current pilots
+    const allPilots = await getAllPilotsFromFirestore();
     let foundOpponentMecha = await getMechaFromFirestore(mechaIdToLoad, allPilots);
 
-    // If not found in user's Firestore, check Sentinels (local mock data)
     if (!foundOpponentMecha) {
+        console.log(`[BATTLE] Mecha '${mechaIdToLoad}' not in Firestore, checking Sentinels...`);
         foundOpponentMecha = availableSentinels.find(m => m.id === mechaIdToLoad || m.name.toLowerCase() === mechaIdToLoad.toLowerCase()) || null;
         if (foundOpponentMecha) {
-            // If found in Sentinels, it's a Sentinel type
             setOpponentInfo({
                 name: foundOpponentMecha.name,
-                type: 'sentinel', // Treat as sentinel if from mock data
+                type: 'sentinel', 
                 id: foundOpponentMecha.id,
                 mechaClass: foundOpponentMecha.coreClass,
                 imageUrl: foundOpponentMecha.imageUrl,
                 serialNumber: foundOpponentMecha.id,
                 stats: foundOpponentMecha.stats,
             });
-             setBattleLog(prev => [...prev, `Opponent Sentinel '${foundOpponentMecha.name}' (Serial #: ${foundOpponentMecha.id}) loaded.`]);
+            setBattleLog(prev => [...prev, `Opponent Sentinel '${foundOpponentMecha.name}' (Serial #: ${foundOpponentMecha.id}) loaded.`]);
             toast({ title: "Opponent Sentinel Loaded", description: `${foundOpponentMecha.name} is ready to face you.` });
             if (playerMechaIdentified) setCanStartBattle(true);
             setIsProcessing(false);
             return true;
         }
     }
-
 
     if (foundOpponentMecha) {
         setOpponentInfo({
@@ -215,6 +226,7 @@ export default function BattlePage() {
     if (isClient) { 
         const challengeMechaId = searchParams.get('challengeMechaId');
         if (challengeMechaId) {
+            console.log(`[BATTLE] Found challengeMechaId in query params: ${challengeMechaId}`);
             loadOpponentFromQueryOrManual(challengeMechaId, 'query');
         }
     }
@@ -222,7 +234,14 @@ export default function BattlePage() {
 
 
   const handleLoadPlayerMecha = async () => {
-    if (!isClient || !db || authLoading) return;
+    if (!isClient || authLoading) {
+        console.warn("[BATTLE] handleLoadPlayerMecha called too early or while auth is loading.");
+        return;
+    }
+     if (!db) {
+      toast({ variant: "destructive", title: "Database Error", description: "Firestore connection not available." });
+      return;
+    }
     if (!playerMechaIdOrName.trim()) {
       toast({ variant: "destructive", title: "Input Required", description: "Please enter your Mecha Serial # or Name." });
       setBattleLog(prev => [...prev, "Error: Mecha Serial # or Name cannot be empty."]);
@@ -230,15 +249,16 @@ export default function BattlePage() {
     }
     if (!user) {
         toast({ variant: "destructive", title: "Sign In Required", description: "Please sign in to load your Mecha." });
+        setBattleLog(prev => [...prev, "Sign-in required to load Mecha."]);
         return;
     }
 
     setIsProcessing(true);
     const searchTerm = playerMechaIdOrName.trim();
+    setBattleLog(prev => [...prev, `Identifying Player Mecha: '${searchTerm}'...`]);
     const allPilots = await getAllPilotsFromFirestore();
     const foundMecha = await getMechaFromFirestore(searchTerm, allPilots);
 
-    // Check if the found Mecha belongs to the current user
     if (foundMecha && foundMecha.userId === user.uid) {
       setPlayerMecha(foundMecha);
       setPlayerMechaIdentified(true);
@@ -331,7 +351,10 @@ export default function BattlePage() {
   };
 
   const saveBattleRecord = async (record: BattleRecord) => {
-    if (!playerMecha || !isClient || !db) return;
+    if (!playerMecha || !isClient || !db) {
+        console.warn("[BATTLE] saveBattleRecord called with no playerMecha, not client, or no db.");
+        return;
+    }
     setIsProcessing(true);
 
     const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, playerMecha.id);
@@ -348,7 +371,7 @@ export default function BattlePage() {
         marketValue: newMarketValue,
         updatedAt: serverTimestamp()
       });
-      // Update local playerMecha state for immediate UI feedback
+      console.log(`[BATTLE] Battle record saved to Firestore for Mecha ID: ${playerMecha.id}.`);
       setPlayerMecha(prev => prev ? ({
          ...prev, 
          battleHistory: [...(prev.battleHistory || []), record],
@@ -357,7 +380,7 @@ export default function BattlePage() {
       );
       toast({ title: "Battle Record Saved to Cloud", description: `History & Market Value updated for ${playerMecha.name}. New Value: ${newMarketValue} VSD.` });
     } catch (error) {
-      console.error("Error saving battle record to Firestore:", error);
+      console.error("[BATTLE] Error saving battle record to Firestore:", error);
       toast({ variant: "destructive", title: "Save Error", description: "Failed to save battle record to cloud." });
     } finally {
       setIsProcessing(false);
@@ -392,7 +415,6 @@ export default function BattlePage() {
     if (playerEffectiveStats.luck > opponentEffectiveStats.luck) playerPower *= 1.1;
     if (opponentEffectiveStats.luck > playerEffectiveStats.luck) opponentPower *= 1.1;
 
-
     const results: BattleRecord['result'][] = ['Victory', 'Defeat', 'Draw'];
     let battleResult: BattleRecord['result'];
 
@@ -400,12 +422,10 @@ export default function BattlePage() {
     else if (opponentPower > playerPower * 1.2) battleResult = 'Defeat';
     else battleResult = results[Math.floor(Math.random() * results.length)];
 
-
     let currentLog: string[] = [];
     currentLog.push(`${playerMecha.name} (P:${playerEffectiveStats.power}, A:${playerEffectiveStats.armor}) engages ${opponentInfo.name} (P:${opponentEffectiveStats.power}, A:${opponentEffectiveStats.armor})!`);
     currentLog.push(`${playerMecha.name} attacks!`);
     currentLog.push(`${opponentInfo.name} retaliates!`);
-
 
     if (battleResult === 'Victory') {
       currentLog.push(`${playerMecha.name} emerges VICTORIOUS! Market Value Increased.`);
@@ -415,7 +435,6 @@ export default function BattlePage() {
       currentLog.push(`The battle ends in a DRAW! Market Value increased.`);
     }
     currentLog.push(`--- Battle End ---`);
-
     setBattleLog(prev => [...prev, ...currentLog]);
 
     const battleDetails = 
@@ -463,10 +482,8 @@ export default function BattlePage() {
         </Alert>
       )}
 
-
       <div className="grid md:grid-cols-3 gap-8 items-start">
         <div className="md:col-span-1 space-y-6">
-          
           <Card className="bg-card/80 backdrop-blur-sm">
             <CardHeader>
               <CardTitle className="font-headline text-xl flex items-center">
@@ -509,14 +526,12 @@ export default function BattlePage() {
             </CardContent>
           </Card>
 
-          
           {playerMechaIdentified && (
             <Card className="bg-card/80 backdrop-blur-sm">
               <CardHeader>
                 <CardTitle className="font-headline text-xl">2. Engage Opponent</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                
                  <div>
                     <Label htmlFor="opponentMechaIdOrName" className="text-sm">Opponent Mecha Serial # or Name</Label>
                     <Input
@@ -533,7 +548,6 @@ export default function BattlePage() {
                     </Button>
                   </div>
                   <Separator className="my-3"/>
-                
                 
                 <div className="space-y-2">
                     <Button onClick={() => { resetOpponentState(); setIsScannerOpen(true); }} className="w-full bg-accent hover:bg-accent/90" disabled={isProcessing || !playerMechaIdentified}>
@@ -602,7 +616,6 @@ export default function BattlePage() {
             </CardContent>
           </Card>
         </div>
-
         
         <Card className="md:col-span-2 bg-card/80 backdrop-blur-sm">
           <CardHeader>
@@ -610,7 +623,6 @@ export default function BattlePage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex flex-col sm:flex-row items-start justify-around gap-4 p-4">
-              
               <div className="flex flex-col items-center text-center w-full sm:w-2/5">
                 <div className={`h-48 w-full sm:h-64 relative rounded-lg overflow-hidden border-2 ${playerMechaIdentified ? 'border-blue-500/50' : 'border-muted'} shadow-lg`}>
                   {playerShouldUsePlaceholder ? (
@@ -645,7 +657,6 @@ export default function BattlePage() {
               </div>
 
               <p className="text-4xl font-bold text-primary animate-pulse pt-16 sm:pt-24">VS</p>
-
               
               <div className="flex flex-col items-center text-center w-full sm:w-2/5">
                  <div className={`h-48 w-full sm:h-64 relative rounded-lg overflow-hidden border-2 ${opponentInfo ? 'border-red-500/50' : 'border-muted'} shadow-lg`}>
@@ -689,7 +700,6 @@ export default function BattlePage() {
         </Card>
       </div>
 
-      
       <Card className="bg-card/80 backdrop-blur-sm mt-8">
         <CardHeader>
           <CardTitle className="font-headline text-xl flex items-center">
@@ -749,3 +759,5 @@ export default function BattlePage() {
     </div>
   );
 }
+
+    
