@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,7 +14,7 @@ import Image from 'next/image';
 
 interface OrderFormProps {
   assetPair: AssetPair;
-  balances: AssetBalance[]; // To display available balance
+  balances: AssetBalance[]; 
 }
 
 export function OrderForm({ assetPair, balances }: OrderFormProps) {
@@ -26,11 +26,19 @@ export function OrderForm({ assetPair, balances }: OrderFormProps) {
   const [total, setTotal] = useState('');
 
   const handleAmountChange = (value: string) => {
+    if (activeTab === 'sell') {
+      setAmount('1'); // For sell, amount is always 1
+      if (price) {
+        setTotal(price); // Total is just the price for one unit
+      } else {
+        setTotal('');
+      }
+      return;
+    }
     setAmount(value);
     if (price && value) {
       setTotal((parseFloat(price) * parseFloat(value)).toFixed(assetPair.quoteAsset === 'VSD' ? 2 : 8));
     } else if (orderType === 'market' && activeTab === 'buy' && value) {
-      // For market buy, amount is in quote asset
       setTotal(value);
     } else {
       setTotal('');
@@ -39,7 +47,10 @@ export function OrderForm({ assetPair, balances }: OrderFormProps) {
 
   const handlePriceChange = (value: string) => {
     setPrice(value);
-    if (amount && value) {
+    if (activeTab === 'sell') {
+      setAmount('1');
+      setTotal(value); // Total is price for one unit
+    } else if (amount && value) {
       setTotal((parseFloat(value) * parseFloat(amount)).toFixed(assetPair.quoteAsset === 'VSD' ? 2 : 8));
     } else {
       setTotal('');
@@ -48,28 +59,44 @@ export function OrderForm({ assetPair, balances }: OrderFormProps) {
   
   const handleTotalChange = (value: string) => {
     setTotal(value);
-    if (orderType === 'limit' && price && value) {
+    if (activeTab === 'sell') {
+      setPrice(value); // If selling, total is price, amount is 1
+      setAmount('1');
+    } else if (orderType === 'limit' && price && value) {
         setAmount((parseFloat(value) / parseFloat(price)).toFixed(8));
     } else if (orderType === 'market' && activeTab === 'buy' && value) {
-        setAmount(value); // For market buy, total IS the amount in quote asset
-    } else if (orderType === 'market' && activeTab === 'sell' && price && value) {
-        // This case is a bit ambiguous for market sell total. Usually it's just amount of base.
-        // For now, we'll just set amount directly.
+        setAmount(value); 
     } else {
-        // setAmount(''); // Avoid clearing amount if price is not set yet
+        // setAmount(''); 
     }
   };
+
+  useEffect(() => {
+    // Reset form when tab (buy/sell) or order type changes
+    setPrice('');
+    setAmount(activeTab === 'sell' ? '1' : '');
+    setTotal('');
+  }, [activeTab, orderType, assetPair]);
+
+  useEffect(() => {
+    if (activeTab === 'sell') {
+      setAmount('1');
+      if (price) setTotal(price);
+    }
+  }, [activeTab, price]);
 
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    let submissionAmount = activeTab === 'sell' ? '1' : amount;
+    let submissionTotal = activeTab === 'sell' ? price : total;
+
     toast({
       title: `${activeTab === 'buy' ? 'Buy' : 'Sell'} Order Placed`,
-      description: `${orderType.toUpperCase()} order for ${amount} ${assetPair.baseAsset} ${orderType === 'limit' ? `@ ${price} ${assetPair.quoteAsset}` : ''}. Total: ${total} ${assetPair.quoteAsset}. (Simulated)`,
+      description: `${orderType.toUpperCase()} order for ${submissionAmount} ${assetPair.baseAsset} ${orderType === 'limit' ? `@ ${price} ${assetPair.quoteAsset}` : ''}. Total: ${submissionTotal} ${assetPair.quoteAsset}. (Simulated)`,
     });
-    // Reset form logic can be added here
     setPrice('');
-    setAmount('');
+    setAmount(activeTab === 'sell' ? '1' : '');
     setTotal('');
   };
 
@@ -83,7 +110,6 @@ export function OrderForm({ assetPair, balances }: OrderFormProps) {
   const quoteAssetIconUrl = quoteAssetBalanceInfo?.iconUrl || "https://placehold.co/12x12.png";
   const baseAssetAiHint = baseAssetBalanceInfo?.aiHint || "token symbol";
   const quoteAssetAiHint = quoteAssetBalanceInfo?.aiHint || "token symbol";
-
 
   return (
     <Card className="bg-card/70 backdrop-blur-md">
@@ -117,53 +143,63 @@ export function OrderForm({ assetPair, balances }: OrderFormProps) {
             </div>
           )}
 
-          <div className="space-y-1 mb-3">
-            <Label htmlFor="amount" className="text-xs text-muted-foreground">
-                {orderType === 'market' && activeTab === 'buy' ? `Amount (${assetPair.quoteAsset} to spend)` : `Amount (${assetPair.baseAsset})`}
-            </Label>
-            <Input id="amount" type="number" placeholder="0.00" value={amount} onChange={(e) => handleAmountChange(e.target.value)} className="text-sm" />
-          </div>
+          {activeTab === 'buy' && (
+            <div className="space-y-1 mb-3">
+              <Label htmlFor="amount" className="text-xs text-muted-foreground">
+                  {orderType === 'market' && activeTab === 'buy' ? `Amount (${assetPair.quoteAsset} to spend)` : `Amount (${assetPair.baseAsset})`}
+              </Label>
+              <Input id="amount" type="number" placeholder="0.00" value={amount} onChange={(e) => handleAmountChange(e.target.value)} className="text-sm" />
+            </div>
+          )}
+           {activeTab === 'sell' && (
+            <div className="space-y-1 mb-3">
+                <Label htmlFor="amount-sell" className="text-xs text-muted-foreground">Amount ({assetPair.baseAsset})</Label>
+                <Input id="amount-sell" type="number" value="1" disabled className="text-sm bg-muted/50" />
+            </div>
+           )}
           
-          {/* Percentage buttons for amount */}
-          <div className="grid grid-cols-4 gap-1 mb-3">
-            {[25, 50, 75, 100].map(pct => (
-                <Button 
-                    key={pct} 
-                    type="button" 
-                    variant="outline" 
-                    className="text-xs h-6 px-1"
-                    onClick={() => {
-                        const balance = activeTab === 'buy' ? quoteAssetBalance : baseAssetBalance;
-                        const targetAmount = (balance * pct) / 100;
-                        if (orderType === 'market' && activeTab === 'buy') { // Market buy: amount is in quote asset
-                            setAmount(targetAmount.toFixed(assetPair.quoteAsset === 'VSD' ? 2 : 8));
-                            handleAmountChange(targetAmount.toFixed(assetPair.quoteAsset === 'VSD' ? 2 : 8)); // Recalculate total
-                        } else if (orderType === 'limit' && price) { // Limit order: calculate base asset amount
-                            const baseAmount = targetAmount / parseFloat(price);
-                            setAmount(baseAmount.toFixed(8));
-                            handleAmountChange(baseAmount.toFixed(8));
-                        } else if (orderType === 'market' && activeTab === 'sell') { // Market sell: amount is in base asset
-                             setAmount(targetAmount.toFixed(8));
-                             handleAmountChange(targetAmount.toFixed(8));
-                        } else if (orderType === 'limit' && !price && activeTab === 'buy') { // Limit buy, no price yet, amount is quote
-                            setAmount(targetAmount.toFixed(assetPair.quoteAsset === 'VSD' ? 2 : 8));
-                            handleAmountChange(targetAmount.toFixed(assetPair.quoteAsset === 'VSD' ? 2 : 8));
-                        }
-                         else { // Default: set base asset amount
-                            setAmount(targetAmount.toFixed(8));
-                            handleAmountChange(targetAmount.toFixed(8));
-                        }
-                    }}
-                >
-                    {pct}%
-                </Button>
-            ))}
-          </div>
+          {activeTab === 'buy' && (
+            <div className="grid grid-cols-4 gap-1 mb-3">
+                {[25, 50, 75, 100].map(pct => (
+                    <Button 
+                        key={pct} 
+                        type="button" 
+                        variant="outline" 
+                        className="text-xs h-6 px-1"
+                        onClick={() => {
+                            const balance = quoteAssetBalance; // For buy, use quote asset balance
+                            const targetAmount = (balance * pct) / 100;
+                            if (orderType === 'market') { 
+                                setAmount(targetAmount.toFixed(assetPair.quoteAsset === 'VSD' ? 2 : 8));
+                                handleAmountChange(targetAmount.toFixed(assetPair.quoteAsset === 'VSD' ? 2 : 8)); 
+                            } else if (price) { 
+                                const baseAmount = targetAmount / parseFloat(price);
+                                setAmount(baseAmount.toFixed(8));
+                                handleAmountChange(baseAmount.toFixed(8));
+                            } else { // Limit buy, no price yet, fill total
+                                setTotal(targetAmount.toFixed(assetPair.quoteAsset === 'VSD' ? 2 : 8));
+                                handleTotalChange(targetAmount.toFixed(assetPair.quoteAsset === 'VSD' ? 2 : 8));
+                            }
+                        }}
+                    >
+                        {pct}%
+                    </Button>
+                ))}
+            </div>
+          )}
 
 
           <div className="space-y-1 mb-4">
             <Label htmlFor="total" className="text-xs text-muted-foreground">Total ({assetPair.quoteAsset})</Label>
-            <Input id="total" type="number" placeholder="0.00" value={total} onChange={(e) => handleTotalChange(e.target.value)} className="text-sm" />
+            <Input 
+              id="total" 
+              type="number" 
+              placeholder="0.00" 
+              value={total} 
+              onChange={(e) => handleTotalChange(e.target.value)} 
+              className="text-sm" 
+              disabled={activeTab === 'sell' && orderType === 'market'} // Market sell total is just market price of 1 unit
+            />
           </div>
 
           <div className="text-xs text-muted-foreground mb-3 space-y-1">

@@ -3,8 +3,8 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { MechaCard } from '@/components/game/MechaCard';
-import type { Mecha } from '@/lib/types';
-import { Gift, Heart, Info, Users, Award, Sparkles, History, Briefcase, DramaMasks, MapPin, Target } from 'lucide-react'; // Added new icons
+import type { Mecha, Pilot } from '@/lib/types'; // Added Pilot
+import { Gift, Heart, Info, Users, Award, Sparkles, History, Briefcase, DramaMasks, MapPin, Target } from 'lucide-react'; 
 import { useRouter } from 'next/navigation';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { useState, useEffect } from 'react';
@@ -25,7 +25,8 @@ const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   }
 };
 
-const founderMechasData: Omit<Mecha, 'imageUrl' | 'qrCodeUrl'>[] = [
+// Define the raw data structure first
+const founderMechasRawData: Array<Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'createdAt' | 'updatedAt' | 'pilot' | 'pilotId' | 'minted' | 'owner' | 'userId' | 'voiceLines' | 'battleHistory' | 'marketValue'>> = [
   {
     id: 'LEGACY-BRENTWOOD-001',
     name: "Brentwood's Aegis Prime", 
@@ -35,8 +36,6 @@ const founderMechasData: Omit<Mecha, 'imageUrl' | 'qrCodeUrl'>[] = [
     backstory: "The first of the Johnson brothers' masterpieces, Aegis Prime is piloted by the eldest, Brentwood. It embodies his quiet strength, unwavering resolve, and protective nature. This Mecha is the ultimate defender, a testament to Brentwood's dedication to fair play and the integrity of the Tournament.",
     designPhilosophy: "To stand as an unyielding bulwark against all challengers, a beacon of tactical superiority and the ultimate test of a contender's might. Its design prioritizes defense and resilience above all else.",
     stats: { power: 85, armor: 100, speed: 60, syncRate: 90, luck: 70 },
-    marketValue: getInitialMarketValueByRarity("Founder's Legacy"),
-    battleHistory: [],
   },
   {
     id: 'LEGACY-TRENTON-002',
@@ -47,8 +46,6 @@ const founderMechasData: Omit<Mecha, 'imageUrl' | 'qrCodeUrl'>[] = [
     backstory: "Piloted by the ambitious Trenton Johnson, the Sky Emperor is a marvel of speed and precision. It reflects Trenton's bold vision, sharp intellect, and love for high-octane competition. This Mecha is designed to outmaneuver and overwhelm, a symbol of Trenton's relentless pursuit of excellence.",
     designPhilosophy: "To rule the skies with unparalleled speed and surgical striking power. Its design emphasizes agility, aerial combat prowess, and rapid, decisive engagement – a true challenge for aspiring aces.",
     stats: { power: 90, armor: 75, speed: 100, syncRate: 85, luck: 65 },
-    marketValue: getInitialMarketValueByRarity("Founder's Legacy"),
-    battleHistory: [],
   },
   {
     id: 'LEGACY-MAXWELL-003',
@@ -59,8 +56,6 @@ const founderMechasData: Omit<Mecha, 'imageUrl' | 'qrCodeUrl'>[] = [
     backstory: "The youngest Johnson, Maxwell, pilots the World Breaker, a Mecha that mirrors his immense creative power, boundless energy, and unyielding determination. It's a symbol of raw potential and the ability to overcome any obstacle through sheer force of will and ingenuity. Few can withstand its onslaught.",
     designPhilosophy: "To be an unstoppable force of nature, capable of altering the very ground it walks upon and delivering overwhelming offensive might. A true test of endurance and power for any challenger.",
     stats: { power: 100, armor: 95, speed: 50, syncRate: 80, luck: 75 },
-    marketValue: getInitialMarketValueByRarity("Founder's Legacy"),
-    battleHistory: [],
   },
 ];
 
@@ -72,10 +67,23 @@ export default function LegacyPage() {
   const [legacyMechas, setLegacyMechas] = useState<Mecha[]>([]);
 
   useEffect(() => {
-    const processedFounderMechas = founderMechasData.map(mechaData => ({
+    const now = new Date(); // Use a consistent Date object or ISO string
+    const processedFounderMechas = founderMechasRawData.map(mechaData => ({
       ...mechaData,
       imageUrl: null, 
       qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaData.id}`,
+      marketValue: getInitialMarketValueByRarity(mechaData.rarity),
+      battleHistory: [],
+      pilotId: null,
+      pilot: null,
+      minted: true, // Founder's mechas are inherently special
+      owner: "Johnson Family Legacy",
+      userId: null, // No specific user owns these
+      voiceLines: undefined, // No specific voice lines defined here
+      // Firestore timestamps are tricky for static data. Use Date for client-side consistency.
+      // Components consuming this should be able to handle `Date | Timestamp | FieldValue | string`
+      createdAt: now, 
+      updatedAt: now,
     }));
     setLegacyMechas(processedFounderMechas);
   }, []);
@@ -86,10 +94,15 @@ export default function LegacyPage() {
     setIsSheetOpen(true);
   };
   
-  const handleSheetOpenChange = (open: boolean) => {
+  const handleSheetOpenChange = (open: boolean, updatedMecha?: Mecha) => {
     setIsSheetOpen(open);
     if (!open) {
       setSelectedMecha(null);
+    }
+    // If the sheet updated the mecha (e.g., voice lines), update state, though not typical for legacy page.
+    if (updatedMecha && selectedMecha && updatedMecha.id === selectedMecha.id) {
+        setSelectedMecha(updatedMecha);
+        setLegacyMechas(prev => prev.map(m => m.id === updatedMecha.id ? updatedMecha : m));
     }
   };
 
@@ -200,5 +213,3 @@ export default function LegacyPage() {
     </div>
   );
 }
-
-    
