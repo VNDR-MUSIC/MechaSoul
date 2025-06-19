@@ -15,6 +15,7 @@ export interface UserProfileData {
   uid: string;
   displayName?: string | null;
   email?: string | null;
+  walletAddress?: string | null; // Added for wallet linking
   vsdLiteBalance: number;
   createdAt: Timestamp | FieldValue;
   updatedAt: Timestamp | FieldValue;
@@ -70,37 +71,59 @@ export interface MechaStats {
   luck: number;
 }
 
+// Reflecting NFT attributes more directly
+export interface NftAttribute {
+  trait_type: string;
+  value: string | number;
+  display_type?: 'number' | 'date' | 'boost_percentage' | 'boost_number';
+}
+
 export interface Mecha {
-  id: string;
+  id: string; // Will also serve as tokenId for simplicity in simulation
   name: string;
   coreClass: string;
   rarity: 'Common' | 'Rare' | 'Epic' | 'Legendary' | 'Mythic' | 'Oni' | "Founder's Legacy";
   description: string;
   backstory?: string;
   designPhilosophy?: string;
-  imageUrl: string | null;
-  qrCodeUrl: string;
+  imageUrl: string | null; // This would be the IPFS URL (e.g., ipfs://<CID>)
+  qrCodeUrl: string; // Remains for in-game sharing
   stats: MechaStats;
-  marketValue: number;
+  statBoost?: MechaStats; // To store the off-chain calculated stat boost for minted Mechas
+  marketValue: number; // VSD Lite market value, separate from on-chain trading
   voiceLines?: CustomVoiceLinesOutput;
+
+  // Blockchain specific fields
   minted?: boolean;
-  owner?: string; // Could be user UID or wallet address in a real scenario
+  ownerUid?: string | null; // Firebase UID of the owner
+  walletAddress?: string | null; // Polygon address of the owner
+  tokenId?: string | null; // Should be unique, derived from `id` or assigned by contract
+  tokenURI?: string | null; // IPFS URI for the metadata JSON
+  contractAddress?: string | null; // Address of the deployed MechaNFT contract
+  transactionHash?: string | null; // Hash of the minting transaction
+
   pilotId?: string | null;
   pilot?: Pilot | null;
   battleHistory?: BattleRecord[];
   createdAt?: Timestamp | FieldValue;
   updatedAt?: Timestamp | FieldValue;
-  userId?: string | null;
-  // Simulated on-chain data
-  tokenId?: string | null;
-  contractAddress?: string | null;
-  transactionHash?: string | null;
+  userId?: string | null; // Firebase UID of the creator/initial owner
 }
 
+// For NFT metadata generation
+export interface MechaMetadata {
+  name: string;
+  description: string;
+  image: string; // e.g., ipfs://<CID_of_image>
+  external_url?: string; // Link to Mecha profile page on your app
+  attributes: NftAttribute[];
+}
+
+
 export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'voiceLines' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId'>;
-export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'voiceLines' | 'pilot' | 'pilotId' | 'createdAt' | 'updatedAt' | 'userId' | 'tokenId' | 'contractAddress' | 'transactionHash'> & {
+export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'voiceLines' | 'pilot' | 'pilotId' | 'createdAt' | 'updatedAt' | 'userId' | 'tokenId' | 'contractAddress' | 'transactionHash' | 'tokenURI' | 'statBoost' | 'ownerUid' | 'walletAddress'> & {
   pilot?: SanitizedPilot;
-  minted?: boolean; // Keep minted status for export
+  minted?: boolean;
 };
 
 export interface HangarData {
@@ -125,7 +148,7 @@ export interface GenerateMechaBotInput {
 }
 
 export interface GenerateMechaBotOutput {
-  botImage: string | null;
+  botImage: string | null; // This is the Firebase Storage URL initially
   botName: string;
   description: string;
   backstory: string;
@@ -162,8 +185,8 @@ export interface PilotVoiceLinesInput {
 
 export interface OrderBookEntry {
   price: number;
-  size: number; // For asks, this will represent "1" unit
-  total?: number; // For asks, this will be cumulative count
+  size: number;
+  total?: number;
   type: 'bid' | 'ask';
 }
 
@@ -211,4 +234,28 @@ export interface AssetPair {
   quoteAssetAiHint?: string;
 }
 
+// For contract configuration storage
+export interface ContractConfig {
+  mechaNftAddress?: string;
+  vsdTokenAddress?: string;
+  marketplaceAddress?: string;
+  lastCheckedBlock?: number; // For event listeners
+}
+
+// For marketplace listings
+export interface MarketplaceListing {
+  listingId: string; // e.g., mechaNftAddress-tokenId
+  nftContractAddress: string;
+  tokenId: string;
+  sellerWalletAddress: string;
+  priceInVSD: number; // Assuming VSD is used
+  mechaData?: Mecha; // Denormalized Mecha data for quick display
+  listedAt: Timestamp | FieldValue;
+  status: 'active' | 'sold' | 'cancelled';
+}
+
+
 export type { TextToSpeechInput, TextToSpeechOutput } from '@/ai/flows/elevenlabs-helpers';
+
+
+    

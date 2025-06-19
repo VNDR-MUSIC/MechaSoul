@@ -6,15 +6,15 @@ import { PageTitle } from '@/components/game/PageTitle';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { QrCode, User, DownloadCloud, Loader2, Info, AlertTriangle } from 'lucide-react'; // Added AlertTriangle
+import { QrCode, User, DownloadCloud, Loader2, Info, AlertTriangle, Wallet, CheckCircle } from 'lucide-react';
 import Image from 'next/image';
-import type { Mecha, Pilot, HangarData, SanitizedMecha, SanitizedPilot } from '@/lib/types';
+import type { Mecha, Pilot, HangarData, SanitizedMecha, SanitizedPilot, UserProfileData } from '@/lib/types';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 
 const QR_CODE_DATA_PREFIX = "MechaSoulHangarData::";
-const MAX_QR_DATA_LENGTH_APPROX = 2000; // Conservative limit for QR data string length
+const MAX_QR_DATA_LENGTH_APPROX = 2000;
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 
@@ -24,10 +24,11 @@ const sanitizePilotForExport = (pilot: Pilot): SanitizedPilot => {
 };
 
 const sanitizeMechaForExport = (mecha: Mecha): SanitizedMecha => {
-  const { imageUrl, qrCodeUrl, voiceLines, pilot, createdAt, updatedAt, userId, ...rest } = mecha;
+  const { imageUrl, qrCodeUrl, voiceLines, pilot, createdAt, updatedAt, userId, tokenId, contractAddress, transactionHash, tokenURI, statBoost, ownerUid, walletAddress, ...rest } = mecha;
   return {
     ...rest,
     pilot: pilot ? sanitizePilotForExport(pilot) : undefined,
+    minted: mecha.minted, // Keep minted status
   };
 };
 
@@ -37,7 +38,11 @@ export default function ProfilePage() {
   const [isGeneratingQr, setIsGeneratingQr] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [totalItems, setTotalItems] = useState(0);
-  const { user } = useAuth();
+  const { user, userProfile, linkWallet, loading: authLoading } = useAuth(); // Added userProfile and linkWallet
+
+  // For wallet linking simulation
+  const [isLinkingWallet, setIsLinkingWallet] = useState(false);
+
 
   useEffect(() => {
     setIsClient(true);
@@ -84,7 +89,6 @@ export default function ProfilePage() {
 
     const hangarData = await gatherHangarData();
     if (!hangarData) {
-      // Error state already set by gatherHangarData or user not signed in
       setIsGeneratingQr(false);
       return;
     }
@@ -115,8 +119,31 @@ export default function ProfilePage() {
     }
   };
 
+  // Simulate connecting to MetaMask and getting an address + signature
+  const handleSimulateLinkWallet = async () => {
+    setIsLinkingWallet(true);
+    setError(null);
+    try {
+      // Simulate MetaMask connection
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      const simulatedWalletAddress = `0x${[...Array(40)].map(() => Math.floor(Math.random() * 16).toString(16)).join('')}`;
+      
+      // Simulate signing a message
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const simulatedSignature = `0xsimulatedsignature${Math.random().toString(36).substring(2)}`;
+      
+      await linkWallet(simulatedWalletAddress, simulatedSignature);
+      // AuthContext handles success/error toasts for linkWallet
+
+    } catch (e) {
+      console.error("Error during wallet link simulation:", e);
+      setError("Wallet linking simulation failed.");
+    } finally {
+      setIsLinkingWallet(false);
+    }
+  };
+
   useEffect(() => {
-    // Update total items count when user changes or on initial load if user is present
     if (isClient && user) {
       gatherHangarData().then(data => {
         if (data) {
@@ -126,12 +153,12 @@ export default function ProfilePage() {
         }
       });
     } else if (isClient && !user) {
-        setTotalItems(0); // Reset if user logs out
+        setTotalItems(0);
     }
-  }, [isClient, user]); // Re-run when user state changes
+  }, [isClient, user]);
 
 
-  if (!isClient) {
+  if (!isClient || authLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[calc(100vh-200px)]">
         <Loader2 className="h-16 w-16 animate-spin text-primary" />
@@ -144,7 +171,7 @@ export default function ProfilePage() {
     <div className="space-y-8">
       <PageTitle
         title="Profile & Hangar Data"
-        subtitle="Manage your MechaSoul identity and export your hangar data."
+        subtitle="Manage your MechaSoul identity, link your wallet, and export your hangar data."
         icon={<User size={36} />}
       />
 
@@ -153,72 +180,110 @@ export default function ProfilePage() {
           <Info className="h-5 w-5 text-accent" />
           <AlertTitle className="text-accent">Sign In Required</AlertTitle>
           <AlertDescription>
-            Please sign in to view your profile and export your hangar data.
+            Please sign in to view your profile, link your wallet, and manage your data.
           </AlertDescription>
         </Alert>
       ) : (
+        <>
         <Card className="bg-card/80 backdrop-blur-sm">
-          <CardHeader>
-            <CardTitle className="font-headline text-xl flex items-center">
-              <DownloadCloud className="mr-2 h-6 w-6 text-primary" /> Export Hangar Data to QR Code
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <p className="text-muted-foreground">
-              Generate a QR code containing your Mecha and Pilot data from the cloud (excluding images and audio files).
-              You can use this QR code to potentially transfer or backup your hangar information.
-              Your cloud hangar currently contains {totalItems} item(s).
-            </p>
-            
-            <Alert variant="default" className="border-accent/30 bg-accent/10">
-              <Info className="h-5 w-5 text-accent" />
-              <AlertTitle className="text-accent">Important Notes</AlertTitle>
-              <AlertDescription>
-                <ul className="list-disc list-inside text-sm">
-                  <li>This QR code exports textual and statistical data only. Images and audio are NOT included due to size limitations.</li>
-                  <li>If your hangar is very large, the generated QR code might become too dense to scan reliably or may exceed data limits for generation.</li>
-                  <li>The functionality to *import* this QR data into another game instance is not yet implemented. This is an export-only feature for now.</li>
-                </ul>
-              </AlertDescription>
-            </Alert>
-
-            <Button onClick={handleGenerateQrCode} disabled={isGeneratingQr || !user} className="w-full sm:w-auto">
-              {isGeneratingQr ? (
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <CardHeader>
+              <CardTitle className="font-headline text-xl flex items-center">
+                <Wallet className="mr-2 h-6 w-6 text-primary" /> Link Polygon Wallet (Simulated)
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {userProfile?.walletAddress ? (
+                <Alert variant="default" className="border-green-500/30 bg-green-500/10">
+                  <CheckCircle className="h-5 w-5 text-green-400" />
+                  <AlertTitle className="text-green-300">Wallet Linked!</AlertTitle>
+                  <AlertDescription>
+                    Your wallet <span className="font-mono text-xs text-green-200">{userProfile.walletAddress.substring(0,6)}...{userProfile.walletAddress.substring(userProfile.walletAddress.length-4)}</span> is linked to your account.
+                  </AlertDescription>
+                </Alert>
               ) : (
-                <QrCode className="mr-2 h-5 w-5" />
+                <>
+                  <p className="text-muted-foreground">
+                    Link your Polygon wallet (e.g., MetaMask) to enable NFT minting and other future blockchain interactions.
+                    This is a simulated process; no real wallet connection or signature is required.
+                  </p>
+                  <Button onClick={handleSimulateLinkWallet} disabled={isLinkingWallet} className="w-full sm:w-auto">
+                    {isLinkingWallet ? (
+                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    ) : (
+                      <Wallet className="mr-2 h-5 w-5" />
+                    )}
+                    Link Wallet (Simulate)
+                  </Button>
+                </>
               )}
-              Generate Hangar QR Code
-            </Button>
+            </CardContent>
+          </Card>
 
-            {error && (
-              <Alert variant="destructive">
-                <AlertTriangle className="h-5 w-5" />
-                <AlertTitle>Error</AlertTitle>
-                <AlertDescription>{error}</AlertDescription>
+
+          <Card className="bg-card/80 backdrop-blur-sm">
+            <CardHeader>
+              <CardTitle className="font-headline text-xl flex items-center">
+                <DownloadCloud className="mr-2 h-6 w-6 text-primary" /> Export Hangar Data to QR Code
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <p className="text-muted-foreground">
+                Generate a QR code containing your Mecha and Pilot data from the cloud (excluding images and audio files).
+                Your cloud hangar currently contains {totalItems} item(s).
+              </p>
+              
+              <Alert variant="default" className="border-accent/30 bg-accent/10">
+                <Info className="h-5 w-5 text-accent" />
+                <AlertTitle className="text-accent">Important Notes</AlertTitle>
+                <AlertDescription>
+                  <ul className="list-disc list-inside text-sm">
+                    <li>This QR code exports textual and statistical data only. Images, audio, and detailed on-chain info (like full transaction hashes) are NOT included due to size limitations.</li>
+                    <li>If your hangar is very large, the generated QR code might become too dense to scan reliably.</li>
+                    <li>The functionality to *import* this QR data into another game instance is not yet implemented.</li>
+                  </ul>
+                </AlertDescription>
               </Alert>
-            )}
 
-            {qrCodeUrl && !error && (
-              <div className="mt-6 p-4 border rounded-md bg-muted/30 flex flex-col items-center">
-                <h3 className="text-lg font-semibold mb-2 text-foreground">Your Hangar QR Code:</h3>
-                <div className="p-2 bg-white rounded-md inline-block shadow-md">
-                  <Image
-                    src={qrCodeUrl}
-                    alt="Hangar Data QR Code"
-                    width={350}
-                    height={350}
-                    data-ai-hint="hangar data"
-                  />
+              <Button onClick={handleGenerateQrCode} disabled={isGeneratingQr || !user} className="w-full sm:w-auto">
+                {isGeneratingQr ? (
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                ) : (
+                  <QrCode className="mr-2 h-5 w-5" />
+                )}
+                Generate Hangar QR Code
+              </Button>
+
+              {error && (
+                <Alert variant="destructive">
+                  <AlertTriangle className="h-5 w-5" />
+                  <AlertTitle>Error</AlertTitle>
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+
+              {qrCodeUrl && !error && (
+                <div className="mt-6 p-4 border rounded-md bg-muted/30 flex flex-col items-center">
+                  <h3 className="text-lg font-semibold mb-2 text-foreground">Your Hangar QR Code:</h3>
+                  <div className="p-2 bg-white rounded-md inline-block shadow-md">
+                    <Image
+                      src={qrCodeUrl}
+                      alt="Hangar Data QR Code"
+                      width={350}
+                      height={350}
+                      data-ai-hint="hangar data"
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-2 text-center">
+                    Scan this code. Note: Importing this data is not yet supported.
+                  </p>
                 </div>
-                <p className="text-xs text-muted-foreground mt-2 text-center">
-                  Scan this code. Note: Importing this data is not yet supported.
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+              )}
+            </CardContent>
+          </Card>
+        </>
       )}
     </div>
   );
 }
+
+    
