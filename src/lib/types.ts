@@ -11,6 +11,15 @@ export type PilotSex = z.infer<typeof PilotSexEnum>;
 export const StatBoostTypeEnum = z.enum(['Power', 'Armor', 'Speed', 'SyncRate', 'Luck', 'None']);
 export type StatBoostType = z.infer<typeof StatBoostTypeEnum>;
 
+export interface UserProfileData {
+  uid: string;
+  displayName?: string | null;
+  email?: string | null;
+  vsdLiteBalance: number;
+  createdAt: Timestamp | FieldValue;
+  updatedAt: Timestamp | FieldValue;
+}
+
 export interface PilotVoiceLinesOutput {
   pilotNarrativeAudioUrl: string;
   commsEffectDescription: string;
@@ -26,14 +35,14 @@ export interface Pilot {
   pronouns?: string;
   pilotTrait: string;
   voiceLines?: PilotVoiceLinesOutput;
-  assignedMechaId?: string | null; 
-  lastPilotedTimestamp?: string | null; 
-  lastPilotedMechaId?: string | null; 
+  assignedMechaId?: string | null;
+  lastPilotedTimestamp?: string | null;
+  lastPilotedMechaId?: string | null;
   boostType?: StatBoostType;
   boostAmount?: number;
-  createdAt?: Timestamp | FieldValue; // For Firestore server timestamp
-  updatedAt?: Timestamp | FieldValue; // For Firestore server timestamp
-  userId?: string | null; // Optional: for user-specific data later
+  createdAt?: Timestamp | FieldValue;
+  updatedAt?: Timestamp | FieldValue;
+  userId?: string | null;
 }
 
 export interface CustomVoiceLinesOutput {
@@ -71,20 +80,19 @@ export interface Mecha {
   designPhilosophy?: string;
   imageUrl: string | null;
   qrCodeUrl: string;
-  stats: MechaStats; 
+  stats: MechaStats;
   marketValue: number;
-  voiceLines?: CustomVoiceLinesOutput; 
+  voiceLines?: CustomVoiceLinesOutput;
   minted?: boolean;
-  owner?: string; // Could be wallet address or user ID
-  pilotId?: string | null; 
-  pilot?: Pilot | null; 
+  owner?: string;
+  pilotId?: string | null;
+  pilot?: Pilot | null;
   battleHistory?: BattleRecord[];
-  createdAt?: Timestamp | FieldValue; // For Firestore server timestamp
-  updatedAt?: Timestamp | FieldValue; // For Firestore server timestamp
-  userId?: string | null; // Optional: for user-specific data later
+  createdAt?: Timestamp | FieldValue;
+  updatedAt?: Timestamp | FieldValue;
+  userId?: string | null;
 }
 
-// For QR Export - sanitized versions
 export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'voiceLines' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId'>;
 export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'voiceLines' | 'pilot' | 'pilotId' | 'createdAt' | 'updatedAt' | 'userId'> & {
   pilot?: SanitizedPilot;
@@ -106,13 +114,11 @@ export interface LeaderboardEntry {
   playerAvatar?: string | null;
 }
 
-// Input for mecha-soul-bot-design.ts flow
 export interface GenerateMechaBotInput {
   designPrompt: string;
   botName?: string;
 }
 
-// Output from mecha-soul-bot-design.ts flow - AI is ONLINE
 export interface GenerateMechaBotOutput {
   botImage: string | null;
   botName: string;
@@ -121,14 +127,12 @@ export interface GenerateMechaBotOutput {
   designPhilosophy: string;
 }
 
-// Input for custom-voice-lines.ts (for Mechas) - Updated for SFX focus
 export interface CustomVoiceLinesInput {
-  mechaDescription: string; // To give context for the SFX
+  mechaDescription: string;
   mechaName?: string;
 }
 
 
-// Input for pilot-generation-flow.ts
 export interface PilotGenerationInput {
   pilotDescription?: string;
   pilotNameSuggestion?: string;
@@ -136,7 +140,6 @@ export interface PilotGenerationInput {
   sexPreference?: PilotSex | 'Any';
 }
 
-// Output from pilot-generation-flow.ts - AI is ONLINE
 export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId'> & {
   avatarUrl?: string | null;
   boostType?: StatBoostType;
@@ -144,7 +147,6 @@ export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines' | 'assignedM
 };
 
 
-// Input for pilot-voice-lines-flow.ts
 export interface PilotVoiceLinesInput {
   pilotName: string;
   pilotSpecies: Species;
@@ -153,7 +155,6 @@ export interface PilotVoiceLinesInput {
 }
 
 
-// Types for Exchange/Order Page
 export interface OrderBookEntry {
   price: number;
   size: number;

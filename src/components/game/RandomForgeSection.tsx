@@ -10,11 +10,12 @@ import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
 import { v4 as uuidv4 } from 'uuid';
-import { db } from '@/lib/firebase'; // Import Firestore instance
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore'; // Import Firestore functions
-import { useAuth } from '@/contexts/AuthContext'; // Import useAuth
+import { db } from '@/lib/firebase';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { useAuth } from '@/contexts/AuthContext';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
+const RANDOM_FORGE_COST = 3; // VSD Lite
 
 interface RandomForgeSectionProps {
   onMechaGenerated: (mecha: Mecha) => void;
@@ -73,7 +74,7 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
   const [isForging, startForgingTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
-  const { user } = useAuth(); // Get current user
+  const { user, vsdLiteBalance, spendVsdLite } = useAuth();
 
   const handleRandomForge = () => {
     setError(null);
@@ -83,8 +84,20 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
       return;
     }
 
+    if (vsdLiteBalance < RANDOM_FORGE_COST) {
+      toast({ variant: "destructive", title: "Insufficient VSD Lite", description: `You need ${RANDOM_FORGE_COST} VSD Lite for Random Generation. Your balance: ${vsdLiteBalance}.` });
+      setError(`Insufficient VSD Lite. Required: ${RANDOM_FORGE_COST}, Available: ${vsdLiteBalance}.`);
+      return;
+    }
+
     startForgingTransition(async () => {
       try {
+        const spent = await spendVsdLite(RANDOM_FORGE_COST);
+        if (!spent) {
+          setError("Failed to process VSD Lite transaction.");
+          return;
+        }
+
         const randomTheme = randomPromptThemes[Math.floor(Math.random() * randomPromptThemes.length)];
         const input: GenerateMechaBotInput = {
           designPrompt: `Generate a random Mecha based on the theme: "${randomTheme}". Surprise me with its specific features and name.`
@@ -115,7 +128,7 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
           },
           marketValue: getInitialMarketValueByRarity(rarity),
           battleHistory: [],
-          userId: user.uid, // Assign the authenticated user's ID
+          userId: user.uid,
         };
 
         const mechaToSave = {
@@ -139,7 +152,7 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
         onMechaGenerated(newMechaData as Mecha);
         toast({
           title: "Random Mecha Forged & Saved to Cloud!",
-          description: `${newMechaData.name} (${newMechaData.rarity} ${newMechaData.coreClass}) has come online.`,
+          description: `${newMechaData.name} (${newMechaData.rarity} ${newMechaData.coreClass}) has come online. ${RANDOM_FORGE_COST} VSD Lite spent.`,
         });
       } catch (err) {
         const errorMessage = (err instanceof Error) ? err.message : "An unknown error occurred during random forge.";
@@ -161,7 +174,7 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
           Random Generation
         </CardTitle>
         <CardDescription>
-          Let the AI surprise you with a unique Mecha design. Cost: <span className="font-bold text-accent">3 VSD</span>.
+          Let the AI surprise you with a unique Mecha design. Cost: <span className="font-bold text-accent">{RANDOM_FORGE_COST} VSD Lite</span>.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6 text-center">

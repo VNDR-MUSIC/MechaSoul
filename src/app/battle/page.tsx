@@ -17,7 +17,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { mockSentinels as defaultSentinels } from '@/lib/mockData'; 
+import { mockSentinels as defaultSentinels } from '@/lib/mockData';
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 import { calculateBoostedStats } from '@/lib/utils';
 import { db } from '@/lib/firebase';
@@ -33,11 +33,11 @@ interface OpponentInfo {
   id?: string;
   mechaClass?: string;
   imageUrl?: string | null;
-  serialNumber?: string; 
+  serialNumber?: string;
   stats?: MechaStats;
 }
 
-const PICK_A_FIGHT_COST = 5; // VSD
+const PICK_A_FIGHT_COST = 5; // VSD Lite
 
 const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   if (!rarity) return 50;
@@ -70,7 +70,7 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
   if (mecha.pilotId) {
     const foundPilot = allPilots.find(p => p.id === mecha.pilotId);
     if (foundPilot) resolvedPilot = ensurePilotDataIntegrity(foundPilot);
-  } else if (mecha.pilot) { 
+  } else if (mecha.pilot) {
      resolvedPilot = ensurePilotDataIntegrity(mecha.pilot);
   }
   return {
@@ -98,39 +98,39 @@ const getAllPilotsFromFirestore = async (): Promise<Pilot[]> => {
   try {
     const pilotsSnapshot = await getDocs(collection(db, PILOT_COLLECTION_NAME));
     const pilots = pilotsSnapshot.docs.map(doc => ensurePilotDataIntegrity({id: doc.id, ...doc.data()} as Pilot));
-    console.log(`[BATTLE] Fetched ${pilots.length} pilots from Firestore.`);
+    console.log(`[BATTLE_PAGE_LOG] Fetched ${pilots.length} pilots from Firestore.`);
     return pilots;
   } catch (error) {
-    console.error("[BATTLE] Error fetching pilots from Firestore:", error);
+    console.error("[BATTLE_PAGE_LOG] Error fetching pilots from Firestore:", error);
     return [];
   }
 };
 
 const getMechaFromFirestore = async (idOrName: string, allPilots: Pilot[]): Promise<Mecha | null> => {
   if (!db) {
-    console.warn(`[BATTLE] Firestore not available for getMechaFromFirestore (idOrName: ${idOrName}).`);
+    console.warn(`[BATTLE_PAGE_LOG] Firestore not available for getMechaFromFirestore (idOrName: ${idOrName}).`);
     return null;
   }
   try {
     const docRefById = doc(db, MECHA_COLLECTION_NAME, idOrName);
     const docSnapById = await getDoc(docRefById);
     if (docSnapById.exists()) {
-      console.log(`[BATTLE] Mecha found by ID '${idOrName}' in Firestore.`);
+      console.log(`[BATTLE_PAGE_LOG] Mecha found by ID '${idOrName}' in Firestore.`);
       return ensureMechaDataIntegrity({ id: docSnapById.id, ...docSnapById.data() }, allPilots);
     }
-    console.log(`[BATTLE] Mecha not found by ID '${idOrName}', trying by name...`);
+    console.log(`[BATTLE_PAGE_LOG] Mecha not found by ID '${idOrName}', trying by name...`);
 
     const q = query(collection(db, MECHA_COLLECTION_NAME), where("name", "==", idOrName));
     const querySnapshotByName = await getDocs(q);
     if (!querySnapshotByName.empty) {
         const mechaDoc = querySnapshotByName.docs[0];
-        console.log(`[BATTLE] Mecha found by Name '${idOrName}' (ID: ${mechaDoc.id}) in Firestore.`);
+        console.log(`[BATTLE_PAGE_LOG] Mecha found by Name '${idOrName}' (ID: ${mechaDoc.id}) in Firestore.`);
         return ensureMechaDataIntegrity({ id: mechaDoc.id, ...mechaDoc.data() }, allPilots);
     }
-    console.log(`[BATTLE] Mecha with ID or Name '${idOrName}' not found in Firestore.`);
+    console.log(`[BATTLE_PAGE_LOG] Mecha with ID or Name '${idOrName}' not found in Firestore.`);
     return null;
   } catch (error) {
-    console.error(`[BATTLE] Error fetching Mecha '${idOrName}' from Firestore:`, error);
+    console.error(`[BATTLE_PAGE_LOG] Error fetching Mecha '${idOrName}' from Firestore:`, error);
     return null;
   }
 };
@@ -144,7 +144,7 @@ export default function BattlePage() {
   const searchParams = useSearchParams();
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, vsdLiteBalance, spendVsdLite } = useAuth();
 
   const [playerMecha, setPlayerMecha] = useState<Mecha | null>(null);
   const [playerMechaIdentified, setPlayerMechaIdentified] = useState(false);
@@ -153,7 +153,7 @@ export default function BattlePage() {
   const [canStartBattle, setCanStartBattle] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const availableSentinels = useMemo(() => defaultSentinels.map(s => ensureMechaDataIntegrity(s, [])), []); 
+  const availableSentinels = useMemo(() => defaultSentinels.map(s => ensureMechaDataIntegrity(s, [])), []);
 
   useEffect(() => {
     setIsClient(true);
@@ -161,7 +161,7 @@ export default function BattlePage() {
 
   const loadOpponentFromQueryOrManual = useCallback(async (mechaIdToLoad: string, source: 'query' | 'manual_input' | 'qr_mecha') => {
     if (!isClient || !mechaIdToLoad) {
-        console.warn("[BATTLE] loadOpponentFromQueryOrManual called too early or with no ID.");
+        console.warn("[BATTLE_PAGE_LOG] loadOpponentFromQueryOrManual called too early or with no ID.");
         return false;
     }
     if (!db) {
@@ -175,12 +175,12 @@ export default function BattlePage() {
     let foundOpponentMecha = await getMechaFromFirestore(mechaIdToLoad, allPilots);
 
     if (!foundOpponentMecha) {
-        console.log(`[BATTLE] Mecha '${mechaIdToLoad}' not in Firestore, checking Sentinels...`);
+        console.log(`[BATTLE_PAGE_LOG] Mecha '${mechaIdToLoad}' not in Firestore, checking Sentinels...`);
         foundOpponentMecha = availableSentinels.find(m => m.id === mechaIdToLoad || m.name.toLowerCase() === mechaIdToLoad.toLowerCase()) || null;
         if (foundOpponentMecha) {
             setOpponentInfo({
                 name: foundOpponentMecha.name,
-                type: 'sentinel', 
+                type: 'sentinel',
                 id: foundOpponentMecha.id,
                 mechaClass: foundOpponentMecha.coreClass,
                 imageUrl: foundOpponentMecha.imageUrl,
@@ -208,8 +208,8 @@ export default function BattlePage() {
         setBattleLog(prev => [...prev, `Opponent Mecha '${foundOpponentMecha.name}' (Serial #: ${foundOpponentMecha.id}) loaded via ${source}. Identify your Mecha to battle.`]);
         toast({ title: "Opponent Loaded", description: `${foundOpponentMecha.name} is ready to face you.` });
         if (playerMechaIdentified) setCanStartBattle(true);
-        if (source === 'query') router.replace('/battle', {scroll: false}); 
-        setOpponentMechaIdOrName(''); 
+        if (source === 'query') router.replace('/battle', {scroll: false});
+        setOpponentMechaIdOrName('');
         setIsProcessing(false);
         return true;
     } else {
@@ -223,10 +223,10 @@ export default function BattlePage() {
 
 
   useEffect(() => {
-    if (isClient) { // Ensure this runs only on the client
+    if (isClient) {
         const challengeMechaId = searchParams.get('challengeMechaId');
         if (challengeMechaId) {
-            console.log(`[BATTLE] Found challengeMechaId in query params: ${challengeMechaId}`);
+            console.log(`[BATTLE_PAGE_LOG] Found challengeMechaId in query params: ${challengeMechaId}`);
             loadOpponentFromQueryOrManual(challengeMechaId, 'query');
         }
     }
@@ -235,7 +235,7 @@ export default function BattlePage() {
 
   const handleLoadPlayerMecha = async () => {
     if (!isClient || authLoading) {
-        console.warn("[BATTLE] handleLoadPlayerMecha called too early or while auth is loading.");
+        console.warn("[BATTLE_PAGE_LOG] handleLoadPlayerMecha called too early or while auth is loading.");
         return;
     }
      if (!db) {
@@ -262,7 +262,7 @@ export default function BattlePage() {
     if (foundMecha && foundMecha.userId === user.uid) {
       setPlayerMecha(foundMecha);
       setPlayerMechaIdentified(true);
-      setBattleLog(prev => [...prev, `Player Mecha '${foundMecha.name}' (Serial #: ${foundMecha.id}) identified. Market Value: ${foundMecha.marketValue} VSD.`]);
+      setBattleLog(prev => [...prev, `Player Mecha '${foundMecha.name}' (Serial #: ${foundMecha.id}) identified. Market Value: ${foundMecha.marketValue} VSD Lite.`]);
       toast({ title: "Mecha Loaded", description: `${foundMecha.name} is ready for deployment.` });
       if (opponentInfo && (opponentInfo.type === 'sentinel' || opponentInfo.type === 'qr_mecha' || opponentInfo.type === 'manual_mecha')) {
         setCanStartBattle(true);
@@ -313,11 +313,11 @@ export default function BattlePage() {
     if (data.startsWith("MechaProfile::")) {
       const mechaId = data.split("::")[1];
       setBattleLog(prev => [...prev, `Scanned Mecha Profile Serial #: ${mechaId}. Attempting to load as opponent...`]);
-      loadOpponentFromQueryOrManual(mechaId, 'qr_mecha'); 
+      loadOpponentFromQueryOrManual(mechaId, 'qr_mecha');
     } else {
       setOpponentInfo({ name: data, type: 'qr_generic', id: data, imageUrl: null, serialNumber: 'N/A', stats: defaultStats });
       setBattleLog(prev => [...prev, `Scanned generic QR: ${data}. You may need to "Pick a Fight" to engage if player mecha is identified.`]);
-      if (playerMechaIdentified) setCanStartBattle(false); 
+      if (playerMechaIdentified) setCanStartBattle(false);
     }
   };
 
@@ -336,7 +336,7 @@ export default function BattlePage() {
     if (playerMechaIdentified) setCanStartBattle(true);
   };
 
-  const handlePickAFight = () => {
+  const handlePickAFight = async () => {
     if (!opponentInfo || opponentInfo.type !== 'qr_generic') {
         toast({ variant: "destructive", title: "Invalid Action", description: "Pick a Fight is for generic QR scanned opponents."});
         return;
@@ -345,14 +345,25 @@ export default function BattlePage() {
         toast({ variant: "destructive", title: "Identify Mecha", description: "Please load your Mecha first."});
         return;
     }
+    if (vsdLiteBalance < PICK_A_FIGHT_COST) {
+      toast({ variant: "destructive", title: "Insufficient VSD Lite", description: `You need ${PICK_A_FIGHT_COST} VSD Lite to pick a fight. Your balance: ${vsdLiteBalance}.` });
+      return;
+    }
+
+    const spent = await spendVsdLite(PICK_A_FIGHT_COST);
+    if (!spent) {
+      toast({ variant: "destructive", title: "Transaction Failed", description: `Could not spend ${PICK_A_FIGHT_COST} VSD Lite.`});
+      return;
+    }
+
     setCanStartBattle(true);
-    setBattleLog(prev => [...prev, `You chose to pick a fight with ${opponentInfo.name} for ${PICK_A_FIGHT_COST} VSD (simulated).`]);
-    toast({ title: "Fight Initiated!", description: `You are forcing a battle with ${opponentInfo.name}. Cost: ${PICK_A_FIGHT_COST} VSD (Simulated).` });
+    setBattleLog(prev => [...prev, `You chose to pick a fight with ${opponentInfo.name} for ${PICK_A_FIGHT_COST} VSD Lite.`]);
+    toast({ title: "Fight Initiated!", description: `You are forcing a battle with ${opponentInfo.name}. Cost: ${PICK_A_FIGHT_COST} VSD Lite.` });
   };
 
   const saveBattleRecord = async (record: BattleRecord) => {
     if (!playerMecha || !isClient || !db) {
-        console.warn("[BATTLE] saveBattleRecord called with no playerMecha, not client, or no db.");
+        console.warn("[BATTLE_PAGE_LOG] saveBattleRecord called with no playerMecha, not client, or no db.");
         return;
     }
     setIsProcessing(true);
@@ -371,16 +382,16 @@ export default function BattlePage() {
         marketValue: newMarketValue,
         updatedAt: serverTimestamp()
       });
-      console.log(`[BATTLE] Battle record saved to Firestore for Mecha ID: ${playerMecha.id}.`);
+      console.log(`[BATTLE_PAGE_LOG] Battle record saved to Firestore for Mecha ID: ${playerMecha.id}.`);
       setPlayerMecha(prev => prev ? ({
-         ...prev, 
+         ...prev,
          battleHistory: [...(prev.battleHistory || []), record],
-         marketValue: newMarketValue 
+         marketValue: newMarketValue
         }) : null
       );
-      toast({ title: "Battle Record Saved to Cloud", description: `History & Market Value updated for ${playerMecha.name}. New Value: ${newMarketValue} VSD.` });
+      toast({ title: "Battle Record Saved to Cloud", description: `History & Market Value updated for ${playerMecha.name}. New Value: ${newMarketValue} VSD Lite.` });
     } catch (error) {
-      console.error("[BATTLE] Error saving battle record to Firestore:", error);
+      console.error("[BATTLE_PAGE_LOG] Error saving battle record to Firestore:", error);
       toast({ variant: "destructive", title: "Save Error", description: "Failed to save battle record to cloud." });
     } finally {
       setIsProcessing(false);
@@ -407,7 +418,7 @@ export default function BattlePage() {
     setBattleLog(prev => [...prev, `--- Battle Start: ${playerMecha.name} (Serial #: ${playerMecha.id}) vs ${opponentInfo.name} (Serial #: ${opponentInfo.serialNumber || 'N/A'}) ---`]);
 
     const playerEffectiveStats = calculateBoostedStats(playerMecha.stats, playerMecha.pilot);
-    const opponentEffectiveStats = opponentInfo.stats || defaultStats; 
+    const opponentEffectiveStats = opponentInfo.stats || defaultStats;
 
     let playerPower = playerEffectiveStats.power;
     let opponentPower = opponentEffectiveStats.power;
@@ -437,7 +448,7 @@ export default function BattlePage() {
     currentLog.push(`--- Battle End ---`);
     setBattleLog(prev => [...prev, ...currentLog]);
 
-    const battleDetails = 
+    const battleDetails =
         opponentInfo.type === 'sentinel' ? `Challenged HyperForge Sentinel: ${opponentInfo.name} (Serial #: ${opponentInfo.serialNumber})` :
         opponentInfo.type === 'qr_mecha' ? `Battled scanned Mecha: ${opponentInfo.name} (Serial #: ${opponentInfo.serialNumber})` :
         opponentInfo.type === 'manual_mecha' ? `Battled Mecha (manual load): ${opponentInfo.name} (Serial #: ${opponentInfo.serialNumber})` :
@@ -455,7 +466,7 @@ export default function BattlePage() {
       details: battleDetails
     };
     saveBattleRecord(record);
-    setCanStartBattle(false); 
+    setCanStartBattle(false);
   };
 
   const playerDisplayMecha = playerMecha || { name: "Identify Your Mecha", imageUrl: null, coreClass: "Unknown", marketValue: 0, id: '', rarity: 'Common', description: '', stats: defaultStats, qrCodeUrl: '' };
@@ -515,7 +526,7 @@ export default function BattlePage() {
                   <AlertTitle className="text-green-300">Mecha Loaded: {playerMecha?.name}</AlertTitle>
                   <AlertDescription>
                     Serial #: <span className="font-mono text-xs text-red-300">{playerMecha?.id}</span><br/>
-                    Class: {playerMecha?.coreClass}. Value: {playerMecha?.marketValue} VSD.
+                    Class: {playerMecha?.coreClass}. Value: {playerMecha?.marketValue} VSD Lite.
                     {playerMecha?.pilot && ` Pilot: ${playerMecha.pilot.name}`}
                   </AlertDescription>
                   <Button variant="outline" size="sm" onClick={handleChangeMecha} className="mt-3 w-full text-xs border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive-foreground" disabled={isProcessing}>
@@ -559,7 +570,7 @@ export default function BattlePage() {
                   <div className="pt-3 border-t border-border/50 mt-3 space-y-2">
                      <p className="text-sm text-center text-muted-foreground">Opponent: <span className="font-semibold text-foreground">{opponentInfo.name}</span> (Generic QR)</p>
                     <Button onClick={handlePickAFight} className="w-full bg-orange-500 hover:bg-orange-600" disabled={isProcessing}>
-                      <Coins className="mr-2 h-5 w-5" /> Pick a Fight ({PICK_A_FIGHT_COST} VSD)
+                      <Coins className="mr-2 h-5 w-5" /> Pick a Fight ({PICK_A_FIGHT_COST} VSD Lite)
                     </Button>
                   </div>
                 )}
@@ -645,7 +656,7 @@ export default function BattlePage() {
                     </p>
                 )}
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {playerDisplayMecha.coreClass} (Value: {playerDisplayMecha.marketValue} VSD)
+                  {playerDisplayMecha.coreClass} (Value: {playerDisplayMecha.marketValue} VSD Lite)
                   <br />
                   {playerMecha?.pilot && `Pilot: ${playerMecha.pilot.name}`}
                 </p>
@@ -759,5 +770,3 @@ export default function BattlePage() {
     </div>
   );
 }
-
-    

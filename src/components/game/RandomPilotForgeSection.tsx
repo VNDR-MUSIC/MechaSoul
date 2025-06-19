@@ -9,11 +9,12 @@ import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, Pilot
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
-import { db } from '@/lib/firebase'; 
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore'; 
-import { useAuth } from '@/contexts/AuthContext'; 
+import { db } from '@/lib/firebase';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { useAuth } from '@/contexts/AuthContext';
 
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
+const RANDOM_PILOT_COST = 1; // VSD Lite
 
 interface RandomPilotForgeSectionProps {
   onPilotGenerated: (pilot: Pilot) => void;
@@ -39,7 +40,7 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
   const [isForging, startForgingTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
-  const { user } = useAuth(); 
+  const { user, vsdLiteBalance, spendVsdLite } = useAuth();
 
   const handleRandomForge = () => {
     setError(null);
@@ -48,8 +49,21 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
       setError("Authentication Required. Please sign in.");
       return;
     }
+
+    if (vsdLiteBalance < RANDOM_PILOT_COST) {
+      toast({ variant: "destructive", title: "Insufficient VSD Lite", description: `You need ${RANDOM_PILOT_COST} VSD Lite for Random Recruitment. Your balance: ${vsdLiteBalance}.` });
+      setError(`Insufficient VSD Lite. Required: ${RANDOM_PILOT_COST}, Available: ${vsdLiteBalance}.`);
+      return;
+    }
+
     startForgingTransition(async () => {
       try {
+        const spent = await spendVsdLite(RANDOM_PILOT_COST);
+        if (!spent) {
+          setError("Failed to process VSD Lite transaction.");
+          return;
+        }
+
         const randomSpeciesPref = speciesOptions[Math.floor(Math.random() * speciesOptions.length)];
         const randomSexPref = sexOptions[Math.floor(Math.random() * sexOptions.length)];
         const randomTheme = randomPilotThemes[Math.floor(Math.random() * randomPilotThemes.length)];
@@ -64,7 +78,7 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
 
         const pilotId = `pilot-${Date.now().toString()}-${Math.random().toString(36).substring(2, 7)}`;
         
-        const newPilotData: Omit<Pilot, 'createdAt' | 'updatedAt'> = { 
+        const newPilotData: Omit<Pilot, 'createdAt' | 'updatedAt'> = {
           id: pilotId,
           name: result.name,
           species: result.species,
@@ -78,7 +92,7 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
           assignedMechaId: null,
           lastPilotedTimestamp: null,
           lastPilotedMechaId: null,
-          userId: user.uid, // Assign the authenticated user's ID
+          userId: user.uid,
         };
 
         const pilotToSave = {
@@ -102,7 +116,7 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
         onPilotGenerated(newPilotData as Pilot);
         toast({
           title: "Random Pilot Recruited & Saved to Cloud!",
-          description: `${newPilotData.name} (${newPilotData.sex} ${newPilotData.species}) has answered the call. Boost: ${newPilotData.boostType !== 'None' ? '+' + newPilotData.boostAmount + ' ' + newPilotData.boostType : 'None'}`,
+          description: `${newPilotData.name} (${newPilotData.sex} ${newPilotData.species}) has answered the call. Boost: ${newPilotData.boostType !== 'None' ? '+' + newPilotData.boostAmount + ' ' + newPilotData.boostType : 'None'}. ${RANDOM_PILOT_COST} VSD Lite spent.`,
         });
       } catch (err) {
         const errorMessage = (err instanceof Error) ? err.message : "An unknown error occurred during random pilot recruitment.";
@@ -124,7 +138,7 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
           Random Pilot Recruitment
         </CardTitle>
         <CardDescription>
-          Let the AI find a unique pilot for your roster. Cost: <span className="font-bold text-accent">1 VSD</span>.
+          Let the AI find a unique pilot for your roster. Cost: <span className="font-bold text-accent">{RANDOM_PILOT_COST} VSD Lite</span>.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6 text-center">

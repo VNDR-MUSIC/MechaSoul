@@ -16,11 +16,12 @@ import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
 import { v4 as uuidv4 } from 'uuid';
-import { db } from '@/lib/firebase'; // Import Firestore instance
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore'; // Import Firestore functions
-import { useAuth } from '@/contexts/AuthContext'; // Import useAuth
+import { db } from '@/lib/firebase';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { useAuth } from '@/contexts/AuthContext';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
+const CUSTOM_FORGE_COST = 7; // VSD Lite
 
 const formSchema = z.object({
   designPrompt: z.string().min(10, "Prompt must be at least 10 characters long.").max(500, "Prompt cannot exceed 500 characters."),
@@ -33,7 +34,6 @@ interface ForgeFormProps {
   onMechaGenerated: (mecha: Mecha) => void;
 }
 
-// localStorage keys (can be phased out or used for purely client-side gallery)
 const RECENTLY_FORGED_MECHAS_KEY = 'recentlyForgedMechas';
 const LAST_FORGED_MECHA_KEY = 'lastForgedMecha';
 const MAX_RECENT_FORGED_LOG = 7;
@@ -79,7 +79,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
   const [isForging, startForgingTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
-  const { user } = useAuth(); // Get current user
+  const { user, vsdLiteBalance, spendVsdLite } = useAuth();
 
   const form = useForm<ForgeFormValues>({
     resolver: zodResolver(formSchema),
@@ -97,8 +97,21 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
       return;
     }
 
+    if (vsdLiteBalance < CUSTOM_FORGE_COST) {
+      toast({ variant: "destructive", title: "Insufficient VSD Lite", description: `You need ${CUSTOM_FORGE_COST} VSD Lite to custom forge a Mecha. Your balance: ${vsdLiteBalance}.` });
+      setError(`Insufficient VSD Lite. Required: ${CUSTOM_FORGE_COST}, Available: ${vsdLiteBalance}.`);
+      return;
+    }
+
     startForgingTransition(async () => {
       try {
+        const spent = await spendVsdLite(CUSTOM_FORGE_COST);
+        if (!spent) {
+          // spendVsdLite already shows a toast for insufficient funds, but this is a backup.
+          setError("Failed to process VSD Lite transaction.");
+          return;
+        }
+
         const input: GenerateMechaBotInput = {
           designPrompt: data.designPrompt,
           botName: data.botName || undefined
@@ -110,7 +123,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
         const rarity = determineRarityFromAI(result.description, result.designPhilosophy);
         const coreClass = assignCoreClassFromAI(result.description);
 
-        const newMechaData: Omit<Mecha, 'createdAt' | 'updatedAt'> = { 
+        const newMechaData: Omit<Mecha, 'createdAt' | 'updatedAt'> = {
           id: mechaId,
           name: result.botName,
           coreClass: coreClass,
@@ -129,7 +142,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
           },
           marketValue: getInitialMarketValueByRarity(rarity),
           battleHistory: [],
-          userId: user.uid, // Assign the authenticated user's ID
+          userId: user.uid,
         };
 
         const mechaToSave = {
@@ -147,17 +160,17 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
         if (storedRecentlyRaw) {
           try { recentlyForged = JSON.parse(storedRecentlyRaw); } catch (e) { /* ignore */ }
         }
-        recentlyForged.unshift(newMechaData as Mecha); 
+        recentlyForged.unshift(newMechaData as Mecha);
         localStorage.setItem(RECENTLY_FORGED_MECHAS_KEY, JSON.stringify(recentlyForged.slice(0, MAX_RECENT_FORGED_LOG)));
 
         if (['Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"].includes(newMechaData.rarity)) {
             localStorage.setItem('preferredMechaTokenIcon', JSON.stringify({ imageUrl: newMechaData.imageUrl, name: newMechaData.name }));
         }
         
-        onMechaGenerated(newMechaData as Mecha); 
+        onMechaGenerated(newMechaData as Mecha);
         toast({
           title: "Mecha Forged & Saved to Cloud!",
-          description: `${newMechaData.name} (${newMechaData.rarity} ${newMechaData.coreClass}) has been brought online.`,
+          description: `${newMechaData.name} (${newMechaData.rarity} ${newMechaData.coreClass}) has been brought online. ${CUSTOM_FORGE_COST} VSD Lite spent.`,
         });
         form.reset();
       } catch (err) {
@@ -177,7 +190,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
       <CardHeader>
         <CardTitle className="font-headline text-2xl flex items-center"><Sparkles className="mr-2 h-6 w-6 text-accent" />Custom Forge</CardTitle>
         <CardDescription>
-          Design your Mecha by providing a detailed description to the AI. Cost: <span className="font-bold text-accent">7 VSD</span>.
+          Design your Mecha by providing a detailed description to the AI. Cost: <span className="font-bold text-accent">{CUSTOM_FORGE_COST} VSD Lite</span>.
         </CardDescription>
       </CardHeader>
       <CardContent>

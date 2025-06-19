@@ -13,20 +13,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Loader2, UserPlus, AlertTriangle, Sparkles } from 'lucide-react';
 import { generatePilot } from '@/lib/actions';
 import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, PilotSex } from '@/lib/types';
-import { PilotSexEnum, SpeciesEnum } from '@/lib/types'; // Added SpeciesEnum
+import { PilotSexEnum, SpeciesEnum } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
-import { db } from '@/lib/firebase'; 
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore'; 
-import { useAuth } from '@/contexts/AuthContext'; 
+import { db } from '@/lib/firebase';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { useAuth } from '@/contexts/AuthContext';
 
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
+const CUSTOM_PILOT_COST = 3; // VSD Lite
 
 const formSchema = z.object({
   pilotDescription: z.string().min(10, "Description must be at least 10 characters.").max(500, "Description cannot exceed 500 characters."),
   pilotNameSuggestion: z.string().optional(),
-  speciesPreference: z.enum([...SpeciesEnum.options, 'Any']).default('Any'), // Used SpeciesEnum
+  speciesPreference: z.enum([...SpeciesEnum.options, 'Any']).default('Any'),
   sexPreference: z.enum([...PilotSexEnum.options, 'Any']).default('Any'),
 });
 
@@ -45,7 +46,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
   const [isForging, startForgingTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
-  const { user } = useAuth(); 
+  const { user, vsdLiteBalance, spendVsdLite } = useAuth();
 
   const form = useForm<CustomPilotForgeFormValues>({
     resolver: zodResolver(formSchema),
@@ -65,8 +66,20 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
       return;
     }
 
+    if (vsdLiteBalance < CUSTOM_PILOT_COST) {
+      toast({ variant: "destructive", title: "Insufficient VSD Lite", description: `You need ${CUSTOM_PILOT_COST} VSD Lite to custom design a Pilot. Your balance: ${vsdLiteBalance}.` });
+      setError(`Insufficient VSD Lite. Required: ${CUSTOM_PILOT_COST}, Available: ${vsdLiteBalance}.`);
+      return;
+    }
+
     startForgingTransition(async () => {
       try {
+        const spent = await spendVsdLite(CUSTOM_PILOT_COST);
+        if (!spent) {
+          setError("Failed to process VSD Lite transaction.");
+          return;
+        }
+
         const inputData: PilotGenerationInput = {
           pilotDescription: data.pilotDescription,
           pilotNameSuggestion: data.pilotNameSuggestion,
@@ -78,7 +91,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
 
         const pilotId = `pilot-${Date.now().toString()}-${Math.random().toString(36).substring(2, 7)}`;
         
-        const newPilotData: Omit<Pilot, 'createdAt' | 'updatedAt'> = { 
+        const newPilotData: Omit<Pilot, 'createdAt' | 'updatedAt'> = {
           id: pilotId,
           name: result.name,
           species: result.species,
@@ -92,7 +105,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
           assignedMechaId: null,
           lastPilotedTimestamp: null,
           lastPilotedMechaId: null,
-          userId: user.uid, // Assign the authenticated user's ID
+          userId: user.uid,
         };
 
         const pilotToSave = {
@@ -116,7 +129,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
         onPilotGenerated(newPilotData as Pilot);
         toast({
           title: "Pilot Designed & Saved to Cloud!",
-          description: `${newPilotData.name} (${newPilotData.sex} ${newPilotData.species}) is ready. Boost: ${newPilotData.boostType !== 'None' ? '+' + newPilotData.boostAmount + ' ' + newPilotData.boostType : 'None'}`,
+          description: `${newPilotData.name} (${newPilotData.sex} ${newPilotData.species}) is ready. Boost: ${newPilotData.boostType !== 'None' ? '+' + newPilotData.boostAmount + ' ' + newPilotData.boostType : 'None'}. ${CUSTOM_PILOT_COST} VSD Lite spent.`,
         });
         form.reset();
       } catch (err) {
@@ -136,7 +149,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
       <CardHeader>
         <CardTitle className="font-headline text-2xl flex items-center"><UserPlus className="mr-2 h-6 w-6 text-accent" />Custom Pilot Design</CardTitle>
         <CardDescription>
-          Provide a detailed profile for the AI to design your unique pilot, including their specialized trait and potential stat boost. Cost: <span className="font-bold text-accent">3 VSD</span>.
+          Provide a detailed profile for the AI to design your unique pilot, including their specialized trait and potential stat boost. Cost: <span className="font-bold text-accent">{CUSTOM_PILOT_COST} VSD Lite</span>.
         </CardDescription>
       </CardHeader>
       <CardContent>
