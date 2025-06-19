@@ -80,8 +80,6 @@ export default function LegacyPage() {
       owner: "Johnson Family Legacy",
       userId: null, // No specific user owns these
       voiceLines: undefined, // No specific voice lines defined here
-      // Firestore timestamps are tricky for static data. Use Date for client-side consistency.
-      // Components consuming this should be able to handle `Date | Timestamp | FieldValue | string`
       createdAt: now, 
       updatedAt: now,
     }));
@@ -99,7 +97,6 @@ export default function LegacyPage() {
     if (!open) {
       setSelectedMecha(null);
     }
-    // If the sheet updated the mecha (e.g., voice lines), update state, though not typical for legacy page.
     if (updatedMecha && selectedMecha && updatedMecha.id === selectedMecha.id) {
         setSelectedMecha(updatedMecha);
         setLegacyMechas(prev => prev.map(m => m.id === updatedMecha.id ? updatedMecha : m));
@@ -211,5 +208,5 @@ export default function LegacyPage() {
         <p>The HyperForge Grand Tournament: Where glory is sought, fortunes are made, and legends are forged in fire and steel. Do you have what it takes?</p>
       </div>
     </div>
-  );
-}
+  
+    
