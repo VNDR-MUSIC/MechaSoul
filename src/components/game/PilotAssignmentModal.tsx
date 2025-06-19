@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import Image from 'next/image';
-import { UserCircle, Sparkles, X, Users2, Brain, Binary, UserSquare2, VenetianMask, Check, Clock } from 'lucide-react';
+import { UserCircle, Sparkles, X, Users2, Brain, Binary, UserSquare2, VenetianMask, Check, Clock, UserPlus } from 'lucide-react';
 import { ImagePlaceholder } from './ImagePlaceholder';
 import { cn, getStatBoostText, isPilotOnCooldown } from '@/lib/utils';
 import { formatDistanceToNowStrict } from 'date-fns';
@@ -173,7 +173,7 @@ export function PilotAssignmentModal({ isOpen, onOpenChange, targetMecha, onAssi
             <X className="mr-2 h-4 w-4" /> Cancel
           </Button>
           <Button onClick={handleConfirmAssignment} disabled={!selectedPilot || (isPilotOnCooldown(selectedPilot, targetMecha.id).onCooldown && selectedPilot.assignedMechaId !== targetMecha.id)}>
-            <UserCheck className="mr-2 h-4 w-4" /> Assign Selected Pilot
+            <UserCircle className="mr-2 h-4 w-4" /> Assign Selected Pilot
           </Button>
         </DialogFooter>
       </DialogContent>
