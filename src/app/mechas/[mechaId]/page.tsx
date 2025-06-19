@@ -9,6 +9,10 @@ import { PageTitle } from '@/components/game/PageTitle';
 import { Bot, AlertTriangle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
+const ALL_MECHAS_STORAGE_KEY = 'mechasoul_allMechas';
+const LAST_FORGED_MECHA_KEY = 'lastForgedMecha';
+const RECENTLY_FORGED_MECHAS_KEY = 'recentlyForgedMechas';
+
 const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   if (!rarity) return 50;
   switch (rarity) {
@@ -35,6 +39,38 @@ const ensureMechaDataIntegrity = (mecha: Mecha): Mecha => {
   };
 };
 
+const getAllUserMechasFromStorage = (): Mecha[] => {
+  if (typeof window === 'undefined') return [];
+  const storedAllMechasRaw = localStorage.getItem(ALL_MECHAS_STORAGE_KEY);
+  if (storedAllMechasRaw) {
+    try {
+      const mechas = JSON.parse(storedAllMechasRaw) as Mecha[];
+      return mechas.map(ensureMechaDataIntegrity);
+    } catch (e) {
+      console.error("Error parsing allMechas from localStorage", e);
+    }
+  }
+  // Fallback for users who might have data under old keys
+  const allUserMechasMap = new Map<string, Mecha>();
+  const storedLastForgedMechaRaw = localStorage.getItem(LAST_FORGED_MECHA_KEY);
+  if (storedLastForgedMechaRaw) {
+    try {
+      const forged = JSON.parse(storedLastForgedMechaRaw) as Mecha;
+      allUserMechasMap.set(forged.id, ensureMechaDataIntegrity(forged));
+    } catch (e) { console.error("Error parsing lastForgedMecha (fallback)", e); }
+  }
+  const recentlyForgedRaw = localStorage.getItem(RECENTLY_FORGED_MECHAS_KEY);
+  if (recentlyForgedRaw) {
+    try {
+      const recentlyForgedList = JSON.parse(recentlyForgedRaw) as Mecha[];
+      recentlyForgedList.forEach(mecha => {
+        allUserMechasMap.set(mecha.id, ensureMechaDataIntegrity(mecha));
+      });
+    } catch (e) { console.error("Error parsing recently forged mechas (fallback)", e); }
+  }
+  return Array.from(allUserMechasMap.values());
+};
+
 
 export default function MechaDetailPage() {
   const router = useRouter();
@@ -54,36 +90,8 @@ export default function MechaDetailPage() {
     if (!isClient || !mechaId) return;
 
     setIsLoading(true);
-    let foundMecha: Mecha | null = null;
-    
-    // Check lastForgedMecha
-    const storedLastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
-    if (storedLastForgedMechaRaw) {
-      try {
-        const forged = JSON.parse(storedLastForgedMechaRaw) as Mecha;
-        if (forged.id === mechaId) {
-          foundMecha = ensureMechaDataIntegrity(forged);
-        }
-      } catch (e) {
-        console.error("Error parsing lastForgedMecha from localStorage", e);
-      }
-    }
-    
-    // If not found in lastForgedMecha, check recentlyForgedMechas
-    if (!foundMecha) {
-      const recentlyForgedMechasRaw = localStorage.getItem('recentlyForgedMechas');
-      if (recentlyForgedMechasRaw) {
-          try {
-              const recentlyForged = JSON.parse(recentlyForgedMechasRaw) as Mecha[];
-              const mechaFromRecent = recentlyForged.find(m => m.id === mechaId);
-              if (mechaFromRecent) {
-                foundMecha = ensureMechaDataIntegrity(mechaFromRecent);
-              }
-          } catch (e) {
-              console.error("Error parsing recently forged mechas from localStorage", e);
-          }
-      }
-    }
+    const allUserMechas = getAllUserMechasFromStorage();
+    const foundMecha = allUserMechas.find(m => m.id === mechaId) || null;
 
     if (foundMecha) {
       setSelectedMecha(foundMecha);
@@ -97,7 +105,7 @@ export default function MechaDetailPage() {
   const handleSheetOpenChange = (open: boolean) => {
     setIsSheetOpen(open);
     if (!open) {
-      router.push('/my-mechas'); 
+      router.push('/my-mechas');
     }
   };
 
@@ -114,7 +122,7 @@ export default function MechaDetailPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[calc(100vh-200px)] text-center">
         <PageTitle title="Mecha Not Found" icon={<AlertTriangle size={36} className="text-destructive" />} />
-        <p className="text-muted-foreground">The Mecha with ID "{mechaId}" could not be found in your records.</p>
+        <p className="text-muted-foreground">The Mecha with Serial # "{mechaId}" could not be found in your records.</p>
         <Button onClick={() => router.push('/my-mechas')} className="mt-6">
           Go to My Mechas
         </Button>
@@ -126,7 +134,7 @@ export default function MechaDetailPage() {
     <div>
       <PageTitle
         title={selectedMecha.name}
-        subtitle={`Details for ${selectedMecha.coreClass} class Mecha`}
+        subtitle={`Details for ${selectedMecha.coreClass} class Mecha (Serial #: ${selectedMecha.id})`}
         icon={<Bot size={36} />}
       />
       <MechaDetailsSheet

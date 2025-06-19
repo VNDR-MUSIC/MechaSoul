@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, UserPlus, AlertTriangle, Sparkles } from 'lucide-react';
-import { generatePilot } from '@/lib/actions'; 
+import { generatePilot } from '@/lib/actions';
 import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, PilotSex } from '@/lib/types';
 import { PilotSexEnum } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
@@ -22,7 +22,7 @@ const formSchema = z.object({
   pilotDescription: z.string().min(10, "Description must be at least 10 characters.").max(500, "Description cannot exceed 500 characters."),
   pilotNameSuggestion: z.string().optional(),
   speciesPreference: z.enum(['Human', 'Alien Humanoid', 'AI Construct', 'Any']).default('Any'),
-  sexPreference: z.enum([...PilotSexEnum.options, 'Any']).default('Any'), // Allow 'Any' for AI choice
+  sexPreference: z.enum([...PilotSexEnum.options, 'Any']).default('Any'),
 });
 
 type CustomPilotForgeFormValues = z.infer<typeof formSchema>;
@@ -31,7 +31,20 @@ interface CustomPilotForgeFormProps {
   onPilotGenerated: (pilot: Pilot) => void;
 }
 
+const RECENTLY_FORGED_PILOTS_KEY = 'recentlyForgedPilots';
+const ALL_PILOTS_STORAGE_KEY = 'mechasoul_allPilots';
+const LAST_FORGED_PILOT_KEY = 'lastForgedPilot';
 const MAX_RECENT_PILOTS_LOG = 15;
+
+const upsertItemInList = <T extends { id: string }>(item: T, list: T[]): T[] => {
+  const existingIndex = list.findIndex(i => i.id === item.id);
+  if (existingIndex > -1) {
+    list[existingIndex] = item;
+  } else {
+    list.unshift(item);
+  }
+  return list;
+};
 
 export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormProps) {
   const [isForging, startForgingTransition] = useTransition();
@@ -58,36 +71,40 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
           speciesPreference: data.speciesPreference as Species | 'Any',
           sexPreference: data.sexPreference as PilotSex | 'Any',
         };
-        
+
         const result: PilotGenerationOutput = await generatePilot(inputData);
-        
-        // The 'sex' field is now directly part of 'result' due to schema updates in the flow
+
         const pilotId = `pilot-${Date.now().toString()}-${Math.random().toString(36).substring(2, 7)}`;
         const newPilot: Pilot = {
           id: pilotId,
           name: result.name,
           species: result.species,
-          sex: result.sex, // Directly from AI output
+          sex: result.sex,
           avatarUrl: result.avatarUrl,
           backstory: result.backstory,
           pronouns: result.pronouns,
           pilotTrait: result.pilotTrait,
         };
-        
-        let currentRecentlyForged: Pilot[] = [];
-        const storedRecently = localStorage.getItem('recentlyForgedPilots');
-        if (storedRecently) {
-          try {
-            currentRecentlyForged = JSON.parse(storedRecently) as Pilot[];
-          } catch (e) { console.error("Error parsing recentlyForgedPilots from localStorage", e); }
+
+        localStorage.setItem(LAST_FORGED_PILOT_KEY, JSON.stringify(newPilot));
+
+        let allPilots: Pilot[] = [];
+        const storedAllPilotsRaw = localStorage.getItem(ALL_PILOTS_STORAGE_KEY);
+        if (storedAllPilotsRaw) {
+          try { allPilots = JSON.parse(storedAllPilotsRaw); } catch (e) { console.error("Error parsing allPilots", e); }
         }
-        currentRecentlyForged.unshift(newPilot);
-        const uniqueRecentlyForged = currentRecentlyForged.filter((pilot, index, self) =>
-          index === self.findIndex((p) => p.id === pilot.id)
-        );
-        const trimmedRecentlyForged = uniqueRecentlyForged.slice(0, MAX_RECENT_PILOTS_LOG);
-        localStorage.setItem('recentlyForgedPilots', JSON.stringify(trimmedRecentlyForged));
-        localStorage.setItem('lastForgedPilot', JSON.stringify(newPilot));
+        allPilots = upsertItemInList(newPilot, allPilots);
+        localStorage.setItem(ALL_PILOTS_STORAGE_KEY, JSON.stringify(allPilots));
+
+        let recentlyForged: Pilot[] = [];
+        const storedRecentlyRaw = localStorage.getItem(RECENTLY_FORGED_PILOTS_KEY);
+        if (storedRecentlyRaw) {
+          try { recentlyForged = JSON.parse(storedRecentlyRaw); } catch (e) { console.error("Error parsing recentlyForgedPilots", e); }
+        }
+        recentlyForged = upsertItemInList(newPilot, recentlyForged);
+        const trimmedRecentlyForged = recentlyForged.slice(0, MAX_RECENT_PILOTS_LOG);
+        localStorage.setItem(RECENTLY_FORGED_PILOTS_KEY, JSON.stringify(trimmedRecentlyForged));
+
 
         onPilotGenerated(newPilot);
         toast({

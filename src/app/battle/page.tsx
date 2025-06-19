@@ -16,18 +16,20 @@ import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { mockSentinels as defaultSentinels } from '@/lib/mockData'; 
+import { mockSentinels as defaultSentinels } from '@/lib/mockData';
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 
 interface OpponentInfo {
   name: string;
-  type: 'qr' | 'sentinel' | 'qr_mecha'; // Added 'qr_mecha'
+  type: 'qr' | 'sentinel' | 'qr_mecha';
   id?: string;
   mechaClass?: string;
-  imageUrl?: string | null; 
+  imageUrl?: string | null;
 }
 
 const PICK_A_FIGHT_COST = 5; // VSD
+const ALL_MECHAS_STORAGE_KEY = 'mechasoul_allMechas';
+const LAST_FORGED_MECHA_KEY = 'lastForgedMecha'; // Still used for quick access if needed, but allMechas is primary
 
 const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   if (!rarity) return 50;
@@ -58,6 +60,38 @@ const processLoadedMecha = (mecha: Mecha): Mecha => {
   };
 };
 
+const getAllUserMechasFromStorage = (): Mecha[] => {
+  if (typeof window === 'undefined') return [];
+  const storedAllMechasRaw = localStorage.getItem(ALL_MECHAS_STORAGE_KEY);
+  if (storedAllMechasRaw) {
+    try {
+      const mechas = JSON.parse(storedAllMechasRaw) as Mecha[];
+      return mechas.map(processLoadedMecha);
+    } catch (e) {
+      console.error("Error parsing allMechas from localStorage", e);
+    }
+  }
+  // Fallback to old keys if new one is empty, for migration
+  const allUserMechasMap = new Map<string, Mecha>();
+  const storedLastForgedMechaRaw = localStorage.getItem(LAST_FORGED_MECHA_KEY);
+  if (storedLastForgedMechaRaw) {
+    try {
+      const forged = JSON.parse(storedLastForgedMechaRaw) as Mecha;
+      allUserMechasMap.set(forged.id, processLoadedMecha(forged));
+    } catch (e) { console.error("Error parsing lastForgedMecha (fallback)", e); }
+  }
+  const recentlyForgedRaw = localStorage.getItem('recentlyForgedMechas');
+  if (recentlyForgedRaw) {
+    try {
+      const recentlyForgedList = JSON.parse(recentlyForgedRaw) as Mecha[];
+      recentlyForgedList.forEach(mecha => {
+        allUserMechasMap.set(mecha.id, processLoadedMecha(mecha));
+      });
+    } catch (e) { console.error("Error parsing recently forged mechas (fallback)", e); }
+  }
+  return Array.from(allUserMechasMap.values());
+};
+
 export default function BattlePage() {
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [opponentInfo, setOpponentInfo] = useState<OpponentInfo | null>(null);
@@ -65,14 +99,13 @@ export default function BattlePage() {
   const router = useRouter();
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
-  
+
   const [playerMecha, setPlayerMecha] = useState<Mecha | null>(null);
   const [playerMechaIdentified, setPlayerMechaIdentified] = useState(false);
   const [mechaIdCode, setMechaIdCode] = useState('');
 
   const [availableSentinels, setAvailableSentinels] = useState<Mecha[]>([]);
   const [canStartBattle, setCanStartBattle] = useState(false);
-
 
   useEffect(() => {
     setIsClient(true);
@@ -84,42 +117,18 @@ export default function BattlePage() {
   const handleLoadPlayerMecha = () => {
     if (typeof window !== 'undefined') {
       if (!mechaIdCode.trim()) {
-        toast({ variant: "destructive", title: "Input Required", description: "Please enter your Mecha ID Code." });
+        toast({ variant: "destructive", title: "Input Required", description: "Please enter your Mecha ID Code (Serial #)." });
         setBattleLog(prev => [...prev, "Error: Mecha ID Code cannot be empty."]);
         setPlayerMechaIdentified(false);
         setPlayerMecha(null);
         setCanStartBattle(false);
         return;
       }
-  
-      let foundMecha: Mecha | null = null;
-      const allUserMechasMap = new Map<string, Mecha>();
-  
-      const storedLastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
-      if (storedLastForgedMechaRaw) {
-        try {
-          const forged = JSON.parse(storedLastForgedMechaRaw) as Mecha;
-          allUserMechasMap.set(forged.id, processLoadedMecha(forged));
-        } catch (e) {
-          console.error("Error parsing lastForgedMecha from localStorage", e);
-        }
-      }
-  
-      const recentlyForgedRaw = localStorage.getItem('recentlyForgedMechas');
-      if (recentlyForgedRaw) {
-        try {
-          const recentlyForgedList = JSON.parse(recentlyForgedRaw) as Mecha[];
-          recentlyForgedList.forEach(mecha => {
-            allUserMechasMap.set(mecha.id, processLoadedMecha(mecha));
-          });
-        } catch (e) {
-          console.error("Error parsing recently forged mechas from localStorage", e);
-        }
-      }
-      
+
+      const allUserMechas = getAllUserMechasFromStorage();
       const targetId = mechaIdCode.trim();
-      foundMecha = allUserMechasMap.get(targetId) || null;
-  
+      const foundMecha = allUserMechas.find(m => m.id === targetId) || null;
+
       if (foundMecha) {
         setPlayerMecha(foundMecha);
         setPlayerMechaIdentified(true);
@@ -137,13 +146,12 @@ export default function BattlePage() {
       }
     }
   };
-  
+
   const handleChangeMecha = () => {
     setPlayerMecha(null);
     setPlayerMechaIdentified(false);
     setMechaIdCode('');
-    // Do not reset opponentInfo here, allow user to change their mecha while opponent is selected
-    setCanStartBattle(false); // Battle can't start until new mecha is confirmed or if opponent needs re-selection
+    setCanStartBattle(false);
     setBattleLog(prev => [...prev, "Player Mecha changed. Please identify your new Mecha."]);
   };
 
@@ -154,34 +162,15 @@ export default function BattlePage() {
 
   const handleScanSuccess = (data: string) => {
     resetOpponentState();
-    setIsScannerOpen(false); 
+    setIsScannerOpen(false);
 
     if (data.startsWith("MechaProfile::")) {
       const mechaId = data.split("::")[1];
       setBattleLog(prev => [...prev, `Scanned Mecha Profile ID: ${mechaId}. Attempting to load as opponent...`]);
 
       if (typeof window !== 'undefined') {
-        let foundOpponentMecha: Mecha | null = null;
-        const allUserMechasMap = new Map<string, Mecha>();
-
-        const storedLastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
-        if (storedLastForgedMechaRaw) {
-          try {
-            const forged = JSON.parse(storedLastForgedMechaRaw) as Mecha;
-            allUserMechasMap.set(forged.id, processLoadedMecha(forged));
-          } catch (e) { console.error("Error parsing lastForgedMecha for opponent", e); }
-        }
-        const recentlyForgedRaw = localStorage.getItem('recentlyForgedMechas');
-        if (recentlyForgedRaw) {
-          try {
-            const recentlyForgedList = JSON.parse(recentlyForgedRaw) as Mecha[];
-            recentlyForgedList.forEach(mecha => {
-              allUserMechasMap.set(mecha.id, processLoadedMecha(mecha));
-            });
-          } catch (e) { console.error("Error parsing recently forged mechas for opponent", e); }
-        }
-        
-        foundOpponentMecha = allUserMechasMap.get(mechaId) || null;
+        const allKnownMechas = [...getAllUserMechasFromStorage(), ...availableSentinels]; // Check user's and sentinels
+        const foundOpponentMecha = allKnownMechas.find(m => m.id === mechaId) || null;
 
         if (foundOpponentMecha) {
           setOpponentInfo({
@@ -197,29 +186,27 @@ export default function BattlePage() {
             setCanStartBattle(true);
           }
         } else {
-          setBattleLog(prev => [...prev, `Error: Scanned Mecha with ID '${mechaId}' not found in local records.`]);
-          toast({ variant: "destructive", title: "Opponent Not Found", description: `Mecha with ID "${mechaId}" not found locally.` });
+          setBattleLog(prev => [...prev, `Error: Scanned Mecha with ID '${mechaId}' not found in known records.`]);
+          toast({ variant: "destructive", title: "Opponent Not Found", description: `Mecha with ID "${mechaId}" not found.` });
         }
       }
-    } else { 
+    } else {
       setOpponentInfo({ name: data, type: 'qr', id: data, imageUrl: null });
       setBattleLog(prev => [...prev, `Scanned generic QR: ${data}. You may need to "Pick a Fight" to engage if player mecha is identified.`]);
       if (playerMechaIdentified) {
-         // For generic QR, user still needs to "Pick a Fight", canStartBattle is false until then
-         setCanStartBattle(false); 
+         setCanStartBattle(false);
       }
     }
   };
 
-
   const handleChallengeSentinel = (sentinel: Mecha) => {
     resetOpponentState();
-    setOpponentInfo({ 
-      name: sentinel.name, 
-      type: 'sentinel', 
-      id: sentinel.id, 
+    setOpponentInfo({
+      name: sentinel.name,
+      type: 'sentinel',
+      id: sentinel.id,
       mechaClass: sentinel.coreClass,
-      imageUrl: sentinel.imageUrl 
+      imageUrl: sentinel.imageUrl
     });
     setBattleLog(prev => [...prev, `Challenging HyperForge Sentinel: ${sentinel.name}`]);
     if (playerMechaIdentified) {
@@ -228,7 +215,7 @@ export default function BattlePage() {
   };
 
   const handlePickAFight = () => {
-    if (!opponentInfo || opponentInfo.type !== 'qr') { // Only for generic QR
+    if (!opponentInfo || opponentInfo.type !== 'qr') {
         toast({ variant: "destructive", title: "Invalid Action", description: "Pick a Fight is for generic QR scanned opponents."});
         return;
     }
@@ -236,22 +223,21 @@ export default function BattlePage() {
         toast({ variant: "destructive", title: "Identify Mecha", description: "Please load your Mecha first."});
         return;
     }
-    setCanStartBattle(true); // Now the battle can start
+    setCanStartBattle(true);
     setBattleLog(prev => [...prev, `You chose to pick a fight with ${opponentInfo.name} for ${PICK_A_FIGHT_COST} VSD (simulated).`]);
     toast({ title: "Fight Initiated!", description: `You are forcing a battle with ${opponentInfo.name}. Cost: ${PICK_A_FIGHT_COST} VSD (Simulated).` });
   };
 
-
   const saveBattleRecord = (record: BattleRecord) => {
     if (!playerMecha) return;
 
-    let mechaToUpdate = { ...playerMecha }; 
+    let mechaToUpdate = { ...playerMecha };
     if (!mechaToUpdate.battleHistory) {
       mechaToUpdate.battleHistory = [];
     }
-    mechaToUpdate.battleHistory.unshift(record); 
-    
-    if (typeof mechaToUpdate.marketValue !== 'number') { 
+    mechaToUpdate.battleHistory.unshift(record);
+
+    if (typeof mechaToUpdate.marketValue !== 'number') {
       mechaToUpdate.marketValue = getInitialMarketValueByRarity(mechaToUpdate.rarity);
     }
     switch (record.result) {
@@ -262,34 +248,49 @@ export default function BattlePage() {
         mechaToUpdate.marketValue += 5;
         break;
       case 'Defeat':
-        mechaToUpdate.marketValue += 2; 
+        mechaToUpdate.marketValue += 2;
         break;
     }
 
-    setPlayerMecha(mechaToUpdate); 
-    
-    const lastForgedRaw = localStorage.getItem('lastForgedMecha');
-    if (lastForgedRaw) {
-        try {
-            const lastForged = JSON.parse(lastForgedRaw) as Mecha;
-            if (lastForged.id === mechaToUpdate.id) {
-                localStorage.setItem('lastForgedMecha', JSON.stringify(mechaToUpdate));
-            }
-        } catch (e) { console.error("Error updating lastForgedMecha", e); }
-    }
-    
-    const recentlyForgedRaw = localStorage.getItem('recentlyForgedMechas');
-    if (recentlyForgedRaw) {
-        try {
-            let recentlyForged: Mecha[] = JSON.parse(recentlyForgedRaw);
-            const index = recentlyForged.findIndex(m => m.id === mechaToUpdate.id);
-            if (index !== -1) {
-                recentlyForged[index] = mechaToUpdate;
-                localStorage.setItem('recentlyForgedMechas', JSON.stringify(recentlyForged));
-            }
-        } catch (e) {
-            console.error("Error updating battle record in recentlyForgedMechas", e);
-        }
+    setPlayerMecha(mechaToUpdate); // Update local state for immediate UI feedback
+
+    // Update in allMechas list in localStorage
+    if (typeof window !== 'undefined') {
+      const allMechas = getAllUserMechasFromStorage();
+      const index = allMechas.findIndex(m => m.id === mechaToUpdate.id);
+      if (index !== -1) {
+        allMechas[index] = mechaToUpdate;
+        localStorage.setItem(ALL_MECHAS_STORAGE_KEY, JSON.stringify(allMechas));
+      } else {
+        // If somehow not in allMechas but it's the playerMecha, add it.
+        localStorage.setItem(ALL_MECHAS_STORAGE_KEY, JSON.stringify([...allMechas, mechaToUpdate]));
+      }
+
+      // Update lastForgedMecha if it's the one being updated
+      const lastForgedRaw = localStorage.getItem(LAST_FORGED_MECHA_KEY);
+      if (lastForgedRaw) {
+          try {
+              const lastForged = JSON.parse(lastForgedRaw) as Mecha;
+              if (lastForged.id === mechaToUpdate.id) {
+                  localStorage.setItem(LAST_FORGED_MECHA_KEY, JSON.stringify(mechaToUpdate));
+              }
+          } catch (e) { console.error("Error updating lastForgedMecha", e); }
+      }
+
+      // Also update in recentlyForgedMechas if it exists there
+      const recentlyForgedRaw = localStorage.getItem('recentlyForgedMechas');
+      if (recentlyForgedRaw) {
+          try {
+              let recentlyForged: Mecha[] = JSON.parse(recentlyForgedRaw);
+              const recentIndex = recentlyForged.findIndex(m => m.id === mechaToUpdate.id);
+              if (recentIndex !== -1) {
+                  recentlyForged[recentIndex] = mechaToUpdate;
+                  localStorage.setItem('recentlyForgedMechas', JSON.stringify(recentlyForged));
+              }
+          } catch (e) {
+              console.error("Error updating battle record in recentlyForgedMechas", e);
+          }
+      }
     }
     toast({ title: "Battle Record Saved", description: `History & Market Value updated for ${mechaToUpdate.name}. New Value: ${mechaToUpdate.marketValue} VSD.` });
   };
@@ -310,17 +311,17 @@ export default function BattlePage() {
       toast({ variant: "destructive", title: "Battle Error", description: "Battle conditions not met." });
       return;
     }
-    
+
     setBattleLog(prev => [...prev, `--- Battle Start: ${playerMecha.name} vs ${opponentInfo.name} ---`]);
-    
+
     const results: BattleRecord['result'][] = ['Victory', 'Defeat', 'Draw'];
     const battleResult = results[Math.floor(Math.random() * results.length)];
-    
-    let currentLog: string[] = []; 
+
+    let currentLog: string[] = [];
     currentLog.push(`${playerMecha.name} engages ${opponentInfo.name}!`);
     currentLog.push(`${playerMecha.name} attacks! Deals ${Math.floor(Math.random() * 50) + 10} damage.`);
     currentLog.push(`${opponentInfo.name} retaliates! Deals ${Math.floor(Math.random() * 50) + 10} damage.`);
-    
+
     if (battleResult === 'Victory') {
       currentLog.push(`${playerMecha.name} emerges VICTORIOUS! Market Value Increased.`);
     } else if (battleResult === 'Defeat') {
@@ -329,7 +330,7 @@ export default function BattlePage() {
       currentLog.push(`The battle ends in a DRAW! Market Value increased.`);
     }
     currentLog.push(`--- Battle End ---`);
-    
+
     setBattleLog(prev => [...prev, ...currentLog]);
 
     const battleDetails = opponentInfo.type === 'sentinel' ? `Challenged HyperForge Sentinel: ${opponentInfo.name}` :
@@ -337,7 +338,7 @@ export default function BattlePage() {
                           `Picked fight with generic QR target: ${opponentInfo.name}`;
 
     const record: BattleRecord = {
-      id: crypto.randomUUID(), 
+      id: crypto.randomUUID(),
       opponentName: opponentInfo.name,
       opponentImageUrl: (opponentInfo.type === 'sentinel' || opponentInfo.type === 'qr_mecha') ? opponentInfo.imageUrl || undefined : undefined,
       opponentMechaClass: (opponentInfo.type === 'sentinel' || opponentInfo.type === 'qr_mecha') ? opponentInfo.mechaClass : 'Unknown Class',
@@ -348,7 +349,7 @@ export default function BattlePage() {
       details: battleDetails
     };
     saveBattleRecord(record);
-    setCanStartBattle(false); 
+    setCanStartBattle(false);
   };
 
   const playerDisplayMecha = playerMecha || { name: "Identify Your Mecha", imageUrl: null, coreClass: "Unknown", marketValue: 0, id: '', rarity: 'Common', description: '' };
@@ -360,7 +361,7 @@ export default function BattlePage() {
     <div className="space-y-8">
       <PageTitle
         title="Battle Hub"
-        subtitle="Identify your Mecha, then challenge opponents or scan their QR to fight."
+        subtitle="Identify your Mecha by its Serial # (ID Code), then challenge opponents or scan their QR to fight."
         icon={<Swords size={36} />}
       />
 
@@ -376,19 +377,19 @@ export default function BattlePage() {
               {!playerMechaIdentified ? (
                 <>
                   <div>
-                    <Label htmlFor="mechaIdCode" className="text-sm">Enter Your Mecha ID Code</Label>
-                    <Input 
-                      id="mechaIdCode" 
-                      type="text" 
-                      placeholder="e.g., MECHA-XYZ-123" 
+                    <Label htmlFor="mechaIdCode" className="text-sm">Enter Your Mecha Serial # (ID Code)</Label>
+                    <Input
+                      id="mechaIdCode"
+                      type="text"
+                      placeholder="e.g., mecha-xyz-123"
                       value={mechaIdCode}
                       onChange={(e) => setMechaIdCode(e.target.value)}
                       className="mt-1"
                     />
-                    <p className="text-xs text-muted-foreground mt-1">Find your Mecha's ID in its details page.</p>
+                    <p className="text-xs text-muted-foreground mt-1">Find your Mecha's Serial # on its details page or "My Mechas" hangar.</p>
                   </div>
                   <Button onClick={handleLoadPlayerMecha} className="w-full bg-primary hover:bg-primary/90">
-                    <LogIn className="mr-2 h-5 w-5" /> Load Mecha by ID
+                    <LogIn className="mr-2 h-5 w-5" /> Load Mecha by Serial #
                   </Button>
                 </>
               ) : (
@@ -438,13 +439,13 @@ export default function BattlePage() {
                         </AlertDescription>
                     </Alert>
                 )}
-                
+
                 {canStartBattle && playerMechaIdentified && opponentInfo && (
                    <Button onClick={simulateBattle} size="lg" className="w-full bg-primary hover:bg-primary/80 mt-4">
                       <Swords className="mr-2 h-5 w-5" /> Start Simulated Battle
                   </Button>
                 )}
-                
+
                 {!opponentInfo && playerMechaIdentified && (
                     <Alert variant="default" className="border-accent/30 bg-accent/10 mt-4">
                         <Info className="h-5 w-5 text-accent" />

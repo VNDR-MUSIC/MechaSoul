@@ -4,7 +4,7 @@
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, Dices, AlertTriangle, UserRoundPlus, Users } from 'lucide-react';
-import { generatePilot } from '@/lib/actions'; 
+import { generatePilot } from '@/lib/actions';
 import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, PilotSex } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
@@ -25,7 +25,20 @@ const randomPilotThemes = [
   "A charismatic leader who inspires their squad."
 ];
 
+const RECENTLY_FORGED_PILOTS_KEY = 'recentlyForgedPilots';
+const ALL_PILOTS_STORAGE_KEY = 'mechasoul_allPilots';
+const LAST_FORGED_PILOT_KEY = 'lastForgedPilot';
 const MAX_RECENT_PILOTS_LOG = 15;
+
+const upsertItemInList = <T extends { id: string }>(item: T, list: T[]): T[] => {
+  const existingIndex = list.findIndex(i => i.id === item.id);
+  if (existingIndex > -1) {
+    list[existingIndex] = item;
+  } else {
+    list.unshift(item);
+  }
+  return list;
+};
 
 export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSectionProps) {
   const [isForging, startForgingTransition] = useTransition();
@@ -53,27 +66,32 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
           id: pilotId,
           name: result.name,
           species: result.species,
-          sex: result.sex, // AI will determine this, possibly influenced by sexPreference
+          sex: result.sex,
           avatarUrl: result.avatarUrl,
           backstory: result.backstory,
           pronouns: result.pronouns,
           pilotTrait: result.pilotTrait,
         };
 
-        let currentRecentlyForged: Pilot[] = [];
-        const storedRecently = localStorage.getItem('recentlyForgedPilots');
-        if (storedRecently) {
-          try {
-            currentRecentlyForged = JSON.parse(storedRecently) as Pilot[];
-          } catch (e) { console.error("Error parsing recentlyForgedPilots from localStorage", e); }
+        localStorage.setItem(LAST_FORGED_PILOT_KEY, JSON.stringify(newPilot));
+
+        let allPilots: Pilot[] = [];
+        const storedAllPilotsRaw = localStorage.getItem(ALL_PILOTS_STORAGE_KEY);
+        if (storedAllPilotsRaw) {
+          try { allPilots = JSON.parse(storedAllPilotsRaw); } catch (e) { console.error("Error parsing allPilots", e); }
         }
-        currentRecentlyForged.unshift(newPilot);
-        const uniqueRecentlyForged = currentRecentlyForged.filter((pilot, index, self) =>
-          index === self.findIndex((p) => p.id === pilot.id)
-        );
-        const trimmedRecentlyForged = uniqueRecentlyForged.slice(0, MAX_RECENT_PILOTS_LOG);
-        localStorage.setItem('recentlyForgedPilots', JSON.stringify(trimmedRecentlyForged));
-        localStorage.setItem('lastForgedPilot', JSON.stringify(newPilot));
+        allPilots = upsertItemInList(newPilot, allPilots);
+        localStorage.setItem(ALL_PILOTS_STORAGE_KEY, JSON.stringify(allPilots));
+
+
+        let recentlyForged: Pilot[] = [];
+        const storedRecentlyRaw = localStorage.getItem(RECENTLY_FORGED_PILOTS_KEY);
+        if (storedRecentlyRaw) {
+          try { recentlyForged = JSON.parse(storedRecentlyRaw); } catch (e) { console.error("Error parsing recentlyForgedPilots", e); }
+        }
+        recentlyForged = upsertItemInList(newPilot, recentlyForged);
+        const trimmedRecentlyForged = recentlyForged.slice(0, MAX_RECENT_PILOTS_LOG);
+        localStorage.setItem(RECENTLY_FORGED_PILOTS_KEY, JSON.stringify(trimmedRecentlyForged));
 
         onPilotGenerated(newPilot);
         toast({

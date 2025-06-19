@@ -10,13 +10,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Loader2, Sparkles, AlertTriangle } from 'lucide-react';
-import { generateMechaDesign } from '@/lib/actions'; 
+import { generateMechaDesign } from '@/lib/actions';
 import type { GenerateMechaBotInput, GenerateMechaBotOutput as FlowOutput, Mecha } from '@/lib/types'; // Use FlowOutput for the direct result
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
 import { v4 as uuidv4 } from 'uuid';
-
 
 const formSchema = z.object({
   designPrompt: z.string().min(10, "Prompt must be at least 10 characters long.").max(500, "Prompt cannot exceed 500 characters."),
@@ -29,9 +28,11 @@ interface ForgeFormProps {
   onMechaGenerated: (mecha: Mecha) => void;
 }
 
+const RECENTLY_FORGED_MECHAS_KEY = 'recentlyForgedMechas';
+const ALL_MECHAS_STORAGE_KEY = 'mechasoul_allMechas';
+const LAST_FORGED_MECHA_KEY = 'lastForgedMecha';
 const MAX_RECENT_FORGED_LOG = 7;
 
-// This function maps rarity strings to numerical market values
 const getInitialMarketValueByRarity = (rarity: Mecha['rarity']): number => {
   switch (rarity) {
     case 'Common': return 50;
@@ -40,16 +41,14 @@ const getInitialMarketValueByRarity = (rarity: Mecha['rarity']): number => {
     case 'Legendary': return 200;
     case 'Mythic': return 300;
     case 'Oni': return 500;
-    case "Founder's Legacy": return 250; // Specific value for founder's type
-    default: return 50; // Default for any unhandled cases
+    case "Founder's Legacy": return 250;
+    default: return 50;
   }
 };
 
-// Function to determine rarity based on generated description or other factors (simplified)
 const determineRarityFromAI = (description: string, designPhilosophy: string): Mecha['rarity'] => {
     const descLower = description.toLowerCase();
     const philosophyLower = designPhilosophy.toLowerCase();
-
     if (descLower.includes("prototype") || descLower.includes("experimental") || philosophyLower.includes("unstable power")) return 'Mythic';
     if (descLower.includes("legendary") || descLower.includes("ancient tech") || philosophyLower.includes("unparalleled")) return 'Legendary';
     if (descLower.includes("advanced alloy") || descLower.includes("elite unit") || philosophyLower.includes("superior design")) return 'Epic';
@@ -57,7 +56,6 @@ const determineRarityFromAI = (description: string, designPhilosophy: string): M
     return 'Common';
 };
 
-// Function to assign a core class based on keywords (simplified)
 const assignCoreClassFromAI = (description: string): string => {
     const descLower = description.toLowerCase();
     if (descLower.includes("heavy armor") || descLower.includes("tank") || descLower.includes("fortress")) return 'Juggernaut';
@@ -67,9 +65,18 @@ const assignCoreClassFromAI = (description: string): string => {
     if (descLower.includes("stealth") || descLower.includes("cloak") || descLower.includes("infiltrator")) return 'Infiltrator';
     if (descLower.includes("artillery") || descLower.includes("bombardment") || descLower.includes("missiles")) return 'Artillery';
     if (descLower.includes("support") || descLower.includes("repair") || descLower.includes("shielding allies")) return 'Support';
-    return 'Versatile Frame'; // Default class
+    return 'Versatile Frame';
 };
 
+const upsertItemInList = <T extends { id: string }>(item: T, list: T[]): T[] => {
+  const existingIndex = list.findIndex(i => i.id === item.id);
+  if (existingIndex > -1) {
+    list[existingIndex] = item; // Update if exists
+  } else {
+    list.unshift(item); // Add to beginning for "recent" feel, or push for chronological
+  }
+  return list;
+};
 
 export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
   const [isForging, startForgingTransition] = useTransition();
@@ -88,60 +95,63 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
     setError(null);
     startForgingTransition(async () => {
       try {
-        const input: GenerateMechaBotInput = { 
+        const input: GenerateMechaBotInput = {
           designPrompt: data.designPrompt,
           botName: data.botName || undefined
         };
-        
-        const result: FlowOutput = await generateMechaDesign(input); // generateMechaDesign now returns the richer FlowOutput
-        
+
+        const result: FlowOutput = await generateMechaDesign(input);
+
         const mechaId = `mecha-${uuidv4()}`;
         const rarity = determineRarityFromAI(result.description, result.designPhilosophy);
         const coreClass = assignCoreClassFromAI(result.description);
-        
+
         const newMecha: Mecha = {
-          id: mechaId, 
-          name: result.botName, 
-          coreClass: coreClass, 
+          id: mechaId,
+          name: result.botName,
+          coreClass: coreClass,
           rarity: rarity,
           description: result.description,
           backstory: result.backstory,
           designPhilosophy: result.designPhilosophy,
           imageUrl: result.botImage,
           qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`,
-          stats: { // Base stats, could be influenced by rarity/class in a more complex system
+          stats: {
             power: 50 + (rarity === 'Epic' ? 10 : rarity === 'Legendary' ? 20 : 0),
             armor: 50 + (rarity === 'Epic' ? 10 : rarity === 'Legendary' ? 20 : 0),
-            speed: 50, 
-            syncRate: 50, 
+            speed: 50,
+            syncRate: 50,
             luck: 50,
           },
           marketValue: getInitialMarketValueByRarity(rarity),
           battleHistory: [],
-          // voiceLines will be generated separately if needed
         };
-        
-        localStorage.setItem('lastForgedMecha', JSON.stringify(newMecha));
 
-        let currentRecentlyForged: Mecha[] = [];
-        const storedRecently = localStorage.getItem('recentlyForgedMechas');
-        if (storedRecently) {
-          try {
-            currentRecentlyForged = JSON.parse(storedRecently) as Mecha[];
-          } catch (e) { console.error("Error parsing recentlyForgedMechas from localStorage", e); }
+        // Save to last forged
+        localStorage.setItem(LAST_FORGED_MECHA_KEY, JSON.stringify(newMecha));
+
+        // Save to all mechas list
+        let allMechas: Mecha[] = [];
+        const storedAllMechasRaw = localStorage.getItem(ALL_MECHAS_STORAGE_KEY);
+        if (storedAllMechasRaw) {
+          try { allMechas = JSON.parse(storedAllMechasRaw); } catch (e) { console.error("Error parsing allMechas", e); }
         }
-        currentRecentlyForged.unshift(newMecha);
-        const uniqueRecentlyForged = currentRecentlyForged.filter((mecha, index, self) =>
-          index === self.findIndex((m) => m.id === mecha.id)
-        );
-        const trimmedRecentlyForged = uniqueRecentlyForged.slice(0, MAX_RECENT_FORGED_LOG);
-        localStorage.setItem('recentlyForgedMechas', JSON.stringify(trimmedRecentlyForged));
-        
-        // Update preferred icon if rare enough
+        allMechas = upsertItemInList(newMecha, allMechas);
+        localStorage.setItem(ALL_MECHAS_STORAGE_KEY, JSON.stringify(allMechas));
+
+        // Update recently forged (capped list for gallery)
+        let recentlyForged: Mecha[] = [];
+        const storedRecentlyRaw = localStorage.getItem(RECENTLY_FORGED_MECHAS_KEY);
+        if (storedRecentlyRaw) {
+          try { recentlyForged = JSON.parse(storedRecentlyRaw); } catch (e) { console.error("Error parsing recentlyForgedMechas", e); }
+        }
+        recentlyForged = upsertItemInList(newMecha, recentlyForged);
+        const trimmedRecentlyForged = recentlyForged.slice(0, MAX_RECENT_FORGED_LOG);
+        localStorage.setItem(RECENTLY_FORGED_MECHAS_KEY, JSON.stringify(trimmedRecentlyForged));
+
         if (['Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"].includes(newMecha.rarity)) {
             localStorage.setItem('preferredMechaTokenIcon', JSON.stringify({ imageUrl: newMecha.imageUrl, name: newMecha.name }));
         }
-
 
         onMechaGenerated(newMecha);
         toast({

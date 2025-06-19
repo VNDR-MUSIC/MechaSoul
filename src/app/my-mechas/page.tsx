@@ -11,6 +11,10 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
+const ALL_MECHAS_STORAGE_KEY = 'mechasoul_allMechas';
+const LAST_FORGED_MECHA_KEY = 'lastForgedMecha'; // Still used for quick access if needed
+const RECENTLY_FORGED_MECHAS_KEY = 'recentlyForgedMechas'; // For gallery on forge page
+
 const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   if (!rarity) return 50;
   switch (rarity) {
@@ -25,6 +29,51 @@ const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   }
 };
 
+const processMechaForDisplay = (mecha: Mecha): Mecha => {
+  return {
+    ...mecha,
+    qrCodeUrl: mecha.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mecha.id}`,
+    pilot: mecha.pilot || undefined,
+    backstory: mecha.backstory || "No detailed backstory available.",
+    designPhilosophy: mecha.designPhilosophy || "Standard HyperForge construction.",
+    battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
+    marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
+  };
+};
+
+const getAllUserMechasFromStorage = (): Mecha[] => {
+  if (typeof window === 'undefined') return [];
+  const storedAllMechasRaw = localStorage.getItem(ALL_MECHAS_STORAGE_KEY);
+  if (storedAllMechasRaw) {
+    try {
+      const mechas = JSON.parse(storedAllMechasRaw) as Mecha[];
+      return mechas.map(processMechaForDisplay);
+    } catch (e) {
+      console.error("Error parsing allMechas from localStorage", e);
+    }
+  }
+   // Fallback for users who might have data under old keys
+  const allUserMechasMap = new Map<string, Mecha>();
+  const storedLastForgedMechaRaw = localStorage.getItem(LAST_FORGED_MECHA_KEY);
+  if (storedLastForgedMechaRaw) {
+    try {
+      const forged = JSON.parse(storedLastForgedMechaRaw) as Mecha;
+      allUserMechasMap.set(forged.id, processMechaForDisplay(forged));
+    } catch (e) { console.error("Error parsing lastForgedMecha (fallback)", e); }
+  }
+  const recentlyForgedRaw = localStorage.getItem(RECENTLY_FORGED_MECHAS_KEY);
+  if (recentlyForgedRaw) {
+    try {
+      const recentlyForgedList = JSON.parse(recentlyForgedRaw) as Mecha[];
+      recentlyForgedList.forEach(mecha => {
+        allUserMechasMap.set(mecha.id, processMechaForDisplay(mecha));
+      });
+    } catch (e) { console.error("Error parsing recently forged mechas (fallback)", e); }
+  }
+  return Array.from(allUserMechasMap.values());
+};
+
+
 export default function MyMechasPage() {
   const [myMechas, setMyMechas] = useState<Mecha[]>([]);
   const [selectedMecha, setSelectedMecha] = useState<Mecha | null>(null);
@@ -36,58 +85,15 @@ export default function MyMechasPage() {
   }, []);
 
   useEffect(() => {
-    const loadMechas = () => {
-      const allUserMechasMap = new Map<string, Mecha>();
-
-      const processMecha = (mecha: Mecha): Mecha => {
-        return {
-          ...mecha,
-          qrCodeUrl: mecha.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mecha.id}`,
-          pilot: mecha.pilot || undefined,
-          backstory: mecha.backstory || "No detailed backstory available.",
-          designPhilosophy: mecha.designPhilosophy || "Standard HyperForge construction.",
-          battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
-          marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
-        };
-      };
-      
-      const storedLastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
-      if (storedLastForgedMechaRaw) {
-          try {
-              const forged = JSON.parse(storedLastForgedMechaRaw) as Mecha;
-              allUserMechasMap.set(forged.id, processMecha(forged));
-          } catch (e) {
-              console.error("Error parsing forged mecha from localStorage on My Mechas page", e);
-          }
-      }
-      
-      const recentlyForgedRaw = localStorage.getItem('recentlyForgedMechas');
-      if (recentlyForgedRaw) {
-        try {
-            const recentlyForgedList = JSON.parse(recentlyForgedRaw) as Mecha[];
-            recentlyForgedList.forEach(mecha => {
-                allUserMechasMap.set(mecha.id, processMecha(mecha)); // processMecha will handle defaults, Map handles uniqueness
-            });
-        } catch (e) {
-            console.error("Error parsing recently forged mechas on My Mechas page", e);
-        }
-      }
-
-      setMyMechas(Array.from(allUserMechasMap.values()).sort((a,b) => b.marketValue - a.marketValue));
-    };
-
     if (isClient) {
-        loadMechas();
+      const allMechas = getAllUserMechasFromStorage();
+      setMyMechas(allMechas.sort((a, b) => b.marketValue - a.marketValue));
     }
   }, [isClient]);
 
 
   const viewMechaDetails = (mecha: Mecha) => {
-    const mechaWithInitializedData = {
-        ...mecha,
-        battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
-        marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
-    };
+    const mechaWithInitializedData = processMechaForDisplay(mecha);
     setSelectedMecha(mechaWithInitializedData);
     setIsSheetOpen(true);
   };
@@ -95,46 +101,49 @@ export default function MyMechasPage() {
   const handleSheetClose = (updatedMechaFromSheet?: Mecha) => {
     setIsSheetOpen(false);
     if (updatedMechaFromSheet) {
-        const fullyUpdatedMecha = { 
-            ...updatedMechaFromSheet, 
-            battleHistory: Array.isArray(updatedMechaFromSheet.battleHistory) ? updatedMechaFromSheet.battleHistory : [],
-            marketValue: typeof updatedMechaFromSheet.marketValue === 'number' ? updatedMechaFromSheet.marketValue : getInitialMarketValueByRarity(updatedMechaFromSheet.rarity)
-        };
+      const fullyUpdatedMecha = processMechaForDisplay(updatedMechaFromSheet);
 
-        setMyMechas(prevMechas =>
-            prevMechas.map(m =>
-                m.id === fullyUpdatedMecha.id ? fullyUpdatedMecha : m
-            ).sort((a,b) => b.marketValue - a.marketValue)
-        );
-        
-        // Update localStorage for lastForgedMecha if it's the one being updated
-        const lastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
+      setMyMechas(prevMechas =>
+        prevMechas.map(m =>
+          m.id === fullyUpdatedMecha.id ? fullyUpdatedMecha : m
+        ).sort((a,b) => b.marketValue - a.marketValue)
+      );
+
+      // Update localStorage for allMechas
+      if (typeof window !== 'undefined') {
+        const allMechas = getAllUserMechasFromStorage(); // Get current full list
+        const index = allMechas.findIndex(m => m.id === fullyUpdatedMecha.id);
+        if (index !== -1) {
+          allMechas[index] = fullyUpdatedMecha;
+          localStorage.setItem(ALL_MECHAS_STORAGE_KEY, JSON.stringify(allMechas));
+        } else {
+          // This case should ideally not happen if loaded correctly, but as a fallback:
+          localStorage.setItem(ALL_MECHAS_STORAGE_KEY, JSON.stringify([...allMechas, fullyUpdatedMecha]));
+        }
+
+        // Update lastForgedMecha if it's the one being updated
+        const lastForgedMechaRaw = localStorage.getItem(LAST_FORGED_MECHA_KEY);
         if (lastForgedMechaRaw) {
             try {
                 const lastForged = JSON.parse(lastForgedMechaRaw) as Mecha;
                 if (lastForged.id === fullyUpdatedMecha.id) {
-                    localStorage.setItem('lastForgedMecha', JSON.stringify(fullyUpdatedMecha));
+                    localStorage.setItem(LAST_FORGED_MECHA_KEY, JSON.stringify(fullyUpdatedMecha));
                 }
             } catch(e) { console.error(e); }
         }
         // Update in recentlyForgedMechas as well
-        const recentlyForgedRaw = localStorage.getItem('recentlyForgedMechas');
+        const recentlyForgedRaw = localStorage.getItem(RECENTLY_FORGED_MECHAS_KEY);
         if (recentlyForgedRaw) {
             try {
-                let recentlyForgedList = JSON.parse(recentlyForgedRaw) as Mecha[];
-                const index = recentlyForgedList.findIndex(m => m.id === fullyUpdatedMecha.id);
-                if (index !== -1) {
-                    recentlyForgedList[index] = fullyUpdatedMecha;
-                    localStorage.setItem('recentlyForgedMechas', JSON.stringify(recentlyForgedList));
-                } else { // If it wasn't in recent but is lastForged, add it to recent
-                    const lastForged = JSON.parse(localStorage.getItem('lastForgedMecha') || '{}') as Mecha;
-                    if (lastForged.id === fullyUpdatedMecha.id) {
-                        recentlyForgedList.unshift(fullyUpdatedMecha); // Add to start
-                        localStorage.setItem('recentlyForgedMechas', JSON.stringify(recentlyForgedList.slice(0, 15))); // Keep recent list tidy
-                    }
+                let recentlyForgedList: Mecha[] = JSON.parse(recentlyForgedRaw);
+                const recentIndex = recentlyForgedList.findIndex(m => m.id === fullyUpdatedMecha.id);
+                if (recentIndex !== -1) {
+                    recentlyForgedList[recentIndex] = fullyUpdatedMecha;
+                    localStorage.setItem(RECENTLY_FORGED_MECHAS_KEY, JSON.stringify(recentlyForgedList));
                 }
             } catch(e) { console.error(e); }
         }
+      }
     }
     setSelectedMecha(null);
   };
@@ -190,26 +199,9 @@ export default function MyMechasPage() {
           isOpen={isSheetOpen}
           onOpenChange={(open) => {
             if (!open) {
-                let potentiallyUpdatedMecha = selectedMecha;
-                const lastForgedRaw = localStorage.getItem('lastForgedMecha');
-                if (lastForgedRaw) {
-                    try {
-                        const lastForged = JSON.parse(lastForgedRaw) as Mecha;
-                        if (lastForged.id === selectedMecha.id) {
-                            potentiallyUpdatedMecha = lastForged;
-                        }
-                    } catch (e) { /* ignore error */ }
-                }
-                const recentlyForgedRawLS = localStorage.getItem('recentlyForgedMechas');
-                if (recentlyForgedRawLS) {
-                     try {
-                        const recentlyForgedListLS = JSON.parse(recentlyForgedRawLS) as Mecha[];
-                        const foundInRecent = recentlyForgedListLS.find(m => m.id === selectedMecha.id);
-                        if (foundInRecent) {
-                            potentiallyUpdatedMecha = foundInRecent;
-                        }
-                    } catch (e) { /* ignore error */ }
-                }
+                // Refresh selectedMecha from the potentially updated master list before closing
+                const allMechas = getAllUserMechasFromStorage();
+                const potentiallyUpdatedMecha = allMechas.find(m => m.id === selectedMecha.id) || selectedMecha;
                 handleSheetClose(potentiallyUpdatedMecha);
             } else {
                 setIsSheetOpen(open);

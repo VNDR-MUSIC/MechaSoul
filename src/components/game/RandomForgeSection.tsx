@@ -4,7 +4,7 @@
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, Dices, AlertTriangle, Sparkles } from 'lucide-react';
-import { generateMechaDesign } from '@/lib/actions'; 
+import { generateMechaDesign } from '@/lib/actions';
 import type { GenerateMechaBotInput, GenerateMechaBotOutput as FlowOutput, Mecha } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
@@ -23,6 +23,10 @@ const randomPromptThemes = [
   "A mysterious, alien-tech inspired Mecha with bio-luminescent parts, GITS anime style."
 ];
 
+const RECENTLY_FORGED_MECHAS_KEY = 'recentlyForgedMechas';
+const ALL_MECHAS_STORAGE_KEY = 'mechasoul_allMechas';
+const LAST_FORGED_MECHA_KEY = 'lastForgedMecha';
+const MAX_RECENT_FORGED_LOG = 7;
 
 const getInitialMarketValueByRarity = (rarity: Mecha['rarity']): number => {
   switch (rarity) {
@@ -59,7 +63,15 @@ const assignCoreClassFromAI = (description: string): string => {
     return 'Versatile Frame';
 };
 
-const MAX_RECENT_FORGED_LOG = 7;
+const upsertItemInList = <T extends { id: string }>(item: T, list: T[]): T[] => {
+  const existingIndex = list.findIndex(i => i.id === item.id);
+  if (existingIndex > -1) {
+    list[existingIndex] = item;
+  } else {
+    list.unshift(item);
+  }
+  return list;
+};
 
 export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps) {
   const [isForging, startForgingTransition] = useTransition();
@@ -71,16 +83,16 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
     startForgingTransition(async () => {
       try {
         const randomTheme = randomPromptThemes[Math.floor(Math.random() * randomPromptThemes.length)];
-        const input: GenerateMechaBotInput = { 
+        const input: GenerateMechaBotInput = {
           designPrompt: `Generate a random Mecha based on the theme: "${randomTheme}". Surprise me with its specific features and name.`
         };
-        
+
         const result: FlowOutput = await generateMechaDesign(input);
 
         const mechaId = `mecha-${uuidv4()}`;
         const rarity = determineRarityFromAI(result.description, result.designPhilosophy);
         const coreClass = assignCoreClassFromAI(result.description);
-        
+
         const newMecha: Mecha = {
           id: mechaId,
           name: result.botName,
@@ -92,31 +104,34 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
           imageUrl: result.botImage,
           qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`,
           stats: {
-            power: 40 + Math.floor(Math.random() * 21), // 40-60
-            armor: 40 + Math.floor(Math.random() * 21), // 40-60
-            speed: 40 + Math.floor(Math.random() * 21), // 40-60
-            syncRate: 40 + Math.floor(Math.random() * 21), // 40-60
-            luck: 30 + Math.floor(Math.random() * 41), // 30-70
+            power: 40 + Math.floor(Math.random() * 21),
+            armor: 40 + Math.floor(Math.random() * 21),
+            speed: 40 + Math.floor(Math.random() * 21),
+            syncRate: 40 + Math.floor(Math.random() * 21),
+            luck: 30 + Math.floor(Math.random() * 41),
           },
           marketValue: getInitialMarketValueByRarity(rarity),
           battleHistory: [],
         };
 
-        localStorage.setItem('lastForgedMecha', JSON.stringify(newMecha));
+        localStorage.setItem(LAST_FORGED_MECHA_KEY, JSON.stringify(newMecha));
 
-        let currentRecentlyForged: Mecha[] = [];
-        const storedRecently = localStorage.getItem('recentlyForgedMechas');
-        if (storedRecently) {
-          try {
-            currentRecentlyForged = JSON.parse(storedRecently) as Mecha[];
-          } catch (e) { console.error("Error parsing recentlyForgedMechas from localStorage", e); }
+        let allMechas: Mecha[] = [];
+        const storedAllMechasRaw = localStorage.getItem(ALL_MECHAS_STORAGE_KEY);
+        if (storedAllMechasRaw) {
+          try { allMechas = JSON.parse(storedAllMechasRaw); } catch (e) { console.error("Error parsing allMechas", e); }
         }
-        currentRecentlyForged.unshift(newMecha);
-        const uniqueRecentlyForged = currentRecentlyForged.filter((mecha, index, self) =>
-          index === self.findIndex((m) => m.id === mecha.id)
-        );
-        const trimmedRecentlyForged = uniqueRecentlyForged.slice(0, MAX_RECENT_FORGED_LOG);
-        localStorage.setItem('recentlyForgedMechas', JSON.stringify(trimmedRecentlyForged));
+        allMechas = upsertItemInList(newMecha, allMechas);
+        localStorage.setItem(ALL_MECHAS_STORAGE_KEY, JSON.stringify(allMechas));
+
+        let recentlyForged: Mecha[] = [];
+        const storedRecentlyRaw = localStorage.getItem(RECENTLY_FORGED_MECHAS_KEY);
+        if (storedRecentlyRaw) {
+          try { recentlyForged = JSON.parse(storedRecentlyRaw); } catch (e) { console.error("Error parsing recentlyForgedMechas", e); }
+        }
+        recentlyForged = upsertItemInList(newMecha, recentlyForged);
+        const trimmedRecentlyForged = recentlyForged.slice(0, MAX_RECENT_FORGED_LOG);
+        localStorage.setItem(RECENTLY_FORGED_MECHAS_KEY, JSON.stringify(trimmedRecentlyForged));
 
         onMechaGenerated(newMecha);
         toast({
