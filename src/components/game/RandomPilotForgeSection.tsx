@@ -5,13 +5,13 @@ import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, Dices, AlertTriangle, UserRoundPlus, Users } from 'lucide-react';
 import { generatePilot } from '@/lib/actions';
-import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, PilotSex, StatBoostType } from '@/lib/types';
+import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, PilotSex } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
-import { db } from '@/lib/firebase'; // Import Firestore instance
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore'; // Import Firestore functions
-import { useAuth } from '@/contexts/AuthContext'; // Optional: for userId
+import { db } from '@/lib/firebase'; 
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore'; 
+import { useAuth } from '@/contexts/AuthContext'; 
 
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 
@@ -30,7 +30,6 @@ const randomPilotThemes = [
   "A charismatic leader who inspires their squad, slightly improving overall Mecha sync rate."
 ];
 
-// localStorage keys (can be phased out or used for purely client-side gallery)
 const RECENTLY_FORGED_PILOTS_KEY = 'recentlyForgedPilots';
 const LAST_FORGED_PILOT_KEY = 'lastForgedPilot';
 const MAX_RECENT_PILOTS_LOG = 15;
@@ -40,10 +39,15 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
   const [isForging, startForgingTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
-  const { user } = useAuth(); // Get current user for userId
+  const { user } = useAuth(); 
 
   const handleRandomForge = () => {
     setError(null);
+    if (!user) {
+      toast({ variant: "destructive", title: "Authentication Required", description: "Please sign in to recruit a Pilot." });
+      setError("Authentication Required. Please sign in.");
+      return;
+    }
     startForgingTransition(async () => {
       try {
         const randomSpeciesPref = speciesOptions[Math.floor(Math.random() * speciesOptions.length)];
@@ -60,7 +64,7 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
 
         const pilotId = `pilot-${Date.now().toString()}-${Math.random().toString(36).substring(2, 7)}`;
         
-        const newPilotData: Omit<Pilot, 'createdAt' | 'updatedAt'> = { // Omit server-generated fields
+        const newPilotData: Omit<Pilot, 'createdAt' | 'updatedAt'> = { 
           id: pilotId,
           name: result.name,
           species: result.species,
@@ -74,7 +78,7 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
           assignedMechaId: null,
           lastPilotedTimestamp: null,
           lastPilotedMechaId: null,
-          userId: user ? user.uid : null,
+          userId: user.uid, // Assign the authenticated user's ID
         };
 
         const pilotToSave = {
@@ -83,11 +87,9 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
           updatedAt: serverTimestamp(),
         };
         
-        // Save to Firestore
         const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, pilotId);
         await setDoc(pilotDocRef, pilotToSave);
-
-        // Update localStorage for immediate UI (can be phased out)
+        
         localStorage.setItem(LAST_FORGED_PILOT_KEY, JSON.stringify(newPilotData));
         let recentlyForged: Pilot[] = [];
         const storedRecentlyRaw = localStorage.getItem(RECENTLY_FORGED_PILOTS_KEY);
@@ -96,7 +98,6 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
         }
         recentlyForged.unshift(newPilotData as Pilot);
         localStorage.setItem(RECENTLY_FORGED_PILOTS_KEY, JSON.stringify(recentlyForged.slice(0, MAX_RECENT_PILOTS_LOG)));
-
 
         onPilotGenerated(newPilotData as Pilot);
         toast({
@@ -140,12 +141,18 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
             <p>{error}</p>
           </div>
         )}
+        {!user && (
+            <div className="flex items-center gap-2 text-sm text-orange-500 p-3 bg-orange-500/10 rounded-md border border-orange-500/30">
+              <AlertTriangle className="h-5 w-5" />
+              <p>Please sign in to use Random Recruitment.</p>
+            </div>
+          )}
 
         <Button
           onClick={handleRandomForge}
           size="lg"
           className="w-full text-lg py-7 bg-gradient-to-r from-accent via-purple-600 to-pink-600 text-white shadow-lg hover:shadow-xl hover:from-accent/90 hover:via-purple-600/90 hover:to-pink-600/90 transform hover:scale-105 transition-all duration-300"
-          disabled={isForging}
+          disabled={isForging || !user}
         >
           {isForging ? (
             <Loader2 className="mr-2 h-6 w-6 animate-spin" />
@@ -159,4 +166,3 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
     </Card>
   );
 }
-

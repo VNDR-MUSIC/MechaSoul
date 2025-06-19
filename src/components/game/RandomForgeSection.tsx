@@ -12,7 +12,7 @@ import Image from 'next/image';
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '@/lib/firebase'; // Import Firestore instance
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore'; // Import Firestore functions
-import { useAuth } from '@/contexts/AuthContext'; // Optional: for userId
+import { useAuth } from '@/contexts/AuthContext'; // Import useAuth
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 
@@ -28,7 +28,6 @@ const randomPromptThemes = [
   "A mysterious, alien-tech inspired Mecha with bio-luminescent parts, GITS anime style."
 ];
 
-// localStorage keys (can be phased out or used for purely client-side gallery)
 const RECENTLY_FORGED_MECHAS_KEY = 'recentlyForgedMechas';
 const LAST_FORGED_MECHA_KEY = 'lastForgedMecha';
 const MAX_RECENT_FORGED_LOG = 7;
@@ -74,10 +73,16 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
   const [isForging, startForgingTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
-  const { user } = useAuth(); // Get current user for userId
+  const { user } = useAuth(); // Get current user
 
   const handleRandomForge = () => {
     setError(null);
+    if (!user) {
+      toast({ variant: "destructive", title: "Authentication Required", description: "Please sign in to forge a Mecha." });
+      setError("Authentication Required. Please sign in.");
+      return;
+    }
+
     startForgingTransition(async () => {
       try {
         const randomTheme = randomPromptThemes[Math.floor(Math.random() * randomPromptThemes.length)];
@@ -91,7 +96,7 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
         const rarity = determineRarityFromAI(result.description, result.designPhilosophy);
         const coreClass = assignCoreClassFromAI(result.description);
 
-        const newMechaData: Omit<Mecha, 'createdAt' | 'updatedAt'> = { // Omit server-generated fields
+        const newMechaData: Omit<Mecha, 'createdAt' | 'updatedAt'> = {
           id: mechaId,
           name: result.botName,
           coreClass: coreClass,
@@ -110,7 +115,7 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
           },
           marketValue: getInitialMarketValueByRarity(rarity),
           battleHistory: [],
-          userId: user ? user.uid : null,
+          userId: user.uid, // Assign the authenticated user's ID
         };
 
         const mechaToSave = {
@@ -119,11 +124,9 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
           updatedAt: serverTimestamp(),
         };
 
-        // Save to Firestore
         const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, mechaId);
         await setDoc(mechaDocRef, mechaToSave);
-
-        // Update localStorage for immediate UI (can be phased out)
+        
         localStorage.setItem(LAST_FORGED_MECHA_KEY, JSON.stringify(newMechaData));
         let recentlyForged: Mecha[] = [];
         const storedRecentlyRaw = localStorage.getItem(RECENTLY_FORGED_MECHAS_KEY);
@@ -175,12 +178,18 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
             <p>{error}</p>
           </div>
         )}
+        {!user && (
+            <div className="flex items-center gap-2 text-sm text-orange-500 p-3 bg-orange-500/10 rounded-md border border-orange-500/30">
+              <AlertTriangle className="h-5 w-5" />
+              <p>Please sign in to use Random Generation.</p>
+            </div>
+          )}
 
         <Button
           onClick={handleRandomForge}
           size="lg"
           className="w-full text-lg py-7 bg-gradient-to-r from-accent via-purple-600 to-pink-600 text-white shadow-lg hover:shadow-xl hover:from-accent/90 hover:via-purple-600/90 hover:to-pink-600/90 transform hover:scale-105 transition-all duration-300"
-          disabled={isForging}
+          disabled={isForging || !user}
         >
           {isForging ? (
             <Loader2 className="mr-2 h-6 w-6 animate-spin" />
@@ -194,4 +203,3 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
     </Card>
   );
 }
-

@@ -17,8 +17,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui
 import Image from 'next/image';
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '@/lib/firebase'; // Import Firestore instance
-import { doc, setDoc, serverTimestamp, collection } from 'firebase/firestore'; // Import Firestore functions
-import { useAuth } from '@/contexts/AuthContext'; // Optional: for userId
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore'; // Import Firestore functions
+import { useAuth } from '@/contexts/AuthContext'; // Import useAuth
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 
@@ -79,7 +79,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
   const [isForging, startForgingTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
-  const { user } = useAuth(); // Get current user for userId
+  const { user } = useAuth(); // Get current user
 
   const form = useForm<ForgeFormValues>({
     resolver: zodResolver(formSchema),
@@ -91,6 +91,12 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
 
   const onSubmit: SubmitHandler<ForgeFormValues> = async (data) => {
     setError(null);
+    if (!user) {
+      toast({ variant: "destructive", title: "Authentication Required", description: "Please sign in to forge a Mecha." });
+      setError("Authentication Required. Please sign in.");
+      return;
+    }
+
     startForgingTransition(async () => {
       try {
         const input: GenerateMechaBotInput = {
@@ -104,7 +110,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
         const rarity = determineRarityFromAI(result.description, result.designPhilosophy);
         const coreClass = assignCoreClassFromAI(result.description);
 
-        const newMechaData: Omit<Mecha, 'createdAt' | 'updatedAt'> = { // Omit server-generated fields for initial object
+        const newMechaData: Omit<Mecha, 'createdAt' | 'updatedAt'> = { 
           id: mechaId,
           name: result.botName,
           coreClass: coreClass,
@@ -123,7 +129,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
           },
           marketValue: getInitialMarketValueByRarity(rarity),
           battleHistory: [],
-          userId: user ? user.uid : null, // Add userId if available
+          userId: user.uid, // Assign the authenticated user's ID
         };
 
         const mechaToSave = {
@@ -132,25 +138,22 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
           updatedAt: serverTimestamp(),
         };
 
-        // Save to Firestore
         const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, mechaId);
         await setDoc(mechaDocRef, mechaToSave);
 
-        // Update localStorage for immediate UI, can be phased out
         localStorage.setItem(LAST_FORGED_MECHA_KEY, JSON.stringify(newMechaData));
         let recentlyForged: Mecha[] = [];
         const storedRecentlyRaw = localStorage.getItem(RECENTLY_FORGED_MECHAS_KEY);
         if (storedRecentlyRaw) {
           try { recentlyForged = JSON.parse(storedRecentlyRaw); } catch (e) { /* ignore */ }
         }
-        recentlyForged.unshift(newMechaData as Mecha); // Add as Mecha, createdAt will be undefined client-side
+        recentlyForged.unshift(newMechaData as Mecha); 
         localStorage.setItem(RECENTLY_FORGED_MECHAS_KEY, JSON.stringify(recentlyForged.slice(0, MAX_RECENT_FORGED_LOG)));
 
         if (['Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"].includes(newMechaData.rarity)) {
             localStorage.setItem('preferredMechaTokenIcon', JSON.stringify({ imageUrl: newMechaData.imageUrl, name: newMechaData.name }));
         }
         
-        // For onMechaGenerated, we pass the client-side object; Firestore timestamp will be on server.
         onMechaGenerated(newMechaData as Mecha); 
         toast({
           title: "Mecha Forged & Saved to Cloud!",
@@ -185,7 +188,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
               id="botName"
               placeholder="e.g., Azure Dragoon, Obsidian Guard"
               {...form.register('botName')}
-              disabled={isForging}
+              disabled={isForging || !user}
             />
              <p className="text-xs text-muted-foreground mt-1">If left blank, the AI will generate a name.</p>
           </div>
@@ -200,7 +203,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
               placeholder="Enter your detailed Mecha design prompt here..."
               {...form.register('designPrompt')}
               className="min-h-[120px] text-base"
-              disabled={isForging}
+              disabled={isForging || !user}
             />
             {form.formState.errors.designPrompt && (
               <p className="text-sm text-destructive mt-1">{form.formState.errors.designPrompt.message}</p>
@@ -213,8 +216,14 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
               <p>{error}</p>
             </div>
           )}
+           {!user && (
+            <div className="flex items-center gap-2 text-sm text-orange-500 p-3 bg-orange-500/10 rounded-md border border-orange-500/30">
+              <AlertTriangle className="h-5 w-5" />
+              <p>Please sign in to use the Custom Forge.</p>
+            </div>
+          )}
 
-          <Button type="submit" className="w-full text-lg py-6 bg-primary hover:bg-primary/90" disabled={isForging}>
+          <Button type="submit" className="w-full text-lg py-6 bg-primary hover:bg-primary/90" disabled={isForging || !user}>
             <Sparkles className="mr-2 h-6 w-6" />
             {isForging ? 'Forging in Progress...' : 'Forge Mecha'}
             <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={20} height={20} className="ml-2 h-5 w-5" data-ai-hint="token currency" />
@@ -224,4 +233,3 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
     </Card>
   );
 }
-

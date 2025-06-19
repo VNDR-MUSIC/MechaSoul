@@ -12,21 +12,21 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, UserPlus, AlertTriangle, Sparkles } from 'lucide-react';
 import { generatePilot } from '@/lib/actions';
-import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, PilotSex, StatBoostType } from '@/lib/types';
-import { PilotSexEnum } from '@/lib/types';
+import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, PilotSex } from '@/lib/types';
+import { PilotSexEnum, SpeciesEnum } from '@/lib/types'; // Added SpeciesEnum
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
-import { db } from '@/lib/firebase'; // Import Firestore instance
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore'; // Import Firestore functions
-import { useAuth } from '@/contexts/AuthContext'; // Optional: for userId
+import { db } from '@/lib/firebase'; 
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore'; 
+import { useAuth } from '@/contexts/AuthContext'; 
 
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 
 const formSchema = z.object({
   pilotDescription: z.string().min(10, "Description must be at least 10 characters.").max(500, "Description cannot exceed 500 characters."),
   pilotNameSuggestion: z.string().optional(),
-  speciesPreference: z.enum(['Human', 'Alien Humanoid', 'AI Construct', 'Any']).default('Any'),
+  speciesPreference: z.enum([...SpeciesEnum.options, 'Any']).default('Any'), // Used SpeciesEnum
   sexPreference: z.enum([...PilotSexEnum.options, 'Any']).default('Any'),
 });
 
@@ -36,7 +36,6 @@ interface CustomPilotForgeFormProps {
   onPilotGenerated: (pilot: Pilot) => void;
 }
 
-// localStorage keys (can be phased out or used for purely client-side gallery)
 const RECENTLY_FORGED_PILOTS_KEY = 'recentlyForgedPilots';
 const LAST_FORGED_PILOT_KEY = 'lastForgedPilot';
 const MAX_RECENT_PILOTS_LOG = 15;
@@ -46,7 +45,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
   const [isForging, startForgingTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
-  const { user } = useAuth(); // Get current user for userId
+  const { user } = useAuth(); 
 
   const form = useForm<CustomPilotForgeFormValues>({
     resolver: zodResolver(formSchema),
@@ -60,6 +59,12 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
 
   const onSubmit: SubmitHandler<CustomPilotForgeFormValues> = async (data) => {
     setError(null);
+    if (!user) {
+      toast({ variant: "destructive", title: "Authentication Required", description: "Please sign in to design a Pilot." });
+      setError("Authentication Required. Please sign in.");
+      return;
+    }
+
     startForgingTransition(async () => {
       try {
         const inputData: PilotGenerationInput = {
@@ -73,7 +78,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
 
         const pilotId = `pilot-${Date.now().toString()}-${Math.random().toString(36).substring(2, 7)}`;
         
-        const newPilotData: Omit<Pilot, 'createdAt' | 'updatedAt'> = { // Omit server-generated fields
+        const newPilotData: Omit<Pilot, 'createdAt' | 'updatedAt'> = { 
           id: pilotId,
           name: result.name,
           species: result.species,
@@ -87,7 +92,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
           assignedMechaId: null,
           lastPilotedTimestamp: null,
           lastPilotedMechaId: null,
-          userId: user ? user.uid : null,
+          userId: user.uid, // Assign the authenticated user's ID
         };
 
         const pilotToSave = {
@@ -96,11 +101,9 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
           updatedAt: serverTimestamp(),
         };
 
-        // Save to Firestore
         const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, pilotId);
         await setDoc(pilotDocRef, pilotToSave);
         
-        // Update localStorage for immediate UI (can be phased out)
         localStorage.setItem(LAST_FORGED_PILOT_KEY, JSON.stringify(newPilotData));
         let recentlyForged: Pilot[] = [];
         const storedRecentlyRaw = localStorage.getItem(RECENTLY_FORGED_PILOTS_KEY);
@@ -144,7 +147,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
               id="pilotNameSuggestion"
               placeholder="e.g., Captain Eva 'Nova' Rostova"
               {...form.register('pilotNameSuggestion')}
-              disabled={isForging}
+              disabled={isForging || !user}
             />
           </div>
 
@@ -154,16 +157,14 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
               <Select
                 value={form.watch('speciesPreference')}
                 onValueChange={(value) => form.setValue('speciesPreference', value as CustomPilotForgeFormValues['speciesPreference'])}
-                disabled={isForging}
+                disabled={isForging || !user}
               >
                 <SelectTrigger id="speciesPreference">
                   <SelectValue placeholder="Select Species" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Any">Any (Let AI Choose)</SelectItem>
-                  <SelectItem value="Human">Human</SelectItem>
-                  <SelectItem value="Alien Humanoid">Alien Humanoid</SelectItem>
-                  <SelectItem value="AI Construct">AI Construct</SelectItem>
+                  {SpeciesEnum.options.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -172,17 +173,14 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
               <Select
                 value={form.watch('sexPreference')}
                 onValueChange={(value) => form.setValue('sexPreference', value as CustomPilotForgeFormValues['sexPreference'])}
-                disabled={isForging}
+                disabled={isForging || !user}
               >
                 <SelectTrigger id="sexPreference">
                   <SelectValue placeholder="Select Sex/Gender" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Any">Any (Let AI Choose)</SelectItem>
-                  <SelectItem value="Male">Male</SelectItem>
-                  <SelectItem value="Female">Female</SelectItem>
-                  <SelectItem value="Non-binary">Non-binary</SelectItem>
-                  <SelectItem value="Unspecified">Unspecified</SelectItem>
+                  {PilotSexEnum.options.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -198,7 +196,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
               placeholder="e.g., A stoic veteran Human pilot with cybernetic eyes, known for her calm under pressure and unmatched tactical skills. Prefers long-range engagements and specializes in enhancing Mecha Armor."
               {...form.register('pilotDescription')}
               className="min-h-[120px] text-base"
-              disabled={isForging}
+              disabled={isForging || !user}
             />
             {form.formState.errors.pilotDescription && (
               <p className="text-sm text-destructive mt-1">{form.formState.errors.pilotDescription.message}</p>
@@ -211,8 +209,14 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
               <p>{error}</p>
             </div>
           )}
+          {!user && (
+            <div className="flex items-center gap-2 text-sm text-orange-500 p-3 bg-orange-500/10 rounded-md border border-orange-500/30">
+              <AlertTriangle className="h-5 w-5" />
+              <p>Please sign in to use Custom Pilot Design.</p>
+            </div>
+          )}
 
-          <Button type="submit" className="w-full text-lg py-6 bg-primary hover:bg-primary/90" disabled={isForging}>
+          <Button type="submit" className="w-full text-lg py-6 bg-primary hover:bg-primary/90" disabled={isForging || !user}>
             {isForging ? (
               <Loader2 className="mr-2 h-6 w-6 animate-spin" />
             ) : (
@@ -226,4 +230,3 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
     </Card>
   );
 }
-
