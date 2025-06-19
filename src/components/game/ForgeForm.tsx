@@ -11,11 +11,16 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Loader2, Sparkles, AlertTriangle } from 'lucide-react';
 import { generateMechaDesign } from '@/lib/actions';
-import type { GenerateMechaBotInput, GenerateMechaBotOutput as FlowOutput, Mecha } from '@/lib/types'; // Use FlowOutput for the direct result
+import type { GenerateMechaBotInput, GenerateMechaBotOutput as FlowOutput, Mecha } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
 import { v4 as uuidv4 } from 'uuid';
+import { db } from '@/lib/firebase'; // Import Firestore instance
+import { doc, setDoc, serverTimestamp, collection } from 'firebase/firestore'; // Import Firestore functions
+import { useAuth } from '@/contexts/AuthContext'; // Optional: for userId
+
+const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 
 const formSchema = z.object({
   designPrompt: z.string().min(10, "Prompt must be at least 10 characters long.").max(500, "Prompt cannot exceed 500 characters."),
@@ -28,8 +33,8 @@ interface ForgeFormProps {
   onMechaGenerated: (mecha: Mecha) => void;
 }
 
+// localStorage keys (can be phased out or used for purely client-side gallery)
 const RECENTLY_FORGED_MECHAS_KEY = 'recentlyForgedMechas';
-const ALL_MECHAS_STORAGE_KEY = 'mechasoul_allMechas';
 const LAST_FORGED_MECHA_KEY = 'lastForgedMecha';
 const MAX_RECENT_FORGED_LOG = 7;
 
@@ -49,10 +54,11 @@ const getInitialMarketValueByRarity = (rarity: Mecha['rarity']): number => {
 const determineRarityFromAI = (description: string, designPhilosophy: string): Mecha['rarity'] => {
     const descLower = description.toLowerCase();
     const philosophyLower = designPhilosophy.toLowerCase();
-    if (descLower.includes("prototype") || descLower.includes("experimental") || philosophyLower.includes("unstable power")) return 'Mythic';
+    if (descLower.includes("oni") || philosophyLower.includes("oni")) return 'Oni';
+    if (descLower.includes("prototype") || descLower.includes("experimental") || philosophyLower.includes("unstable power") || descLower.includes("mythic")) return 'Mythic';
     if (descLower.includes("legendary") || descLower.includes("ancient tech") || philosophyLower.includes("unparalleled")) return 'Legendary';
-    if (descLower.includes("advanced alloy") || descLower.includes("elite unit") || philosophyLower.includes("superior design")) return 'Epic';
-    if (descLower.includes("reinforced plating") || descLower.includes("veteran") || philosophyLower.includes("reliable")) return 'Rare';
+    if (descLower.includes("advanced alloy") || descLower.includes("elite unit") || philosophyLower.includes("superior design") || descLower.includes("epic")) return 'Epic';
+    if (descLower.includes("reinforced plating") || descLower.includes("veteran") || philosophyLower.includes("reliable") || descLower.includes("rare")) return 'Rare';
     return 'Common';
 };
 
@@ -68,20 +74,12 @@ const assignCoreClassFromAI = (description: string): string => {
     return 'Versatile Frame';
 };
 
-const upsertItemInList = <T extends { id: string }>(item: T, list: T[]): T[] => {
-  const existingIndex = list.findIndex(i => i.id === item.id);
-  if (existingIndex > -1) {
-    list[existingIndex] = item; // Update if exists
-  } else {
-    list.unshift(item); // Add to beginning for "recent" feel, or push for chronological
-  }
-  return list;
-};
 
 export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
   const [isForging, startForgingTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
+  const { user } = useAuth(); // Get current user for userId
 
   const form = useForm<ForgeFormValues>({
     resolver: zodResolver(formSchema),
@@ -106,7 +104,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
         const rarity = determineRarityFromAI(result.description, result.designPhilosophy);
         const coreClass = assignCoreClassFromAI(result.description);
 
-        const newMecha: Mecha = {
+        const newMechaData: Omit<Mecha, 'createdAt' | 'updatedAt'> = { // Omit server-generated fields for initial object
           id: mechaId,
           name: result.botName,
           coreClass: coreClass,
@@ -125,42 +123,42 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
           },
           marketValue: getInitialMarketValueByRarity(rarity),
           battleHistory: [],
+          userId: user ? user.uid : null, // Add userId if available
         };
 
-        // Save to last forged
-        localStorage.setItem(LAST_FORGED_MECHA_KEY, JSON.stringify(newMecha));
+        const mechaToSave = {
+          ...newMechaData,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        };
 
-        // Save to all mechas list
-        let allMechas: Mecha[] = [];
-        const storedAllMechasRaw = localStorage.getItem(ALL_MECHAS_STORAGE_KEY);
-        if (storedAllMechasRaw) {
-          try { allMechas = JSON.parse(storedAllMechasRaw); } catch (e) { console.error("Error parsing allMechas", e); }
-        }
-        allMechas = upsertItemInList(newMecha, allMechas);
-        localStorage.setItem(ALL_MECHAS_STORAGE_KEY, JSON.stringify(allMechas));
+        // Save to Firestore
+        const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, mechaId);
+        await setDoc(mechaDocRef, mechaToSave);
 
-        // Update recently forged (capped list for gallery)
+        // Update localStorage for immediate UI, can be phased out
+        localStorage.setItem(LAST_FORGED_MECHA_KEY, JSON.stringify(newMechaData));
         let recentlyForged: Mecha[] = [];
         const storedRecentlyRaw = localStorage.getItem(RECENTLY_FORGED_MECHAS_KEY);
         if (storedRecentlyRaw) {
-          try { recentlyForged = JSON.parse(storedRecentlyRaw); } catch (e) { console.error("Error parsing recentlyForgedMechas", e); }
+          try { recentlyForged = JSON.parse(storedRecentlyRaw); } catch (e) { /* ignore */ }
         }
-        recentlyForged = upsertItemInList(newMecha, recentlyForged);
-        const trimmedRecentlyForged = recentlyForged.slice(0, MAX_RECENT_FORGED_LOG);
-        localStorage.setItem(RECENTLY_FORGED_MECHAS_KEY, JSON.stringify(trimmedRecentlyForged));
+        recentlyForged.unshift(newMechaData as Mecha); // Add as Mecha, createdAt will be undefined client-side
+        localStorage.setItem(RECENTLY_FORGED_MECHAS_KEY, JSON.stringify(recentlyForged.slice(0, MAX_RECENT_FORGED_LOG)));
 
-        if (['Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"].includes(newMecha.rarity)) {
-            localStorage.setItem('preferredMechaTokenIcon', JSON.stringify({ imageUrl: newMecha.imageUrl, name: newMecha.name }));
+        if (['Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"].includes(newMechaData.rarity)) {
+            localStorage.setItem('preferredMechaTokenIcon', JSON.stringify({ imageUrl: newMechaData.imageUrl, name: newMechaData.name }));
         }
-
-        onMechaGenerated(newMecha);
+        
+        // For onMechaGenerated, we pass the client-side object; Firestore timestamp will be on server.
+        onMechaGenerated(newMechaData as Mecha); 
         toast({
-          title: "Mecha Forged Successfully!",
-          description: `${newMecha.name} (${newMecha.rarity} ${newMecha.coreClass}) has been brought online.`,
+          title: "Mecha Forged & Saved to Cloud!",
+          description: `${newMechaData.name} (${newMechaData.rarity} ${newMechaData.coreClass}) has been brought online.`,
         });
         form.reset();
       } catch (err) {
-        const errorMessage = (err as Error).message || "An unknown error occurred during forging.";
+        const errorMessage = (err instanceof Error) ? err.message : "An unknown error occurred during forging.";
         setError(errorMessage);
         toast({
           variant: "destructive",
@@ -226,3 +224,4 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
     </Card>
   );
 }
+

@@ -1,5 +1,6 @@
 
 import { z } from 'zod';
+import type { Timestamp, FieldValue } from 'firebase/firestore';
 
 export const SpeciesEnum = z.enum(['Human', 'Alien Humanoid', 'AI Construct']);
 export type Species = z.infer<typeof SpeciesEnum>;
@@ -25,14 +26,16 @@ export interface Pilot {
   pronouns?: string;
   pilotTrait: string;
   voiceLines?: PilotVoiceLinesOutput;
-  assignedMechaId?: string | null; // ID of Mecha this pilot is currently assigned to
-  lastPilotedTimestamp?: string | null; // ISO string for cooldown
-  lastPilotedMechaId?: string | null; // ID of the last Mecha piloted (for cooldown logic)
+  assignedMechaId?: string | null; 
+  lastPilotedTimestamp?: string | null; 
+  lastPilotedMechaId?: string | null; 
   boostType?: StatBoostType;
   boostAmount?: number;
+  createdAt?: Timestamp | FieldValue; // For Firestore server timestamp
+  updatedAt?: Timestamp | FieldValue; // For Firestore server timestamp
+  userId?: string | null; // Optional: for user-specific data later
 }
 
-// Updated for Mecha SFX focus
 export interface CustomVoiceLinesOutput {
   weaponSoundAudioUrl: string;
   weaponSoundVocalizationText: string;
@@ -68,19 +71,22 @@ export interface Mecha {
   designPhilosophy?: string;
   imageUrl: string | null;
   qrCodeUrl: string;
-  stats: MechaStats; // Made stats non-optional
+  stats: MechaStats; 
   marketValue: number;
-  voiceLines?: CustomVoiceLinesOutput; // Updated to new structure
+  voiceLines?: CustomVoiceLinesOutput; 
   minted?: boolean;
-  owner?: string;
-  pilotId?: string | null; // ID of the assigned pilot
-  pilot?: Pilot | null; // Optional: full pilot object when resolved
+  owner?: string; // Could be wallet address or user ID
+  pilotId?: string | null; 
+  pilot?: Pilot | null; 
   battleHistory?: BattleRecord[];
+  createdAt?: Timestamp | FieldValue; // For Firestore server timestamp
+  updatedAt?: Timestamp | FieldValue; // For Firestore server timestamp
+  userId?: string | null; // Optional: for user-specific data later
 }
 
 // For QR Export - sanitized versions
-export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'voiceLines' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId'>;
-export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'voiceLines' | 'pilot' | 'pilotId'> & {
+export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'voiceLines' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId'>;
+export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'voiceLines' | 'pilot' | 'pilotId' | 'createdAt' | 'updatedAt' | 'userId'> & {
   pilot?: SanitizedPilot;
 };
 
@@ -131,7 +137,7 @@ export interface PilotGenerationInput {
 }
 
 // Output from pilot-generation-flow.ts - AI is ONLINE
-export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId'> & {
+export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId'> & {
   avatarUrl?: string | null;
   boostType?: StatBoostType;
   boostAmount?: number;
@@ -200,4 +206,3 @@ export interface AssetPair {
 }
 
 export type { TextToSpeechInput, TextToSpeechOutput } from '@/ai/flows/elevenlabs-helpers';
-

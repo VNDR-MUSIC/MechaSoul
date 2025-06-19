@@ -19,14 +19,19 @@ import {
 } from "@/components/ui/alert-dialog";
 import Image from 'next/image';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { db } from '@/lib/firebase'; // Import Firestore instance
+import { doc, updateDoc, serverTimestamp } from 'firebase/firestore'; // Import Firestore functions
+
+const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 
 interface NftMintControlsProps {
   mecha: Mecha;
+  onMintSuccess: (updatedMecha: Mecha) => void; // Callback to update parent state
 }
 
-export function NftMintControls({ mecha }: NftMintControlsProps) {
+export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) {
   const [isMinting, startMintTransition] = useTransition();
-  const [isMinted, setIsMinted] = useState(mecha.minted || false);
+  // Use mecha.minted directly for initial state, assuming parent passes updated mecha
   const { toast } = useToast();
 
   const isCommonMecha = mecha.rarity === 'Common';
@@ -40,37 +45,55 @@ export function NftMintControls({ mecha }: NftMintControlsProps) {
       });
       return;
     }
+    if (!db) {
+        toast({ variant: "destructive", title: "Database Error", description: "Firestore not available." });
+        return;
+    }
 
     startMintTransition(async () => {
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate minting delay
       const success = Math.random() > 0.2; 
 
       if (success) {
-        setIsMinted(true);
-        mecha.minted = true; 
-        if (mecha.stats) {
-          mecha.stats.power = (mecha.stats.power || 0) + 7;
-          mecha.stats.armor = (mecha.stats.armor || 0) + 7;
-        }
+        const updatedStats = {
+          ...(mecha.stats || { power: 50, armor: 50, speed: 50, syncRate: 50, luck: 50 }), // Ensure stats object exists
+          power: (mecha.stats?.power || 0) + 7,
+          armor: (mecha.stats?.armor || 0) + 7,
+        };
         
-        toast({
-          title: "NFT Minted Successfully!",
-          description: `${mecha.name} is now on the blockchain. Stats boosted!`,
-          action: <CheckCircle className="text-green-500" />,
-        });
+        const updatedMechaData = {
+          minted: true,
+          stats: updatedStats,
+          updatedAt: serverTimestamp(),
+          owner: mecha.userId || `0x${crypto.randomUUID().replace(/-/g, '').substring(0, 40)}` // Simulated owner or user ID
+        };
 
-        const storedForgedMechaRaw = localStorage.getItem('lastForgedMecha');
-        if (storedForgedMechaRaw) {
-          try {
-            const storedForgedMecha = JSON.parse(storedForgedMechaRaw) as Mecha;
-            if (storedForgedMecha.id === mecha.id) {
-              localStorage.setItem('lastForgedMecha', JSON.stringify(mecha));
-            }
-          } catch (e) {
-            console.error("Error updating lastForgedMecha in localStorage after minting:", e);
-          }
+        try {
+          const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, mecha.id);
+          await updateDoc(mechaDocRef, updatedMechaData);
+          
+          const finalUpdatedMechaObject: Mecha = {
+            ...mecha,
+            ...updatedMechaData,
+            // ServerTimestamp won't be available client-side immediately,
+            // but we pass the structure expected by the parent.
+            updatedAt: new Date() as any, // For immediate client update
+          };
+          onMintSuccess(finalUpdatedMechaObject); // Update parent state
+          
+          toast({
+            title: "NFT Minted Successfully!",
+            description: `${mecha.name} is now on the blockchain. Stats boosted!`,
+            action: <CheckCircle className="text-green-500" />,
+          });
+        } catch (firestoreError) {
+            console.error("Error updating Firestore after mint:", firestoreError);
+            toast({
+              variant: "destructive",
+              title: "NFT Minting Partially Failed",
+              description: "Minting simulated but failed to save to cloud. Please try again.",
+            });
         }
-
       } else {
         toast({
           variant: "destructive",
@@ -85,7 +108,7 @@ export function NftMintControls({ mecha }: NftMintControlsProps) {
   return (
     <div>
       <h4 className="font-semibold text-lg mb-3 text-foreground">NFT Status</h4>
-      {isMinted ? (
+      {mecha.minted ? (
         <div className="flex items-center p-3 rounded-md bg-green-500/10 border border-green-500/30">
           <CheckCircle className="h-6 w-6 text-green-400 mr-3" />
           <div>
@@ -140,7 +163,7 @@ export function NftMintControls({ mecha }: NftMintControlsProps) {
           )}
         </>
       )}
-      {!isCommonMecha && !isMinted && (
+      {!isCommonMecha && !mecha.minted && (
         <p className="text-xs text-muted-foreground mt-2">
           Minting provides true ownership, enables trading, and gives a small stat increase. VSD Tokens required.
         </p>

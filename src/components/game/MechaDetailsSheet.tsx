@@ -9,7 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck } from 'lucide-react'; // Replaced LinkBreak with Unlink
+import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck } from 'lucide-react';
 import { useState, useTransition, useEffect, useCallback } from 'react';
 import { generateVoiceLines } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -20,12 +20,13 @@ import { ImagePlaceholder } from './ImagePlaceholder';
 import { PilotAssignmentModal } from './PilotAssignmentModal';
 import { calculateBoostedStats, getStatBoostText } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
+import { db } from '@/lib/firebase';
+import { doc, updateDoc, serverTimestamp, getDoc, collection, getDocs, writeBatch } from 'firebase/firestore';
+import type { Timestamp } from 'firebase/firestore';
 
+const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
+const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 
-const ALL_MECHAS_STORAGE_KEY = 'mechasoul_allMechas';
-const ALL_PILOTS_STORAGE_KEY = 'mechasoul_allPilots';
-const LAST_FORGED_MECHA_KEY = 'lastForgedMecha';
-const RECENTLY_FORGED_MECHAS_KEY = 'recentlyForgedMechas';
 
 interface MechaDetailsSheetProps {
   mecha: Mecha | null;
@@ -57,11 +58,20 @@ const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
     }
   };
 
-const ensureMechaDataIntegrity = (mecha: Mecha): Mecha => {
+const ensurePilotDataIntegrityLocal = (pilot: Pilot): Pilot => ({
+  ...pilot,
+  boostType: pilot.boostType || 'None',
+  boostAmount: pilot.boostAmount || 0,
+  assignedMechaId: pilot.assignedMechaId || null,
+  lastPilotedTimestamp: pilot.lastPilotedTimestamp || null,
+  lastPilotedMechaId: pilot.lastPilotedMechaId || null,
+});
+
+const ensureMechaDataIntegrityLocal = (mecha: Mecha): Mecha => {
   return {
     ...mecha,
     stats: mecha.stats || { power: 50, armor: 50, speed: 50, syncRate: 50, luck: 50 },
-    pilot: mecha.pilot || null, 
+    pilot: mecha.pilot ? ensurePilotDataIntegrityLocal(mecha.pilot) : null, 
     pilotId: mecha.pilotId || null,
     battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
     marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
@@ -69,82 +79,18 @@ const ensureMechaDataIntegrity = (mecha: Mecha): Mecha => {
   };
 };
 
-const ensurePilotDataIntegrity = (pilot: Pilot): Pilot => {
-  return {
-    ...pilot,
-    boostType: pilot.boostType || 'None',
-    boostAmount: pilot.boostAmount || 0,
-    assignedMechaId: pilot.assignedMechaId || null,
-    lastPilotedTimestamp: pilot.lastPilotedTimestamp || null,
-    lastPilotedMechaId: pilot.lastPilotedMechaId || null,
-  };
-};
-
-const getAllPilotsFromStorage = (): Pilot[] => {
-  if (typeof window === 'undefined') return [];
-  const storedAllPilotsRaw = localStorage.getItem(ALL_PILOTS_STORAGE_KEY);
-  if (storedAllPilotsRaw) {
-    try {
-      const pilots = JSON.parse(storedAllPilotsRaw) as Pilot[];
-      return pilots.map(ensurePilotDataIntegrity);
-    } catch (e) { console.error("Error parsing allPilots from localStorage", e); }
-  }
-  return [];
-};
-
 
 export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }: MechaDetailsSheetProps) {
-  const [currentMecha, setCurrentMecha] = useState<Mecha | null>(initialMecha ? ensureMechaDataIntegrity(initialMecha) : null);
+  const [currentMecha, setCurrentMecha] = useState<Mecha | null>(initialMecha ? ensureMechaDataIntegrityLocal(initialMecha) : null);
   const [isLoadingVoiceLines, startVoiceLinesTransition] = useTransition();
   const { toast } = useToast();
   const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
   const [isPilotModalOpen, setIsPilotModalOpen] = useState(false);
   const router = useRouter();
 
-  const updateMechaInLocalStorage = useCallback((updatedMecha: Mecha) => {
-    if (typeof window === 'undefined') return;
-
-    const updateList = (key: string, item: Mecha) => {
-      const rawList = localStorage.getItem(key);
-      if (rawList) {
-        try {
-          let list = JSON.parse(rawList) as Mecha[];
-          const index = list.findIndex(m => m.id === item.id);
-          if (index !== -1) {
-            list[index] = item;
-            localStorage.setItem(key, JSON.stringify(list));
-          }
-        } catch (e) { console.error(`Error updating ${key}`, e); }
-      }
-    };
-    
-    updateList(ALL_MECHAS_STORAGE_KEY, updatedMecha);
-    updateList(RECENTLY_FORGED_MECHAS_KEY, updatedMecha);
-
-    const lastForgedRaw = localStorage.getItem(LAST_FORGED_MECHA_KEY);
-    if (lastForgedRaw) {
-        try {
-            const lastForged = JSON.parse(lastForgedRaw) as Mecha;
-            if (lastForged.id === updatedMecha.id) {
-                localStorage.setItem(LAST_FORGED_MECHA_KEY, JSON.stringify(updatedMecha));
-            }
-        } catch (e) { console.error("Error updating lastForgedMecha", e); }
-    }
-  }, []);
-
   useEffect(() => {
     if (initialMecha) {
-      let resolvedMecha = ensureMechaDataIntegrity(initialMecha);
-      if (resolvedMecha.pilotId && !resolvedMecha.pilot) {
-        const allPilots = getAllPilotsFromStorage();
-        const assignedPilot = allPilots.find(p => p.id === resolvedMecha.pilotId);
-        if (assignedPilot) {
-          resolvedMecha.pilot = ensurePilotDataIntegrity(assignedPilot);
-        }
-      } else if (resolvedMecha.pilot) {
-         resolvedMecha.pilot = ensurePilotDataIntegrity(resolvedMecha.pilot);
-      }
-      setCurrentMecha(resolvedMecha);
+      setCurrentMecha(ensureMechaDataIntegrityLocal(initialMecha));
     } else {
       setCurrentMecha(null);
     }
@@ -159,19 +105,22 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     };
   }, [audioPlayer, isOpen]);
 
-
   const handleGenerateVoiceLines = async () => {
-    if (!currentMecha) return;
+    if (!currentMecha || !db) return;
     startVoiceLinesTransition(async () => {
       try {
         const result = await generateVoiceLines({
-            mechaDescription: currentMecha.description, // For context
+            mechaDescription: currentMecha.description, 
             mechaName: currentMecha.name,
         });
-        const updatedMecha = { ...currentMecha, voiceLines: result };
-        setCurrentMecha(updatedMecha);
-        updateMechaInLocalStorage(updatedMecha); 
-        toast({ title: "Mecha SFX Generated!", description: `${currentMecha.name}'s weapon sound is ready!` });
+        const updatedMechaWithVoice = { ...currentMecha, voiceLines: result, updatedAt: serverTimestamp() as Timestamp };
+        
+        const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, currentMecha.id);
+        await updateDoc(mechaDocRef, { voiceLines: result, updatedAt: serverTimestamp() });
+        
+        setCurrentMecha(updatedMechaWithVoice);
+        toast({ title: "Mecha SFX Generated & Saved!", description: `${currentMecha.name}'s weapon sound is ready!` });
+        onOpenChange(isOpen, updatedMechaWithVoice); // Notify parent of update
       } catch (error) {
         toast({ variant: "destructive", title: "Error Generating SFX", description: (error as Error).message });
       }
@@ -211,63 +160,88 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     });
   };
 
-  const handleAssignPilot = (pilotToAssign: Pilot) => {
-    if (!currentMecha) return;
+  const handleAssignPilot = async (pilotToAssign: Pilot) => {
+    if (!currentMecha || !db) return;
 
-    const allPilots = getAllPilotsFromStorage();
-    const updatedPilots = allPilots.map(p => {
-      if (p.id === pilotToAssign.id) { 
-        return {
-          ...p,
-          assignedMechaId: currentMecha.id,
-          lastPilotedTimestamp: new Date().toISOString(),
-          lastPilotedMechaId: currentMecha.id, 
-        };
-      }
-      if (p.assignedMechaId === currentMecha.id && p.id !== pilotToAssign.id) { 
-        return { ...p, assignedMechaId: null };
-      }
-      return p;
+    const batch = writeBatch(db);
+
+    // 1. Update the assigned pilot
+    const assignedPilotRef = doc(db, PILOT_COLLECTION_NAME, pilotToAssign.id);
+    batch.update(assignedPilotRef, {
+      assignedMechaId: currentMecha.id,
+      lastPilotedTimestamp: new Date().toISOString(), // Store as ISO string
+      lastPilotedMechaId: currentMecha.id,
+      updatedAt: serverTimestamp()
     });
-    localStorage.setItem(ALL_PILOTS_STORAGE_KEY, JSON.stringify(updatedPilots));
-    
-    const assignedPilotFull = updatedPilots.find(p => p.id === pilotToAssign.id);
 
-    const updatedMecha: Mecha = {
-      ...currentMecha,
+    // 2. If there was a previous pilot on this Mecha, detach them
+    if (currentMecha.pilotId && currentMecha.pilotId !== pilotToAssign.id) {
+      const previousPilotRef = doc(db, PILOT_COLLECTION_NAME, currentMecha.pilotId);
+      batch.update(previousPilotRef, {
+        assignedMechaId: null, // Detach
+        updatedAt: serverTimestamp()
+      });
+    }
+    
+    // 3. Update the Mecha itself
+    const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, currentMecha.id);
+    batch.update(mechaDocRef, {
       pilotId: pilotToAssign.id,
-      pilot: assignedPilotFull ? ensurePilotDataIntegrity(assignedPilotFull) : null,
-    };
-    setCurrentMecha(updatedMecha);
-    updateMechaInLocalStorage(updatedMecha);
-    toast({ title: "Pilot Assigned", description: `${pilotToAssign.name} is now piloting ${currentMecha.name}.` });
-    setIsPilotModalOpen(false);
+      // pilot: pilotToAssign, // Storing full pilot object can lead to data duplication. Prefer pilotId.
+      updatedAt: serverTimestamp()
+    });
+
+    try {
+      await batch.commit();
+      const updatedMechaWithPilot = { ...currentMecha, pilotId: pilotToAssign.id, pilot: ensurePilotDataIntegrityLocal(pilotToAssign) };
+      setCurrentMecha(updatedMechaWithPilot);
+      toast({ title: "Pilot Assigned", description: `${pilotToAssign.name} is now piloting ${currentMecha.name}.` });
+      onOpenChange(isOpen, updatedMechaWithPilot); // Notify parent
+    } catch (error) {
+      console.error("Error assigning pilot:", error);
+      toast({ variant: "destructive", title: "Assignment Failed", description: "Could not assign pilot." });
+    } finally {
+      setIsPilotModalOpen(false);
+    }
   };
 
-  const handleDetachPilot = () => {
-    if (!currentMecha || !currentMecha.pilotId) return;
+  const handleDetachPilot = async () => {
+    if (!currentMecha || !currentMecha.pilotId || !db) return;
 
     const pilotIdToDetach = currentMecha.pilotId;
-    const allPilots = getAllPilotsFromStorage();
-    const updatedPilots = allPilots.map(p => {
-      if (p.id === pilotIdToDetach) {
-        return {
-          ...p,
-          assignedMechaId: null,
-        };
-      }
-      return p;
-    });
-    localStorage.setItem(ALL_PILOTS_STORAGE_KEY, JSON.stringify(updatedPilots));
+    const batch = writeBatch(db);
 
-    const updatedMecha: Mecha = {
-      ...currentMecha,
+    // 1. Update the pilot being detached
+    const pilotRef = doc(db, PILOT_COLLECTION_NAME, pilotIdToDetach);
+    batch.update(pilotRef, {
+      assignedMechaId: null,
+      updatedAt: serverTimestamp()
+    });
+
+    // 2. Update the Mecha
+    const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, currentMecha.id);
+    batch.update(mechaDocRef, {
       pilotId: null,
-      pilot: null,
-    };
-    setCurrentMecha(updatedMecha);
-    updateMechaInLocalStorage(updatedMecha);
-    toast({ title: "Pilot Detached", description: `Pilot has been detached from ${currentMecha.name}.` });
+      // pilot: null, // Remove pilot object
+      updatedAt: serverTimestamp()
+    });
+    
+    try {
+      await batch.commit();
+      const updatedMechaNoPilot = { ...currentMecha, pilotId: null, pilot: null };
+      setCurrentMecha(updatedMechaNoPilot);
+      toast({ title: "Pilot Detached", description: `Pilot has been detached from ${currentMecha.name}.` });
+      onOpenChange(isOpen, updatedMechaNoPilot); // Notify parent
+    } catch (error) {
+      console.error("Error detaching pilot:", error);
+      toast({ variant: "destructive", title: "Detach Failed", description: "Could not detach pilot." });
+    }
+  };
+
+  const handleNftMinted = (mintedMecha: Mecha) => {
+    // This function is called by NftMintControls when minting is successful
+    setCurrentMecha(ensureMechaDataIntegrityLocal(mintedMecha));
+    onOpenChange(isOpen, ensureMechaDataIntegrityLocal(mintedMecha)); // Notify parent
   };
 
 
@@ -285,9 +259,9 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
 
 
   return (
-    <Sheet open={isOpen} onOpenChange={(open) => {
-      onOpenChange(open, currentMecha || undefined);
-      if (!open && audioPlayer) audioPlayer.pause();
+    <Sheet open={isOpen} onOpenChange={(openState) => {
+      onOpenChange(openState, currentMecha || undefined); // Pass current state of mecha on close
+      if (!openState && audioPlayer) audioPlayer.pause();
     }}>
       <SheetContent className="sm:max-w-lg w-full flex flex-col p-0" side="right">
         <ScrollArea className="flex-grow">
@@ -450,7 +424,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
             </div>
 
             <Separator />
-            <NftMintControls mecha={currentMecha} />
+            <NftMintControls mecha={currentMecha} onMintSuccess={handleNftMinted} />
             <Separator />
 
             <Accordion type="single" collapsible className="w-full">

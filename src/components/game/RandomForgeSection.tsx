@@ -10,6 +10,11 @@ import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
 import { v4 as uuidv4 } from 'uuid';
+import { db } from '@/lib/firebase'; // Import Firestore instance
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore'; // Import Firestore functions
+import { useAuth } from '@/contexts/AuthContext'; // Optional: for userId
+
+const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 
 interface RandomForgeSectionProps {
   onMechaGenerated: (mecha: Mecha) => void;
@@ -23,8 +28,8 @@ const randomPromptThemes = [
   "A mysterious, alien-tech inspired Mecha with bio-luminescent parts, GITS anime style."
 ];
 
+// localStorage keys (can be phased out or used for purely client-side gallery)
 const RECENTLY_FORGED_MECHAS_KEY = 'recentlyForgedMechas';
-const ALL_MECHAS_STORAGE_KEY = 'mechasoul_allMechas';
 const LAST_FORGED_MECHA_KEY = 'lastForgedMecha';
 const MAX_RECENT_FORGED_LOG = 7;
 
@@ -44,10 +49,11 @@ const getInitialMarketValueByRarity = (rarity: Mecha['rarity']): number => {
 const determineRarityFromAI = (description: string, designPhilosophy: string): Mecha['rarity'] => {
     const descLower = description.toLowerCase();
     const philosophyLower = designPhilosophy.toLowerCase();
-    if (descLower.includes("prototype") || descLower.includes("experimental") || philosophyLower.includes("unstable power")) return 'Mythic';
+    if (descLower.includes("oni") || philosophyLower.includes("oni")) return 'Oni';
+    if (descLower.includes("prototype") || descLower.includes("experimental") || philosophyLower.includes("unstable power") || descLower.includes("mythic")) return 'Mythic';
     if (descLower.includes("legendary") || descLower.includes("ancient tech") || philosophyLower.includes("unparalleled")) return 'Legendary';
-    if (descLower.includes("advanced alloy") || descLower.includes("elite unit") || philosophyLower.includes("superior design")) return 'Epic';
-    if (descLower.includes("reinforced plating") || descLower.includes("veteran") || philosophyLower.includes("reliable")) return 'Rare';
+    if (descLower.includes("advanced alloy") || descLower.includes("elite unit") || philosophyLower.includes("superior design") || descLower.includes("epic")) return 'Epic';
+    if (descLower.includes("reinforced plating") || descLower.includes("veteran") || philosophyLower.includes("reliable") || descLower.includes("rare")) return 'Rare';
     return 'Common';
 };
 
@@ -63,20 +69,12 @@ const assignCoreClassFromAI = (description: string): string => {
     return 'Versatile Frame';
 };
 
-const upsertItemInList = <T extends { id: string }>(item: T, list: T[]): T[] => {
-  const existingIndex = list.findIndex(i => i.id === item.id);
-  if (existingIndex > -1) {
-    list[existingIndex] = item;
-  } else {
-    list.unshift(item);
-  }
-  return list;
-};
 
 export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps) {
   const [isForging, startForgingTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
+  const { user } = useAuth(); // Get current user for userId
 
   const handleRandomForge = () => {
     setError(null);
@@ -93,7 +91,7 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
         const rarity = determineRarityFromAI(result.description, result.designPhilosophy);
         const coreClass = assignCoreClassFromAI(result.description);
 
-        const newMecha: Mecha = {
+        const newMechaData: Omit<Mecha, 'createdAt' | 'updatedAt'> = { // Omit server-generated fields
           id: mechaId,
           name: result.botName,
           coreClass: coreClass,
@@ -112,34 +110,36 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
           },
           marketValue: getInitialMarketValueByRarity(rarity),
           battleHistory: [],
+          userId: user ? user.uid : null,
         };
 
-        localStorage.setItem(LAST_FORGED_MECHA_KEY, JSON.stringify(newMecha));
+        const mechaToSave = {
+          ...newMechaData,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        };
 
-        let allMechas: Mecha[] = [];
-        const storedAllMechasRaw = localStorage.getItem(ALL_MECHAS_STORAGE_KEY);
-        if (storedAllMechasRaw) {
-          try { allMechas = JSON.parse(storedAllMechasRaw); } catch (e) { console.error("Error parsing allMechas", e); }
-        }
-        allMechas = upsertItemInList(newMecha, allMechas);
-        localStorage.setItem(ALL_MECHAS_STORAGE_KEY, JSON.stringify(allMechas));
+        // Save to Firestore
+        const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, mechaId);
+        await setDoc(mechaDocRef, mechaToSave);
 
+        // Update localStorage for immediate UI (can be phased out)
+        localStorage.setItem(LAST_FORGED_MECHA_KEY, JSON.stringify(newMechaData));
         let recentlyForged: Mecha[] = [];
         const storedRecentlyRaw = localStorage.getItem(RECENTLY_FORGED_MECHAS_KEY);
         if (storedRecentlyRaw) {
-          try { recentlyForged = JSON.parse(storedRecentlyRaw); } catch (e) { console.error("Error parsing recentlyForgedMechas", e); }
+          try { recentlyForged = JSON.parse(storedRecentlyRaw); } catch (e) { /*ignore*/ }
         }
-        recentlyForged = upsertItemInList(newMecha, recentlyForged);
-        const trimmedRecentlyForged = recentlyForged.slice(0, MAX_RECENT_FORGED_LOG);
-        localStorage.setItem(RECENTLY_FORGED_MECHAS_KEY, JSON.stringify(trimmedRecentlyForged));
-
-        onMechaGenerated(newMecha);
+        recentlyForged.unshift(newMechaData as Mecha);
+        localStorage.setItem(RECENTLY_FORGED_MECHAS_KEY, JSON.stringify(recentlyForged.slice(0, MAX_RECENT_FORGED_LOG)));
+        
+        onMechaGenerated(newMechaData as Mecha);
         toast({
-          title: "Random Mecha Forged!",
-          description: `${newMecha.name} (${newMecha.rarity} ${newMecha.coreClass}) has come online.`,
+          title: "Random Mecha Forged & Saved to Cloud!",
+          description: `${newMechaData.name} (${newMechaData.rarity} ${newMechaData.coreClass}) has come online.`,
         });
       } catch (err) {
-        const errorMessage = (err as Error).message || "An unknown error occurred during random forge.";
+        const errorMessage = (err instanceof Error) ? err.message : "An unknown error occurred during random forge.";
         setError(errorMessage);
         toast({
           variant: "destructive",
@@ -194,3 +194,4 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
     </Card>
   );
 }
+

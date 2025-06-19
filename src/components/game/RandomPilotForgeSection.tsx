@@ -9,6 +9,11 @@ import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, Pilot
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
+import { db } from '@/lib/firebase'; // Import Firestore instance
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore'; // Import Firestore functions
+import { useAuth } from '@/contexts/AuthContext'; // Optional: for userId
+
+const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 
 interface RandomPilotForgeSectionProps {
   onPilotGenerated: (pilot: Pilot) => void;
@@ -25,25 +30,17 @@ const randomPilotThemes = [
   "A charismatic leader who inspires their squad, slightly improving overall Mecha sync rate."
 ];
 
+// localStorage keys (can be phased out or used for purely client-side gallery)
 const RECENTLY_FORGED_PILOTS_KEY = 'recentlyForgedPilots';
-const ALL_PILOTS_STORAGE_KEY = 'mechasoul_allPilots';
 const LAST_FORGED_PILOT_KEY = 'lastForgedPilot';
 const MAX_RECENT_PILOTS_LOG = 15;
 
-const upsertItemInList = <T extends { id: string }>(item: T, list: T[]): T[] => {
-  const existingIndex = list.findIndex(i => i.id === item.id);
-  if (existingIndex > -1) {
-    list[existingIndex] = item;
-  } else {
-    list.unshift(item);
-  }
-  return list;
-};
 
 export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSectionProps) {
   const [isForging, startForgingTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
+  const { user } = useAuth(); // Get current user for userId
 
   const handleRandomForge = () => {
     setError(null);
@@ -62,7 +59,8 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
         const result: PilotGenerationOutput = await generatePilot(inputData);
 
         const pilotId = `pilot-${Date.now().toString()}-${Math.random().toString(36).substring(2, 7)}`;
-        const newPilot: Pilot = {
+        
+        const newPilotData: Omit<Pilot, 'createdAt' | 'updatedAt'> = { // Omit server-generated fields
           id: pilotId,
           name: result.name,
           species: result.species,
@@ -76,35 +74,37 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
           assignedMechaId: null,
           lastPilotedTimestamp: null,
           lastPilotedMechaId: null,
+          userId: user ? user.uid : null,
         };
 
-        localStorage.setItem(LAST_FORGED_PILOT_KEY, JSON.stringify(newPilot));
+        const pilotToSave = {
+          ...newPilotData,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        };
+        
+        // Save to Firestore
+        const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, pilotId);
+        await setDoc(pilotDocRef, pilotToSave);
 
-        let allPilots: Pilot[] = [];
-        const storedAllPilotsRaw = localStorage.getItem(ALL_PILOTS_STORAGE_KEY);
-        if (storedAllPilotsRaw) {
-          try { allPilots = JSON.parse(storedAllPilotsRaw); } catch (e) { console.error("Error parsing allPilots", e); }
-        }
-        allPilots = upsertItemInList(newPilot, allPilots);
-        localStorage.setItem(ALL_PILOTS_STORAGE_KEY, JSON.stringify(allPilots));
-
-
+        // Update localStorage for immediate UI (can be phased out)
+        localStorage.setItem(LAST_FORGED_PILOT_KEY, JSON.stringify(newPilotData));
         let recentlyForged: Pilot[] = [];
         const storedRecentlyRaw = localStorage.getItem(RECENTLY_FORGED_PILOTS_KEY);
         if (storedRecentlyRaw) {
-          try { recentlyForged = JSON.parse(storedRecentlyRaw); } catch (e) { console.error("Error parsing recentlyForgedPilots", e); }
+          try { recentlyForged = JSON.parse(storedRecentlyRaw); } catch (e) { /* ignore */ }
         }
-        recentlyForged = upsertItemInList(newPilot, recentlyForged);
-        const trimmedRecentlyForged = recentlyForged.slice(0, MAX_RECENT_PILOTS_LOG);
-        localStorage.setItem(RECENTLY_FORGED_PILOTS_KEY, JSON.stringify(trimmedRecentlyForged));
+        recentlyForged.unshift(newPilotData as Pilot);
+        localStorage.setItem(RECENTLY_FORGED_PILOTS_KEY, JSON.stringify(recentlyForged.slice(0, MAX_RECENT_PILOTS_LOG)));
 
-        onPilotGenerated(newPilot);
+
+        onPilotGenerated(newPilotData as Pilot);
         toast({
-          title: "Random Pilot Recruited!",
-          description: `${newPilot.name} (${newPilot.sex} ${newPilot.species}) has answered the call. Boost: ${newPilot.boostType !== 'None' ? '+' + newPilot.boostAmount + ' ' + newPilot.boostType : 'None'}`,
+          title: "Random Pilot Recruited & Saved to Cloud!",
+          description: `${newPilotData.name} (${newPilotData.sex} ${newPilotData.species}) has answered the call. Boost: ${newPilotData.boostType !== 'None' ? '+' + newPilotData.boostAmount + ' ' + newPilotData.boostType : 'None'}`,
         });
       } catch (err) {
-        const errorMessage = (err as Error).message || "An unknown error occurred during random pilot recruitment.";
+        const errorMessage = (err instanceof Error) ? err.message : "An unknown error occurred during random pilot recruitment.";
         setError(errorMessage);
         toast({
           variant: "destructive",
@@ -159,3 +159,4 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
     </Card>
   );
 }
+

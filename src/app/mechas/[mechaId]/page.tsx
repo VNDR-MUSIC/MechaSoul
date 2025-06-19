@@ -8,11 +8,13 @@ import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { PageTitle } from '@/components/game/PageTitle';
 import { Bot, AlertTriangle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { db } from '@/lib/firebase';
+import { doc, getDoc } from 'firebase/firestore';
+import { useAuth } from '@/contexts/AuthContext'; // To fetch user-specific pilots potentially
 
-const ALL_MECHAS_STORAGE_KEY = 'mechasoul_allMechas';
-const ALL_PILOTS_STORAGE_KEY = 'mechasoul_allPilots'; // Added for pilot resolution
-const LAST_FORGED_MECHA_KEY = 'lastForgedMecha';
-const RECENTLY_FORGED_MECHAS_KEY = 'recentlyForgedMechas';
+const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
+const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
+
 
 const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   if (!rarity) return 50;
@@ -38,17 +40,16 @@ const ensurePilotDataIntegrity = (pilot: Pilot): Pilot => ({
   lastPilotedMechaId: pilot.lastPilotedMechaId || null,
 });
 
-
-const ensureMechaDataIntegrity = (mecha: Mecha, allPilots: Pilot[]): Mecha => {
+const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => {
+  const mecha = { ...mechaData } as Mecha;
   let resolvedPilot: Pilot | null = null;
   if (mecha.pilotId) {
     const foundPilot = allPilots.find(p => p.id === mecha.pilotId);
     if (foundPilot) {
       resolvedPilot = ensurePilotDataIntegrity(foundPilot);
     }
-  } else if (mecha.pilot) { // Fallback for older data structure
-     resolvedPilot = ensurePilotDataIntegrity(mecha.pilot);
   }
+
   return {
     ...mecha,
     pilot: resolvedPilot,
@@ -60,56 +61,29 @@ const ensureMechaDataIntegrity = (mecha: Mecha, allPilots: Pilot[]): Mecha => {
     marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
     voiceLines: mecha.voiceLines || undefined,
     stats: mecha.stats || defaultStats,
+    createdAt: mecha.createdAt,
+    updatedAt: mecha.updatedAt,
   };
 };
 
-const getAllUserPilotsFromStorage = (): Pilot[] => {
-  if (typeof window === 'undefined') return [];
-  const storedAllPilotsRaw = localStorage.getItem(ALL_PILOTS_STORAGE_KEY);
-  if (storedAllPilotsRaw) {
+// Simplified pilot fetching for this page; more robust user-specific fetching in MyMechas
+const getAllPilotsForMechaDetail = async (): Promise<Pilot[]> => {
+    if (!db) return [];
     try {
-      return (JSON.parse(storedAllPilotsRaw) as Pilot[]).map(ensurePilotDataIntegrity);
-    } catch (e) { console.error("Error parsing allPilots from localStorage", e); }
-  }
-  return [];
-};
-
-const getAllUserMechasFromStorage = (allPilots: Pilot[]): Mecha[] => {
-  if (typeof window === 'undefined') return [];
-  const storedAllMechasRaw = localStorage.getItem(ALL_MECHAS_STORAGE_KEY);
-  if (storedAllMechasRaw) {
-    try {
-      const mechas = JSON.parse(storedAllMechasRaw) as Mecha[];
-      return mechas.map(m => ensureMechaDataIntegrity(m, allPilots));
+        const pilotsSnapshot = await getDocs(collection(db, PILOT_COLLECTION_NAME));
+        return pilotsSnapshot.docs.map(doc => ensurePilotDataIntegrity({id: doc.id, ...doc.data()} as Pilot));
     } catch (e) {
-      console.error("Error parsing allMechas from localStorage", e);
+        console.error("Error fetching all pilots for detail page:", e);
+        return [];
     }
-  }
-  const allUserMechasMap = new Map<string, Mecha>();
-  const storedLastForgedMechaRaw = localStorage.getItem(LAST_FORGED_MECHA_KEY);
-  if (storedLastForgedMechaRaw) {
-    try {
-      const forged = JSON.parse(storedLastForgedMechaRaw) as Mecha;
-      allUserMechasMap.set(forged.id, ensureMechaDataIntegrity(forged, allPilots));
-    } catch (e) { console.error("Error parsing lastForgedMecha (fallback)", e); }
-  }
-  const recentlyForgedRaw = localStorage.getItem(RECENTLY_FORGED_MECHAS_KEY);
-  if (recentlyForgedRaw) {
-    try {
-      const recentlyForgedList = JSON.parse(recentlyForgedRaw) as Mecha[];
-      recentlyForgedList.forEach(mecha => {
-        allUserMechasMap.set(mecha.id, ensureMechaDataIntegrity(mecha, allPilots));
-      });
-    } catch (e) { console.error("Error parsing recently forged mechas (fallback)", e); }
-  }
-  return Array.from(allUserMechasMap.values());
-};
+}
 
 
 export default function MechaDetailPage() {
   const router = useRouter();
   const params = useParams();
   const mechaId = params.mechaId as string;
+  const { user } = useAuth();
 
   const [selectedMecha, setSelectedMecha] = useState<Mecha | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -120,21 +94,28 @@ export default function MechaDetailPage() {
     setIsClient(true);
   }, []);
 
-  const loadMecha = useCallback(() => {
-     if (!isClient || !mechaId) return;
+  const loadMecha = useCallback(async () => {
+     if (!isClient || !mechaId || !db) return;
       setIsLoading(true);
-      const allPilots = getAllUserPilotsFromStorage();
-      const allUserMechas = getAllUserMechasFromStorage(allPilots);
-      const foundMecha = allUserMechas.find(m => m.id === mechaId) || null;
+      try {
+        const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, mechaId);
+        const mechaDocSnap = await getDoc(mechaDocRef);
 
-      if (foundMecha) {
-        setSelectedMecha(ensureMechaDataIntegrity(foundMecha, allPilots));
-        setIsSheetOpen(true);
-      } else {
+        if (mechaDocSnap.exists()) {
+          const allPilots = await getAllPilotsForMechaDetail(); // Fetch all pilots to resolve potential assignment
+          const mechaData = ensureMechaDataIntegrity({ id: mechaDocSnap.id, ...mechaDocSnap.data() }, allPilots);
+          setSelectedMecha(mechaData);
+          setIsSheetOpen(true); // Open sheet once data is loaded
+        } else {
+          setSelectedMecha(null); // Mecha not found
+        }
+      } catch (error) {
+        console.error("Error fetching Mecha from Firestore:", error);
         setSelectedMecha(null);
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
-  }, [isClient, mechaId]);
+  }, [isClient, mechaId, user]); // Add user to dependency array if pilot fetching becomes user-specific
 
   useEffect(() => {
     loadMecha();
@@ -143,10 +124,13 @@ export default function MechaDetailPage() {
   const handleSheetOpenChange = (open: boolean, updatedMecha?: Mecha) => {
     setIsSheetOpen(open);
     if (!open) {
-      router.push('/my-mechas');
+      router.push('/my-mechas'); // Or a more appropriate page like /forge or homepage
     } else if (updatedMecha) {
-        const allPilots = getAllUserPilotsFromStorage();
-        setSelectedMecha(ensureMechaDataIntegrity(updatedMecha, allPilots));
+        // If the sheet provides an updated Mecha object (e.g., after minting or pilot assignment)
+        // Re-fetch all pilots to ensure the pilot object within the Mecha is fresh
+        getAllPilotsForMechaDetail().then(allPilots => {
+            setSelectedMecha(ensureMechaDataIntegrity(updatedMecha, allPilots));
+        });
     }
   };
 
@@ -163,7 +147,7 @@ export default function MechaDetailPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[calc(100vh-200px)] text-center">
         <PageTitle title="Mecha Not Found" icon={<AlertTriangle size={36} className="text-destructive" />} />
-        <p className="text-muted-foreground">The Mecha with Serial # "{mechaId}" could not be found in your records.</p>
+        <p className="text-muted-foreground">The Mecha with Serial # "{mechaId}" could not be found.</p>
         <Button onClick={() => router.push('/my-mechas')} className="mt-6">
           Go to My Mechas
         </Button>
@@ -185,7 +169,7 @@ export default function MechaDetailPage() {
       />
       {isSheetOpen && (
         <div className="mt-8 text-center text-muted-foreground/70 italic">
-          <p>Viewing details for {selectedMecha.name}. Close the side panel to return to "My Mechas".</p>
+          <p>Viewing details for {selectedMecha.name}. Close the side panel to return to the previous page.</p>
         </div>
       )}
     </div>

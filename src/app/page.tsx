@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useState, useEffect, useTransition } from 'react'; 
+import { useState, useEffect, useTransition, useCallback } from 'react'; 
 import type { Mecha, Pilot, PilotSex, LeaderboardEntry } from '@/lib/types';
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
@@ -15,7 +15,13 @@ import { Sparkles, Gamepad2, Trophy, ShieldCheck, CandlestickChart, Users, Bot, 
 import { generatePilotVoiceLines as callGeneratePilotVoiceLinesServerAction } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
+import { db } from '@/lib/firebase';
+import { collection, query, orderBy, limit, getDocs, doc, updateDoc, serverTimestamp, getDoc } from 'firebase/firestore';
+import type { Timestamp } from 'firebase/firestore';
 
+const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
+const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
+const MAX_SHOWCASE_ITEMS = 7;
 
 const features = [
   {
@@ -58,26 +64,32 @@ const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   }
 };
 
-const ensureMechaDataIntegrity = (mecha: Partial<Mecha> & {id: string; name: string; imageUrl: string | null; rarity: Mecha['rarity']; coreClass: string; description: string;}): Mecha => {
+const ensureMechaDataIntegrity = (mechaData: any): Mecha => {
+  const mecha = { ...mechaData } as Mecha;
   return {
     ...mecha,
-    imageUrl: mecha.imageUrl || null, // Ensure it's null if not present
+    imageUrl: mecha.imageUrl || null, 
     qrCodeUrl: mecha.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mecha.id}`,
     backstory: mecha.backstory || "No detailed backstory available.",
     designPhilosophy: mecha.designPhilosophy || "Standard HyperForge construction.",
     battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
     marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
     stats: mecha.stats || { power: 50, armor: 50, speed: 50, syncRate: 50, luck: 50}, 
+    createdAt: mecha.createdAt, // Keep Firestore timestamp
+    updatedAt: mecha.updatedAt,
   };
 };
 
-const ensurePilotDataIntegrity = (pilot: Partial<Pilot> & {id: string; name: string; species: Species; sex: PilotSex; pilotTrait: string }): Pilot => {
+const ensurePilotDataIntegrity = (pilotData: any): Pilot => {
+  const pilot = { ...pilotData } as Pilot;
   return {
     ...pilot,
     avatarUrl: pilot.avatarUrl || null,
     backstory: pilot.backstory || "A skilled operative.",
     pronouns: pilot.pronouns || undefined,
     voiceLines: pilot.voiceLines || undefined,
+    createdAt: pilot.createdAt, // Keep Firestore timestamp
+    updatedAt: pilot.updatedAt,
   };
 };
 
@@ -96,91 +108,68 @@ export default function HomePage() {
 
   const [isClient, setIsClient] = useState(false);
   const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
-  const [leaderboardEntries, setLeaderboardEntries] = useState<LeaderboardEntry[]>([]);
+  const [leaderboardEntries, setLeaderboardEntries] = useState<LeaderboardEntry[]>([]); // Keep mock or fetch later
+  const [isLoadingShowcase, setIsLoadingShowcase] = useState(false);
 
+
+  const loadShowcaseItems = useCallback(async () => {
+    if (!isClient || !db) return;
+    setIsLoadingShowcase(true);
+    try {
+      // Fetch latest Mecha for showcase
+      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(1));
+      const mechaSnapshot = await getDocs(mechasQuery);
+      if (!mechaSnapshot.empty) {
+        const mechaData = ensureMechaDataIntegrity({ id: mechaSnapshot.docs[0].id, ...mechaSnapshot.docs[0].data() });
+        setShowcasedMecha(mechaData);
+      } else {
+        setShowcasedMecha(null);
+      }
+
+      // Fetch latest Mechas for horizontal scroll (excluding the main showcased one if possible)
+      const scrollMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(MAX_SHOWCASE_ITEMS));
+      const scrollMechasSnapshot = await getDocs(scrollMechasQuery);
+      const fetchedScrollMechas = scrollMechasSnapshot.docs.map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }));
+      
+      // Filter out the main showcased mecha if it's in the scroll list
+      const uniqueScrollMechas = showcasedMecha 
+        ? fetchedScrollMechas.filter(m => m.id !== showcasedMecha.id).slice(0, MAX_SHOWCASE_ITEMS -1)
+        : fetchedScrollMechas.slice(0, MAX_SHOWCASE_ITEMS);
+      setHorizontalScrollMechas(uniqueScrollMechas);
+
+      // Fetch latest Pilot
+      const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(1));
+      const pilotSnapshot = await getDocs(pilotsQuery);
+      if (!pilotSnapshot.empty) {
+        const pilotData = ensurePilotDataIntegrity({ id: pilotSnapshot.docs[0].id, ...pilotSnapshot.docs[0].data() });
+        setFeaturedPilot(pilotData);
+      } else {
+        setFeaturedPilot(null);
+      }
+
+    } catch (error) {
+      console.error("Error loading showcase items from Firestore:", error);
+      toast({ variant: "destructive", title: "Showcase Error", description: "Could not load recent creations." });
+      setShowcasedMecha(null); // Clear on error
+      setHorizontalScrollMechas([]);
+      setFeaturedPilot(null);
+    } finally {
+      setIsLoadingShowcase(false);
+    }
+  }, [isClient, toast]);
 
   useEffect(() => {
     setIsClient(true);
+    loadShowcaseItems(); // Load initially
     
-    let lastForged: Mecha | null = null;
-    const storedLastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
-    if (storedLastForgedMechaRaw) {
-      try {
-        const parsedMecha = JSON.parse(storedLastForgedMechaRaw) as Partial<Mecha> & {id: string; name: string; imageUrl: string | null; rarity: Mecha['rarity']; coreClass: string; description: string;};
-        lastForged = ensureMechaDataIntegrity(parsedMecha);
-      } catch (e) {
-        console.error("Error parsing lastForgedMecha from localStorage on homepage", e);
-      }
-    }
-
-    let recentlyForged: Mecha[] = [];
-    const storedRecentlyForgedMechasRaw = localStorage.getItem('recentlyForgedMechas');
-    if (storedRecentlyForgedMechasRaw) {
-      try {
-        const parsedRecentlyForged = JSON.parse(storedRecentlyForgedMechasRaw) as (Partial<Mecha> & {id: string; name: string; imageUrl: string | null; rarity: Mecha['rarity']; coreClass: string; description: string;})[];
-        recentlyForged = parsedRecentlyForged.map(ensureMechaDataIntegrity);
-      } catch (e) {
-        console.error("Error parsing recentlyForgedMechas from localStorage on homepage", e);
-      }
-    }
-
-    let mainDisplayMecha: Mecha | null = null;
-
-    if (lastForged) {
-      mainDisplayMecha = lastForged;
-    } else if (recentlyForged.length > 0) {
-      mainDisplayMecha = recentlyForged[0];
-    }
-    setShowcasedMecha(mainDisplayMecha);
-
-    const scrollMechas: Mecha[] = [];
-    const displayedIds = new Set<string>();
-
-    if (mainDisplayMecha) {
-      displayedIds.add(mainDisplayMecha.id);
-    }
-
-    const MAX_RECENT_IN_SCROLL = 3;
-    recentlyForged.forEach(mecha => {
-      if (scrollMechas.length < MAX_RECENT_IN_SCROLL && !displayedIds.has(mecha.id)) {
-        scrollMechas.push(mecha);
-        displayedIds.add(mecha.id);
-      }
-    });
-    
-    const MAX_TOTAL_SCROLL_ITEMS = 7; 
-    recentlyForged.forEach(mc => {
-      if (scrollMechas.length < MAX_TOTAL_SCROLL_ITEMS && !displayedIds.has(mc.id)) {
-        scrollMechas.push(mc);
-        displayedIds.add(mc.id);
-      }
-    });
-    setHorizontalScrollMechas(scrollMechas);
-
-
-    let pilotToFeature: Pilot | null = null;
-    const storedPilotRaw = localStorage.getItem('lastForgedPilot');
-    if (storedPilotRaw) {
-      try {
-        const parsedPilot = JSON.parse(storedPilotRaw) as Partial<Pilot> & {id: string; name: string; species: Species; sex: PilotSex; pilotTrait: string };
-        pilotToFeature = ensurePilotDataIntegrity(parsedPilot);
-      } catch (e) {
-        console.error("Error parsing lastForgedPilot from localStorage on homepage", e);
-        pilotToFeature = null;
-      }
-    }
-    setFeaturedPilot(pilotToFeature);
-    setLeaderboardEntries([]); 
-
-
     return () => {
       if (audioPlayer) {
         audioPlayer.pause();
         setAudioPlayer(null);
       }
     };
+  }, [isClient, loadShowcaseItems]); 
 
-  }, [isClient]); 
 
   const playAudio = (audioUrl?: string) => {
     if (audioPlayer) {
@@ -204,11 +193,12 @@ export default function HomePage() {
     setIsMechaSheetOpen(true);
   };
 
-  const handleMechaSheetOpenChange = (open: boolean) => {
+  const handleMechaSheetOpenChange = (open: boolean, updatedMecha?: Mecha) => {
     setIsMechaSheetOpen(open);
     if (!open) {
         setSelectedMechaForSheet(null);
         if (audioPlayer) audioPlayer.pause();
+        if (updatedMecha) loadShowcaseItems(); // Refresh showcase if mecha was updated in sheet
     }
   };
 
@@ -220,23 +210,18 @@ export default function HomePage() {
   const handlePilotSheetOpenChange = (open: boolean) => {
     setIsPilotSheetOpen(open);
     if (!open) {
-      if (selectedPilotForSheet && featuredPilot && selectedPilotForSheet.id === featuredPilot.id) {
-        const storedPilotRaw = localStorage.getItem('lastForgedPilot');
-        if (storedPilotRaw) {
-            try {
-                const updatedPilot = ensurePilotDataIntegrity(JSON.parse(storedPilotRaw) as Partial<Pilot> & {id: string; name: string; species: Species; sex: PilotSex; pilotTrait: string });
-                if(updatedPilot.id === featuredPilot.id) setFeaturedPilot(updatedPilot);
-            } catch (e) { console.error("Error updating featured pilot from localStorage", e)}
-        }
-      }
       setSelectedPilotForSheet(null);
       if (audioPlayer) audioPlayer.pause();
+      // Potentially refresh featuredPilot if it was the one being viewed and got updated
+      if (featuredPilot && selectedPilotForSheet && featuredPilot.id === selectedPilotForSheet.id) {
+          loadShowcaseItems(); // Refresh entire showcase to get latest pilot data
+      }
     }
   };
 
-  const handleGenerateFeaturedPilotVoices = async (pilotId: string): Promise<Pilot | void> => {
+ const handleGenerateFeaturedPilotVoices = async (pilotId: string): Promise<Pilot | void> => {
     const targetPilot = selectedPilotForSheet?.id === pilotId ? selectedPilotForSheet : featuredPilot?.id === pilotId ? featuredPilot : null;
-    if (!targetPilot) return;
+    if (!targetPilot || !db) return;
 
     let updatedPilotWithAudio: Pilot | undefined;
 
@@ -249,7 +234,10 @@ export default function HomePage() {
           pilotDescription: targetPilot.backstory || "A skilled pilot.",
         });
         
-        updatedPilotWithAudio = { ...targetPilot, voiceLines: result };
+        const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, targetPilot.id);
+        await updateDoc(pilotDocRef, { voiceLines: result, updatedAt: serverTimestamp() });
+        
+        updatedPilotWithAudio = { ...targetPilot, voiceLines: result, updatedAt: new Date() as any }; // client-side timestamp
         
         if (selectedPilotForSheet && selectedPilotForSheet.id === updatedPilotWithAudio.id) {
            setSelectedPilotForSheet(updatedPilotWithAudio); 
@@ -257,8 +245,7 @@ export default function HomePage() {
         if (featuredPilot && featuredPilot.id === updatedPilotWithAudio.id) {
            setFeaturedPilot(updatedPilotWithAudio); 
         }
-        localStorage.setItem('lastForgedPilot', JSON.stringify(updatedPilotWithAudio));
-
+        
         toast({ title: "Pilot Narrative Audio Generated!", description: `${targetPilot.name}'s story is ready!` });
       } catch (error) {
         toast({ variant: "destructive", title: "Error Generating Pilot Audio", description: (error as Error).message });
@@ -293,9 +280,14 @@ export default function HomePage() {
       
       <section className="w-full max-w-7xl mx-auto pt-12 animate-slideUp animation-delay-450">
         <h3 className="font-headline text-3xl md:text-4xl font-semibold mb-12 flex items-center justify-center">
-          <Bot className="mr-3 h-8 w-8 text-primary" /> Your Latest Creation & Hangar Highlights
+          <Bot className="mr-3 h-8 w-8 text-primary" /> Latest from the Global Forge
         </h3>
-        {isClient && (showcasedMecha || horizontalScrollMechas.length > 0) ? (
+        {isLoadingShowcase ? (
+          <div className="text-center py-10">
+            <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />
+            <p className="text-muted-foreground mt-4">Loading Latest Creations...</p>
+          </div>
+        ) : (showcasedMecha || horizontalScrollMechas.length > 0) ? (
           <div className="flex flex-col lg:flex-row gap-8 items-start">
             {showcasedMecha && (
               <div className="lg:min-w-[380px] lg:w-[35%] w-full mx-auto lg:mx-0 flex-shrink-0 p-3 rounded-xl border-4 border-primary/50 shadow-2xl shadow-primary/60 bg-card/50 backdrop-blur-sm ring-primary animate-pulse-ring transform hover:scale-[1.01] transition-transform duration-300">
@@ -325,27 +317,22 @@ export default function HomePage() {
               </div>
             )}
           </div>
-        ) : isClient ? (
+        ) : (
           <Card className="bg-card/70 backdrop-blur-md">
               <CardHeader>
                   <CardTitle className="font-headline text-2xl flex items-center justify-center">
-                      <Bot className="mr-3 h-8 w-8 text-primary" /> Your Hangar Awaits
+                      <Bot className="mr-3 h-8 w-8 text-primary" /> The Forge is Quiet
                   </CardTitle>
               </CardHeader>
               <CardContent className="text-center">
                   <p className="text-muted-foreground mb-4">
-                      No Mechas forged yet. Head to the Forge to create your first warrior!
+                      No Mechas forged globally yet. Head to the Forge to be the first!
                   </p>
                   <Button asChild size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground">
                       <Link href="/forge">Go to Forge <Sparkles className="ml-2 h-5 w-5" /></Link>
                   </Button>
               </CardContent>
           </Card>
-        ) : (
-          <div className="text-center py-10">
-            <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />
-            <p className="text-muted-foreground mt-4">Loading Your Creations...</p>
-          </div>
         )}
          <div className="mt-12 text-center">
           <Button asChild variant="outline" size="lg" className="border-accent text-accent hover:bg-accent hover:text-accent-foreground">
@@ -357,7 +344,7 @@ export default function HomePage() {
       {isClient && featuredPilot && (
          <section className="w-full max-w-2xl mx-auto pt-12 animate-slideUp animation-delay-400">
             <h3 className="font-headline text-3xl md:text-4xl font-semibold mb-8 flex items-center justify-center">
-                <UserCircle className="mr-3 h-8 w-8 text-accent" /> Meet Your Commanders
+                <UserCircle className="mr-3 h-8 w-8 text-accent" /> Meet the Latest Commander
             </h3>
             <Card className="bg-card/80 backdrop-blur-sm shadow-lg hover:shadow-accent/20 transition-shadow flex flex-col md:flex-row items-center md:items-start gap-4 md:gap-6 p-4">
                 {(!featuredPilot.avatarUrl || featuredPilot.avatarUrl.includes('placehold.co')) ? (
@@ -412,7 +399,7 @@ export default function HomePage() {
               </Card>
          </section>
       )}
-      {isClient && !featuredPilot && (
+      {isClient && !featuredPilot && !isLoadingShowcase && (
           <section className="w-full max-w-2xl mx-auto pt-12 animate-slideUp animation-delay-400">
             <Card className="bg-card/70 backdrop-blur-md">
               <CardHeader>
@@ -422,7 +409,7 @@ export default function HomePage() {
               </CardHeader>
               <CardContent className="text-center">
                   <p className="text-muted-foreground mb-4">
-                      No Pilots recruited yet. Visit the Forge to find a commander for your Mecha!
+                      No Pilots recruited globally yet. Visit the Forge to find the first commander!
                   </p>
                   <Button asChild size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground">
                       <Link href="/forge">Recruit Pilot <Sparkles className="ml-2 h-5 w-5" /></Link>

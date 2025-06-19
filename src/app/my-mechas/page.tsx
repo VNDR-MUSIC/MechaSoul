@@ -6,15 +6,25 @@ import { PageTitle } from '@/components/game/PageTitle';
 import { MechaCard } from '@/components/game/MechaCard';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import type { Mecha, Pilot, MechaStats } from '@/lib/types';
-import { Bot, Info, PlusCircle } from 'lucide-react';
+import { Bot, Info, PlusCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { db } from '@/lib/firebase';
+import { collection, query, where, getDocs, orderBy, Timestamp as FirestoreTimestamp } from 'firebase/firestore';
+import { useAuth } from '@/contexts/AuthContext';
 
-const ALL_MECHAS_STORAGE_KEY = 'mechasoul_allMechas';
-const ALL_PILOTS_STORAGE_KEY = 'mechasoul_allPilots';
-const LAST_FORGED_MECHA_KEY = 'lastForgedMecha'; 
-const RECENTLY_FORGED_MECHAS_KEY = 'recentlyForgedMechas'; 
+const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
+const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots'; // For resolving pilot data
+
+// Helper to convert Firestore Timestamp to JS Date if needed, or handle server Timestamps
+const convertTimestamp = (timestamp: any): Date | null => {
+  if (!timestamp) return null;
+  if (timestamp.toDate) return timestamp.toDate(); // Firestore Timestamp object
+  if (typeof timestamp === 'string') return new Date(timestamp); // ISO string
+  if (typeof timestamp === 'number') return new Date(timestamp); // Unix timestamp
+  return null;
+};
 
 const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   if (!rarity) return 50;
@@ -41,16 +51,19 @@ const ensurePilotDataIntegrity = (pilot: Pilot): Pilot => ({
   lastPilotedMechaId: pilot.lastPilotedMechaId || null,
 });
 
-const ensureMechaDataIntegrity = (mecha: Mecha, allPilots: Pilot[]): Mecha => {
+const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => {
+  const mecha = { ...mechaData } as Mecha; // Cast to Mecha
+  
   let resolvedPilot: Pilot | null = null;
   if (mecha.pilotId) {
     const foundPilot = allPilots.find(p => p.id === mecha.pilotId);
     if (foundPilot) {
       resolvedPilot = ensurePilotDataIntegrity(foundPilot);
     }
-  } else if (mecha.pilot) { // Fallback for older data structure
-     resolvedPilot = ensurePilotDataIntegrity(mecha.pilot);
   }
+  // Firestore might store createdAt/updatedAt as Timestamp objects.
+  // Convert them to string ISO for client-side consistency if needed, or handle as Date.
+  // For now, we assume they are compatible or handled by Firestore SDK.
 
   return {
     ...mecha,
@@ -62,88 +75,71 @@ const ensureMechaDataIntegrity = (mecha: Mecha, allPilots: Pilot[]): Mecha => {
     battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
     marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
     stats: mecha.stats || defaultStats,
+    createdAt: mecha.createdAt, // Keep as is from Firestore
+    updatedAt: mecha.updatedAt, // Keep as is from Firestore
   };
 };
 
-const getAllUserPilotsFromStorage = (): Pilot[] => {
-  if (typeof window === 'undefined') return [];
-  const storedAllPilotsRaw = localStorage.getItem(ALL_PILOTS_STORAGE_KEY);
-  if (storedAllPilotsRaw) {
-    try {
-      const pilots = JSON.parse(storedAllPilotsRaw) as Pilot[];
-      return pilots.map(ensurePilotDataIntegrity);
-    } catch (e) { console.error("Error parsing allPilots from localStorage", e); }
+const getAllUserPilotsFromFirestore = async (userId?: string | null): Promise<Pilot[]> => {
+  if (!db) return [];
+  try {
+    // If userId is provided, filter by it. Otherwise, fetch all.
+    // For "My Mechas", we'll eventually want to filter by userId.
+    const pilotsQuery = userId 
+      ? query(collection(db, PILOT_COLLECTION_NAME), where("userId", "==", userId))
+      : query(collection(db, PILOT_COLLECTION_NAME));
+      
+    const querySnapshot = await getDocs(pilotsQuery);
+    return querySnapshot.docs.map(doc => ensurePilotDataIntegrity({ id: doc.id, ...doc.data() } as Pilot));
+  } catch (error) {
+    console.error("Error fetching pilots from Firestore:", error);
+    return [];
   }
-  // Fallback for older data
-  const lastForgedPilotRaw = localStorage.getItem('lastForgedPilot');
-  if (lastForgedPilotRaw) {
-    try {
-      const pilot = JSON.parse(lastForgedPilotRaw) as Pilot;
-      return [ensurePilotDataIntegrity(pilot)];
-    } catch (e) { console.error("Error parsing lastForgedPilot (fallback)", e); }
-  }
-  return [];
 };
-
-
-const getAllUserMechasFromStorage = (allPilots: Pilot[]): Mecha[] => {
-  if (typeof window === 'undefined') return [];
-  const storedAllMechasRaw = localStorage.getItem(ALL_MECHAS_STORAGE_KEY);
-  if (storedAllMechasRaw) {
-    try {
-      const mechas = JSON.parse(storedAllMechasRaw) as Mecha[];
-      return mechas.map(m => ensureMechaDataIntegrity(m, allPilots));
-    } catch (e) {
-      console.error("Error parsing allMechas from localStorage", e);
-    }
-  }
-   // Fallback for users who might have data under old keys
-  const allUserMechasMap = new Map<string, Mecha>();
-  const storedLastForgedMechaRaw = localStorage.getItem(LAST_FORGED_MECHA_KEY);
-  if (storedLastForgedMechaRaw) {
-    try {
-      const forged = JSON.parse(storedLastForgedMechaRaw) as Mecha;
-      allUserMechasMap.set(forged.id, ensureMechaDataIntegrity(forged, allPilots));
-    } catch (e) { console.error("Error parsing lastForgedMecha (fallback)", e); }
-  }
-  const recentlyForgedRaw = localStorage.getItem(RECENTLY_FORGED_MECHAS_KEY);
-  if (recentlyForgedRaw) {
-    try {
-      const recentlyForgedList = JSON.parse(recentlyForgedRaw) as Mecha[];
-      recentlyForgedList.forEach(mecha => {
-        allUserMechasMap.set(mecha.id, ensureMechaDataIntegrity(mecha, allPilots));
-      });
-    } catch (e) { console.error("Error parsing recently forged mechas (fallback)", e); }
-  }
-  return Array.from(allUserMechasMap.values());
-};
-
 
 export default function MyMechasPage() {
   const [myMechas, setMyMechas] = useState<Mecha[]>([]);
   const [selectedMecha, setSelectedMecha] = useState<Mecha | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isClient, setIsClient] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const { user, loading: authLoading } = useAuth();
 
   useEffect(() => {
     setIsClient(true);
   }, []);
 
-  const loadMechas = useCallback(() => {
-    if (isClient) {
-      const allPilots = getAllUserPilotsFromStorage();
-      const allMechas = getAllUserMechasFromStorage(allPilots);
-      setMyMechas(allMechas.sort((a, b) => b.marketValue - a.marketValue));
+  const loadMechas = useCallback(async () => {
+    if (!isClient || !db || authLoading) return;
+    setIsLoading(true);
+
+    try {
+      const allPilots = await getAllUserPilotsFromFirestore(user?.uid); // Fetch pilots relevant to the user or all
+      
+      // For "My Mechas", if a user is logged in, fetch only their Mechas.
+      // If no user, or for a global view (not implemented yet), fetch all.
+      const mechasQuery = user 
+        ? query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid), orderBy("createdAt", "desc"))
+        : query(collection(db, MECHA_COLLECTION_NAME), orderBy("createdAt", "desc")); // Fallback: show all if no user, or adjust as needed
+        
+      const querySnapshot = await getDocs(mechasQuery);
+      const fetchedMechas = querySnapshot.docs.map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }, allPilots));
+      
+      setMyMechas(fetchedMechas.sort((a, b) => (b.marketValue || 0) - (a.marketValue || 0)));
+    } catch (error) {
+      console.error("Error fetching Mechas from Firestore:", error);
+      setMyMechas([]); // Set to empty on error
+    } finally {
+      setIsLoading(false);
     }
-  }, [isClient]);
+  }, [isClient, user, authLoading]);
 
   useEffect(() => {
     loadMechas();
   }, [loadMechas]);
 
-
-  const viewMechaDetails = (mecha: Mecha) => {
-    const allPilots = getAllUserPilotsFromStorage();
+  const viewMechaDetails = async (mecha: Mecha) => {
+    const allPilots = await getAllUserPilotsFromFirestore(user?.uid); // Re-fetch pilots for freshness
     const mechaWithIntegrity = ensureMechaDataIntegrity(mecha, allPilots);
     setSelectedMecha(mechaWithIntegrity);
     setIsSheetOpen(true);
@@ -152,19 +148,37 @@ export default function MyMechasPage() {
   const handleSheetClose = (updatedMechaFromSheet?: Mecha) => {
     setIsSheetOpen(false);
     setSelectedMecha(null);
-    // Reload all mechas to reflect any changes (like pilot assignment that affects other mechas/pilots)
-    loadMechas();
+    loadMechas(); // Refresh list from Firestore in case of updates
   };
 
-
-  if (!isClient) {
+  if (!isClient || authLoading || isLoading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <Bot className="h-12 w-12 animate-pulse text-primary" />
+      <div className="flex justify-center items-center min-h-[calc(100vh-200px)]">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
         <p className="ml-4 text-xl text-muted-foreground">Loading your Hangar...</p>
       </div>
     );
   }
+  
+  if (!user && !authLoading) {
+     return (
+        <div className="space-y-8">
+            <PageTitle
+                title="My Mechas Hangar"
+                subtitle="Manage your collection of powerful Mecha Soul Bots. Sign in to see your Mechas."
+                icon={<Bot size={36} />}
+            />
+            <Alert variant="default" className="border-accent/30 bg-accent/10">
+                <Info className="h-5 w-5 text-accent" />
+                <AlertTitle className="text-accent">Sign In Required</AlertTitle>
+                <AlertDescription>
+                Please sign in to view and manage your Mechas. Your creations are saved to your account.
+                </AlertDescription>
+            </Alert>
+        </div>
+     )
+  }
+
 
   return (
     <div className="space-y-8">
@@ -210,11 +224,16 @@ export default function MyMechasPage() {
               handleSheetClose(updatedMechaFromSheet);
             } else {
                 setIsSheetOpen(open);
-                 // If opening, ensure the selectedMecha is fresh from storage
-                const allPilots = getAllUserPilotsFromStorage();
-                const allMechasCurrent = getAllUserMechasFromStorage(allPilots);
-                const freshSelected = allMechasCurrent.find(m => m.id === selectedMecha.id);
-                setSelectedMecha(freshSelected ? ensureMechaDataIntegrity(freshSelected, allPilots) : null);
+                // Re-fetch selected mecha from Firestore to ensure data is fresh when sheet opens
+                if (selectedMecha?.id && db) {
+                    const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, selectedMecha.id);
+                    getDoc(mechaDocRef).then(async (docSnap) => {
+                        if (docSnap.exists()) {
+                            const allPilots = await getAllUserPilotsFromFirestore(user?.uid);
+                            setSelectedMecha(ensureMechaDataIntegrity({ id: docSnap.id, ...docSnap.data() }, allPilots));
+                        }
+                    });
+                }
             }
           }}
         />
