@@ -45,29 +45,6 @@ export default function Header() {
             <span className="font-headline text-xl font-bold text-foreground">MechaSoul Forge</span>
           </Link>
 
-          <nav className="hidden lg:flex items-center space-x-6 text-sm font-medium">
-            {navItems.map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                className="transition-colors hover:text-primary text-foreground/80 flex items-center gap-2"
-              >
-                {item.icon}
-                {item.label}
-              </Link>
-            ))}
-            {isSuperAdmin && adminNavItems.map((item) => (
-                 <Link
-                    key={item.label}
-                    href={item.href}
-                    className="transition-colors hover:text-destructive text-destructive/80 flex items-center gap-2"
-                >
-                    {item.icon}
-                    {item.label}
-                </Link>
-            ))}
-          </nav>
-
           <div className="flex items-center space-x-3">
             {user && (
               <div className="hidden sm:flex items-center space-x-2 p-2 rounded-md bg-card/50 border border-border/30">
@@ -88,14 +65,7 @@ export default function Header() {
             <div className="hidden md:block">
              <WalletConnectButton />
             </div>
-          </div>
-
-          <div className="lg:hidden flex items-center gap-2">
-            {user && (
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:text-primary/80" onClick={() => setIsPurchaseModalOpen(true)} title="Get VSD Lite">
-                  <Coins className="h-5 w-5" />
-                </Button>
-            )}
+            
             <Sheet>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon">
@@ -155,7 +125,9 @@ export default function Header() {
                         </Button>
                     </div>
                   )}
-                  <WalletConnectButton />
+                  <div className="md:hidden">
+                    <WalletConnectButton />
+                  </div>
                 </div>
               </SheetContent>
             </Sheet>

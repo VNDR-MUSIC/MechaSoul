@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -27,10 +28,7 @@ export function VsdLitePurchaseModal({ isOpen, onOpenChange }: VsdLitePurchaseMo
     await new Promise(resolve => setTimeout(resolve, 1500));
     try {
       await addVsdLite(PURCHASE_AMOUNT);
-      toast({
-        title: "VSD Lite Added!",
-        description: `${PURCHASE_AMOUNT} VSD Lite has been credited to your account. Your new balance is ${vsdLiteBalance + PURCHASE_AMOUNT}.`,
-      });
+      // The toast is now handled inside the addVsdLite function for better consistency
       onOpenChange(false);
     } catch (error) {
       console.error("Error adding VSD Lite:", error);
