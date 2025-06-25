@@ -2,28 +2,34 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getStorage } from 'firebase/storage';
-import { getFirestore, initializeFirestore, CACHE_SIZE_UNLIMITED } from 'firebase/firestore'; // Added Firestore imports
-
-// Ensure this key is correctly set in your .env file (e.g., .env.local)
-const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
-
-if (!apiKey) {
-  console.error(
-    'CRITICAL Firebase Error: NEXT_PUBLIC_FIREBASE_API_KEY is missing from your environment variables. ' +
-    'Please ensure it is set in your .env file and that the Next.js development server was restarted after adding it. ' +
-    'The application will likely not function correctly with Firebase services until this is resolved.'
-  );
-}
+import { getFirestore, initializeFirestore, CACHE_SIZE_UNLIMITED } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: apiKey, // Use the validated or potentially undefined apiKey
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
   storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
   messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID, // Optional
+  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
+
+// Validate that all necessary Firebase config values are present.
+const missingConfigKeys = Object.entries(firebaseConfig)
+  .filter(([key, value]) => key !== 'measurementId' && !value) // measurementId is optional
+  .map(([key]) => `NEXT_PUBLIC_FIREBASE_${key.replace(/([A-Z])/g, '_$1').toUpperCase()}`);
+
+if (missingConfigKeys.length > 0) {
+  const errorMessage = 
+    `CRITICAL Firebase Error: The following environment variables are missing: ` +
+    `${missingConfigKeys.join(', ')}. ` +
+    'Please ensure they are set in your .env file and that the Next.js development server was restarted after adding them. ' +
+    'The application will not function correctly with Firebase services until this is resolved.';
+  
+  // Log a detailed error to the console to help the user debug.
+  console.error(errorMessage);
+}
+
 
 let app: FirebaseApp;
 let db; // Declare db variable
@@ -64,4 +70,3 @@ try {
 
 
 export { app, authInstance as auth, storageInstance as storage, googleProviderInstance as googleProvider, db }; // Export db
-
