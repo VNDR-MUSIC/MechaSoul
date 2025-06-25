@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { VsdLitePurchaseModal } from '@/components/game/VsdLitePurchaseModal'; // Import the new modal
 import Image from 'next/image';
 
+const SUPER_ADMINS = ['support@vndrmusic.com']; 
 
 const navItems = [
   { href: '/forge', label: 'Forge', icon: <Sparkles className="h-5 w-5" /> },
@@ -25,9 +26,15 @@ const navItems = [
   { href: '/faq', label: 'FAQ', icon: <HelpCircle className="h-5 w-5" /> },
 ];
 
+const adminNavItems = [
+    { href: '/super-admin', label: 'Super Admin', icon: <ShieldCheck className="h-5 w-5" /> }
+]
+
 export default function Header() {
   const { user, vsdLiteBalance } = useAuth();
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
+  
+  const isSuperAdmin = user?.email && SUPER_ADMINS.includes(user.email);
 
   return (
     <>
@@ -48,6 +55,16 @@ export default function Header() {
                 {item.icon}
                 {item.label}
               </Link>
+            ))}
+            {isSuperAdmin && adminNavItems.map((item) => (
+                 <Link
+                    key={item.label}
+                    href={item.href}
+                    className="transition-colors hover:text-destructive text-destructive/80 flex items-center gap-2"
+                >
+                    {item.icon}
+                    {item.label}
+                </Link>
             ))}
           </nav>
 
@@ -106,6 +123,16 @@ export default function Header() {
                         {item.icon}
                         {item.label}
                       </Link>
+                    ))}
+                    {isSuperAdmin && adminNavItems.map((item) => (
+                        <Link
+                            key={item.label}
+                            href={item.href}
+                            className="text-lg font-medium transition-colors hover:text-destructive text-destructive/80 flex items-center gap-3 py-2"
+                        >
+                            {item.icon}
+                            {item.label}
+                        </Link>
                     ))}
                   </nav>
                 </div>

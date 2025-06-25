@@ -9,9 +9,7 @@ import { Loader2 } from 'lucide-react';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp, increment } from 'firebase/firestore';
 import type { UserProfileData } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-// Placeholder for a future web3 library if you integrate MetaMask directly for signing
-// import { ethers } from 'ethers';
-import { getFirebaseCustomTokenForWallet } from '@/lib/actions'; // Simulated action
+import { getFirebaseCustomTokenForWallet } from '@/lib/actions';
 
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
 const DEFAULT_VSD_LITE_BALANCE = 50;
@@ -22,8 +20,8 @@ interface AuthContextType {
   userProfile: UserProfileData | null;
   vsdLiteBalance: number;
   addVsdLite: (amount: number) => Promise<void>;
-  spendVsdLite: (amount: number) => Promise<boolean>; // Returns true if successful
-  linkWallet: (walletAddress: string, signature: string) => Promise<void>; // For wallet-Firebase linking
+  spendVsdLite: (amount: number) => Promise<boolean>;
+  linkWallet: (walletAddress: string, signature: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -47,7 +45,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const docSnap = await getDoc(profileDocRef);
       if (docSnap.exists()) {
         const profileData = docSnap.data() as UserProfileData;
-        // Update wallet address if it's newly linked or different and provided
         if (linkedWalletAddress && profileData.walletAddress !== linkedWalletAddress) {
           await updateDoc(profileDocRef, { walletAddress: linkedWalletAddress, updatedAt: serverTimestamp() });
           setUserProfile({ ...profileData, walletAddress: linkedWalletAddress });
@@ -56,7 +53,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         setVsdLiteBalance(profileData.vsdLiteBalance || 0);
       } else {
-        // Create new profile
         const newProfile: UserProfileData = {
           uid: currentUser.uid,
           displayName: currentUser.displayName,
@@ -83,8 +79,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
-        // Check if this login was due to custom token (wallet link)
-        // This is a bit tricky to detect directly. Assume fetchOrCreateUserProfile handles updates.
         await fetchOrCreateUserProfile(currentUser);
       } else {
         setUserProfile(null);
@@ -138,7 +132,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return false;
   };
 
-  // Conceptual: Link Wallet to Firebase Account
   const linkWallet = async (walletAddress: string, signature: string) => {
     if (!auth || !db) {
       toast({ variant: "destructive", title: "Service Error", description: "Authentication or database service not available."});
@@ -146,16 +139,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setLoading(true);
     try {
-      // Step 1: Get custom Firebase token from your backend (simulated via action)
-      // This action would, in a real backend, verify the signature
       const customToken = await getFirebaseCustomTokenForWallet(walletAddress, signature);
-
-      // Step 2: Sign in to Firebase with the custom token
       const userCredential = await signInWithCustomToken(auth, customToken);
       const linkedUser = userCredential.user;
-      setUser(linkedUser); // Update user in context
+      setUser(linkedUser);
 
-      // Step 3: Update/Create user profile with the walletAddress
       await fetchOrCreateUserProfile(linkedUser, walletAddress);
 
       toast({ title: "Wallet Linked!", description: `Wallet ${walletAddress.substring(0,6)}...${walletAddress.substring(walletAddress.length-4)} linked to your Firebase account.`});
@@ -191,5 +179,3 @@ export function useAuth() {
   }
   return context;
 }
-
-    
