@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -8,6 +7,7 @@ import { Coins, X, Loader2, ShoppingCart } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
+import { Card } from '@/components/ui/card';
 
 interface VsdLitePurchaseModalProps {
   isOpen: boolean;
