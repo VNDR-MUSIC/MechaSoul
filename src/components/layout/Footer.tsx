@@ -1,14 +1,18 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
 import type { Mecha } from '@/lib/types';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useAuth } from '@/contexts/AuthContext';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 export default function Footer() {
   const [mechaCount, setMechaCount] = useState<number>(0);
   const [isClient, setIsClient] = useState(false);
+  const { user, addVsdLite } = useAuth();
+  const { toast } = useToast();
 
   useEffect(() => {
     setIsClient(true); 
@@ -39,6 +43,18 @@ export default function Footer() {
       setMechaCount(allMechaIds.size);
     }
   }, [isClient]); 
+
+  const handleCredClick = async () => {
+    if (!user) {
+        toast({
+            variant: "destructive",
+            title: "Sign In Required",
+            description: "You must be signed in to receive VSD Lite.",
+        });
+        return;
+    }
+    await addVsdLite(100);
+  };
 
   return (
     <footer className="border-t border-border/40 py-6 md:py-8">
@@ -93,17 +109,22 @@ export default function Footer() {
                 VSD Network
              </a>
            </div>
-           <p className="text-xs text-muted-foreground">
-                Learn about our{' '}
-                <a
-                    href="https://indiemedia.llc/vsd"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-medium underline underline-offset-4 hover:text-primary"
-                >
-                    Tokenomics
-                </a>.
-            </p>
+           <div className="flex items-center gap-2">
+            <p className="text-xs text-muted-foreground">
+                    Learn about our{' '}
+                    <a
+                        href="https://indiemedia.llc/vsd"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium underline underline-offset-4 hover:text-primary"
+                    >
+                        Tokenomics
+                    </a>.
+                </p>
+                <Button variant="link" size="sm" className="p-1 h-auto text-xs text-muted-foreground hover:text-primary" onClick={handleCredClick}>
+                    .cred.
+                </Button>
+            </div>
         </div>
       </div>
     </footer>
