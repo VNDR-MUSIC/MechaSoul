@@ -35,9 +35,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const fetchOrCreateUserProfile = useCallback(async (currentUser: User, linkedWalletAddress?: string | null) => {
     if (!db) {
-      console.error("Firestore not available for profile fetching.");
+      console.error("Firestore not available for profile fetching. Check Firebase configuration in .env files.");
       setUserProfile(null);
       setVsdLiteBalance(0);
+      toast({
+        variant: "destructive",
+        title: "Database Connection Error",
+        description: "Could not connect to the database. Please check your Firebase project configuration."
+      });
       return;
     }
     const profileDocRef = doc(db, USER_PROFILES_COLLECTION, currentUser.uid);
@@ -71,7 +76,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error("Error fetching/creating user profile:", error);
       setUserProfile(null);
       setVsdLiteBalance(0);
-      toast({ variant: "destructive", title: "Profile Error", description: "Could not load your profile." });
+      toast({ 
+        variant: "destructive", 
+        title: "Profile Error", 
+        description: "Could not load your profile. Please check your Firestore security rules to ensure reads are allowed."
+      });
     }
   }, [toast]);
 
@@ -94,13 +103,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     const profileDocRef = doc(db, USER_PROFILES_COLLECTION, user.uid);
     try {
-      // Perform the increment update atomically in Firestore
       await updateDoc(profileDocRef, {
         vsdLiteBalance: increment(amount),
         updatedAt: serverTimestamp(),
       });
       
-      // Refetch the profile to get the confirmed new balance from the source of truth
       const updatedDocSnap = await getDoc(profileDocRef);
       if (updatedDocSnap.exists()) {
           const updatedProfileData = updatedDocSnap.data() as UserProfileData;
@@ -123,13 +130,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     const profileDocRef = doc(db, USER_PROFILES_COLLECTION, user.uid);
     try {
-        // Decrement by passing a negative number to the atomic increment function
         await updateDoc(profileDocRef, {
             vsdLiteBalance: increment(-amount),
             updatedAt: serverTimestamp()
         });
         
-        // Refetch the profile to ensure local state is perfectly synced
         const updatedDocSnap = await getDoc(profileDocRef);
         if (updatedDocSnap.exists()) {
             const updatedProfileData = updatedDocSnap.data() as UserProfileData;

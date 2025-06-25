@@ -37,36 +37,24 @@ let db; // Declare db variable
 // Initialize Firebase
 // Check if Firebase has already been initialized
 if (!getApps().length) {
-  try {
-    app = initializeApp(firebaseConfig);
-    // Initialize Firestore with settings
-    db = initializeFirestore(app, {
-      cacheSizeBytes: CACHE_SIZE_UNLIMITED // Example: Unlimited cache, adjust as needed
-    });
-  } catch (error) {
-    console.error("Firebase initialization error:", error);
-    app = {} as FirebaseApp; 
-    db = {} as any; // Assign dummy Firestore instance on error
-  }
+  app = initializeApp(firebaseConfig);
 } else {
   app = getApps()[0]; // Use the existing app
-  db = getFirestore(app); // Get Firestore instance from existing app
 }
 
-let authInstance;
-let storageInstance;
-let googleProviderInstance;
-
+// Initialize services. This will fail if `app` failed to initialize.
 try {
-  authInstance = getAuth(app);
-  storageInstance = getStorage(app); // Client-side storage
-  googleProviderInstance = new GoogleAuthProvider();
-} catch (error) {
-  console.error("Error getting Firebase services (auth, storage):", error);
-  authInstance = {} as any; 
-  storageInstance = {} as any;
-  googleProviderInstance = {} as any;
+  db = initializeFirestore(app, {
+    cacheSizeBytes: CACHE_SIZE_UNLIMITED
+  });
+} catch(e) {
+  console.error("Could not initialize Firestore. This is often due to missing or incorrect Firebase project configuration.", e);
+  db = null; // Set to null instead of a dummy object for better error detection.
 }
 
 
-export { app, authInstance as auth, storageInstance as storage, googleProviderInstance as googleProvider, db }; // Export db
+const auth = getAuth(app);
+const storage = getStorage(app);
+const googleProvider = new GoogleAuthProvider();
+
+export { app, auth, storage, googleProvider, db }; // Export db
