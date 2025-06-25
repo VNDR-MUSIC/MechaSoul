@@ -89,47 +89,59 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => unsubscribe();
   }, [fetchOrCreateUserProfile]);
 
-  const updateBalanceInFirestore = async (newBalance: number): Promise<boolean> => {
-    if (!user || !db) return false;
+  const addVsdLite = async (amount: number) => {
+    if (!user || !db || amount <= 0) return;
+    
     const profileDocRef = doc(db, USER_PROFILES_COLLECTION, user.uid);
     try {
+      // Perform the increment update atomically in Firestore
       await updateDoc(profileDocRef, {
-        vsdLiteBalance: newBalance,
+        vsdLiteBalance: increment(amount),
         updatedAt: serverTimestamp(),
       });
-      return true;
+      
+      // Refetch the profile to get the confirmed new balance from the source of truth
+      const updatedDocSnap = await getDoc(profileDocRef);
+      if (updatedDocSnap.exists()) {
+          const updatedProfileData = updatedDocSnap.data() as UserProfileData;
+          setUserProfile(updatedProfileData);
+          setVsdLiteBalance(updatedProfileData.vsdLiteBalance || 0);
+          toast({ title: "VSD Lite Added!", description: `${amount} VSD Lite credited. New balance: ${(updatedProfileData.vsdLiteBalance || 0).toLocaleString()}.` });
+      }
     } catch (error) {
-      console.error("Error updating VSD Lite balance in Firestore:", error);
-      toast({ variant: "destructive", title: "Balance Update Failed", description: "Could not save balance change to cloud." });
-      return false;
-    }
-  };
-
-  const addVsdLite = async (amount: number) => {
-    if (!user || amount <= 0) return;
-    const newBalance = vsdLiteBalance + amount;
-    const success = await updateBalanceInFirestore(newBalance);
-    if (success) {
-      setVsdLiteBalance(newBalance);
-      setUserProfile(prev => prev ? ({ ...prev, vsdLiteBalance: newBalance }) : null);
-      toast({ title: "VSD Lite Added!", description: `${amount} VSD Lite credited to your account.` });
+       console.error("Error adding VSD Lite:", error);
+       toast({ variant: "destructive", title: "Balance Update Failed", description: "Could not add VSD Lite." });
     }
   };
 
   const spendVsdLite = async (amount: number): Promise<boolean> => {
-    if (!user || amount <= 0) return false;
+    if (!user || !db || amount <= 0) return false;
     if (vsdLiteBalance < amount) {
       toast({ variant: "destructive", title: "Insufficient VSD Lite", description: `You need ${amount} VSD Lite for this action.` });
       return false;
     }
-    const newBalance = vsdLiteBalance - amount;
-    const success = await updateBalanceInFirestore(newBalance);
-    if (success) {
-      setVsdLiteBalance(newBalance);
-      setUserProfile(prev => prev ? ({ ...prev, vsdLiteBalance: newBalance }) : null);
-      return true;
+    
+    const profileDocRef = doc(db, USER_PROFILES_COLLECTION, user.uid);
+    try {
+        // Decrement by passing a negative number to the atomic increment function
+        await updateDoc(profileDocRef, {
+            vsdLiteBalance: increment(-amount),
+            updatedAt: serverTimestamp()
+        });
+        
+        // Refetch the profile to ensure local state is perfectly synced
+        const updatedDocSnap = await getDoc(profileDocRef);
+        if (updatedDocSnap.exists()) {
+            const updatedProfileData = updatedDocSnap.data() as UserProfileData;
+            setUserProfile(updatedProfileData);
+            setVsdLiteBalance(updatedProfileData.vsdLiteBalance || 0);
+        }
+        return true;
+    } catch (error) {
+        console.error("Error spending VSD Lite:", error);
+        toast({ variant: "destructive", title: "Transaction Failed", description: "Could not spend VSD Lite." });
+        return false;
     }
-    return false;
   };
 
   const linkWallet = async (walletAddress: string, signature: string) => {
