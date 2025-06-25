@@ -37,21 +37,20 @@ export default function SuperAdminPage() {
   const [targetUserId, setTargetUserId] = useState<string | null>(null);
   const [isSubmittingVsd, setIsSubmittingVsd] = useState(false);
 
+  const getIdToken = async (): Promise<string> => {
+    const firebaseAuth = getAuth();
+    if (!firebaseAuth.currentUser) {
+        throw new Error('Not authenticated.');
+    }
+    return firebaseAuth.currentUser.getIdToken();
+  }
+
   const fetchDashboardData = async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const firebaseAuth = getAuth();
-      const idToken = await firebaseAuth.currentUser?.getIdToken();
-      if (!idToken) {
-          throw new Error('Not authenticated.');
-      }
-      
-      const authHeader = `Bearer ${idToken}`;
-      // This is a workaround since we can't pass headers directly to server actions
-      // A better approach would be a dedicated API route or middleware
-      // For this context, we will adjust the action to read from headers
-      const data = await getAdminDashboardData();
+      const idToken = await getIdToken();
+      const data = await getAdminDashboardData(idToken);
       setDashboardData(data);
     } catch (err: any) {
       console.error("Failed to fetch admin data:", err);
@@ -79,7 +78,8 @@ export default function SuperAdminPage() {
     setTargetUserId(userId);
     setIsSubmittingVsd(true);
     try {
-      const result = await addVsdLiteToUser(userId, vsdAmount);
+      const idToken = await getIdToken();
+      const result = await addVsdLiteToUser(idToken, userId, vsdAmount);
       if (result.success) {
         toast({
           title: 'VSD Lite Added',
@@ -232,17 +232,4 @@ export default function SuperAdminPage() {
       </div>
     </div>
   );
-}
-
-// Helper to pass auth token in headers for server actions
-// This is a conceptual fetch wrapper. In Next.js 14, this is better handled
-// by middleware or directly within the server action if using cookies.
-async function fetchWithAuth(action: () => Promise<any>) {
-    const firebaseAuth = getAuth();
-    const idToken = await firebaseAuth.currentUser?.getIdToken();
-
-    // In a real app with API routes, you'd set the header:
-    // headers: { 'Authorization': `Bearer ${idToken}` }
-    // For direct server action calls, the auth state is checked on the server.
-    return action();
 }

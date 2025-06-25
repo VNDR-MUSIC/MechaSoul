@@ -1,12 +1,9 @@
 
 'use server';
 
-import { adminDb } from '@/ai/firebase-admin';
-import { auth } from '@/lib/firebase';
-import { UserRecord } from 'firebase-admin/auth';
+import { adminDb, admin } from '@/ai/firebase-admin';
 import type { Mecha, Pilot, UserProfileData } from '@/lib/types';
-import { headers } from 'next/headers';
-import { DecodedIdToken } from 'firebase-admin/auth';
+import type { DecodedIdToken } from 'firebase-admin/auth';
 
 const SUPER_ADMINS = ['support@vndrmusic.com']; 
 
@@ -15,14 +12,16 @@ const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
 
 // Helper to verify if the caller is a Super Admin
-async function verifySuperAdmin(): Promise<DecodedIdToken> {
-    const authorization = headers().get('Authorization');
-    if (!authorization?.startsWith('Bearer ')) {
+async function verifySuperAdmin(idToken: string): Promise<DecodedIdToken> {
+    if (!idToken) {
         throw new Error('Unauthorized: No authentication token provided.');
     }
-    const idToken = authorization.split('Bearer ')[1];
+
+    if (!admin.apps.length) {
+        throw new Error('Firebase Admin SDK is not initialized on the server.');
+    }
     
-    const decodedToken = await auth.verifyIdToken(idToken);
+    const decodedToken = await admin.auth().verifyIdToken(idToken);
     
     if (!decodedToken.email || !SUPER_ADMINS.includes(decodedToken.email)) {
         throw new Error('Forbidden: User is not a super admin.');
@@ -32,13 +31,13 @@ async function verifySuperAdmin(): Promise<DecodedIdToken> {
 }
 
 
-export async function getAdminDashboardData(): Promise<{
+export async function getAdminDashboardData(idToken: string): Promise<{
   users: UserProfileData[];
   recentMechas: Mecha[];
   recentPilots: Pilot[];
   admins: string[];
 }> {
-  await verifySuperAdmin();
+  await verifySuperAdmin(idToken);
   if (!adminDb) {
     throw new Error('Firestore admin is not initialized.');
   }
@@ -64,8 +63,8 @@ export async function getAdminDashboardData(): Promise<{
 }
 
 
-export async function addVsdLiteToUser(userId: string, amount: number): Promise<{ success: boolean; newBalance?: number; message?: string }> {
-  await verifySuperAdmin();
+export async function addVsdLiteToUser(idToken: string, userId: string, amount: number): Promise<{ success: boolean; newBalance?: number; message?: string }> {
+  await verifySuperAdmin(idToken);
   if (!adminDb) {
     throw new Error('Firestore admin is not initialized.');
   }
