@@ -12,6 +12,7 @@ import type { Mecha, Pilot, HangarData, SanitizedMecha, SanitizedPilot, UserProf
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
 
 const QR_CODE_DATA_PREFIX = "MechaSoulHangarData::";
 const MAX_QR_DATA_LENGTH_APPROX = 2000;
@@ -38,9 +39,9 @@ export default function ProfilePage() {
   const [isGeneratingQr, setIsGeneratingQr] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [totalItems, setTotalItems] = useState(0);
-  const { user, userProfile, linkWallet, loading: authLoading } = useAuth(); // Added userProfile and linkWallet
+  const { user, userProfile, linkWallet, loading: authLoading } = useAuth();
+  const { toast } = useToast();
 
-  // For wallet linking simulation
   const [isLinkingWallet, setIsLinkingWallet] = useState(false);
 
 
@@ -119,25 +120,54 @@ export default function ProfilePage() {
     }
   };
 
-  // Simulate connecting to MetaMask and getting an address + signature
-  const handleSimulateLinkWallet = async () => {
+  // Connect to MetaMask and link wallet
+  const handleLinkWallet = async () => {
     setIsLinkingWallet(true);
     setError(null);
+    
+    const ethereum = (window as any).ethereum;
+    if (!ethereum) {
+      toast({
+        variant: 'destructive',
+        title: 'MetaMask Not Found',
+        description: 'Please install the MetaMask browser extension to link your wallet.',
+      });
+      setError('MetaMask extension is not installed.');
+      setIsLinkingWallet(false);
+      return;
+    }
+
     try {
-      // Simulate MetaMask connection
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      const simulatedWalletAddress = `0x${[...Array(40)].map(() => Math.floor(Math.random() * 16).toString(16)).join('')}`;
+      // Request account access
+      const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
+      const walletAddress = accounts[0];
+
+      if (!walletAddress) {
+        throw new Error('No wallet address returned from MetaMask.');
+      }
       
-      // Simulate signing a message
-      await new Promise(resolve => setTimeout(resolve, 500));
+      // For this simulation, we still generate a fake signature.
+      // A real app would use personal_sign here to sign a nonce from the server.
       const simulatedSignature = `0xsimulatedsignature${Math.random().toString(36).substring(2)}`;
       
-      await linkWallet(simulatedWalletAddress, simulatedSignature);
-      // AuthContext handles success/error toasts for linkWallet
+      // Call the linkWallet function from AuthContext which handles the backend communication
+      await linkWallet(walletAddress, simulatedSignature);
 
-    } catch (e) {
-      console.error("Error during wallet link simulation:", e);
-      setError("Wallet linking simulation failed.");
+    } catch (e: any) {
+      console.error("Error during wallet linking:", e);
+      let errorMessage = "An unknown error occurred during wallet linking.";
+      if (e.message) {
+        errorMessage = e.message;
+      }
+      if (e.code === 4001) { // EIP-1193 user-rejected-request error
+        errorMessage = "Wallet connection request was rejected by the user.";
+      }
+      setError(errorMessage);
+      toast({
+        variant: 'destructive',
+        title: 'Wallet Link Failed',
+        description: errorMessage,
+      });
     } finally {
       setIsLinkingWallet(false);
     }
@@ -188,7 +218,7 @@ export default function ProfilePage() {
         <Card className="bg-card/80 backdrop-blur-sm">
             <CardHeader>
               <CardTitle className="font-headline text-xl flex items-center">
-                <Wallet className="mr-2 h-6 w-6 text-primary" /> Link Polygon Wallet (Simulated)
+                <Wallet className="mr-2 h-6 w-6 text-primary" /> Link Polygon Wallet
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -204,15 +234,14 @@ export default function ProfilePage() {
                 <>
                   <p className="text-muted-foreground">
                     Link your Polygon wallet (e.g., MetaMask) to enable NFT minting and other future blockchain interactions.
-                    This is a simulated process; no real wallet connection or signature is required.
                   </p>
-                  <Button onClick={handleSimulateLinkWallet} disabled={isLinkingWallet} className="w-full sm:w-auto">
+                  <Button onClick={handleLinkWallet} disabled={isLinkingWallet} className="w-full sm:w-auto">
                     {isLinkingWallet ? (
                       <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                     ) : (
                       <Wallet className="mr-2 h-5 w-5" />
                     )}
-                    Link Wallet (Simulate)
+                    Link Wallet
                   </Button>
                 </>
               )}
@@ -285,5 +314,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
-    
