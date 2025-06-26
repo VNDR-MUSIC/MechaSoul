@@ -86,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setLoading(true);
       setUser(currentUser);
       if (currentUser) {
         await fetchOrCreateUserProfile(currentUser);
@@ -158,22 +159,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const customToken = await getFirebaseCustomTokenForWallet(walletAddress, signature);
       const userCredential = await signInWithCustomToken(auth, customToken);
-      const linkedUser = userCredential.user;
-      setUser(linkedUser);
-
-      await fetchOrCreateUserProfile(linkedUser, walletAddress);
+      
+      // After sign-in, onAuthStateChanged will fire. We call this here to ensure
+      // the wallet address is immediately associated with the profile.
+      await fetchOrCreateUserProfile(userCredential.user, walletAddress);
 
       toast({ title: "Wallet Linked!", description: `Wallet ${walletAddress.substring(0,6)}...${walletAddress.substring(walletAddress.length-4)} linked to your Firebase account.`});
     } catch (error) {
       console.error("Error linking wallet:", error);
       toast({ variant: "destructive", title: "Wallet Link Failed", description: (error as Error).message });
-    } finally {
-      setLoading(false);
+      setLoading(false); // Manually set loading to false on error
     }
+    // On success, the onAuthStateChanged listener will handle setting loading to false.
   };
 
 
-  if (loading && !user) {
+  if (loading) { // Simplified loading check
     return (
       <div className="flex items-center justify-center min-h-screen bg-background text-foreground">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
