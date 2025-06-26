@@ -46,24 +46,24 @@ export default function Header() {
           </Link>
 
           <div className="flex items-center space-x-3">
-            {user && (
-              <div className="hidden sm:flex items-center space-x-2 p-2 rounded-md bg-card/50 border border-border/30">
-                <Image 
-                    src="https://indiemedia.llc/vsdlogo.jpg" 
-                    alt="VSD Lite" 
-                    width={20} 
-                    height={20} 
-                    className="rounded-full"
-                    data-ai-hint="token currency"
-                />
-                <span className="text-sm font-semibold text-foreground">{vsdLiteBalance.toLocaleString()}</span>
-                <Button variant="ghost" size="icon" className="h-6 w-6 text-primary hover:text-primary/80" onClick={() => setIsPurchaseModalOpen(true)} title="Get VSD Lite">
-                  <Coins className="h-4 w-4" />
-                </Button>
-              </div>
-            )}
-            <div className="hidden md:block">
-             <WalletConnectButton />
+            <div className="hidden md:flex items-center gap-4">
+              {user && (
+                <div className="flex items-center space-x-2 p-2 rounded-md bg-card/50 border border-border/30">
+                  <Image 
+                      src="https://indiemedia.llc/vsdlogo.jpg" 
+                      alt="VSD Lite" 
+                      width={20} 
+                      height={20} 
+                      className="rounded-full"
+                      data-ai-hint="token currency"
+                  />
+                  <span className="text-sm font-semibold text-foreground">{vsdLiteBalance.toLocaleString()}</span>
+                  <Button variant="ghost" size="icon" className="h-6 w-6 text-primary hover:text-primary/80" onClick={() => setIsPurchaseModalOpen(true)} title="Get VSD Lite">
+                    <Coins className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+              <WalletConnectButton />
             </div>
             
             <Sheet>
