@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -53,7 +54,8 @@ export default function Footer() {
         });
         return;
     }
-    await addVsdLite(100);
+    const amountToAdd = user.email === 'support@vndrmusic.com' ? 1400 : 100;
+    await addVsdLite(amountToAdd);
   };
 
   return (

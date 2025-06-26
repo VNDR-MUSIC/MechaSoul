@@ -6,13 +6,14 @@ import { PageTitle } from '@/components/game/PageTitle';
 import { MechaCard } from '@/components/game/MechaCard';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import type { Mecha, Pilot, MechaStats } from '@/lib/types';
-import { Bot, Info, PlusCircle, Loader2 } from 'lucide-react';
+import { Bot, Info, PlusCircle, Loader2, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, orderBy, Timestamp as FirestoreTimestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
+import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots'; // For resolving pilot data
@@ -104,42 +105,51 @@ export default function MyMechasPage() {
   const [isClient, setIsClient] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const { user, loading: authLoading } = useAuth();
+  const isOnline = useNetworkStatus();
 
   useEffect(() => {
     setIsClient(true);
   }, []);
 
   const loadMechas = useCallback(async () => {
+    // With Firestore persistence enabled, this function will work even when offline.
+    // getDocs will automatically retrieve data from the local cache.
     if (!isClient || !db || authLoading) return;
     setIsLoading(true);
 
     try {
-      const allPilots = await getAllUserPilotsFromFirestore(user?.uid); // Fetch pilots relevant to the user or all
+      const allPilots = await getAllUserPilotsFromFirestore(user?.uid); 
       
-      // For "My Mechas", if a user is logged in, fetch only their Mechas.
-      // If no user, or for a global view (not implemented yet), fetch all.
       const mechasQuery = user 
         ? query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid), orderBy("createdAt", "desc"))
-        : query(collection(db, MECHA_COLLECTION_NAME), orderBy("createdAt", "desc")); // Fallback: show all if no user, or adjust as needed
+        : query(collection(db, MECHA_COLLECTION_NAME), orderBy("createdAt", "desc")); 
         
+      // When offline, getDocs will serve from the cache. The 'source' property on the snapshot
+      // can be checked ('default', 'cache', 'server') if you need to know where the data came from.
       const querySnapshot = await getDocs(mechasQuery);
+      if (!isOnline && querySnapshot.metadata.fromCache) {
+          console.log("MyMechasPage: Data served from cache while offline.");
+      }
+
       const fetchedMechas = querySnapshot.docs.map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }, allPilots));
       
       setMyMechas(fetchedMechas.sort((a, b) => (b.marketValue || 0) - (a.marketValue || 0)));
     } catch (error) {
       console.error("Error fetching Mechas from Firestore:", error);
-      setMyMechas([]); // Set to empty on error
+      // The "client is offline" error is now handled by the UI based on the useNetworkStatus hook.
+      // Other errors will still be logged here.
+      setMyMechas([]);
     } finally {
       setIsLoading(false);
     }
-  }, [isClient, user, authLoading]);
+  }, [isClient, user, authLoading, isOnline]);
 
   useEffect(() => {
     loadMechas();
   }, [loadMechas]);
 
   const viewMechaDetails = async (mecha: Mecha) => {
-    const allPilots = await getAllUserPilotsFromFirestore(user?.uid); // Re-fetch pilots for freshness
+    const allPilots = await getAllUserPilotsFromFirestore(user?.uid);
     const mechaWithIntegrity = ensureMechaDataIntegrity(mecha, allPilots);
     setSelectedMecha(mechaWithIntegrity);
     setIsSheetOpen(true);
@@ -194,6 +204,16 @@ export default function MyMechasPage() {
             </Button>
         }
       />
+      
+      {!isOnline && (
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>You are currently offline</AlertTitle>
+          <AlertDescription>
+            The data shown might be outdated. Changes will sync automatically when you reconnect.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {myMechas.length === 0 ? (
         <Alert variant="default" className="border-accent/30 bg-accent/10">

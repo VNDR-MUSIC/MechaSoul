@@ -2,7 +2,7 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getStorage } from 'firebase/storage';
-import { getFirestore, initializeFirestore, CACHE_SIZE_UNLIMITED } from 'firebase/firestore';
+import { getFirestore, enableIndexedDbPersistence, type Firestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -26,13 +26,12 @@ if (missingConfigKeys.length > 0) {
     'Please ensure they are set in your .env file and that the Next.js development server was restarted after adding them. ' +
     'The application will not function correctly with Firebase services until this is resolved.';
   
-  // Log a detailed error to the console to help the user debug.
   console.error(errorMessage);
 }
 
 
 let app: FirebaseApp;
-let db; // Declare db variable
+let db: Firestore | null = null; // Initialize db as null
 
 // Initialize Firebase
 // Check if Firebase has already been initialized
@@ -44,12 +43,23 @@ if (!getApps().length) {
 
 // Initialize services. This will fail if `app` failed to initialize.
 try {
-  db = initializeFirestore(app, {
-    cacheSizeBytes: CACHE_SIZE_UNLIMITED
-  });
+  db = getFirestore(app);
+  // Enable offline persistence
+  enableIndexedDbPersistence(db)
+    .catch((err) => {
+      if (err.code == 'failed-precondition') {
+        console.warn(
+          'Firestore Persistence failed: Multiple tabs open. Offline persistence can only be enabled in one tab at a time.'
+        );
+      } else if (err.code == 'unimplemented') {
+        console.warn(
+          'Firestore Persistence failed: The current browser does not support all of the features required to enable persistence.'
+        );
+      }
+    });
 } catch(e) {
   console.error("Could not initialize Firestore. This is often due to missing or incorrect Firebase project configuration.", e);
-  db = null; // Set to null instead of a dummy object for better error detection.
+  // db remains null
 }
 
 
@@ -57,4 +67,4 @@ const auth = getAuth(app);
 const storage = getStorage(app);
 const googleProvider = new GoogleAuthProvider();
 
-export { app, auth, storage, googleProvider, db }; // Export db
+export { app, auth, storage, googleProvider, db };
