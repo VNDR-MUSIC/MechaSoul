@@ -6,11 +6,11 @@ import type { Mecha } from '@/lib/types';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode, Fingerprint } from 'lucide-react';
+import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode, Fingerprint, Eye } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ImagePlaceholder } from './ImagePlaceholder';
 import Link from 'next/link';
-import React from 'react'; // Import React for React.memo
+import React from 'react';
 
 interface MechaCardProps {
   mecha: Mecha;
@@ -75,8 +75,8 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
       )}
     >
       <CardHeader className="p-4">
-        <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-3 cursor-pointer">
-          <Link href={`/battle?challengeMechaId=${mecha.id}`} title="Click image to challenge this Mecha in Battle Hub">
+        <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-3">
+          <div onClick={() => onViewDetails && onViewDetails(mecha)} className="cursor-pointer">
             {shouldUsePlaceholder ? (
               <ImagePlaceholder iconType="mecha" dataAiHint={aiHint} />
             ) : (
@@ -90,7 +90,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
                 data-ai-hint={aiHint}
               />
             )}
-          </Link>
+          </div>
           <Badge
             className={cn(
               "absolute top-2 right-2 text-xs font-bold",
@@ -128,24 +128,10 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
           </div>
         )}
       </CardContent>
-      <CardFooter className="p-4 flex flex-col sm:flex-row justify-between items-center gap-2">
-        {mecha.qrCodeUrl && !mecha.qrCodeUrl.includes('placehold.co') ? (
-          <Link href={`/battle?challengeMechaId=${mecha.id}`} title="Click QR to challenge this Mecha in Battle Hub" className="cursor-pointer">
-            <Image
-              src={mecha.qrCodeUrl}
-              alt="QR Code"
-              width={48}
-              height={48}
-              className="rounded border border-border p-0.5 bg-white"
-              data-ai-hint="qr code"
-            />
-          </Link>
-        ) : (
-           <ImagePlaceholder iconType="qr-code" className="w-12 h-12" aspectRatio="aspect-square" dataAiHint="qr code" />
-        )}
+      <CardFooter className="p-4 pt-2">
         {onViewDetails && (
-          <Button variant="outline" size="sm" onClick={() => onViewDetails(mecha)} className="border-primary text-primary hover:bg-primary hover:text-primary-foreground w-full sm:w-auto">
-            View Details
+          <Button variant="outline" size="sm" onClick={() => onViewDetails(mecha)} className="border-primary text-primary hover:bg-primary hover:text-primary-foreground w-full">
+            <Eye className="mr-2 h-4 w-4" /> View Details
           </Button>
         )}
       </CardFooter>

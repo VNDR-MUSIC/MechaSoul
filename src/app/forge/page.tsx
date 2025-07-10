@@ -33,7 +33,6 @@ const PILOT_FORGE_VIDEO_URL = "https://indiemedia.llc/MechaSoul/bg3.mp4";
 const MECHA_FORGE_VIDEO_URL = "https://indiemedia.llc/MechaSoul/bg1.mp4";
 
 // For local storage immediate display (can be supplementary to Firestore)
-const RECENTLY_FORGED_PILOTS_KEY = 'recentlyForgedPilots';
 const LAST_FORGED_PILOT_KEY = 'lastForgedPilot';
 
 
@@ -51,18 +50,15 @@ export default function ForgePage() {
   const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
   const [galleryItems, setGalleryItems] = useState<(Mecha | Pilot)[]>([]);
   const [isClient, setIsClient] = useState(false);
-  const [isLoadingGallery, setIsLoadingGallery] = useState(false);
+  const [isLoadingGallery, setIsLoadingGallery] = useState(true);
 
   const { setOverrideVideoUrl } = useBackgroundVideo();
 
   useEffect(() => {
     setIsClient(true);
-    if (forgeType === 'pilot') {
-      setOverrideVideoUrl(PILOT_FORGE_VIDEO_URL);
-    } else {
-      setOverrideVideoUrl(MECHA_FORGE_VIDEO_URL);
-    }
-
+    // Initial video set based on default forge type
+    setOverrideVideoUrl(MECHA_FORGE_VIDEO_URL);
+    
     return () => {
       setOverrideVideoUrl(null); 
       if (audioPlayer) {
@@ -80,12 +76,6 @@ export default function ForgePage() {
     }
   }, [forgeType, setOverrideVideoUrl]);
 
-  const firestoreTimestampToDate = (timestamp: Timestamp | any): Date | null => {
-    if (timestamp && typeof timestamp.toDate === 'function') {
-      return timestamp.toDate();
-    }
-    return null;
-  };
 
   const loadGalleryItems = useCallback(async () => {
     if (typeof window === 'undefined' || !db) return;
@@ -94,31 +84,21 @@ export default function ForgePage() {
       const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(Math.ceil(MAX_GALLERY_ITEMS / 2)));
       const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(Math.floor(MAX_GALLERY_ITEMS / 2)));
 
-      const mechaSnapshots = await getDocs(mechasQuery);
-      const pilotSnapshots = await getDocs(pilotsQuery);
+      const [mechaSnapshots, pilotSnapshots] = await Promise.all([getDocs(mechasQuery), getDocs(pilotsQuery)]);
 
       const mechas: Mecha[] = mechaSnapshots.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() } as Mecha));
       const pilots: Pilot[] = pilotSnapshots.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() } as Pilot));
       
-      let displayItems: (Mecha | Pilot)[] = [];
-      let mIndex = 0, pIndex = 0;
-      while(displayItems.length < MAX_GALLERY_ITEMS && (mIndex < mechas.length || pIndex < pilots.length)) {
-          if (mIndex < mechas.length) displayItems.push(mechas[mIndex++]);
-          if (displayItems.length < MAX_GALLERY_ITEMS && pIndex < pilots.length) displayItems.push(pilots[pIndex++]);
-      }
+      const allItems = [...mechas, ...pilots].sort((a,b) => {
+        const dateA = a.createdAt && (a.createdAt as Timestamp).toDate ? (a.createdAt as Timestamp).toDate() : new Date(0);
+        const dateB = b.createdAt && (b.createdAt as Timestamp).toDate ? (b.createdAt as Timestamp).toDate() : new Date(0);
+        return dateB.getTime() - dateA.getTime();
+      });
       
-      setGalleryItems(displayItems.slice(0, MAX_GALLERY_ITEMS));
+      setGalleryItems(allItems.slice(0, MAX_GALLERY_ITEMS));
     } catch (error) {
       console.error("Error loading gallery items from Firestore:", error);
       toast({ variant: "destructive", title: "Error Loading Gallery", description: "Could not fetch recent creations." });
-      // Fallback to localStorage if Firestore fails for gallery
-      const storedMechasRaw = localStorage.getItem('recentlyForgedMechas');
-      const storedPilotsRaw = localStorage.getItem(RECENTLY_FORGED_PILOTS_KEY);
-      let localMechas: Mecha[] = [];
-      let localPilots: Pilot[] = [];
-      if (storedMechasRaw) try { localMechas = JSON.parse(storedMechasRaw); } catch(e) {/*ignore*/}
-      if (storedPilotsRaw) try { localPilots = JSON.parse(storedPilotsRaw); } catch(e) {/*ignore*/}
-      setGalleryItems([...localMechas.slice(0, Math.ceil(MAX_GALLERY_ITEMS / 2)), ...localPilots.slice(0, Math.floor(MAX_GALLERY_ITEMS / 2))].slice(0, MAX_GALLERY_ITEMS));
     } finally {
       setIsLoadingGallery(false);
     }
@@ -174,7 +154,7 @@ export default function ForgePage() {
 
  const handleGeneratePilotVoices = async (pilotInput?: Pilot | null): Promise<Pilot | undefined> => {
     const targetPilot = pilotInput || lastGeneratedPilot;
-    if (!targetPilot) return undefined;
+    if (!targetPilot || !db) return undefined;
 
     let updatedPilotWithAudio: Pilot | undefined;
 
@@ -188,34 +168,17 @@ export default function ForgePage() {
             pilotDescription: targetPilot.backstory || "A skilled pilot.",
           });
           
-          updatedPilotWithAudio = { ...targetPilot, voiceLines: result, updatedAt: serverTimestamp() };
+          updatedPilotWithAudio = { ...targetPilot, voiceLines: result, updatedAt: serverTimestamp() as Timestamp };
           
-          // Update Firestore document
           const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, targetPilot.id);
           await updateDoc(pilotDocRef, { voiceLines: result, updatedAt: serverTimestamp() });
 
-          // Update component state
           if (lastGeneratedPilot && lastGeneratedPilot.id === updatedPilotWithAudio.id) {
               setLastGeneratedPilot(updatedPilotWithAudio);
           }
           
-          // Update localStorage for immediate UI consistency (can be supplementary)
-          const clientSideUpdatedPilot = { ...targetPilot, voiceLines: result }; // Use client-side version for localStorage
-          localStorage.setItem(LAST_FORGED_PILOT_KEY, JSON.stringify(clientSideUpdatedPilot));
-          
-          const recentPilotsRaw = localStorage.getItem(RECENTLY_FORGED_PILOTS_KEY);
-          if (recentPilotsRaw) {
-              try {
-                  let recentPilotsList = JSON.parse(recentPilotsRaw) as Pilot[];
-                  const index = recentPilotsList.findIndex(p => p.id === clientSideUpdatedPilot.id);
-                  if (index !== -1) {
-                      recentPilotsList[index] = clientSideUpdatedPilot;
-                  } else {
-                      recentPilotsList.unshift(clientSideUpdatedPilot);
-                  }
-                  localStorage.setItem(RECENTLY_FORGED_PILOTS_KEY, JSON.stringify(recentPilotsList.slice(0, 15)));
-              } catch (e) { console.error("Error updating recentPilots in localStorage", e); }
-          }
+          // Save a client-side version to localStorage for immediate UI consistency
+          localStorage.setItem(LAST_FORGED_PILOT_KEY, JSON.stringify({ ...targetPilot, voiceLines: result }));
           
           toast({ title: "Pilot Narrative Audio Generated!", description: `${targetPilot.name}'s story is ready.` });
           loadGalleryItems(); 
@@ -390,32 +353,32 @@ export default function ForgePage() {
               </CardContent>
             </Card>
           ) : (
-            <ScrollArea className="w-full">
-                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 pb-4">
-                    {galleryItems.map((item) => {
-                    if ('coreClass' in item) { 
-                        return (
+             <ScrollArea className="w-full">
+                <div className="flex space-x-4 pb-4">
+                  {galleryItems.map((item) => {
+                    if ('coreClass' in item) { // It's a Mecha
+                      return (
                         <MechaCard
-                            key={`gallery-mecha-${item.id}`}
-                            mecha={item as Mecha}
-                            onViewDetails={viewMechaDetails}
-                            className="w-full flex-shrink-0" 
+                          key={`gallery-mecha-${item.id}`}
+                          mecha={item as Mecha}
+                          onViewDetails={viewMechaDetails}
+                          className="w-[220px] sm:w-[250px] flex-shrink-0"
                         />
-                        );
-                    } else if ('species' in item) { 
-                        return (
+                      );
+                    } else if ('species' in item) { // It's a Pilot
+                      return (
                         <PilotCard
-                            key={`gallery-pilot-${item.id}`}
-                            pilot={item as Pilot}
-                            onViewDetails={viewPilotDetails}
-                            className="w-full flex-shrink-0"
+                          key={`gallery-pilot-${item.id}`}
+                          pilot={item as Pilot}
+                          onViewDetails={viewPilotDetails}
+                          className="w-[220px] sm:w-[250px] flex-shrink-0"
                         />
-                        );
+                      );
                     }
                     return null;
-                    })}
+                  })}
                 </div>
-            </ScrollArea>
+              </ScrollArea>
           )}
         </section>
       )}
@@ -442,9 +405,9 @@ export default function ForgePage() {
           onOpenChange={(open) => { // No updatedPilot directly from PilotDetailsSheet in this version
             setIsPilotSheetOpen(open);
             if(!open && audioPlayer) audioPlayer.pause();
-            // If pilot voice lines were generated, lastGeneratedPilot state might have been updated internally
-            // Re-fetch from local state or localStorage if necessary, or ensure onGenerateVoiceLines updates it
-            if (open && lastGeneratedPilot?.id) { // Re-fetch pilot on open to ensure freshness
+            
+            // Re-fetch pilot on open to ensure freshness
+            if (open && lastGeneratedPilot?.id) {
                 const localPilotRaw = localStorage.getItem(LAST_FORGED_PILOT_KEY);
                 if (localPilotRaw) {
                     try {
@@ -455,7 +418,9 @@ export default function ForgePage() {
                     } catch(e) { /* ignore */ }
                 }
             }
-            loadGalleryItems(); // Refresh gallery on close
+            if(!open) {
+                loadGalleryItems(); // Refresh gallery on close
+            }
           }}
           onGenerateVoiceLines={async () => { 
             if (lastGeneratedPilot) {

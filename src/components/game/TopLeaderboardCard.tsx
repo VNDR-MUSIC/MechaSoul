@@ -7,7 +7,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Crown, Trophy } from 'lucide-react';
-import { ImagePlaceholder } from './ImagePlaceholder';
 
 interface TopLeaderboardCardProps {
   entries: LeaderboardEntry[];
@@ -15,7 +14,7 @@ interface TopLeaderboardCardProps {
 
 export function TopLeaderboardCard({ entries }: TopLeaderboardCardProps) {
   if (!entries || entries.length === 0) {
-    return null;
+    return null; // Return null if there are no entries to display
   }
 
   return (

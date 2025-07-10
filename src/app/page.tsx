@@ -110,7 +110,7 @@ export default function HomePage() {
   const [isClient, setIsClient] = useState(false);
   const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
   const [leaderboardEntries, setLeaderboardEntries] = useState<LeaderboardEntry[]>([]); 
-  const [isLoadingShowcase, setIsLoadingShowcase] = useState(false);
+  const [isLoadingShowcase, setIsLoadingShowcase] = useState(true);
 
 
   const loadShowcaseItems = useCallback(async () => {
@@ -166,7 +166,12 @@ export default function HomePage() {
 
   useEffect(() => {
     setIsClient(true);
-    loadShowcaseItems(); // Load initially
+  }, []); 
+
+  useEffect(() => {
+    if(isClient) {
+        loadShowcaseItems();
+    }
     
     return () => {
       if (audioPlayer) {
@@ -174,11 +179,7 @@ export default function HomePage() {
         setAudioPlayer(null);
       }
     };
-  }, [isClient]); 
-
-  useEffect(() => {
-    loadShowcaseItems();
-  }, [loadShowcaseItems])
+  }, [isClient, loadShowcaseItems]);
 
 
   const playAudio = (audioUrl?: string) => {
@@ -351,7 +352,7 @@ export default function HomePage() {
         </div>
       </section>
       
-      {isClient && featuredPilot && (
+      {isClient && featuredPilot && !isLoadingShowcase && (
          <section className="w-full max-w-2xl mx-auto pt-12 animate-slideUp animation-delay-400">
             <h3 className="font-headline text-3xl md:text-4xl font-semibold mb-8 flex items-center justify-center">
                 <UserCircle className="mr-3 h-8 w-8 text-accent" /> Meet the Latest Commander
@@ -430,7 +431,7 @@ export default function HomePage() {
       )}
 
 
-      {isClient && leaderboardEntries.length > 0 && (
+      {isClient && leaderboardEntries.length > 0 && !isLoadingShowcase && (
          <section className="w-full max-w-4xl mx-auto pt-12 animate-slideUp animation-delay-500">
            <TopLeaderboardCard entries={leaderboardEntries} />
          </section>
