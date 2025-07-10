@@ -17,6 +17,7 @@ const SUPER_ADMINS = ['support@vndrmusic.com'];
 const navItems = [
   { href: '/forge', label: 'Forge', icon: <Sparkles className="h-5 w-5" /> },
   { href: '/my-mechas', label: 'My Mechas', icon: <Bot className="h-5 w-5" /> },
+  { href: '/my-pilots', label: 'My Pilots', icon: <UserIcon className="h-5 w-5" /> },
   { href: '/battle', label: 'Battle', icon: <Gamepad2 className="h-5 w-5" /> },
   { href: '/profile', label: 'Profile', icon: <UserIcon className="h-5 w-5" /> },
   { href: '/order', label: 'Marketplace', icon: <CandlestickChart className="h-5 w-5" /> },

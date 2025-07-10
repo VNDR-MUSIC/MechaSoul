@@ -12,13 +12,13 @@ import { TopLeaderboardCard } from '@/components/game/TopLeaderboardCard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Sparkles, Gamepad2, Trophy, ShieldCheck, CandlestickChart, Users, Bot, UserCircle, Loader2, PlayCircle, Info, FileText } from 'lucide-react';
-import { generatePilotVoiceLines as callGeneratePilotVoiceLinesServerAction } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 import { db } from '@/lib/firebase';
 import { collection, query, orderBy, limit, getDocs, doc, updateDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import { getLeaderboardData } from './championship/actions';
 import type { Timestamp } from 'firebase/firestore';
+import { generatePilotVoiceLines } from '@/lib/actions';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -104,7 +104,6 @@ export default function HomePage() {
   const [featuredPilot, setFeaturedPilot] = useState<Pilot | null>(null);
   const [selectedPilotForSheet, setSelectedPilotForSheet] = useState<Pilot | null>(null);
   const [isPilotSheetOpen, setIsPilotSheetOpen] = useState(false);
-  const [isLoadingFeaturedPilotVoices, startFeaturedPilotVoicesTransition] = useTransition();
   const { toast } = useToast();
 
   const [isClient, setIsClient] = useState(false);
@@ -228,42 +227,6 @@ export default function HomePage() {
           loadShowcaseItems(); // Refresh entire showcase to get latest pilot data
       }
     }
-  };
-
- const handleGenerateFeaturedPilotVoices = async (pilotId: string): Promise<Pilot | void> => {
-    const targetPilot = selectedPilotForSheet?.id === pilotId ? selectedPilotForSheet : featuredPilot?.id === pilotId ? featuredPilot : null;
-    if (!targetPilot || !db) return;
-
-    let updatedPilotWithAudio: Pilot | undefined;
-
-    startFeaturedPilotVoicesTransition(async () => {
-      try {
-        const result = await callGeneratePilotVoiceLinesServerAction({
-          pilotName: targetPilot.name,
-          pilotSpecies: targetPilot.species,
-          pilotSex: targetPilot.sex, 
-          pilotDescription: targetPilot.backstory || "A skilled pilot.",
-        });
-        
-        const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, targetPilot.id);
-        await updateDoc(pilotDocRef, { voiceLines: result, updatedAt: serverTimestamp() });
-        
-        updatedPilotWithAudio = { ...targetPilot, voiceLines: result, updatedAt: new Date() as any }; // client-side timestamp
-        
-        if (selectedPilotForSheet && selectedPilotForSheet.id === updatedPilotWithAudio.id) {
-           setSelectedPilotForSheet(updatedPilotWithAudio); 
-        }
-        if (featuredPilot && featuredPilot.id === updatedPilotWithAudio.id) {
-           setFeaturedPilot(updatedPilotWithAudio); 
-        }
-        
-        toast({ title: "Pilot Narrative Audio Generated!", description: `${targetPilot.name}'s story is ready!` });
-      } catch (error) {
-        toast({ variant: "destructive", title: "Error Generating Pilot Audio", description: (error as Error).message });
-        updatedPilotWithAudio = undefined; 
-      }
-    });
-    return updatedPilotWithAudio; 
   };
 
 
@@ -485,13 +448,6 @@ export default function HomePage() {
           pilot={selectedPilotForSheet}
           isOpen={isPilotSheetOpen}
           onOpenChange={handlePilotSheetOpenChange}
-          onGenerateVoiceLines={async () => { 
-            if(selectedPilotForSheet) {
-             const updatedPilot = await handleGenerateFeaturedPilotVoices(selectedPilotForSheet.id);
-             return updatedPilot;
-            }
-          }} 
-          isLoadingVoiceLines={isLoadingFeaturedPilotVoices} 
         />
       )}
     </div>

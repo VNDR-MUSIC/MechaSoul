@@ -9,21 +9,25 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
 import { UserCircle, Volume2, Loader2, Sparkles, Binary, Users2, Brain, PlayCircle, VenetianMask, UserSquare2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast'; 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useTransition } from 'react';
 import { ImagePlaceholder } from './ImagePlaceholder';
+import { generatePilotVoiceLines } from '@/lib/actions';
+import { db } from '@/lib/firebase';
+import { doc, updateDoc, serverTimestamp, type Timestamp } from 'firebase/firestore';
+
+const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 
 interface PilotDetailsSheetProps {
   pilot: Pilot | null;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onGenerateVoiceLines: (pilotId: string) => Promise<Pilot | undefined | void>;
-  isLoadingVoiceLines: boolean;
 }
 
-export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange, onGenerateVoiceLines, isLoadingVoiceLines }: PilotDetailsSheetProps) {
+export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }: PilotDetailsSheetProps) {
   const { toast } = useToast(); 
   const [currentPilot, setCurrentPilot] = useState<Pilot | null>(initialPilot);
   const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
+  const [isLoadingVoiceLines, startVoiceLinesTransition] = useTransition();
 
   useEffect(() => {
     setCurrentPilot(initialPilot ? { ...initialPilot, voiceLines: initialPilot.voiceLines || undefined } : null);
@@ -39,11 +43,28 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange, o
   }, [audioPlayer, isOpen]);
 
   const handleGenerateLines = async () => {
-    if (!currentPilot) return;
-    const updatedPilot = await onGenerateVoiceLines(currentPilot.id);
-    if (updatedPilot) {
-      setCurrentPilot(updatedPilot as Pilot); 
-    }
+    if (!currentPilot || !db) return;
+
+    startVoiceLinesTransition(async () => {
+      try {
+        const result = await generatePilotVoiceLines({
+          pilotName: currentPilot.name,
+          pilotSpecies: currentPilot.species,
+          pilotSex: currentPilot.sex,
+          pilotDescription: currentPilot.backstory || "A skilled pilot.",
+        });
+
+        const updatedPilotWithAudio = { ...currentPilot, voiceLines: result, updatedAt: serverTimestamp() as Timestamp };
+        
+        const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, currentPilot.id);
+        await updateDoc(pilotDocRef, { voiceLines: result, updatedAt: serverTimestamp() });
+
+        setCurrentPilot(updatedPilotWithAudio);
+        toast({ title: "Pilot Narrative Audio Generated!", description: `${currentPilot.name}'s story is ready.` });
+      } catch (error) {
+        toast({ variant: "destructive", title: "Error Generating Pilot Audio", description: (error as Error).message });
+      }
+    });
   };
   
   const playAudio = (audioUrl?: string) => {
