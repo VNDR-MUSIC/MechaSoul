@@ -50,7 +50,6 @@ export const mockSentinels: Mecha[] = [
     marketValue: 150,
     battleHistory: [],
     minted: true,
-    owner: 'HyperForge Systems',
   },
   {
     id: 'SENTINEL-BETA-007',
@@ -66,7 +65,6 @@ export const mockSentinels: Mecha[] = [
     marketValue: 90,
     battleHistory: [],
     minted: true,
-    owner: 'HyperForge Systems',
   },
   {
     id: 'SENTINEL-GAMMA-013',
@@ -82,6 +80,7 @@ export const mockSentinels: Mecha[] = [
     marketValue: 85,
     battleHistory: [],
     minted: true,
-    owner: 'HyperForge Systems',
   }
 ];
+
+    

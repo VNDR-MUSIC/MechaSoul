@@ -278,3 +278,5 @@ export async function simulateSyncVsdBalanceToChain(userId: string, newVsdLiteBa
     await new Promise(resolve => setTimeout(resolve, 500)); // Simulate interaction
     console.log(`[ACTION_SIM_VSD_SYNC]   - Simulated on-chain VSD balance sync complete.`);
 }
+
+    

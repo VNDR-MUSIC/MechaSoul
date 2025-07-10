@@ -87,7 +87,6 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
           minted: true,
           stats: boostedStats, // Store fully boosted stats
           statBoost: mintResult.statBoost, // Store the applied boost amounts
-          ownerUid: user.uid, 
           walletAddress: userProfile.walletAddress,
           tokenId: mintResult.tokenId,
           tokenURI: mintResult.tokenURI,
@@ -271,3 +270,5 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
     </div>
   );
 }
+
+    

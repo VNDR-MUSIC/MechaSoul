@@ -93,7 +93,7 @@ export interface Mecha {
 
   // Blockchain specific fields (populated after minting)
   minted?: boolean;
-  ownerUid?: string | null; // Firebase UID of the current in-game owner
+  owner?: string | null; // Wallet address of NFT owner (legacy for mock data)
   walletAddress?: string | null; // Polygon wallet address of the NFT owner
   tokenId?: string | null; // The NFT's unique ID on the blockchain (can be same as `id`)
   tokenURI?: string | null; // IPFS URI for the metadata JSON
@@ -253,3 +253,5 @@ export interface MarketplaceListing {
 }
 
 export type { TextToSpeechInput, TextToSpeechOutput } from '@/ai/flows/elevenlabs-helpers';
+
+    

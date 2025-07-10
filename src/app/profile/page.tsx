@@ -25,7 +25,7 @@ const sanitizePilotForExport = (pilot: Pilot): SanitizedPilot => {
 };
 
 const sanitizeMechaForExport = (mecha: Mecha): SanitizedMecha => {
-  const { imageUrl, qrCodeUrl, voiceLines, pilot, createdAt, updatedAt, userId, tokenId, contractAddress, transactionHash, tokenURI, statBoost, ownerUid, walletAddress, ...rest } = mecha;
+  const { imageUrl, qrCodeUrl, voiceLines, pilot, createdAt, updatedAt, userId, tokenId, contractAddress, transactionHash, tokenURI, statBoost, owner, walletAddress, ...rest } = mecha;
   return {
     ...rest,
     pilot: pilot ? sanitizePilotForExport(pilot) : undefined,
@@ -314,3 +314,5 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+    

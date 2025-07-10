@@ -157,31 +157,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setLoading(true);
     try {
+      // For this simulation, we assume `getFirebaseCustomTokenForWallet` is a valid server action.
+      // In a real scenario, this would involve a server call to a backend that verifies the signature.
+      // We will now call the server action.
       const customToken = await getFirebaseCustomTokenForWallet(walletAddress, signature);
+      
       const userCredential = await signInWithCustomToken(auth, customToken);
       
-      // After sign-in, onAuthStateChanged will fire. We call this here to ensure
-      // the wallet address is immediately associated with the profile.
+      // After sign-in, onAuthStateChanged will fire, but we can call fetchOrCreateUserProfile
+      // immediately to associate the wallet address if it's new.
       await fetchOrCreateUserProfile(userCredential.user, walletAddress);
 
-      toast({ title: "Wallet Linked!", description: `Wallet ${walletAddress.substring(0,6)}...${walletAddress.substring(walletAddress.length-4)} linked to your Firebase account.`});
+      toast({ title: "Wallet Linked!", description: `Wallet ${walletAddress.substring(0,6)}...${walletAddress.substring(walletAddress.length-4)} is now associated with your account.`});
     } catch (error) {
       console.error("Error linking wallet:", error);
       toast({ variant: "destructive", title: "Wallet Link Failed", description: (error as Error).message });
-      setLoading(false); // Manually set loading to false on error
+    } finally {
+      // The onAuthStateChanged listener will handle setting loading to false.
+      // No need to set it here to avoid race conditions.
     }
-    // On success, the onAuthStateChanged listener will handle setting loading to false.
   };
 
-
-  if (loading) { // Simplified loading check
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-background text-foreground">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        <p className="ml-4 text-xl">Initializing Authentication...</p>
-      </div>
-    );
-  }
 
   return (
     <AuthContext.Provider value={{ user, loading, userProfile, vsdLiteBalance, addVsdLite, spendVsdLite, linkWallet }}>
@@ -197,3 +193,5 @@ export function useAuth() {
   }
   return context;
 }
+
+    
