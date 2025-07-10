@@ -5,11 +5,13 @@ import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { onAuthStateChanged, type User, signInWithCustomToken } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
-import { Loader2 } from 'lucide-react';
+import { Loader2, AlertTriangle, CheckCircle } from 'lucide-react';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp, increment } from 'firebase/firestore';
 import type { UserProfileData } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
+import { PageTitle } from '@/components/game/PageTitle';
 import { getFirebaseCustomTokenForWallet } from '@/lib/actions';
+
 
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
 const DEFAULT_VSD_LITE_BALANCE = 50;
@@ -26,24 +28,51 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const MissingConfigError = () => (
+    <div className="container mx-auto px-4 py-8 max-w-2xl">
+      <PageTitle 
+        title="Firebase Connection Error" 
+        subtitle="The application could not connect to the database."
+        icon={<AlertTriangle size={36} className="text-destructive" />}
+      />
+      <div className="bg-card/80 backdrop-blur-md p-6 rounded-lg border border-destructive/50 space-y-4">
+        <p className="text-lg text-foreground">
+          This is a configuration issue, not a bug in the code. Please check the following:
+        </p>
+        <ol className="list-decimal list-inside space-y-3 text-muted-foreground">
+          <li>
+            <strong className="text-foreground">Check Your Environment Variables:</strong> Ensure you have a `.env` file in the root of your project and that it is correctly populated with all the `NEXT_PUBLIC_FIREBASE_*` values from your Firebase project settings.
+          </li>
+          <li>
+            <strong className="text-foreground">Create Firestore Database:</strong> Make sure you have created a Firestore database within your Firebase project console.
+            <ul className="list-disc list-inside pl-6 mt-2 text-sm">
+                <li>Go to the <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" className="underline hover:text-primary">Firebase Console</a>.</li>
+                <li>Select your project (`{process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'your-project-id'}`).</li>
+                <li>Go to the "Firestore Database" section.</li>
+                <li>Click "Create database" and follow the setup steps (starting in "Production mode" is recommended).</li>
+            </ul>
+          </li>
+        </ol>
+        <p className="text-sm text-foreground/80">
+          After you've confirmed these steps, please restart the development server.
+        </p>
+      </div>
+    </div>
+);
+
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfileData | null>(null);
   const [vsdLiteBalance, setVsdLiteBalance] = useState<number>(0);
   const [loading, setLoading] = useState(true);
+  const [dbError, setDbError] = useState(false);
   const { toast } = useToast();
 
   const fetchOrCreateUserProfile = useCallback(async (currentUser: User, linkedWalletAddress?: string | null) => {
     if (!db) {
-      console.error("Firestore not available for profile fetching. Check Firebase configuration in .env files.");
-      setUserProfile(null);
-      setVsdLiteBalance(0);
-      toast({
-        variant: "destructive",
-        title: "Database Connection Error",
-        description: "Could not connect to the database. Please check your Firebase project configuration."
-      });
-      return;
+        setDbError(true);
+        return;
     }
     const profileDocRef = doc(db, USER_PROFILES_COLLECTION, currentUser.uid);
     try {
@@ -72,12 +101,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (profileNeedsUpdate) {
             updateData.updatedAt = serverTimestamp();
             await updateDoc(profileDocRef, updateData);
-            setUserProfile({ ...profileData, ...updateData });
+            const updatedProfile = { ...profileData, ...updateData };
+            setUserProfile(updatedProfile);
+            setVsdLiteBalance(updatedProfile.vsdLiteBalance || 0);
         } else {
             setUserProfile(profileData);
+            setVsdLiteBalance(profileData.vsdLiteBalance || 0);
         }
-
-        setVsdLiteBalance(profileData.vsdLiteBalance || 0);
 
       } else {
         const newProfile: UserProfileData = {
@@ -96,18 +126,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         toast({ title: "Welcome!", description: `Your account has been created with ${DEFAULT_VSD_LITE_BALANCE} VSD Lite.` });
       }
     } catch (error) {
-      console.error("Error fetching/creating user profile:", error);
-      setUserProfile(null);
-      setVsdLiteBalance(0);
-      toast({ 
-        variant: "destructive", 
-        title: "Profile Error", 
-        description: "Could not load your profile. Please check your Firestore security rules to ensure reads are allowed."
-      });
+        console.error("Error fetching/creating user profile:", error);
+        setDbError(true); // Treat permission/other errors as a DB config problem
+        setUserProfile(null);
+        setVsdLiteBalance(0);
+        toast({ 
+            variant: "destructive", 
+            title: "Profile Error", 
+            description: "Could not load your profile. Please check your Firestore security rules and configuration."
+        });
     }
   }, [toast]);
 
   useEffect(() => {
+    if (!db) {
+      console.error("Critical Error: Firestore DB object is null. Check firebase.ts configuration.");
+      setDbError(true);
+      setLoading(false);
+      return;
+    }
+
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setLoading(true);
       setUser(currentUser);
@@ -137,7 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const updatedProfileData = updatedDocSnap.data() as UserProfileData;
           setUserProfile(updatedProfileData);
           setVsdLiteBalance(updatedProfileData.vsdLiteBalance || 0);
-          toast({ title: "VSD Lite Added!", description: `${amount} VSD Lite credited. New balance: ${(updatedProfileData.vsdLiteBalance || 0).toLocaleString()}.` });
+          toast({ title: "VSD Lite Added!", description: `${amount} VSD Lite credited. New balance: ${(updatedProfileData.vsdLiteBalance || 0).toLocaleString()}.`, action: <CheckCircle className="text-green-500" /> });
       }
     } catch (error) {
        console.error("Error adding VSD Lite:", error);
@@ -172,30 +210,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return false;
     }
   };
-
+  
   const linkWallet = async (walletAddress: string, signature: string) => {
     if (!auth || !db) {
       toast({ variant: "destructive", title: "Service Error", description: "Authentication or database service not available."});
-      return;
+      throw new Error("Auth service not available.");
     }
     setLoading(true);
     try {
-      // This part remains a simulation, as the server action is conceptual.
       const customToken = await getFirebaseCustomTokenForWallet(walletAddress, signature);
-      
       const userCredential = await signInWithCustomToken(auth, customToken);
-      
+      // onAuthStateChanged will now handle fetching/creating the profile.
+      // We just need to ensure it's called with the latest user data,
+      // particularly the wallet address. We can call it manually.
       await fetchOrCreateUserProfile(userCredential.user, walletAddress);
 
       toast({ title: "Wallet Linked!", description: `Wallet ${walletAddress.substring(0,6)}...${walletAddress.substring(walletAddress.length-4)} is now associated with your account.`});
     } catch (error) {
       console.error("Error linking wallet:", error);
       toast({ variant: "destructive", title: "Wallet Link Failed", description: (error as Error).message });
+      throw error; // Rethrow to be caught by the calling component
     } finally {
         setLoading(false);
     }
   };
 
+
+  if (dbError) {
+    return <MissingConfigError />;
+  }
+
+  if (loading && !user) { // Only show full-page loader on initial load when there's no user yet.
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-background text-foreground">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        <p className="ml-4 text-xl">Initializing Authentication...</p>
+      </div>
+    );
+  }
 
   return (
     <AuthContext.Provider value={{ user, loading, userProfile, vsdLiteBalance, addVsdLite, spendVsdLite, linkWallet }}>

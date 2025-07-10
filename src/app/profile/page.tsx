@@ -6,13 +6,14 @@ import { PageTitle } from '@/components/game/PageTitle';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { QrCode, User, DownloadCloud, Loader2, Info, AlertTriangle, Wallet, CheckCircle } from 'lucide-react';
+import { QrCode, User, DownloadCloud, Loader2, Info, AlertTriangle, Wallet, CheckCircle, UploadCloud } from 'lucide-react';
 import Image from 'next/image';
 import type { Mecha, Pilot, HangarData, SanitizedMecha, SanitizedPilot, UserProfileData } from '@/lib/types';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { QRScannerModal } from '@/components/game/QRScannerModal';
 
 const QR_CODE_DATA_PREFIX = "MechaSoulHangarData::";
 const MAX_QR_DATA_LENGTH_APPROX = 2000;
@@ -43,6 +44,7 @@ export default function ProfilePage() {
   const { toast } = useToast();
 
   const [isLinkingWallet, setIsLinkingWallet] = useState(false);
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
 
 
   useEffect(() => {
@@ -117,6 +119,26 @@ export default function ProfilePage() {
       setError("Failed to prepare data for QR code generation.");
     } finally {
       setIsGeneratingQr(false);
+    }
+  };
+  
+   const handleScanSuccess = (data: string) => {
+    setIsScannerOpen(false);
+    if (data.startsWith(QR_CODE_DATA_PREFIX)) {
+        try {
+            const jsonData = data.substring(QR_CODE_DATA_PREFIX.length);
+            const parsedData: HangarData = JSON.parse(jsonData);
+            toast({
+                title: "Import Scan Successful (Simulated)",
+                description: `Successfully scanned hangar data with ${parsedData.mechas.length} Mechas and ${parsedData.pilots.length} Pilots.`,
+            });
+            // Here you would implement the logic to actually import/merge this data
+            // For now, we just show a success message.
+        } catch (e) {
+            toast({ variant: 'destructive', title: "Import Failed", description: "Could not parse the hangar data from the QR code." });
+        }
+    } else {
+      toast({ variant: 'destructive', title: "Invalid QR Code", description: "This does not appear to be a valid MechaSoul Hangar QR code." });
     }
   };
 
@@ -198,10 +220,11 @@ export default function ProfilePage() {
   }
 
   return (
+    <>
     <div className="space-y-8">
       <PageTitle
         title="Profile & Hangar Data"
-        subtitle="Manage your MechaSoul identity, link your wallet, and export your hangar data."
+        subtitle="Manage your MechaSoul identity, link your wallet, and manage your hangar data."
         icon={<User size={36} />}
       />
 
@@ -241,7 +264,7 @@ export default function ProfilePage() {
                     ) : (
                       <Wallet className="mr-2 h-5 w-5" />
                     )}
-                    Link Wallet
+                    Link Wallet with MetaMask
                   </Button>
                 </>
               )}
@@ -252,35 +275,41 @@ export default function ProfilePage() {
           <Card className="bg-card/80 backdrop-blur-sm">
             <CardHeader>
               <CardTitle className="font-headline text-xl flex items-center">
-                <DownloadCloud className="mr-2 h-6 w-6 text-primary" /> Export Hangar Data to QR Code
+                <DownloadCloud className="mr-2 h-6 w-6 text-primary" /> Hangar Data Management
               </CardTitle>
+              <CardDescription>
+                Your cloud hangar currently contains {totalItems} item(s). You can export this data to a QR code or import data from one.
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <p className="text-muted-foreground">
-                Generate a QR code containing your Mecha and Pilot data from the cloud (excluding images and audio files).
-                Your cloud hangar currently contains {totalItems} item(s).
-              </p>
               
               <Alert variant="default" className="border-accent/30 bg-accent/10">
                 <Info className="h-5 w-5 text-accent" />
-                <AlertTitle className="text-accent">Important Notes</AlertTitle>
+                <AlertTitle className="text-accent">Important Notes on Data Portability</AlertTitle>
                 <AlertDescription>
                   <ul className="list-disc list-inside text-sm">
-                    <li>This QR code exports textual and statistical data only. Images, audio, and detailed on-chain info (like full transaction hashes) are NOT included due to size limitations.</li>
-                    <li>If your hangar is very large, the generated QR code might become too dense to scan reliably.</li>
-                    <li>The functionality to *import* this QR data into another game instance is not yet implemented.</li>
+                    <li>This feature demonstrates conceptual data portability. Exporting generates a QR code with your textual and statistical data.</li>
+                    <li>Importing is currently a simulation. It will read the QR code but will not merge the data into your account.</li>
+                     <li>If your hangar is very large, the generated QR code might become too dense to scan reliably.</li>
                   </ul>
                 </AlertDescription>
               </Alert>
+              
+              <div className="flex flex-col sm:flex-row gap-4">
+                 <Button onClick={handleGenerateQrCode} disabled={isGeneratingQr || !user} className="flex-1">
+                    {isGeneratingQr ? (
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    ) : (
+                    <DownloadCloud className="mr-2 h-5 w-5" />
+                    )}
+                    Export Hangar to QR
+                </Button>
+                <Button onClick={() => setIsScannerOpen(true)} disabled={!user} variant="outline" className="flex-1">
+                    <UploadCloud className="mr-2 h-5 w-5"/>
+                    Import Hangar from QR
+                </Button>
+              </div>
 
-              <Button onClick={handleGenerateQrCode} disabled={isGeneratingQr || !user} className="w-full sm:w-auto">
-                {isGeneratingQr ? (
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                ) : (
-                  <QrCode className="mr-2 h-5 w-5" />
-                )}
-                Generate Hangar QR Code
-              </Button>
 
               {error && (
                 <Alert variant="destructive">
@@ -303,7 +332,7 @@ export default function ProfilePage() {
                     />
                   </div>
                   <p className="text-xs text-muted-foreground mt-2 text-center">
-                    Scan this code. Note: Importing this data is not yet supported.
+                    Scan this code. Note: Importing this data is simulated.
                   </p>
                 </div>
               )}
@@ -312,7 +341,11 @@ export default function ProfilePage() {
         </>
       )}
     </div>
+    <QRScannerModal
+        isOpen={isScannerOpen}
+        onOpenChange={setIsScannerOpen}
+        onScanSuccess={handleScanSuccess}
+    />
+    </>
   );
 }
-
-    
