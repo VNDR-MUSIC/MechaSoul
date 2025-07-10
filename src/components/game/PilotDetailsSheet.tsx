@@ -14,6 +14,7 @@ import { ImagePlaceholder } from './ImagePlaceholder';
 import { generatePilotVoiceLines } from '@/lib/actions';
 import { db } from '@/lib/firebase';
 import { doc, updateDoc, serverTimestamp, type Timestamp } from 'firebase/firestore';
+import { useAuth } from '@/contexts/AuthContext';
 
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 
@@ -28,6 +29,7 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
   const [currentPilot, setCurrentPilot] = useState<Pilot | null>(initialPilot);
   const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
   const [isLoadingVoiceLines, startVoiceLinesTransition] = useTransition();
+  const { user } = useAuth();
 
   useEffect(() => {
     setCurrentPilot(initialPilot ? { ...initialPilot, voiceLines: initialPilot.voiceLines || undefined } : null);
@@ -110,6 +112,7 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
   const dataAiHint = `${pilotSpeciesHint} ${pilotSexHint} pilot GITS anime`;
   const hasActualAudio = currentPilot.voiceLines && currentPilot.voiceLines.pilotNarrativeAudioUrl;
   const shouldUsePlaceholderImage = !currentPilot.avatarUrl || currentPilot.avatarUrl.includes('placehold.co');
+  const isOwner = user && user.uid === currentPilot.userId;
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => {
@@ -162,13 +165,14 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
             <div>
               <h4 className="font-semibold text-lg mb-3 text-foreground flex items-center gap-2"><Volume2 size={18}/> Audio Profile (Pilot Narrative)</h4>
               {!currentPilot.voiceLines?.pilotNarrativeAudioUrl ? (
-                <Button onClick={handleGenerateLines} disabled={isLoadingVoiceLines} className="w-full bg-accent hover:bg-accent/90">
+                <Button onClick={handleGenerateLines} disabled={isLoadingVoiceLines || !isOwner} className="w-full bg-accent hover:bg-accent/90">
                   {isLoadingVoiceLines ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
                   Generate Narrative Audio
                 </Button>
               ) : (
                  <p className="text-xs text-muted-foreground text-center mt-1">Pilot audio generated.</p>
               )}
+              {!isOwner && <p className="text-xs text-center text-muted-foreground mt-1">Only the owner can generate audio.</p>}
               
               {currentPilot.voiceLines && hasActualAudio && (
                 <div className="space-y-2 text-sm mt-3">

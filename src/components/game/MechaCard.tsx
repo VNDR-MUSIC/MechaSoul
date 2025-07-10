@@ -65,6 +65,13 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
 
   const shouldUsePlaceholder = !mecha.imageUrl || mecha.imageUrl.includes('placehold.co');
 
+  const handleViewDetails = (e: React.MouseEvent) => {
+    e.preventDefault(); // Prevent link navigation if onViewDetails is provided
+    if (onViewDetails) {
+      onViewDetails(mecha);
+    }
+  };
+
   return (
     <Card
       className={cn(
@@ -75,8 +82,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
       )}
     >
       <CardHeader className="p-4">
-        <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-3">
-          <div onClick={() => onViewDetails && onViewDetails(mecha)} className="cursor-pointer">
+        <Link href={`/mechas/${mecha.id}`} className="aspect-[3/4] relative rounded-md overflow-hidden mb-3 block" onClick={onViewDetails ? handleViewDetails : undefined}>
             {shouldUsePlaceholder ? (
               <ImagePlaceholder iconType="mecha" dataAiHint={aiHint} />
             ) : (
@@ -90,7 +96,6 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
                 data-ai-hint={aiHint}
               />
             )}
-          </div>
           <Badge
             className={cn(
               "absolute top-2 right-2 text-xs font-bold",
@@ -100,9 +105,9 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
           >
             {mecha.rarity}
           </Badge>
-        </div>
+        </Link>
         <CardTitle className="font-headline text-xl truncate text-primary group-hover:text-accent transition-colors">
-          {mecha.name}
+          <Link href={`/mechas/${mecha.id}`} onClick={onViewDetails ? handleViewDetails : undefined}>{mecha.name}</Link>
         </CardTitle>
         <p className="text-[0.65rem] font-mono text-red-400/80 flex items-center gap-1 mt-0.5" title="Serial Number">
           <Fingerprint size={11} />{mecha.id}
@@ -129,11 +134,11 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
         )}
       </CardContent>
       <CardFooter className="p-4 pt-2">
-        {onViewDetails && (
-          <Button variant="outline" size="sm" onClick={() => onViewDetails(mecha)} className="border-primary text-primary hover:bg-primary hover:text-primary-foreground w-full">
-            <Eye className="mr-2 h-4 w-4" /> View Details
-          </Button>
-        )}
+        <Button asChild variant="outline" size="sm" className="border-primary text-primary hover:bg-primary hover:text-primary-foreground w-full">
+            <Link href={`/mechas/${mecha.id}`} onClick={onViewDetails ? handleViewDetails : undefined}>
+                <Eye className="mr-2 h-4 w-4" /> View Details
+            </Link>
+        </Button>
       </CardFooter>
     </Card>
   );

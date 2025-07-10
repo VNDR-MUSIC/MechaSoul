@@ -9,8 +9,8 @@ import { PageTitle } from '@/components/game/PageTitle';
 import { Bot, AlertTriangle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { db } from '@/lib/firebase';
-import { doc, getDoc } from 'firebase/firestore';
-import { useAuth } from '@/contexts/AuthContext'; // To fetch user-specific pilots potentially
+import { doc, getDoc, collection, getDocs } from 'firebase/firestore';
+import { useAuth } from '@/contexts/AuthContext'; 
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -115,7 +115,7 @@ export default function MechaDetailPage() {
       } finally {
         setIsLoading(false);
       }
-  }, [isClient, mechaId, user]); // Add user to dependency array if pilot fetching becomes user-specific
+  }, [isClient, mechaId, user]); 
 
   useEffect(() => {
     loadMecha();

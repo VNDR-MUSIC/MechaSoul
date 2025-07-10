@@ -279,7 +279,6 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
   const hasAudioData = currentMecha.voiceLines && currentMecha.voiceLines.weaponSoundAudioUrl;
 
   const shouldUsePlaceholderImage = !currentMecha.imageUrl || currentMecha.imageUrl.includes('placehold.co');
-  const shouldUsePlaceholderQR = !currentMecha.qrCodeUrl || currentMecha.qrCodeUrl.includes('placehold.co');
   const pilotShouldUsePlaceholder = !currentMecha.pilot?.avatarUrl || currentMecha.pilot.avatarUrl.includes('placehold.co');
 
   const effectiveStats = calculateBoostedStats(currentMecha.stats, currentMecha.pilot);
@@ -461,10 +460,11 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
 
              <div>
               <h4 className="font-semibold text-lg mb-3 text-foreground">Audio Profile (Mecha SFX)</h4>
-              <Button onClick={handleGenerateVoiceLines} className="w-full bg-accent hover:bg-accent/90" disabled={isLoadingVoiceLines}>
+              <Button onClick={handleGenerateVoiceLines} className="w-full bg-accent hover:bg-accent/90" disabled={isLoadingVoiceLines || !isOwner}>
                 {isLoadingVoiceLines ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
                 Generate Weapon SFX
               </Button>
+              {!isOwner && <p className="text-xs text-center text-muted-foreground mt-1">Only the owner can generate audio.</p>}
 
               {currentMecha.voiceLines && hasAudioData && (
                 <div className="space-y-2 text-sm mt-3">
@@ -481,52 +481,6 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
             <Separator />
             <NftMintControls mecha={currentMecha} onMintSuccess={handleNftMinted} />
             
-            {currentMecha.minted && (currentMecha.contractAddress || currentMecha.tokenId || currentMecha.transactionHash) && (
-                <Accordion type="single" collapsible className="w-full">
-                    <AccordionItem value="onchain-info" className="border-b-0">
-                        <AccordionTrigger className="font-semibold text-sm text-muted-foreground hover:no-underline py-2">
-                            <div className="flex items-center gap-2"><Network size={16} /> Simulated On-Chain Details</div>
-                        </AccordionTrigger>
-                        <AccordionContent className="pt-2 space-y-2 text-xs">
-                            {currentMecha.contractAddress && (
-                                <div className="flex items-center justify-between">
-                                    <span className="text-muted-foreground">Contract:</span>
-                                    <div className="flex items-center">
-                                        <span className="font-mono text-foreground/80 truncate max-w-[120px] sm:max-w-[150px]" title={currentMecha.contractAddress}>{currentMecha.contractAddress}</span>
-                                        <Button variant="ghost" size="icon" className="h-5 w-5 ml-1" onClick={() => handleCopyLink(currentMecha.contractAddress!, 'Contract Address')}>
-                                            <ClipboardCopy size={12} />
-                                        </Button>
-                                    </div>
-                                </div>
-                            )}
-                            {currentMecha.tokenId && (
-                                <div className="flex items-center justify-between">
-                                    <span className="text-muted-foreground">Token ID:</span>
-                                    <div className="flex items-center">
-                                        <span className="font-mono text-foreground/80 truncate max-w-[120px] sm:max-w-[150px]" title={currentMecha.tokenId}>{currentMecha.tokenId}</span>
-                                         <Button variant="ghost" size="icon" className="h-5 w-5 ml-1" onClick={() => handleCopyLink(currentMecha.tokenId!, 'Token ID')}>
-                                            <ClipboardCopy size={12} />
-                                         </Button>
-                                    </div>
-                                </div>
-                            )}
-                            {currentMecha.transactionHash && (
-                                <div className="flex items-center justify-between">
-                                    <span className="text-muted-foreground">Mint TxHash:</span>
-                                    <div className="flex items-center">
-                                        <span className="font-mono text-foreground/80 truncate max-w-[120px] sm:max-w-[150px]" title={currentMecha.transactionHash}>{currentMecha.transactionHash}</span>
-                                         <Button variant="ghost" size="icon" className="h-5 w-5 ml-1" onClick={() => handleCopyLink(currentMecha.transactionHash!, 'Transaction Hash')}>
-                                            <ClipboardCopy size={12} />
-                                         </Button>
-                                    </div>
-                                </div>
-                            )}
-                        </AccordionContent>
-                    </AccordionItem>
-                </Accordion>
-            )}
-
-
             <Separator />
 
             <Accordion type="single" collapsible className="w-full">
@@ -566,17 +520,16 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
               <h4 className="font-semibold text-lg mb-2 text-foreground">QR Code & Sharing</h4>
               <div className="flex justify-center p-2 bg-white rounded-md w-32 h-32 mx-auto shadow-md">
                  <Link href={`/battle?challengeMechaId=${currentMecha.id}`} title="Click QR to challenge this Mecha in Battle Hub" className="cursor-pointer">
-                    {shouldUsePlaceholderQR ? (
-                    <ImagePlaceholder iconType="qr-code" dataAiHint="qr code" aspectRatio="aspect-square" className="w-full h-full" />
-                    ) : (
-                    <Image
-                        src={currentMecha.qrCodeUrl!}
-                        alt={`${currentMecha.name} QR Code`}
-                        width={128}
-                        height={128}
-                        data-ai-hint="qr code"
-                    />
-                    )}
+                    <div className="w-full h-full relative">
+                        <Image
+                            src={currentMecha.qrCodeUrl!}
+                            alt={`${currentMecha.name} QR Code`}
+                            fill
+                            sizes="128px"
+                            style={{objectFit: 'contain'}}
+                            data-ai-hint="qr code"
+                        />
+                    </div>
                  </Link>
               </div>
               <div className="mt-4 flex flex-col sm:flex-row gap-2 justify-center">
@@ -620,5 +573,3 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     </>
   );
 }
-
-    
