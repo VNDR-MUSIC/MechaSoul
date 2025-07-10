@@ -50,13 +50,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const docSnap = await getDoc(profileDocRef);
       if (docSnap.exists()) {
         const profileData = docSnap.data() as UserProfileData;
+        let updateData: any = {};
+        let profileNeedsUpdate = false;
+        
+        // Check if wallet needs linking/updating
         if (linkedWalletAddress && profileData.walletAddress !== linkedWalletAddress) {
-          await updateDoc(profileDocRef, { walletAddress: linkedWalletAddress, updatedAt: serverTimestamp() });
-          setUserProfile({ ...profileData, walletAddress: linkedWalletAddress });
-        } else {
-          setUserProfile(profileData);
+          updateData.walletAddress = linkedWalletAddress;
+          profileNeedsUpdate = true;
         }
+
+        // Check if displayName or photoURL needs updating from Google Sign-In
+        if (currentUser.displayName && profileData.displayName !== currentUser.displayName) {
+             updateData.displayName = currentUser.displayName;
+             profileNeedsUpdate = true;
+        }
+        if (currentUser.photoURL && profileData.photoURL !== currentUser.photoURL) {
+             updateData.photoURL = currentUser.photoURL;
+             profileNeedsUpdate = true;
+        }
+
+        if (profileNeedsUpdate) {
+            updateData.updatedAt = serverTimestamp();
+            await updateDoc(profileDocRef, updateData);
+            setUserProfile({ ...profileData, ...updateData });
+        } else {
+            setUserProfile(profileData);
+        }
+
         setVsdLiteBalance(profileData.vsdLiteBalance || 0);
+
       } else {
         const newProfile: UserProfileData = {
           uid: currentUser.uid,
@@ -66,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           vsdLiteBalance: DEFAULT_VSD_LITE_BALANCE,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
+          photoURL: currentUser.photoURL,
         };
         await setDoc(profileDocRef, newProfile);
         setUserProfile(newProfile);
@@ -157,15 +180,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setLoading(true);
     try {
-      // For this simulation, we assume `getFirebaseCustomTokenForWallet` is a valid server action.
-      // In a real scenario, this would involve a server call to a backend that verifies the signature.
-      // We will now call the server action.
+      // This part remains a simulation, as the server action is conceptual.
       const customToken = await getFirebaseCustomTokenForWallet(walletAddress, signature);
       
       const userCredential = await signInWithCustomToken(auth, customToken);
       
-      // After sign-in, onAuthStateChanged will fire, but we can call fetchOrCreateUserProfile
-      // immediately to associate the wallet address if it's new.
       await fetchOrCreateUserProfile(userCredential.user, walletAddress);
 
       toast({ title: "Wallet Linked!", description: `Wallet ${walletAddress.substring(0,6)}...${walletAddress.substring(walletAddress.length-4)} is now associated with your account.`});
@@ -173,8 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error("Error linking wallet:", error);
       toast({ variant: "destructive", title: "Wallet Link Failed", description: (error as Error).message });
     } finally {
-      // The onAuthStateChanged listener will handle setting loading to false.
-      // No need to set it here to avoid race conditions.
+        setLoading(false);
     }
   };
 
@@ -193,5 +211,3 @@ export function useAuth() {
   }
   return context;
 }
-
-    

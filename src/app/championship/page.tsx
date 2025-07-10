@@ -1,9 +1,9 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { Leaderboard } from '@/components/game/Leaderboard';
-// Removed mockLeaderboardData import
 import { Trophy, ShieldCheck, BarChart } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { getLeaderboardData } from './actions';
 
 const championshipInfo = [
   {
@@ -23,7 +23,9 @@ const championshipInfo = [
   }
 ];
 
-export default function ChampionshipPage() {
+export default async function ChampionshipPage() {
+  const leaderboardEntries = await getLeaderboardData();
+
   return (
     <div className="space-y-10">
       <PageTitle 
@@ -46,7 +48,7 @@ export default function ChampionshipPage() {
         ))}
       </div>
       
-      <Leaderboard entries={[]} /> {/* Pass empty array since mock data is removed */}
+      <Leaderboard entries={leaderboardEntries} />
 
       <Card className="mt-12 bg-card/70 backdrop-blur-md">
         <CardHeader>
@@ -54,7 +56,7 @@ export default function ChampionshipPage() {
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground">
-            The Championship is a testament to skill, strategy, and dedication. Forge powerful Mechas, master their abilities, and engage in ranked battles to climb the ladder. Special events and tournaments offer additional opportunities to earn points and exclusive rewards. Only the most formidable pilots will reach the Oni Class and contend for the title of Forge Champion.
+            The Championship is a testament to skill, strategy, and dedication. Forge powerful Mechas, battle to increase their market value, and climb the ladder. Special events and tournaments offer additional opportunities to earn exclusive rewards. Only the most formidable pilots will reach the Oni Class and contend for the title of Forge Champion.
           </p>
         </CardContent>
       </Card>

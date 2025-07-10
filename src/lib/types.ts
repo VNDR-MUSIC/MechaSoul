@@ -1,4 +1,5 @@
 
+
 import { z } from 'zod';
 import type { Timestamp, FieldValue } from 'firebase/firestore';
 
@@ -20,6 +21,7 @@ export interface UserProfileData {
   // Potentially: vsdOnChainBalance: string; // For real ERC-20 VSD, represented as string for BigNumber precision
   createdAt: Timestamp | FieldValue;
   updatedAt: Timestamp | FieldValue;
+  photoURL?: string | null;
 }
 
 export interface PilotVoiceLinesOutput {
@@ -119,7 +121,7 @@ export interface MechaMetadata {
 }
 
 export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'voiceLines' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId'>;
-export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'voiceLines' | 'pilot' | 'pilotId' | 'createdAt' | 'updatedAt' | 'userId' | 'tokenId' | 'contractAddress' | 'transactionHash' | 'tokenURI' | 'statBoost' | 'ownerUid' | 'walletAddress'> & {
+export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'voiceLines' | 'pilot' | 'pilotId' | 'createdAt' | 'updatedAt' | 'userId' | 'tokenId' | 'contractAddress' | 'transactionHash' | 'tokenURI' | 'statBoost' | 'owner' | 'walletAddress'> & {
   pilot?: SanitizedPilot;
   minted?: boolean;
 };
@@ -253,5 +255,3 @@ export interface MarketplaceListing {
 }
 
 export type { TextToSpeechInput, TextToSpeechOutput } from '@/ai/flows/elevenlabs-helpers';
-
-    

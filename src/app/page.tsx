@@ -17,6 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 import { db } from '@/lib/firebase';
 import { collection, query, orderBy, limit, getDocs, doc, updateDoc, serverTimestamp, getDoc } from 'firebase/firestore';
+import { getLeaderboardData } from './championship/actions';
 import type { Timestamp } from 'firebase/firestore';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
@@ -108,7 +109,7 @@ export default function HomePage() {
 
   const [isClient, setIsClient] = useState(false);
   const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
-  const [leaderboardEntries, setLeaderboardEntries] = useState<LeaderboardEntry[]>([]); // Keep mock or fetch later
+  const [leaderboardEntries, setLeaderboardEntries] = useState<LeaderboardEntry[]>([]); 
   const [isLoadingShowcase, setIsLoadingShowcase] = useState(false);
 
 
@@ -147,16 +148,21 @@ export default function HomePage() {
         setFeaturedPilot(null);
       }
 
+      // Fetch leaderboard data
+      const leaderboardData = await getLeaderboardData();
+      setLeaderboardEntries(leaderboardData);
+
     } catch (error) {
       console.error("Error loading showcase items from Firestore:", error);
       toast({ variant: "destructive", title: "Showcase Error", description: "Could not load recent creations." });
       setShowcasedMecha(null); // Clear on error
       setHorizontalScrollMechas([]);
       setFeaturedPilot(null);
+      setLeaderboardEntries([]);
     } finally {
       setIsLoadingShowcase(false);
     }
-  }, [isClient, toast]);
+  }, [isClient, toast, showcasedMecha?.id]); // Depend on showcasedMecha.id to re-run filtering
 
   useEffect(() => {
     setIsClient(true);
@@ -168,7 +174,11 @@ export default function HomePage() {
         setAudioPlayer(null);
       }
     };
-  }, [isClient, loadShowcaseItems]); 
+  }, [isClient]); 
+
+  useEffect(() => {
+    loadShowcaseItems();
+  }, [loadShowcaseItems])
 
 
   const playAudio = (audioUrl?: string) => {
@@ -420,7 +430,7 @@ export default function HomePage() {
       )}
 
 
-      {isClient && (
+      {isClient && leaderboardEntries.length > 0 && (
          <section className="w-full max-w-4xl mx-auto pt-12 animate-slideUp animation-delay-500">
            <TopLeaderboardCard entries={leaderboardEntries} />
          </section>
