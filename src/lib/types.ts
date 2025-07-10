@@ -99,6 +99,7 @@ export interface Mecha {
   tokenURI?: string | null; // IPFS URI for the metadata JSON
   contractAddress?: string | null; // Address of the MechaNFT smart contract
   transactionHash?: string | null; // Hash of the minting transaction
+  isListed?: boolean; // New field to indicate if the Mecha is on the marketplace
 
   pilotId?: string | null;
   pilot?: Pilot | null;
@@ -237,14 +238,18 @@ export interface ContractConfig {
 
 // For marketplace listings (frontend conceptual type)
 export interface MarketplaceListing {
-  listingId: string;
-  nftContractAddress: string;
-  tokenId: string;
-  sellerWalletAddress: string;
-  priceInVSD: number; // Assuming VSD is used (needs to handle BigNumber if real ERC20)
-  mechaDataSnapshot?: Partial<Mecha>; // Denormalized Mecha data for quick display
-  listedAt: Timestamp | FieldValue | string; // Allow string for client-side mock
+  listingId: string; // Document ID
+  mechaId: string;
+  sellerUid: string;
+  sellerWallet: string;
+  price: number; // In VSD Lite
+  listedAt: Timestamp | FieldValue;
   status: 'active' | 'sold' | 'cancelled';
+  // Denormalized data for quick display
+  mechaName: string;
+  mechaImageUrl?: string | null;
+  mechaRarity: Mecha['rarity'];
+  mechaCoreClass: string;
 }
 
 export type { TextToSpeechInput, TextToSpeechOutput } from '@/ai/flows/elevenlabs-helpers';

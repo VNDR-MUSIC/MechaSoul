@@ -23,6 +23,8 @@ import { useRouter } from 'next/navigation';
 import { db } from '@/lib/firebase';
 import { doc, updateDoc, serverTimestamp, getDoc, collection, getDocs, writeBatch } from 'firebase/firestore';
 import type { Timestamp } from 'firebase/firestore';
+import { useAuth } from '@/contexts/AuthContext';
+import { SellMechaModal } from './SellMechaModal';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -79,6 +81,7 @@ const ensureMechaDataIntegrityLocal = (mecha: Mecha): Mecha => {
     tokenId: mecha.tokenId || null,
     contractAddress: mecha.contractAddress || null,
     transactionHash: mecha.transactionHash || null,
+    isListed: mecha.isListed || false,
   };
 };
 
@@ -89,6 +92,8 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
   const { toast } = useToast();
   const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
   const [isPilotModalOpen, setIsPilotModalOpen] = useState(false);
+  const [isSellModalOpen, setIsSellModalOpen] = useState(false);
+  const { user } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
@@ -236,6 +241,11 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     setCurrentMecha(ensureMechaDataIntegrityLocal(mintedMecha));
     onOpenChange(isOpen, ensureMechaDataIntegrityLocal(mintedMecha)); 
   };
+  
+  const onListingUpdate = (isListed: boolean) => {
+    setCurrentMecha(prev => prev ? {...prev, isListed} : null);
+    onOpenChange(isOpen, currentMecha ? {...currentMecha, isListed} : undefined);
+  }
 
 
   if (!currentMecha) return null;
@@ -249,9 +259,11 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
 
   const effectiveStats = calculateBoostedStats(currentMecha.stats, currentMecha.pilot);
   const hasBoost = currentMecha.pilot && currentMecha.pilot.boostType !== 'None' && (currentMecha.pilot.boostAmount || 0) > 0;
-
+  
+  const isOwner = user && user.uid === currentMecha.userId;
 
   return (
+    <>
     <Sheet open={isOpen} onOpenChange={(openState) => {
       onOpenChange(openState, currentMecha || undefined); 
       if (!openState && audioPlayer) audioPlayer.pause();
@@ -347,17 +359,21 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                                 <p className="text-xs text-accent">{getStatBoostText(currentMecha.pilot)}</p>
                             </div>
                         </div>
-                        <Button onClick={handleDetachPilot} variant="outline" size="sm" className="w-full text-destructive border-destructive/50 hover:bg-destructive/10 hover:text-destructive-foreground">
-                            <Unlink className="mr-2 h-4 w-4" /> Detach Pilot
-                        </Button>
+                        {isOwner && (
+                            <Button onClick={handleDetachPilot} variant="outline" size="sm" className="w-full text-destructive border-destructive/50 hover:bg-destructive/10 hover:text-destructive-foreground">
+                                <Unlink className="mr-2 h-4 w-4" /> Detach Pilot
+                            </Button>
+                        )}
                     </div>
                 ) : (
                     <p className="text-sm text-muted-foreground mb-2">No pilot assigned to this Mecha.</p>
                 )}
-                <Button onClick={() => setIsPilotModalOpen(true)} variant="default" size="sm" className="w-full mt-2 bg-primary hover:bg-primary/90">
-                   {currentMecha.pilot ? <UserCheck className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
-                   {currentMecha.pilot ? 'Change Pilot' : 'Assign Pilot'}
-                </Button>
+                {isOwner && (
+                    <Button onClick={() => setIsPilotModalOpen(true)} variant="default" size="sm" className="w-full mt-2 bg-primary hover:bg-primary/90">
+                       {currentMecha.pilot ? <UserCheck className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
+                       {currentMecha.pilot ? 'Change Pilot' : 'Assign Pilot'}
+                    </Button>
+                )}
             </div>
 
 
@@ -396,6 +412,27 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
             )}
 
             <Separator />
+            
+            {isOwner && (
+                 <div>
+                    <h4 className="font-semibold text-lg mb-3 text-foreground">Marketplace Actions</h4>
+                    {currentMecha.isListed ? (
+                        <Alert variant="default" className="border-yellow-500/30 bg-yellow-500/10 text-yellow-300">
+                             <AlertTriangle className="h-5 w-5 text-yellow-400" />
+                            <AlertTitle>Mecha is Listed for Sale</AlertTitle>
+                            <AlertDescription>
+                                This Mecha is currently on the marketplace. To modify it, you must first delist it (feature coming soon).
+                            </AlertDescription>
+                        </Alert>
+                    ) : (
+                         <Button onClick={() => setIsSellModalOpen(true)} className="w-full" variant="outline" disabled={!currentMecha.minted}>
+                            <DollarSign className="mr-2 h-4 w-4" /> Sell on Marketplace
+                         </Button>
+                    )}
+                    {!currentMecha.minted && <p className="text-xs text-muted-foreground mt-1 text-center">Only minted Mechas can be sold.</p>}
+                 </div>
+            )}
+
 
              <div>
               <h4 className="font-semibold text-lg mb-3 text-foreground">Audio Profile (Mecha SFX)</h4>
@@ -444,7 +481,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                                         <span className="font-mono text-foreground/80 truncate max-w-[120px] sm:max-w-[150px]" title={currentMecha.tokenId}>{currentMecha.tokenId}</span>
                                          <Button variant="ghost" size="icon" className="h-5 w-5 ml-1" onClick={() => handleCopyLink(currentMecha.tokenId!, 'Token ID')}>
                                             <ClipboardCopy size={12} />
-                                        </Button>
+                                         </Button>
                                     </div>
                                 </div>
                             )}
@@ -455,7 +492,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                                         <span className="font-mono text-foreground/80 truncate max-w-[120px] sm:max-w-[150px]" title={currentMecha.transactionHash}>{currentMecha.transactionHash}</span>
                                          <Button variant="ghost" size="icon" className="h-5 w-5 ml-1" onClick={() => handleCopyLink(currentMecha.transactionHash!, 'Transaction Hash')}>
                                             <ClipboardCopy size={12} />
-                                        </Button>
+                                         </Button>
                                     </div>
                                 </div>
                             )}
@@ -536,16 +573,25 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
             if (audioPlayer) audioPlayer.pause();
           }} className="w-full">Close</Button>
         </SheetFooter>
-
-        {currentMecha && (
-            <PilotAssignmentModal
-                isOpen={isPilotModalOpen}
-                onOpenChange={setIsPilotModalOpen}
-                targetMecha={currentMecha}
-                onAssignPilot={handleAssignPilot}
-            />
-        )}
       </SheetContent>
     </Sheet>
+    
+    {currentMecha && (
+        <PilotAssignmentModal
+            isOpen={isPilotModalOpen}
+            onOpenChange={setIsPilotModalOpen}
+            targetMecha={currentMecha}
+            onAssignPilot={handleAssignPilot}
+        />
+    )}
+    {currentMecha && user && isOwner && (
+        <SellMechaModal
+            isOpen={isSellModalOpen}
+            onOpenChange={setIsSellModalOpen}
+            mecha={currentMecha}
+            onListingUpdate={onListingUpdate}
+        />
+    )}
+    </>
   );
 }

@@ -1,119 +1,88 @@
 
 "use client";
 
-import type { OrderBookEntry } from '@/lib/types';
+import type { MarketplaceListing } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { ImagePlaceholder } from '../game/ImagePlaceholder';
+import Image from 'next/image';
+import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/AuthContext';
+
 
 interface OrderBookProps {
-  bids: OrderBookEntry[];
-  asks: OrderBookEntry[];
+  listings: MarketplaceListing[];
   assetPairSymbol: string; // e.g. "MECHA/VSD"
-  lastPrice?: number; // Added to display current price
+  onSelectListing: (listing: MarketplaceListing) => void;
+  selectedListingId: string | null;
+  currentUserId: string | null;
 }
 
-// Function to calculate cumulative totals for display
-const calculateCumulative = (orders: OrderBookEntry[], side: 'bid' | 'ask'): OrderBookEntry[] => {
-  let cumulativeSize = 0;
-  return orders.map(order => {
-    const currentSize = side === 'ask' ? 1 : order.size; // Ask size is always 1 for unique items
-    cumulativeSize += currentSize;
-    return { ...order, size: currentSize, total: cumulativeSize };
-  });
-};
-
-
-export function OrderBook({ bids, asks, assetPairSymbol, lastPrice }: OrderBookProps) {
+export function OrderBook({ listings, assetPairSymbol, onSelectListing, selectedListingId, currentUserId }: OrderBookProps) {
   const [baseAsset, quoteAsset] = assetPairSymbol.split('/');
-  const cumulativeBids = calculateCumulative([...bids].sort((a,b) => b.price - a.price), 'bid');
-  const cumulativeAsks = calculateCumulative([...asks].sort((a,b) => a.price - b.price), 'ask');
 
-  const maxCumulative = Math.max(
-    cumulativeBids[cumulativeBids.length - 1]?.total || 0,
-    cumulativeAsks[cumulativeAsks.length - 1]?.total || 0
-  );
-  
-  const OrderRow = ({ price, size, total, type }: OrderBookEntry & {type: 'bid' | 'ask'}) => {
-    const percentage = total && maxCumulative > 0 ? (total / maxCumulative) * 100 : 0;
-    const barColor = type === 'bid' ? 'bg-green-500/30' : 'bg-red-500/30';
-    const textColor = type === 'bid' ? 'text-green-400' : 'text-red-400';
-    const displaySize = type === 'ask' ? 1 : size.toFixed(4);
-    const displayTotal = type === 'ask' ? total?.toFixed(0) : total?.toFixed(4); // Ask total is count
-
+  const OrderRow = ({ listing }: { listing: MarketplaceListing }) => {
+    const isOwner = currentUserId === listing.sellerUid;
     return (
-      <TableRow className="text-xs hover:bg-muted/10 relative h-6">
-        <TableCell className={`p-1 font-medium ${textColor}`}>{price.toFixed(2)}</TableCell>
-        <TableCell className="p-1 text-right text-foreground/80">{displaySize}</TableCell>
-        <TableCell className="p-1 text-right text-foreground/80 hidden sm:table-cell">{displayTotal}</TableCell>
-        <div
-          className={`absolute top-0 bottom-0 ${type === 'bid' ? 'right-0' : 'left-0'} h-full ${barColor} opacity-50`}
-          style={{ width: `${percentage}%` }}
-        />
+      <TableRow 
+        className={cn(
+            "text-xs hover:bg-muted/20 relative h-10 cursor-pointer",
+            selectedListingId === listing.listingId && "bg-primary/20 hover:bg-primary/30",
+            isOwner && "bg-yellow-500/10 hover:bg-yellow-500/20 cursor-not-allowed"
+        )}
+        onClick={() => onSelectListing(listing)}
+      >
+        <TableCell className="p-1.5 font-medium text-green-400">{listing.price.toFixed(2)}</TableCell>
+        <TableCell className="p-1.5 flex items-center gap-2 text-foreground/80">
+           <div className="w-8 h-8 rounded-md overflow-hidden flex-shrink-0 relative">
+             {listing.mechaImageUrl ? 
+               <Image src={listing.mechaImageUrl} alt={listing.mechaName} layout="fill" objectFit="cover" data-ai-hint="mecha" /> :
+               <ImagePlaceholder iconType="mecha" className="w-full h-full" data-ai-hint="mecha" />
+             }
+           </div>
+           <div className="truncate">
+             <p className="truncate font-medium">{listing.mechaName}</p>
+             <p className="text-muted-foreground text-[0.65rem] truncate">{listing.mechaCoreClass}</p>
+           </div>
+        </TableCell>
+        <TableCell className="p-1.5 text-right text-foreground/80 hidden sm:table-cell">{listing.mechaRarity}</TableCell>
       </TableRow>
     );
   };
 
-
   return (
     <Card className="bg-card/70 backdrop-blur-md h-full flex flex-col">
       <CardHeader className="p-3">
-        <CardTitle className="text-base font-semibold text-foreground/90">Order Book</CardTitle>
+        <CardTitle className="text-base font-semibold text-foreground/90">Marketplace Listings</CardTitle>
       </CardHeader>
       <CardContent className="p-0 flex-grow overflow-hidden">
-        <div className="grid grid-cols-1 h-full">
-          {/* Asks */}
-          <div className="flex flex-col h-1/2">
-            <Table className="text-xs">
+         <Table className="text-xs">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="p-1 h-7 font-normal text-muted-foreground">Price ({quoteAsset})</TableHead>
-                  <TableHead className="p-1 h-7 font-normal text-muted-foreground text-right">Amount ({baseAsset})</TableHead>
-                  <TableHead className="p-1 h-7 font-normal text-muted-foreground text-right hidden sm:table-cell">Count</TableHead>
+                  <TableHead className="p-1.5 h-8 font-normal text-muted-foreground w-1/4">Price ({quoteAsset})</TableHead>
+                  <TableHead className="p-1.5 h-8 font-normal text-muted-foreground w-1/2">Mecha</TableHead>
+                  <TableHead className="p-1.5 h-8 font-normal text-muted-foreground text-right hidden sm:table-cell w-1/4">Rarity</TableHead>
                 </TableRow>
               </TableHeader>
             </Table>
-            <ScrollArea className="flex-grow">
-              <Table>
-                <TableBody>
-                  {cumulativeAsks.slice(0,15).reverse().map((ask, index) => ( 
-                     <OrderRow key={`ask-${index}-${ask.price}`} {...ask} type="ask"/>
-                  ))}
-                </TableBody>
-              </Table>
-            </ScrollArea>
-          </div>
-
-          {/* Current Price Indicator (Simplified) */}
-          <div className="h-10 flex items-center justify-center border-y border-border my-1">
-            <span className="text-lg font-semibold text-primary">
-              {asks[0] && bids[0] ? ((asks[0].price + bids[0].price) / 2).toFixed(2) : lastPrice?.toFixed(2) || '---.--'}
-            </span>
-            <span className="text-xs text-muted-foreground ml-1">{quoteAsset}</span>
-          </div>
-          
-          {/* Bids */}
-           <div className="flex flex-col h-1/2">
-             <Table className="text-xs">
-                <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                    <TableHead className="p-1 h-7 font-normal text-muted-foreground">Price ({quoteAsset})</TableHead>
-                    <TableHead className="p-1 h-7 font-normal text-muted-foreground text-right">Amount ({baseAsset})</TableHead>
-                    <TableHead className="p-1 h-7 font-normal text-muted-foreground text-right hidden sm:table-cell">Total</TableHead>
-                    </TableRow>
-                </TableHeader>
-            </Table>
-             <ScrollArea className="flex-grow">
-                <Table>
-                    <TableBody>
-                    {cumulativeBids.slice(0,15).map((bid, index) => ( 
-                        <OrderRow key={`bid-${index}-${bid.price}`} {...bid} type="bid"/>
-                    ))}
-                    </TableBody>
-                </Table>
-            </ScrollArea>
-          </div>
-        </div>
+        <ScrollArea className="h-[calc(100%-3rem)]">
+          <Table>
+            <TableBody>
+              {listings.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={3} className="text-center h-24 text-muted-foreground">
+                    No Mechas listed for sale.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                listings.map((listing) => (
+                  <OrderRow key={listing.listingId} listing={listing} />
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </ScrollArea>
       </CardContent>
     </Card>
   );

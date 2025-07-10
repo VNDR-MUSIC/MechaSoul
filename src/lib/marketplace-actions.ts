@@ -1,0 +1,132 @@
+
+'use server';
+
+import { adminDb } from '@/ai/firebase-admin';
+import type { MarketplaceListing, Mecha } from './types';
+
+const MECHA_COLLECTION = 'mechasoulv1p_db_mechas';
+const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
+const MARKETPLACE_COLLECTION = 'mechasoulv1p_db_marketplace_listings';
+
+export async function listMechaForSale(
+    mechaId: string, 
+    sellerUid: string, 
+    price: number
+): Promise<{ success: boolean; error?: string }> {
+  if (!mechaId || !sellerUid || !price || price <= 0) {
+    return { success: false, error: 'Invalid input provided.' };
+  }
+
+  if (!adminDb) {
+    throw new Error('Firestore admin is not initialized.');
+  }
+
+  const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(mechaId);
+  const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(mechaId); // Use Mecha ID as Listing ID for uniqueness
+  
+  try {
+    const mechaDoc = await mechaRef.get();
+    if (!mechaDoc.exists) {
+      return { success: false, error: 'Mecha not found.' };
+    }
+    const mechaData = mechaDoc.data() as Mecha;
+
+    if (mechaData.userId !== sellerUid) {
+      return { success: false, error: 'You do not own this Mecha.' };
+    }
+    if (!mechaData.minted) {
+      return { success: false, error: 'Only minted Mechas can be sold.' };
+    }
+     if (mechaData.isListed) {
+      return { success: false, error: 'This Mecha is already listed for sale.' };
+    }
+
+    const listingData: MarketplaceListing = {
+        listingId: listingRef.id,
+        mechaId: mechaId,
+        sellerUid: sellerUid,
+        sellerWallet: mechaData.walletAddress || 'N/A', // Wallet address from Mecha data
+        price: price,
+        listedAt: adminDb.FieldValue.serverTimestamp(),
+        status: 'active',
+        mechaName: mechaData.name,
+        mechaImageUrl: mechaData.imageUrl,
+        mechaRarity: mechaData.rarity,
+        mechaCoreClass: mechaData.coreClass
+    };
+
+    const batch = adminDb.batch();
+    batch.set(listingRef, listingData);
+    batch.update(mechaRef, { isListed: true });
+
+    await batch.commit();
+
+    return { success: true };
+
+  } catch (error) {
+    console.error("Error listing Mecha for sale:", error);
+    return { success: false, error: (error as Error).message };
+  }
+}
+
+export async function purchaseMecha(
+    listingId: string, // This is the Mecha ID
+    buyerUid: string
+): Promise<{ success: boolean; error?: string }> {
+  if (!listingId || !buyerUid) {
+    return { success: false, error: 'Invalid input for purchase.' };
+  }
+  if (!adminDb) {
+    throw new Error('Firestore admin is not initialized.');
+  }
+
+  const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(listingId);
+  const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(listingId);
+  const buyerProfileRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(buyerUid);
+  
+  try {
+    return await adminDb.runTransaction(async (transaction) => {
+        const listingDoc = await transaction.get(listingRef);
+        if (!listingDoc.exists || listingDoc.data()?.status !== 'active') {
+            throw new Error('This listing is no longer available.');
+        }
+        const listingData = listingDoc.data() as MarketplaceListing;
+
+        const buyerProfileDoc = await transaction.get(buyerProfileRef);
+        if (!buyerProfileDoc.exists) {
+            throw new Error('Buyer profile not found.');
+        }
+        const buyerData = buyerProfileDoc.data()!;
+        
+        if (listingData.sellerUid === buyerUid) {
+            throw new Error("You cannot buy your own Mecha.");
+        }
+
+        if (buyerData.vsdLiteBalance < listingData.price) {
+            throw new Error('Insufficient VSD Lite balance.');
+        }
+
+        const sellerProfileRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(listingData.sellerUid);
+        
+        // Update balances
+        transaction.update(buyerProfileRef, { vsdLiteBalance: adminDb.FieldValue.increment(-listingData.price) });
+        transaction.update(sellerProfileRef, { vsdLiteBalance: adminDb.FieldValue.increment(listingData.price) });
+
+        // Update Mecha ownership
+        transaction.update(mechaRef, { 
+            userId: buyerUid, 
+            ownerUid: buyerUid,
+            walletAddress: buyerData.walletAddress || null,
+            isListed: false
+        });
+
+        // Update listing status
+        transaction.update(listingRef, { status: 'sold' });
+
+        return { success: true };
+    });
+  } catch (error) {
+    console.error("Error purchasing Mecha:", error);
+    return { success: false, error: (error as Error).message };
+  }
+}

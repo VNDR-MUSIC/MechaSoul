@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
 import { AssetPairSelector } from '@/components/exchange/AssetPairSelector';
 import { PriceChartPlaceholder } from '@/components/exchange/PriceChartPlaceholder';
@@ -10,159 +10,123 @@ import { OrderBook } from '@/components/exchange/OrderBook';
 import { TradeHistory } from '@/components/exchange/TradeHistory';
 import { OpenOrdersTable } from '@/components/exchange/OpenOrdersTable';
 import { Balances } from '@/components/exchange/Balances';
-import type { AssetPair, OrderBookEntry, TradeEntry, OpenOrderEntry, AssetBalance, Mecha } from '@/lib/types';
-import { CandlestickChart, RefreshCw, Package } from 'lucide-react'; // Added Package for generic token
+import type { AssetPair, OrderBookEntry, TradeEntry, OpenOrderEntry, AssetBalance, Mecha, MarketplaceListing } from '@/lib/types';
+import { CandlestickChart, RefreshCw, Bot } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { db } from '@/lib/firebase';
+import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
+import { purchaseMecha } from '@/lib/marketplace-actions';
 
 const VSD_ICON_URL = "https://indiemedia.llc/vsdlogo.jpg";
-// SOUL_ICON_URL and DEFAULT_MECHA_ICON_URL will now be null to trigger ImagePlaceholder
-const SOUL_ICON_URL = null; 
-const DEFAULT_MECHA_ICON_URL = null;
-const DEFAULT_MECHA_TOKEN_PRICE = 50; 
+const MECHA_ICON_URL = "https://placehold.co/32x32/8E24AA/FFFFFF?text=M";
+const MARKETPLACE_COLLECTION = 'mechasoulv1p_db_marketplace_listings';
 
 export default function OrderPage() {
-  const [selectedPair, setSelectedPair] = useState<AssetPair | null>(null);
-  const [assetPairs, setAssetPairs] = useState<AssetPair[]>([]);
-  const [orderBook, setOrderBook] = useState<{ bids: OrderBookEntry[], asks: OrderBookEntry[] }>({ bids: [], asks: [] });
-  const [trades, setTrades] = useState<TradeEntry[]>([]);
-  const [openOrders, setOpenOrders] = useState<OpenOrderEntry[]>([]);
-  const [balances, setBalances] = useState<AssetBalance[]>([]);
-  const [isClient, setIsClient] = useState(false);
-
+  const [assetPair, setAssetPair] = useState<AssetPair | null>(null);
+  const [orderBook, setOrderBook] = useState<MarketplaceListing[]>([]);
+  const [selectedListing, setSelectedListing] = useState<MarketplaceListing | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { user, vsdLiteBalance } = useAuth();
+  const { toast } = useToast();
+  
+  // Static asset pair for "MECHA/VSD"
   useEffect(() => {
-    setIsClient(true);
+    setAssetPair({
+      baseAsset: 'MECHA',
+      quoteAsset: 'VSD',
+      symbol: 'MECHA/VSD',
+      baseAssetIconUrl: MECHA_ICON_URL,
+      quoteAssetIconUrl: VSD_ICON_URL,
+      baseAssetAiHint: 'mecha token',
+      quoteAssetAiHint: 'token currency',
+    });
   }, []);
-  
+
+  // Listen for real-time marketplace updates
   useEffect(() => {
-    if (isClient) {
-      let mechaTokenIconUrl = DEFAULT_MECHA_ICON_URL;
-      let mechaTokenAiHint = "mecha token";
-      let mechaTokenPrice = DEFAULT_MECHA_TOKEN_PRICE;
+    if (!db) return;
 
-      const lastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
-      if (lastForgedMechaRaw) {
-        try {
-          const lastForgedMecha = JSON.parse(lastForgedMechaRaw) as Mecha;
-          if (lastForgedMecha.imageUrl && !lastForgedMecha.imageUrl.includes('placehold.co')) {
-             mechaTokenIconUrl = lastForgedMecha.imageUrl;
-          }
-          if (typeof lastForgedMecha.marketValue === 'number') {
-            mechaTokenPrice = lastForgedMecha.marketValue;
-          }
-        } catch (e) {
-          console.error("Error parsing lastForgedMecha for market value/icon", e);
-        }
-      }
-
-      const initialAssetPairs: AssetPair[] = [
-        { 
-          baseAsset: 'MECHA', 
-          quoteAsset: 'VSD', 
-          symbol: 'MECHA/VSD', 
-          lastPrice: mechaTokenPrice, 
-          priceChangePercent: 0, 
-          high24h: mechaTokenPrice * 1.05, 
-          low24h: mechaTokenPrice * 0.95, 
-          volume24hBase: Math.random() * 1000, 
-          volume24hQuote: Math.random() * 1000 * mechaTokenPrice, 
-          baseAssetIconUrl: mechaTokenIconUrl, // Can be null
-          quoteAssetIconUrl: VSD_ICON_URL,
-          baseAssetAiHint: mechaTokenAiHint,
-          quoteAssetAiHint: "token currency",
-        },
-        { 
-          baseAsset: 'SOUL', 
-          quoteAsset: 'VSD', 
-          symbol: 'SOUL/VSD', 
-          lastPrice: 10.50, 
-          priceChangePercent: 0,
-          high24h: 11,
-          low24h: 10,
-          volume24hBase: Math.random() * 5000,
-          volume24hQuote: Math.random() * 5000 * 10.50,
-          baseAssetIconUrl: SOUL_ICON_URL, // Will be null
-          quoteAssetIconUrl: VSD_ICON_URL,
-          baseAssetAiHint: "soul token",
-          quoteAssetAiHint: "token currency",
-         },
-      ];
-      setAssetPairs(initialAssetPairs);
-      if (initialAssetPairs.length > 0) {
-        setSelectedPair(initialAssetPairs[0]);
-      }
-
-      const initialBalances: AssetBalance[] = [
-        { asset: 'VSD', total: 0, available: 0, iconUrl: VSD_ICON_URL, aiHint: "token currency" },
-        { asset: 'MECHA', total: 0, available: 0, iconUrl: mechaTokenIconUrl, aiHint: mechaTokenAiHint },
-        { asset: 'SOUL', total: 0, available: 0, iconUrl: SOUL_ICON_URL, aiHint: "soul token" },
-      ];
-      setBalances(initialBalances);
-      
-      setOrderBook({ bids: [], asks: [] });
-      setTrades([]);
-      setOpenOrders([]);
-    }
-  }, [isClient]);
-
-
-  useEffect(() => {
-    if (selectedPair) {
-      setOrderBook({ bids: [], asks: [] }); 
-      setTrades([]); 
-    }
-  }, [selectedPair]);
-
-  const handlePairChange = (symbol: string) => {
-    const newPair = assetPairs.find(p => p.symbol === symbol);
-    if (newPair) {
-      setSelectedPair(newPair);
-    }
-  };
-  
-  const handleCancelOrder = (orderId: string) => {
-    setOpenOrders(prevOrders => prevOrders.filter(order => order.id !== orderId));
-  };
-
-  const refreshData = () => {
-    let newMechaPrice = DEFAULT_MECHA_TOKEN_PRICE;
-    let newMechaIconUrl = DEFAULT_MECHA_ICON_URL;
-    let newMechaAiHint = "mecha token";
-
-    const lastForgedMechaRaw = localStorage.getItem('lastForgedMecha');
-    if (lastForgedMechaRaw) {
-        try {
-            const lastForgedMecha = JSON.parse(lastForgedMechaRaw) as Mecha;
-            if (typeof lastForgedMecha.marketValue === 'number') {
-                newMechaPrice = lastForgedMecha.marketValue;
-            }
-            if (lastForgedMecha.imageUrl && !lastForgedMecha.imageUrl.includes('placehold.co')) {
-                newMechaIconUrl = lastForgedMecha.imageUrl;
-            }
-        } catch (e) { /* ignore */ }
-    }
-
-    setAssetPairs(prevPairs => prevPairs.map(p => 
-        p.symbol === 'MECHA/VSD' ? { ...p, lastPrice: newMechaPrice, baseAssetIconUrl: newMechaIconUrl, baseAssetAiHint: newMechaAiHint } : p
-    ));
-    setSelectedPair(prevSelPair => 
-        prevSelPair && prevSelPair.symbol === 'MECHA/VSD' ? { ...prevSelPair, lastPrice: newMechaPrice, baseAssetIconUrl: newMechaIconUrl, baseAssetAiHint: newMechaAiHint } : prevSelPair
+    const q = query(
+      collection(db, MARKETPLACE_COLLECTION),
+      where("status", "==", "active"),
+      orderBy("price", "asc")
     );
-    setBalances(prevBalances => prevBalances.map(b => 
-        b.asset === 'MECHA' ? { ...b, iconUrl: newMechaIconUrl, aiHint: newMechaAiHint } : 
-        b.asset === 'SOUL' ? { ...b, iconUrl: SOUL_ICON_URL, aiHint: "soul token"} : b // Ensure SOUL uses its placeholder
-    ));
 
-    if (selectedPair) {
-        setOrderBook({ bids: [], asks: [] });
-        setTrades([]);
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const listings = querySnapshot.docs.map(doc => ({
+        listingId: doc.id,
+        ...doc.data()
+      } as MarketplaceListing));
+      setOrderBook(listings);
+      // Update asset pair info based on listings
+      if (listings.length > 0) {
+        const prices = listings.map(l => l.price);
+        const high24h = Math.max(...prices);
+        const low24h = Math.min(...prices);
+        const lastPrice = listings[listings.length - 1].price; // Or average, etc.
+        setAssetPair(prev => prev ? { ...prev, lastPrice, high24h, low24h } : null);
+      } else {
+        setAssetPair(prev => prev ? { ...prev, lastPrice: 0, high24h: 0, low24h: 0 } : null);
+      }
+    }, (error) => {
+      console.error("Error fetching marketplace listings: ", error);
+      toast({ variant: 'destructive', title: "Error", description: "Could not load marketplace listings." });
+    });
+
+    return () => unsubscribe();
+  }, [toast]);
+
+  const handleSelectListing = (listing: MarketplaceListing) => {
+    if(user && listing.sellerUid === user.uid) {
+        toast({
+            variant: "default",
+            title: "Your Listing",
+            description: "You cannot buy your own Mecha.",
+        });
+        setSelectedListing(null);
+        return;
     }
+    setSelectedListing(listing);
   };
   
-  if (!isClient || !selectedPair) { 
+  const handlePurchase = async () => {
+    if (!user || !selectedListing) {
+      toast({ variant: 'destructive', title: "Error", description: "No user or listing selected." });
+      return;
+    }
+    if (vsdLiteBalance < selectedListing.price) {
+      toast({ variant: 'destructive', title: "Insufficient Funds", description: `You need ${selectedListing.price} VSD Lite.` });
+      return;
+    }
+    
+    setIsSubmitting(true);
+    try {
+        const result = await purchaseMecha(selectedListing.listingId, user.uid);
+        if (result.success) {
+            toast({ title: "Purchase Successful!", description: `You are now the owner of ${selectedListing.mechaName}.` });
+            setSelectedListing(null);
+        } else {
+            throw new Error(result.error || "Purchase failed due to an unknown error.");
+        }
+    } catch (error: any) {
+        toast({ variant: 'destructive', title: "Purchase Failed", description: error.message });
+    } finally {
+        setIsSubmitting(false);
+    }
+  };
+
+  const userBalances: AssetBalance[] = [
+    { asset: 'VSD', total: vsdLiteBalance, available: vsdLiteBalance, iconUrl: VSD_ICON_URL, aiHint: "token currency" },
+    // MECHA and SOUL balances are not tracked as fungible tokens anymore in this context.
+  ];
+
+  if (!assetPair) {
     return (
       <div className="flex justify-center items-center h-screen">
         <CandlestickChart className="h-12 w-12 animate-pulse text-primary" />
-        <p className="ml-4 text-xl text-muted-foreground">Loading Trading Terminal...</p>
+        <p className="ml-4 text-xl text-muted-foreground">Loading Marketplace...</p>
       </div>
     );
   }
@@ -170,32 +134,44 @@ export default function OrderPage() {
   return (
     <div className="space-y-4">
       <PageTitle 
-        title="Trading Terminal" 
-        subtitle={`Trade ${selectedPair.baseAsset} with ${selectedPair.quoteAsset} and other assets.`}
-        icon={<CandlestickChart size={32} />}
+        title="Mecha Marketplace" 
+        subtitle="Buy and sell minted Mechas. All prices are in VSD Lite."
+        icon={<Bot size={32} />}
         actions={
-            <Button onClick={refreshData} variant="outline" size="sm">
+            <Button onClick={() => window.location.reload()} variant="outline" size="sm">
                 <RefreshCw size={16} className="mr-2" /> Refresh Data
             </Button>
         }
       />
       
-      <AssetPairSelector assetPairs={assetPairs} selectedPair={selectedPair} onPairChange={handlePairChange} />
+      <AssetPairSelector assetPairs={[assetPair]} selectedPair={assetPair} onPairChange={() => {}} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <div className="lg:col-span-3 space-y-4">
-          <OrderForm assetPair={selectedPair} balances={balances} />
-          <Balances balances={balances} />
+          <OrderForm 
+            assetPair={assetPair} 
+            balances={userBalances}
+            selectedListing={selectedListing}
+            isSubmitting={isSubmitting}
+            onPurchase={handlePurchase}
+          />
+          <Balances balances={userBalances} />
         </div>
 
         <div className="lg:col-span-6 space-y-4">
           <PriceChartPlaceholder /> 
-          <OpenOrdersTable openOrders={openOrders} onCancelOrder={handleCancelOrder}/>
+          <OpenOrdersTable openOrders={[]} onCancelOrder={() => {}}/>
         </div>
 
         <div className="lg:col-span-3 space-y-4">
-          <OrderBook bids={orderBook.bids} asks={orderBook.asks} assetPairSymbol={selectedPair.symbol} lastPrice={selectedPair.lastPrice} />
-          <TradeHistory trades={trades} assetPairSymbol={selectedPair.symbol} />
+          <OrderBook 
+            listings={orderBook} 
+            assetPairSymbol={assetPair.symbol} 
+            onSelectListing={handleSelectListing}
+            selectedListingId={selectedListing?.listingId || null}
+            currentUserId={user?.uid || null}
+          />
+          <TradeHistory trades={[]} assetPairSymbol={assetPair.symbol} />
         </div>
       </div>
     </div>
