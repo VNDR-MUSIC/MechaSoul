@@ -12,8 +12,13 @@ import { UserCircle, Sparkles, X, Users2, Brain, Binary, UserSquare2, VenetianMa
 import { ImagePlaceholder } from './ImagePlaceholder';
 import { cn, getStatBoostText, isPilotOnCooldown } from '@/lib/utils';
 import { formatDistanceToNowStrict } from 'date-fns';
+import { useAuth } from '@/contexts/AuthContext';
+import { db } from '@/lib/firebase';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 
+const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 const ALL_PILOTS_STORAGE_KEY = 'mechasoul_allPilots';
+
 
 interface PilotAssignmentModalProps {
   isOpen: boolean;
@@ -36,30 +41,36 @@ const ensurePilotDataIntegrity = (pilot: Pilot): Pilot => {
 export function PilotAssignmentModal({ isOpen, onOpenChange, targetMecha, onAssignPilot }: PilotAssignmentModalProps) {
   const [availablePilots, setAvailablePilots] = useState<Pilot[]>([]);
   const [selectedPilot, setSelectedPilot] = useState<Pilot | null>(null);
+  const { user } = useAuth();
 
   useEffect(() => {
-    if (isOpen && typeof window !== 'undefined') {
-      const storedAllPilotsRaw = localStorage.getItem(ALL_PILOTS_STORAGE_KEY);
-      let allPilots: Pilot[] = [];
-      if (storedAllPilotsRaw) {
+    const fetchAndFilterPilots = async () => {
+      if (isOpen && user && db) {
         try {
-          allPilots = (JSON.parse(storedAllPilotsRaw) as Pilot[]).map(ensurePilotDataIntegrity);
-        } catch (e) { console.error("Error parsing allPilots from localStorage", e); }
-      }
-      // Filter pilots: not assigned OR assigned to this mecha OR cooldown expired for OTHER mechas
-      const filteredPilots = allPilots.filter(pilot => {
-        if (!pilot.assignedMechaId || pilot.assignedMechaId === targetMecha.id) {
-          return true; // Available or already assigned to this specific Mecha
+          const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), where("userId", "==", user.uid));
+          const querySnapshot = await getDocs(pilotsQuery);
+          const allPilots = querySnapshot.docs.map(doc => ensurePilotDataIntegrity({ id: doc.id, ...doc.data() } as Pilot));
+          
+          localStorage.setItem(ALL_PILOTS_STORAGE_KEY, JSON.stringify(allPilots));
+          
+          const filteredPilots = allPilots.filter(pilot => {
+            const { onCooldown } = isPilotOnCooldown(pilot, targetMecha.id);
+            // Available if not assigned, OR assigned to this mecha, OR not on cooldown for another mecha
+            return !pilot.assignedMechaId || pilot.assignedMechaId === targetMecha.id || !onCooldown;
+          });
+          setAvailablePilots(filteredPilots);
+
+        } catch (error) {
+          console.error("Error fetching pilots for assignment modal:", error);
         }
-        // If assigned to another mecha, check cooldown (this scenario shouldn't happen often if assignedMechaId is kept sync'd)
-        // More importantly, check cooldown if they were previously on another mecha
-        const { onCooldown } = isPilotOnCooldown(pilot, targetMecha.id);
-        return !onCooldown;
-      });
-      setAvailablePilots(filteredPilots);
-      setSelectedPilot(null); // Reset selection when modal opens
-    }
-  }, [isOpen, targetMecha.id]);
+        
+        setSelectedPilot(null); // Reset selection when modal opens
+      }
+    };
+    
+    fetchAndFilterPilots();
+
+  }, [isOpen, targetMecha.id, user]);
 
   const handleSelectPilot = (pilot: Pilot) => {
     const { onCooldown, cooldownEnds } = isPilotOnCooldown(pilot, targetMecha.id);

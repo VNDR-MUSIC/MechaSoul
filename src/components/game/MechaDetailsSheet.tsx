@@ -21,13 +21,14 @@ import { PilotAssignmentModal } from './PilotAssignmentModal';
 import { calculateBoostedStats, getStatBoostText } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import { db } from '@/lib/firebase';
-import { doc, updateDoc, serverTimestamp, getDoc, collection, getDocs, writeBatch } from 'firebase/firestore';
+import { doc, updateDoc, serverTimestamp, getDoc, collection, query, where, getDocs, writeBatch } from 'firebase/firestore';
 import type { Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { SellMechaModal } from './SellMechaModal';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
+const ALL_PILOTS_STORAGE_KEY = 'mechasoul_allPilots'; // Key to store user's pilots in localStorage
 
 
 interface MechaDetailsSheetProps {
@@ -104,6 +105,24 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     }
   }, [initialMecha]);
 
+  // Fetch and cache all user pilots when the sheet for an owned mecha opens
+  useEffect(() => {
+    const cacheUserPilots = async () => {
+      if (isOpen && user && currentMecha?.userId === user.uid && db) {
+        try {
+          const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), where("userId", "==", user.uid));
+          const querySnapshot = await getDocs(pilotsQuery);
+          const pilots = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Pilot));
+          localStorage.setItem(ALL_PILOTS_STORAGE_KEY, JSON.stringify(pilots));
+        } catch (error) {
+          console.error("Failed to cache user pilots:", error);
+        }
+      }
+    };
+    cacheUserPilots();
+  }, [isOpen, user, currentMecha]);
+
+
   useEffect(() => {
     return () => {
       if (audioPlayer) {
@@ -171,22 +190,25 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
 
     const batch = writeBatch(db);
 
+    // Update the new pilot's assignment details
     const assignedPilotRef = doc(db, PILOT_COLLECTION_NAME, pilotToAssign.id);
     batch.update(assignedPilotRef, {
       assignedMechaId: currentMecha.id,
-      lastPilotedTimestamp: new Date().toISOString(), 
+      lastPilotedTimestamp: new Date().toISOString(), // Use ISO string for consistency
       lastPilotedMechaId: currentMecha.id,
       updatedAt: serverTimestamp()
     });
 
+    // If there was a previous pilot, detach them
     if (currentMecha.pilotId && currentMecha.pilotId !== pilotToAssign.id) {
       const previousPilotRef = doc(db, PILOT_COLLECTION_NAME, currentMecha.pilotId);
       batch.update(previousPilotRef, {
-        assignedMechaId: null, 
+        assignedMechaId: null, // Detach
         updatedAt: serverTimestamp()
       });
     }
     
+    // Update the Mecha with the new pilot's ID
     const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, currentMecha.id);
     batch.update(mechaDocRef, {
       pilotId: pilotToAssign.id,
@@ -198,7 +220,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
       const updatedMechaWithPilot = { ...currentMecha, pilotId: pilotToAssign.id, pilot: ensurePilotDataIntegrityLocal(pilotToAssign) };
       setCurrentMecha(updatedMechaWithPilot);
       toast({ title: "Pilot Assigned", description: `${pilotToAssign.name} is now piloting ${currentMecha.name}.` });
-      onOpenChange(isOpen, updatedMechaWithPilot); 
+      onOpenChange(isOpen, updatedMechaWithPilot); // Notify parent of update
     } catch (error) {
       console.error("Error assigning pilot:", error);
       toast({ variant: "destructive", title: "Assignment Failed", description: "Could not assign pilot." });
@@ -213,15 +235,17 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     const pilotIdToDetach = currentMecha.pilotId;
     const batch = writeBatch(db);
 
+    // Update the pilot being detached
     const pilotRef = doc(db, PILOT_COLLECTION_NAME, pilotIdToDetach);
     batch.update(pilotRef, {
-      assignedMechaId: null,
+      assignedMechaId: null, // Detach
       updatedAt: serverTimestamp()
     });
 
+    // Update the Mecha to remove pilot association
     const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, currentMecha.id);
     batch.update(mechaDocRef, {
-      pilotId: null,
+      pilotId: null, // Firestore null
       updatedAt: serverTimestamp()
     });
     
@@ -230,16 +254,17 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
       const updatedMechaNoPilot = { ...currentMecha, pilotId: null, pilot: null };
       setCurrentMecha(updatedMechaNoPilot);
       toast({ title: "Pilot Detached", description: `Pilot has been detached from ${currentMecha.name}.` });
-      onOpenChange(isOpen, updatedMechaNoPilot); 
+      onOpenChange(isOpen, updatedMechaNoPilot); // Notify parent of update
     } catch (error) {
       console.error("Error detaching pilot:", error);
       toast({ variant: "destructive", title: "Detach Failed", description: "Could not detach pilot." });
     }
   };
 
+
   const handleNftMinted = (mintedMecha: Mecha) => {
     setCurrentMecha(ensureMechaDataIntegrityLocal(mintedMecha));
-    onOpenChange(isOpen, ensureMechaDataIntegrityLocal(mintedMecha)); 
+    onOpenChange(isOpen, ensureMechaDataIntegrityLocal(mintedMecha)); // Pass updated mecha to parent
   };
   
   const onListingUpdate = (isListed: boolean) => {
@@ -265,7 +290,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
   return (
     <>
     <Sheet open={isOpen} onOpenChange={(openState) => {
-      onOpenChange(openState, currentMecha || undefined); 
+      onOpenChange(openState, currentMecha || undefined); // Pass current state on close
       if (!openState && audioPlayer) audioPlayer.pause();
     }}>
       <SheetContent className="sm:max-w-lg w-full flex flex-col p-0" side="right">
