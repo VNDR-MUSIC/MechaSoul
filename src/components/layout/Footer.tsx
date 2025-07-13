@@ -81,7 +81,7 @@ export default function Footer() {
              </Link>
              {' | '}
              <Link href="/legacy" className="font-medium underline underline-offset-4 hover:text-primary">
-                Founder's Legacy
+                The Lore
              </Link>.
             </p>
             {isClient && ( 
@@ -132,3 +132,5 @@ export default function Footer() {
     </footer>
   );
 }
+
+    

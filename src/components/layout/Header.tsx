@@ -2,7 +2,7 @@
 "use client"; // Add "use client" because we're using hooks (useAuth, useState)
 
 import Link from 'next/link';
-import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, Gift, User as UserIcon, Menu, Coins, Wallet } from 'lucide-react';
+import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, Gift, User as UserIcon, Menu, Coins, Wallet, Drama } from 'lucide-react';
 import WalletConnectButton from '@/components/game/WalletConnectButton';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -22,7 +22,7 @@ const navItems = [
   { href: '/profile', label: 'Profile', icon: <UserIcon className="h-5 w-5" /> },
   { href: '/order', label: 'Marketplace', icon: <CandlestickChart className="h-5 w-5" /> },
   { href: '/championship', label: 'Championship', icon: <Trophy className="h-5 w-5" /> },
-  { href: '/legacy', label: 'Legacy', icon: <Gift className="h-5 w-5" /> },
+  { href: '/legacy', label: 'Legacy', icon: <Drama className="h-5 w-5" /> },
   { href: '/how-it-works', label: 'How It Works', icon: <Info className="h-5 w-5" /> },
   { href: '/faq', label: 'FAQ', icon: <HelpCircle className="h-5 w-5" /> },
 ];
@@ -144,3 +144,5 @@ export default function Header() {
     </>
   );
 }
+
+    

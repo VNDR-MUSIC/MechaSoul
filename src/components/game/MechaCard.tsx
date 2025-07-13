@@ -25,7 +25,7 @@ const rarityColors: Record<Mecha['rarity'], string> = {
   Legendary: 'bg-orange-500 hover:bg-orange-600',
   Mythic: 'bg-red-600 hover:bg-red-700',
   Oni: 'bg-black hover:bg-gray-900 text-red-400 border border-red-500',
-  "Founder's Legacy": 'bg-gradient-to-br from-purple-700 via-indigo-600 to-purple-800 text-yellow-300 border-2 border-yellow-400 shadow-lg hover:from-purple-600 hover:to-purple-700',
+  "Founder's Legacy": 'bg-gradient-to-br from-yellow-400 via-amber-500 to-yellow-600 text-background border-2 border-yellow-200/50 shadow-lg hover:from-yellow-500 hover:to-yellow-700',
 };
 
 const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps) => {
@@ -100,7 +100,6 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
             className={cn(
               "absolute top-2 right-2 text-xs font-bold",
               rarityColors[mecha.rarity] || rarityColors.Common,
-              mecha.rarity !== "Founder's Legacy" ? "text-white" : ""
             )}
           >
             {mecha.rarity}
@@ -145,3 +144,5 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
 }
 
 export const MechaCard = React.memo(MechaCardComponent);
+
+    

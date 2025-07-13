@@ -4,7 +4,7 @@
 import { PageTitle } from '@/components/game/PageTitle';
 import { MechaCard } from '@/components/game/MechaCard';
 import type { Mecha, Pilot } from '@/lib/types'; // Added Pilot
-import { Gift, Heart, Info, Users, Award, Sparkles, History, Briefcase, DramaMasks, MapPin, Target } from 'lucide-react'; 
+import { Gift, Heart, Info, Users, Award, Sparkles, History, Briefcase, Drama, MapPin, Target } from 'lucide-react'; 
 import { useRouter } from 'next/navigation';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { useState, useEffect } from 'react';
@@ -142,7 +142,7 @@ export default function LegacyPage() {
                 </p>
             </div>
             <div className="space-y-4 p-4 rounded-lg bg-card/40 border border-border/50">
-                <h4 className="font-headline text-xl text-accent flex items-center gap-2"><DramaMasks className="h-6 w-6"/>Pilot Dramas & Team Rivalries</h4>
+                <h4 className="font-headline text-xl text-accent flex items-center gap-2"><Drama className="h-6 w-6"/>Pilot Dramas & Team Rivalries</h4>
                 <p>Each team and pilot brings a unique story. The <strong className="text-foreground">Solaris Sentinels</strong>, backed by renewable energy giant Helios Corp, fight for a sustainable future, their Mechas often adorned with solar panels and nature-inspired motifs. They clash ideologically and physically with the <strong className="text-foreground">Crimson Syndicate</strong>, rumored to have ties to underground tech cults, whose pilots are known for their aggressive, almost berserker-like combat styles. Star pilots, like the stoic ace <strong className="text-foreground">'Raven'</strong> or the flamboyant crowd-pleaser <strong className="text-foreground">'Zero-G'</strong>, have their own loyal fanbases, bitter rivals, and hidden motivations – from avenging fallen comrades to seeking redemption for past failures.
                 </p>
             </div>
@@ -181,7 +181,7 @@ export default function LegacyPage() {
       
       <section className="prose prose-invert prose-lg max-w-4xl mx-auto text-muted-foreground space-y-6 mt-16">
         <div className="border-t-2 border-primary pt-8 text-center">
-            <h3 className="font-headline text-2xl text-primary flex items-center gap-2 justify-center"><Gift className="h-7 w-7"/>A Father's Pride, A World's Stage</h3>
+            <h3 className="font-headline text-2xl text-primary flex items-center justify-center gap-2"><Gift className="h-7 w-7"/>A Father's Pride, A World's Stage</h3>
             <p className="mt-4 text-xl text-foreground leading-relaxed italic">
             "To my sons, <span className="font-bold text-primary">Brentwood</span>, <span className="font-bold text-primary">Trenton</span>, and <span className="font-bold text-primary">Maxwell</span>,"
             </p>
@@ -208,5 +208,7 @@ export default function LegacyPage() {
         <p>The HyperForge Grand Tournament: Where glory is sought, fortunes are made, and legends are forged in fire and steel. Do you have what it takes?</p>
       </div>
     </div>
-  
+  );
+}
+
     

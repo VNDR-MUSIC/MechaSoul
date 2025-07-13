@@ -44,7 +44,7 @@ const rarityColors: Record<Mecha['rarity'], string> = {
   Legendary: 'bg-orange-500',
   Mythic: 'bg-red-600',
   Oni: 'bg-black text-red-400 border border-red-500',
-  "Founder's Legacy": 'bg-gradient-to-br from-purple-700 via-indigo-600 to-purple-800 text-yellow-300 border-2 border-yellow-400 shadow-lg hover:from-purple-600 hover:to-purple-700',
+  "Founder's Legacy": 'bg-gradient-to-br from-yellow-400 via-amber-500 to-yellow-600 text-background border-2 border-yellow-200/50 shadow-lg',
 };
 
 const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
@@ -311,7 +311,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                 )}
               </Link>
               <Badge
-                className={`absolute top-2 right-2 text-sm font-bold ${rarityColors[currentMecha.rarity] || 'bg-gray-500'} ${currentMecha.rarity !== "Founder's Legacy" ? "text-white" : ""}`}
+                className={`absolute top-2 right-2 text-sm font-bold ${rarityColors[currentMecha.rarity] || 'bg-gray-500'}`}
               >
                 {currentMecha.rarity}
               </Badge>
@@ -573,3 +573,5 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     </>
   );
 }
+
+    
