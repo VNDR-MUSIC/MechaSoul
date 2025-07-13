@@ -23,7 +23,7 @@ export default function HowItWorksPage() {
             <div className="grid md:grid-cols-2 gap-6 items-center">
               <div>
                 <p className="mb-2">The Mecha Forge is where your journey begins. Here, you can bring powerful Mecha Soul Bots to life through two distinct methods, both utilizing VSD tokens, our primary in-game currency.</p>
-                <h3 className="font-semibold text-lg text-foreground mb-2">1. Random Generation (Cost: 7 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
+                <h3 className="font-semibold text-lg text-foreground mb-2">1. Random Generation (Cost: 3 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
                 <p className="mb-4">Feeling lucky? Let the HyperForge decide your fate! For a modest sum of VSD, you can summon a Mecha with completely randomized attributes. This includes:</p>
                 <ul className="list-disc list-inside space-y-1 pl-4 mb-4">
                   <li><strong>Unique Name & ID:</strong> Each Mecha is an individual entity.</li>
@@ -56,7 +56,7 @@ export default function HowItWorksPage() {
                   <li><strong>AI Constructs:</strong> Sophisticated artificial intelligences, ranging from emotionless tactical processors to emergent personalities with their own digital "souls".</li>
                 </ul>
                 <p className="mb-2">Like Mechas, Pilots can be acquired through:</p>
-                <h3 className="font-semibold text-lg text-foreground mb-1">1. Random Recruitment (Cost: 3 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
+                <h3 className="font-semibold text-lg text-foreground mb-1">1. Random Recruitment (Cost: 1 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
                 <p className="mb-3">Acquire a pilot with a randomly generated appearance, species, name, and backstory.</p>
                 <h3 className="font-semibold text-lg text-foreground mb-1">2. Custom Design (Cost: 3 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
                 <p>Provide a detailed description to the AI to generate a pilot tailored to your specifications, including their look, personality, and preferred species.</p>
@@ -76,7 +76,7 @@ export default function HowItWorksPage() {
                 <div>
                     <p className="mb-4">Every Mecha you forge comes with a unique QR code, its digital fingerprint. The Battle Hub is your gateway to interacting with other Mechas and players (conceptually, as direct PvP is simulated for now).</p>
                     <ul className="list-disc list-inside space-y-2 pl-4">
-                    <li><strong>Scan Mecha Profiles:</strong> Encounter another Mecha's QR code? Scan it to instantly view its detailed profile, including stats, rarity, and owner (if minted). This is perfect for scouting opponents or admiring collections. Our system navigates you directly to the Mecha's dedicated details page.</li>
+                    <li><strong>Scan Mecha Profiles:</strong> Encounter another Mecha's QR code? Scan it to instantly view its detailed profile, including stats, rarity, and owner (if minted). Our system navigates you directly to the Mecha's dedicated details page.</li>
                     <li><strong>Initiate Battles (Conceptual):</strong> In a full implementation, scanning specific types of QR codes could directly challenge another player to a battle or trigger PvE encounters.</li>
                     <li><strong>Share Your Mechas:</strong> Display your Mecha's QR code for others to scan and admire.</li>
                     </ul>
@@ -153,3 +153,5 @@ export default function HowItWorksPage() {
     </div>
   );
 }
+
+    
