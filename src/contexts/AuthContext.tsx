@@ -148,10 +148,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setLoading(true);
-      setUser(currentUser);
       if (currentUser) {
         await fetchOrCreateUserProfile(currentUser);
+        setUser(currentUser);
       } else {
+        setUser(null);
         setUserProfile(null);
         setVsdLiteBalance(0);
       }
@@ -218,11 +219,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setLoading(true);
     try {
+      // In a real app, this server action would securely verify the signature
       const customToken = await getFirebaseCustomTokenForWallet(walletAddress, signature);
+      
+      // Sign in with the custom token
       const userCredential = await signInWithCustomToken(auth, customToken);
-      // onAuthStateChanged will now handle fetching/creating the profile.
-      // We just need to ensure it's called with the latest user data,
-      // particularly the wallet address. We can call it manually.
+      
+      // Ensure the profile is created or updated with the wallet address
       await fetchOrCreateUserProfile(userCredential.user, walletAddress);
 
       toast({ title: "Wallet Linked!", description: `Wallet ${walletAddress.substring(0,6)}...${walletAddress.substring(walletAddress.length-4)} is now associated with your account.`});
@@ -240,7 +243,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return <MissingConfigError />;
   }
 
-  if (loading && !user) { // Only show full-page loader on initial load when there's no user yet.
+  if (loading) { 
     return (
       <div className="flex items-center justify-center min-h-screen bg-background text-foreground">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
