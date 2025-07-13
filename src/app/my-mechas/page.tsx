@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, orderBy, Timestamp as FirestoreTimestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, orderBy, doc, getDoc, type Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 
@@ -112,8 +112,6 @@ export default function MyMechasPage() {
   }, []);
 
   const loadMechas = useCallback(async () => {
-    // With Firestore persistence enabled, this function will work even when offline.
-    // getDocs will automatically retrieve data from the local cache.
     if (!isClient || !db || authLoading) return;
     setIsLoading(true);
 
@@ -124,8 +122,6 @@ export default function MyMechasPage() {
         ? query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid), orderBy("createdAt", "desc"))
         : query(collection(db, MECHA_COLLECTION_NAME), orderBy("createdAt", "desc")); 
         
-      // When offline, getDocs will serve from the cache. The 'source' property on the snapshot
-      // can be checked ('default', 'cache', 'server') if you need to know where the data came from.
       const querySnapshot = await getDocs(mechasQuery);
       if (!isOnline && querySnapshot.metadata.fromCache) {
           console.log("MyMechasPage: Data served from cache while offline.");
@@ -136,8 +132,6 @@ export default function MyMechasPage() {
       setMyMechas(fetchedMechas.sort((a, b) => (b.marketValue || 0) - (a.marketValue || 0)));
     } catch (error) {
       console.error("Error fetching Mechas from Firestore:", error);
-      // The "client is offline" error is now handled by the UI based on the useNetworkStatus hook.
-      // Other errors will still be logged here.
       setMyMechas([]);
     } finally {
       setIsLoading(false);
@@ -148,18 +142,23 @@ export default function MyMechasPage() {
     loadMechas();
   }, [loadMechas]);
 
-  const viewMechaDetails = async (mecha: Mecha) => {
-    const allPilots = await getAllUserPilotsFromFirestore(user?.uid);
-    const mechaWithIntegrity = ensureMechaDataIntegrity(mecha, allPilots);
-    setSelectedMecha(mechaWithIntegrity);
+  const viewMechaDetails = (mecha: Mecha) => {
+    setSelectedMecha(mecha);
     setIsSheetOpen(true);
   };
-
-  const handleSheetClose = (updatedMechaFromSheet?: Mecha) => {
-    setIsSheetOpen(false);
-    setSelectedMecha(null);
-    loadMechas(); // Refresh list from Firestore in case of updates
+  
+  const handleSheetOpenChange = async (isOpen: boolean, updatedMecha?: Mecha) => {
+      setIsSheetOpen(isOpen);
+      if (!isOpen) {
+          setSelectedMecha(null);
+          // When sheet closes, refresh the list in case of changes
+          await loadMechas();
+      } else if (updatedMecha) {
+          // If the sheet passes back an updated mecha, update it in the local list immediately for responsiveness
+          setMyMechas(prevMechas => prevMechas.map(m => m.id === updatedMecha.id ? updatedMecha : m));
+      }
   };
+
 
   if (!isClient || authLoading || isLoading) {
     return (
@@ -239,23 +238,7 @@ export default function MyMechasPage() {
         <MechaDetailsSheet
           mecha={selectedMecha}
           isOpen={isSheetOpen}
-          onOpenChange={(open, updatedMechaFromSheet) => {
-            if (!open) {
-              handleSheetClose(updatedMechaFromSheet);
-            } else {
-                setIsSheetOpen(open);
-                // Re-fetch selected mecha from Firestore to ensure data is fresh when sheet opens
-                if (selectedMecha?.id && db) {
-                    const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, selectedMecha.id);
-                    getDoc(mechaDocRef).then(async (docSnap) => {
-                        if (docSnap.exists()) {
-                            const allPilots = await getAllUserPilotsFromFirestore(user?.uid);
-                            setSelectedMecha(ensureMechaDataIntegrity({ id: docSnap.id, ...docSnap.data() }, allPilots));
-                        }
-                    });
-                }
-            }
-          }}
+          onOpenChange={handleSheetOpenChange}
         />
       )}
     </div>
