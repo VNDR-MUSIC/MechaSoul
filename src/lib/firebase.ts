@@ -27,6 +27,7 @@ if (missingConfigKeys.length > 0) {
     'The application will not function correctly with Firebase services until this is resolved.';
   
   console.error(errorMessage);
+  // Throwing an error here can be an option in some setups, but logging is safer for Next.js build processes.
 }
 
 
@@ -41,22 +42,27 @@ if (!getApps().length) {
   app = getApps()[0]; // Use the existing app
 }
 
-// Initialize services. This will fail if `app` failed to initialize.
+// Initialize services. This will fail if `app` failed to initialize due to missing config.
 try {
-  db = getFirestore(app);
-  // Enable offline persistence
-  enableIndexedDbPersistence(db)
-    .catch((err) => {
-      if (err.code == 'failed-precondition') {
-        console.warn(
-          'Firestore Persistence failed: Multiple tabs open. Offline persistence can only be enabled in one tab at a time.'
-        );
-      } else if (err.code == 'unimplemented') {
-        console.warn(
-          'Firestore Persistence failed: The current browser does not support all of the features required to enable persistence.'
-        );
-      }
-    });
+  // Only attempt to initialize Firestore if the config seems valid
+  if (missingConfigKeys.length === 0) {
+    db = getFirestore(app);
+    // Enable offline persistence
+    enableIndexedDbPersistence(db)
+      .catch((err) => {
+        if (err.code == 'failed-precondition') {
+          console.warn(
+            'Firestore Persistence failed: Multiple tabs open. Offline persistence can only be enabled in one tab at a time.'
+          );
+        } else if (err.code == 'unimplemented') {
+          console.warn(
+            'Firestore Persistence failed: The current browser does not support all of the features required to enable persistence.'
+          );
+        }
+      });
+  } else {
+      console.error("Firestore initialization skipped due to missing Firebase configuration.");
+  }
 } catch(e) {
   console.error("Could not initialize Firestore. This is often due to missing or incorrect Firebase project configuration.", e);
   // db remains null

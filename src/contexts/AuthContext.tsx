@@ -41,7 +41,7 @@ const MissingConfigError = () => (
         </p>
         <ol className="list-decimal list-inside space-y-3 text-muted-foreground">
           <li>
-            <strong className="text-foreground">Check Your Environment Variables:</strong> Ensure you have a `.env` file in the root of your project and that it is correctly populated with all the `NEXT_PUBLIC_FIREBASE_*` values from your Firebase project settings.
+            <strong className="text-foreground">Check Your Environment Variables:</strong> Ensure you have a `.env` file in the root of your project and that it is correctly populated with all the `NEXT_PUBLIC_FIREBASE_*` values from your Firebase project settings. The server console may have specific warnings about which keys are missing.
           </li>
           <li>
             <strong className="text-foreground">Create Firestore Database:</strong> Make sure you have created a Firestore database within your Firebase project console.
@@ -51,6 +51,9 @@ const MissingConfigError = () => (
                 <li>Go to the "Firestore Database" section.</li>
                 <li>Click "Create database" and follow the setup steps (starting in "Production mode" is recommended).</li>
             </ul>
+          </li>
+           <li>
+            <strong className="text-foreground">Check Firestore Security Rules:</strong> Ensure the rules in `firestore.rules` are correctly configured to allow access.
           </li>
         </ol>
         <p className="text-sm text-foreground/80">
@@ -71,6 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const fetchOrCreateUserProfile = useCallback(async (currentUser: User, linkedWalletAddress?: string | null) => {
     if (!db) {
+        console.error("Firestore DB object is null. Cannot fetch/create user profile.");
         setDbError(true);
         return;
     }

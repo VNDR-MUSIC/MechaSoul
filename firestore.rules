@@ -4,48 +4,65 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper function to check if a user is the owner of a document
+    // Helper function to check if the user is the owner of a document
     function isOwner(userId) {
-      return request.auth.uid == userId;
+      return request.auth != null && request.auth.uid == userId;
     }
 
-    // User Profiles: Users can only read and write to their own profile.
+    // User Profiles Collection
     match /mechasoulv1p_db_user_profiles/{userId} {
+      // Anyone can create their own profile upon sign-up
+      allow create: if isOwner(userId);
+      // Only the owner can read their own full profile
       allow read, update: if isOwner(userId);
-      allow create: if request.auth.uid != null;
+      // Prevent deleting profiles
+      allow delete: if false;
     }
 
-    // Mechas:
-    // - Anyone can read Mecha data (for sharing, leaderboards, etc.).
-    // - Only the owner can create, update, or delete their Mecha documents.
+    // Mechas Collection
     match /mechasoulv1p_db_mechas/{mechaId} {
-      allow read: if true;
-      allow create, update, delete: if isOwner(resource.data.userId);
+      // Allow anyone to read Mecha details (for sharing, leaderboards, etc.)
+      allow get: if true;
+      // Allow logged-in users to list all mechas (for galleries, etc.)
+      allow list: if request.auth != null;
+      // A user can create a mecha for themselves
+      allow create: if isOwner(request.resource.data.userId);
+      // Only the owner can update their mecha
+      allow update: if isOwner(resource.data.userId);
+      // Prevent deleting Mechas
+      allow delete: if false;
     }
 
-    // Pilots:
-    // - Anyone can read Pilot data.
-    // - Only the owner can create, update, or delete their Pilot documents.
+    // Pilots Collection
     match /mechasoulv1p_db_pilots/{pilotId} {
-      allow read: if true;
-      allow create, update, delete: if isOwner(resource.data.userId);
-    }
-    
-    // Marketplace Listings:
-    // - Anyone can read active listings.
-    // - Only the owner of the Mecha can create a listing.
-    // - A user can update a listing only to mark it as 'sold' or 'cancelled' (in a real scenario, this would be a transaction).
-    match /mechasoulv1p_db_marketplace_listings/{listingId} {
-      allow read: if true;
-      allow create: if request.auth.uid == request.resource.data.sellerUid;
-      allow update: if request.auth.uid != null; // Allow updates for status changes by authenticated users
+       // Allow anyone to read Pilot details
+      allow get: if true;
+      // Allow logged-in users to list pilots
+      allow list: if request.auth != null;
+       // A user can create a pilot for themselves
+      allow create: if isOwner(request.resource.data.userId);
+       // Only the owner can update their pilot
+      allow update: if isOwner(resource.data.userId);
+      // Prevent deleting pilots
+      allow delete: if false;
     }
 
-    // Super Admins collection (if you add one for roles)
-    // Only allow reads for authenticated users, and no writes from client.
-    match /super_admins/{docId} {
-      allow read: if request.auth.uid != null;
-      allow write: if false; // Should only be written from a trusted server environment
+    // Marketplace Listings
+    match /mechasoulv1p_db_marketplace_listings/{listingId} {
+      // Anyone can view active listings
+      allow get, list: if true;
+      // The owner of a mecha can create/cancel a listing
+      allow create: if request.auth != null && get(/databases/$(database)/documents/mechasoulv1p_db_mechas/$(request.resource.data.mechaId)).data.userId == request.auth.uid;
+      // Anyone can update a listing to 'sold' (this is handled by a transaction), but for security we can lock it down more.
+      // For now, let's say only an authenticated user can perform the purchase action (which is a transaction update)
+      allow update: if request.auth != null;
+      // Prevent direct deletion of listings, they should be marked 'cancelled' or 'sold'
+      allow delete: if false;
+    }
+
+     // Super Admin data (conceptual - assuming no direct client access)
+    match /mechasoulv1p_db_admins/{adminId} {
+      allow read, write: if false; // Should only be accessible via Admin SDK on a server
     }
   }
 }
