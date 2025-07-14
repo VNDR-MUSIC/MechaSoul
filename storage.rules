@@ -2,32 +2,24 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Default: Deny all client-side writes unless explicitly allowed for specific paths/users.
-    // Default: Allow reads only for authenticated users unless explicitly allowed for specific paths.
-    match /{allPaths=**} {
-      allow write: if false;
-      allow read: if request.auth != null;
-    }
-
-    // Allow public read access for Mecha images
-    // Assumes images are stored like: /mechas/{mechaId}/image_file_name.png
-    match /mechas/{mechaId}/{imageFileName} {
+    // Match the `mechas` folder
+    match /mechas/{allPaths=**} {
+      // Allow anyone to read these files (public images)
       allow read: if true;
-      // Explicitly deny client-side writes to this path
-      allow write: if false;
+      // Only allow authenticated users to upload/write files
+      allow write: if request.auth != null;
     }
 
-    // Allow public read access for Pilot avatars
-    // Assumes images are stored like: /pilots/{pilotId}/avatar_file_name.png
-    match /pilots/{pilotId}/{avatarFileName} {
+    // Match the `pilots` folder
+    match /pilots/{allPaths=**} {
+      // Allow anyone to read these files (public avatars)
       allow read: if true;
-      // Explicitly deny client-side writes to this path
-      allow write: if false;
+      // Only allow authenticated users to upload/write files
+      allow write: if request.auth != null;
     }
 
-    // Example for user-specific private files (if needed in the future):
-    // match /user_files/{userId}/{allPaths=**} {
-    //   allow read, write: if request.auth != null && request.auth.uid == userId;
-    // }
+    // You can add more specific rules for other folders here.
+    // By default, if no rule above matches, access is denied.
+    // This makes the rules secure by default.
   }
 }
