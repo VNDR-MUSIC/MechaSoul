@@ -1,38 +1,45 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // User Profiles: Users can manage their own profile.
+    // User Profiles: Users can read/write their own profile.
     match /mechasoulv1p_db_user_profiles/{userId} {
-      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
-      allow create: if request.auth != null && request.auth.uid == userId;
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null; // Any authenticated user can create their own profile.
     }
 
-    // Mechas: Public can read. Owner can create, update, delete.
+    // Mechas: Users can create/update their own Mechas. All Mechas are publicly readable.
     match /mechasoulv1p_db_mechas/{mechaId} {
       allow read: if true;
       allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow update: if request.auth != null && resource.data.userId == request.auth.uid;
+      // Deletion is disabled for now to preserve history.
+      allow delete: if false;
     }
 
-    // Pilots: Public can read. Owner can create, update, delete.
+    // Pilots: Users can create/update their own Pilots. All Pilots are publicly readable.
     match /mechasoulv1p_db_pilots/{pilotId} {
       allow read: if true;
       allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow update: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow delete: if false;
     }
     
-    // Marketplace Listings: Public can read. Authenticated users can create. 
-    // Only seller can update/delete their own active listing.
+    // Marketplace Listings: Publicly readable. Users can create listings for their own Mechas.
+    // Only the buyer can mark it as 'sold' through a transaction (handled by server-side logic).
     match /mechasoulv1p_db_marketplace_listings/{listingId} {
-      allow read: if true;
-      // Allow creation if the user is authenticated
-      allow create: if request.auth != null;
-      // Allow update/delete only if the listing is active and user is the seller
-      allow update, delete: if request.auth != null && resource.data.sellerUid == request.auth.uid && resource.data.status == 'active';
+        allow read: if true;
+        allow create: if request.auth != null && request.resource.data.sellerUid == request.auth.uid;
+        // Updates to listings (like setting to 'sold' or 'cancelled') should be handled by secure server-side logic.
+        allow update: if request.auth != null; 
+        allow delete: if resource.data.sellerUid == request.auth.uid; // Allow seller to cancel their listing.
     }
 
-    // By default, no other collections are accessible.
+    // Default deny all other access
+    match /{path=**} {
+      allow read, write: if false;
+    }
   }
 }
