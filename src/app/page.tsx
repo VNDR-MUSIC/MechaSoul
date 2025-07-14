@@ -19,6 +19,7 @@ import { collection, query, orderBy, limit, getDocs, doc, updateDoc, serverTimes
 import { getLeaderboardData } from './championship/actions';
 import type { Timestamp } from 'firebase/firestore';
 import { generatePilotVoiceLines } from '@/lib/actions';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -119,23 +120,18 @@ export default function HomePage() {
       // Fetch latest Mecha for showcase
       const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(1));
       const mechaSnapshot = await getDocs(mechasQuery);
-      if (!mechaSnapshot.empty) {
-        const mechaData = ensureMechaDataIntegrity({ id: mechaSnapshot.docs[0].id, ...mechaSnapshot.docs[0].data() });
-        setShowcasedMecha(mechaData);
-      } else {
-        setShowcasedMecha(null);
-      }
-
+      const mainShowcasedMecha = !mechaSnapshot.empty ? ensureMechaDataIntegrity({ id: mechaSnapshot.docs[0].id, ...mechaSnapshot.docs[0].data() }) : null;
+      setShowcasedMecha(mainShowcasedMecha);
+      
       // Fetch latest Mechas for horizontal scroll (excluding the main showcased one if possible)
       const scrollMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(MAX_SHOWCASE_ITEMS));
       const scrollMechasSnapshot = await getDocs(scrollMechasQuery);
       const fetchedScrollMechas = scrollMechasSnapshot.docs.map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }));
       
-      // Filter out the main showcased mecha if it's in the scroll list
-      const uniqueScrollMechas = showcasedMecha 
-        ? fetchedScrollMechas.filter(m => m.id !== showcasedMecha.id).slice(0, MAX_SHOWCASE_ITEMS -1)
-        : fetchedScrollMechas.slice(0, MAX_SHOWCASE_ITEMS);
-      setHorizontalScrollMechas(uniqueScrollMechas);
+      const uniqueScrollMechas = mainShowcasedMecha 
+        ? fetchedScrollMechas.filter(m => m.id !== mainShowcasedMecha!.id)
+        : fetchedScrollMechas;
+      setHorizontalScrollMechas(uniqueScrollMechas.slice(0, MAX_SHOWCASE_ITEMS -1));
 
       // Fetch latest Pilot
       const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(1));
@@ -161,7 +157,7 @@ export default function HomePage() {
     } finally {
       setIsLoadingShowcase(false);
     }
-  }, [isClient, toast, showcasedMecha?.id]); // Depend on showcasedMecha.id to re-run filtering
+  }, [isClient, toast]);
 
   useEffect(() => {
     setIsClient(true);
@@ -208,7 +204,7 @@ export default function HomePage() {
     if (!open) {
         setSelectedMechaForSheet(null);
         if (audioPlayer) audioPlayer.pause();
-        if (updatedMecha) loadShowcaseItems(); // Refresh showcase if mecha was updated in sheet
+        if (updatedMecha) loadShowcaseItems();
     }
   };
 
@@ -222,9 +218,8 @@ export default function HomePage() {
     if (!open) {
       setSelectedPilotForSheet(null);
       if (audioPlayer) audioPlayer.pause();
-      // Potentially refresh featuredPilot if it was the one being viewed and got updated
       if (featuredPilot && selectedPilotForSheet && featuredPilot.id === selectedPilotForSheet.id) {
-          loadShowcaseItems(); // Refresh entire showcase to get latest pilot data
+          loadShowcaseItems();
       }
     }
   };
@@ -278,16 +273,18 @@ export default function HomePage() {
                 <h4 className="font-headline text-xl md:text-2xl font-semibold mb-4 text-center lg:text-left">
                   Explore More Forges
                 </h4>
-                <div className="flex space-x-4 overflow-x-auto pb-4 pt-2 scrollbar-thin scrollbar-thumb-primary/40 scrollbar-track-transparent scrollbar-thumb-rounded-full">
-                  {horizontalScrollMechas.map((mecha) => (
-                    <MechaCard
-                      key={mecha.id}
-                      mecha={mecha}
-                      onViewDetails={viewMechaDetailsOnPage}
-                      className="w-[280px] sm:w-[300px] flex-shrink-0"
-                    />
-                  ))}
-                </div>
+                <ScrollArea className="w-full">
+                  <div className="flex space-x-4 pb-4 pt-2">
+                    {horizontalScrollMechas.map((mecha) => (
+                      <MechaCard
+                        key={mecha.id}
+                        mecha={mecha}
+                        onViewDetails={viewMechaDetailsOnPage}
+                        className="w-[280px] sm:w-[300px] flex-shrink-0"
+                      />
+                    ))}
+                  </div>
+                </ScrollArea>
               </div>
             )}
           </div>

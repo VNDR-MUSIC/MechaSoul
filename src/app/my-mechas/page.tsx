@@ -16,16 +16,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
-const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots'; // For resolving pilot data
-
-// Helper to convert Firestore Timestamp to JS Date if needed, or handle server Timestamps
-const convertTimestamp = (timestamp: any): Date | null => {
-  if (!timestamp) return null;
-  if (timestamp.toDate) return timestamp.toDate(); // Firestore Timestamp object
-  if (typeof timestamp === 'string') return new Date(timestamp); // ISO string
-  if (typeof timestamp === 'number') return new Date(timestamp); // Unix timestamp
-  return null;
-};
+const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 
 const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   if (!rarity) return 50;
@@ -53,7 +44,7 @@ const ensurePilotDataIntegrity = (pilot: Pilot): Pilot => ({
 });
 
 const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => {
-  const mecha = { ...mechaData } as Mecha; // Cast to Mecha
+  const mecha = { ...mechaData } as Mecha;
   
   let resolvedPilot: Pilot | null = null;
   if (mecha.pilotId) {
@@ -62,9 +53,6 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
       resolvedPilot = ensurePilotDataIntegrity(foundPilot);
     }
   }
-  // Firestore might store createdAt/updatedAt as Timestamp objects.
-  // Convert them to string ISO for client-side consistency if needed, or handle as Date.
-  // For now, we assume they are compatible or handled by Firestore SDK.
 
   return {
     ...mecha,
@@ -76,16 +64,14 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
     battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
     marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
     stats: mecha.stats || defaultStats,
-    createdAt: mecha.createdAt, // Keep as is from Firestore
-    updatedAt: mecha.updatedAt, // Keep as is from Firestore
+    createdAt: mecha.createdAt,
+    updatedAt: mecha.updatedAt,
   };
 };
 
 const getAllUserPilotsFromFirestore = async (userId?: string | null): Promise<Pilot[]> => {
   if (!db) return [];
   try {
-    // If userId is provided, filter by it. Otherwise, fetch all.
-    // For "My Mechas", we'll eventually want to filter by userId.
     const pilotsQuery = userId 
       ? query(collection(db, PILOT_COLLECTION_NAME), where("userId", "==", userId))
       : query(collection(db, PILOT_COLLECTION_NAME));
@@ -116,11 +102,13 @@ export default function MyMechasPage() {
     setIsLoading(true);
 
     try {
-      const allPilots = await getAllUserPilotsFromFirestore(user?.uid); 
+      if (!user) {
+        setMyMechas([]);
+        return;
+      }
+      const allPilots = await getAllUserPilotsFromFirestore(user.uid); 
       
-      const mechasQuery = user 
-        ? query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid), orderBy("createdAt", "desc"))
-        : query(collection(db, MECHA_COLLECTION_NAME), orderBy("createdAt", "desc")); 
+      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid), orderBy("createdAt", "desc"));
         
       const querySnapshot = await getDocs(mechasQuery);
       if (!isOnline && querySnapshot.metadata.fromCache) {
@@ -155,12 +143,13 @@ export default function MyMechasPage() {
           await loadMechas();
       } else if (updatedMecha) {
           // If the sheet passes back an updated mecha, update it in the local list immediately for responsiveness
-          setMyMechas(prevMechas => prevMechas.map(m => m.id === updatedMecha.id ? updatedMecha : m));
+          const allPilots = await getAllUserPilotsFromFirestore(user?.uid);
+          setMyMechas(prevMechas => prevMechas.map(m => m.id === updatedMecha.id ? ensureMechaDataIntegrity(updatedMecha, allPilots) : m));
       }
   };
 
 
-  if (!isClient || authLoading || isLoading) {
+  if (!isClient || authLoading) {
     return (
       <div className="flex justify-center items-center min-h-[calc(100vh-200px)]">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -214,7 +203,11 @@ export default function MyMechasPage() {
         </Alert>
       )}
 
-      {myMechas.length === 0 ? (
+      {isLoading ? (
+         <div className="flex justify-center items-center py-20">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+         </div>
+      ) : myMechas.length === 0 ? (
         <Alert variant="default" className="border-accent/30 bg-accent/10">
           <Info className="h-5 w-5 text-accent" />
           <AlertTitle className="text-accent">Hangar Empty</AlertTitle>

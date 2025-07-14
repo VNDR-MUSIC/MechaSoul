@@ -49,13 +49,17 @@ export default function MyPilotsPage() {
   }, []);
 
   const loadPilots = useCallback(async () => {
-    if (!isClient || !db || authLoading || !user) {
+    if (!isClient || !db || authLoading) {
       if (!authLoading && !user) setIsLoading(false);
       return;
     }
     setIsLoading(true);
 
     try {
+      if (!user) {
+        setMyPilots([]);
+        return;
+      }
       const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), where("userId", "==", user.uid), orderBy("createdAt", "desc"));
       
       const querySnapshot = await getDocs(pilotsQuery);
@@ -92,7 +96,7 @@ export default function MyPilotsPage() {
       }
   };
 
-  if (!isClient || authLoading || isLoading) {
+  if (!isClient || authLoading) {
     return (
       <div className="flex justify-center items-center min-h-[calc(100vh-200px)]">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -145,8 +149,12 @@ export default function MyPilotsPage() {
           </AlertDescription>
         </Alert>
       )}
-
-      {myPilots.length === 0 ? (
+      
+      {isLoading ? (
+        <div className="flex justify-center items-center py-20">
+           <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        </div>
+      ) : myPilots.length === 0 ? (
         <Alert variant="default" className="border-accent/30 bg-accent/10">
           <Info className="h-5 w-5 text-accent" />
           <AlertTitle className="text-accent">Roster Empty</AlertTitle>

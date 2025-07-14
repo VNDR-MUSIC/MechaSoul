@@ -75,7 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!db) {
         console.error("Firestore DB object is null. Cannot fetch/create user profile.");
         setDbError(true);
-        return;
+        return null; // Return null on error
     }
     const profileDocRef = doc(db, USER_PROFILES_COLLECTION, currentUser.uid);
     try {
@@ -85,13 +85,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         let updateData: any = {};
         let profileNeedsUpdate = false;
         
-        // Check if wallet needs linking/updating
         if (linkedWalletAddress && profileData.walletAddress !== linkedWalletAddress) {
           updateData.walletAddress = linkedWalletAddress;
           profileNeedsUpdate = true;
         }
 
-        // Check if displayName or photoURL needs updating from Google Sign-In
         if (currentUser.displayName && profileData.displayName !== currentUser.displayName) {
              updateData.displayName = currentUser.displayName;
              profileNeedsUpdate = true;
@@ -107,9 +105,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const updatedProfile = { ...profileData, ...updateData };
             setUserProfile(updatedProfile);
             setVsdLiteBalance(updatedProfile.vsdLiteBalance || 0);
+            return updatedProfile;
         } else {
             setUserProfile(profileData);
             setVsdLiteBalance(profileData.vsdLiteBalance || 0);
+            return profileData;
         }
 
       } else {
@@ -127,10 +127,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUserProfile(newProfile);
         setVsdLiteBalance(newProfile.vsdLiteBalance);
         toast({ title: "Welcome!", description: `Your account has been created with ${DEFAULT_VSD_LITE_BALANCE} VSD Lite.` });
+        return newProfile;
       }
     } catch (error) {
         console.error("Error fetching/creating user profile:", error);
-        setDbError(true); // Treat permission/other errors as a DB config problem
+        setDbError(true);
         setUserProfile(null);
         setVsdLiteBalance(0);
         toast({ 
@@ -138,6 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             title: "Profile Error", 
             description: "Could not load your profile. Please check your Firestore security rules and configuration."
         });
+        return null;
     }
   }, [toast]);
 
@@ -222,20 +224,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setLoading(true);
     try {
-      // In a real app, this server action would securely verify the signature
       const customToken = await getFirebaseCustomTokenForWallet(walletAddress, signature);
       
-      // Sign in with the custom token
       const userCredential = await signInWithCustomToken(auth, customToken);
       
-      // Ensure the profile is created or updated with the wallet address
-      await fetchOrCreateUserProfile(userCredential.user, walletAddress);
+      // Update the user state immediately after sign-in
+      setUser(userCredential.user);
 
-      toast({ title: "Wallet Linked!", description: `Wallet ${walletAddress.substring(0,6)}...${walletAddress.substring(walletAddress.length-4)} is now associated with your account.`});
+      // Now fetch/create the profile with the linked wallet address
+      const newProfile = await fetchOrCreateUserProfile(userCredential.user, walletAddress);
+
+      if (newProfile) {
+        toast({ title: "Wallet Linked!", description: `Wallet ${walletAddress.substring(0,6)}...${walletAddress.substring(walletAddress.length-4)} is now associated with your account.`});
+      } else {
+        throw new Error("Failed to fetch or create user profile after wallet linking.");
+      }
+
     } catch (error) {
       console.error("Error linking wallet:", error);
       toast({ variant: "destructive", title: "Wallet Link Failed", description: (error as Error).message });
-      throw error; // Rethrow to be caught by the calling component
+      throw error;
     } finally {
         setLoading(false);
     }
