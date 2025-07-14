@@ -37,27 +37,26 @@ const MissingConfigError = () => (
       />
       <div className="bg-card/80 backdrop-blur-md p-6 rounded-lg border border-destructive/50 space-y-4">
         <p className="text-lg text-foreground">
-          This is a configuration issue, not a bug in the code. Please check the following:
+          This is a configuration issue, not a bug in the code. Please complete the following two steps:
         </p>
-        <ol className="list-decimal list-inside space-y-3 text-muted-foreground">
+        <ol className="list-decimal list-inside space-y-4 text-muted-foreground">
           <li>
-            <strong className="text-foreground">Check Your Environment Variables:</strong> Ensure you have a `.env` file in the root of your project and that it is correctly populated with all the `NEXT_PUBLIC_FIREBASE_*` values from your Firebase project settings. The server console may have specific warnings about which keys are missing.
+            <strong className="text-foreground">Check Your Environment Variables:</strong> Ensure your <code className="bg-muted px-1 py-0.5 rounded font-mono text-sm">.env</code> file is correctly populated with all values from your Firebase project settings. The app is trying to connect to project: <br />
+            <strong className="text-amber-400 font-mono bg-muted p-1 rounded mt-1 inline-block">{process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "PROJECT ID NOT FOUND"}</strong>
+            <br/>If this is wrong or says "NOT FOUND", your <code className="bg-muted px-1 py-0.5 rounded font-mono text-sm">.env</code> file is the problem.
           </li>
           <li>
-            <strong className="text-foreground">Create Firestore Database:</strong> Make sure you have created a Firestore database within your Firebase project console.
+            <strong className="text-foreground">Create the Firestore Database:</strong> Even with correct variables, the database itself must be created.
             <ul className="list-disc list-inside pl-6 mt-2 text-sm">
                 <li>Go to the <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" className="underline hover:text-primary">Firebase Console</a>.</li>
-                <li>Select your project (`{process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'your-project-id'}`).</li>
-                <li>Go to the "Firestore Database" section.</li>
-                <li>Click "Create database" and follow the setup steps (starting in "Production mode" is recommended).</li>
+                <li>Select your project (<strong className="text-amber-400">{process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "your-project-id"}</strong>).</li>
+                <li>In the left menu under "Build", click <strong className="text-foreground">"Firestore Database"</strong>.</li>
+                <li>Click the <strong className="text-foreground">"Create database"</strong> button and follow the setup steps (starting in "Production mode" is recommended).</li>
             </ul>
           </li>
-           <li>
-            <strong className="text-foreground">Check Firestore Security Rules:</strong> Ensure the rules in `firestore.rules` are correctly configured to allow access.
-          </li>
         </ol>
-        <p className="text-sm text-foreground/80">
-          After you've confirmed these steps, please restart the development server.
+        <p className="text-sm text-foreground/80 font-semibold text-center pt-2">
+          After completing these steps, you must restart your development server for the changes to take effect.
         </p>
       </div>
     </div>
