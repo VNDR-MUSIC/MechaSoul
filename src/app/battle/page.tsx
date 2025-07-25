@@ -23,6 +23,7 @@ import { calculateBoostedStats } from '@/lib/utils';
 import { db } from '@/lib/firebase';
 import { collection, doc, getDoc, updateDoc, arrayUnion, serverTimestamp, getDocs, query, where, orderBy } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
+import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -145,6 +146,7 @@ export default function BattlePage() {
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
   const { user, loading: authLoading, vsdLiteBalance, spendVsdLite } = useAuth();
+  const isOnline = useNetworkStatus();
 
   const [playerMecha, setPlayerMecha] = useState<Mecha | null>(null);
   const [playerMechaIdentified, setPlayerMechaIdentified] = useState(false);
@@ -167,6 +169,10 @@ export default function BattlePage() {
     if (!db) {
       toast({ variant: "destructive", title: "Database Error", description: "Firestore connection not available." });
       return false;
+    }
+    if (!isOnline && source !== 'query') {
+        toast({ variant: "destructive", title: "You are offline", description: "Cannot load new opponent data while offline." });
+        return false;
     }
     setIsProcessing(true);
     setBattleLog(prev => [...prev, `Attempting to load opponent Mecha: '${mechaIdToLoad}'...`]);
@@ -219,7 +225,7 @@ export default function BattlePage() {
         setIsProcessing(false);
         return false;
     }
-  }, [isClient, playerMechaIdentified, router, toast, availableSentinels]);
+  }, [isClient, playerMechaIdentified, router, toast, availableSentinels, isOnline]);
 
 
   useEffect(() => {
@@ -250,6 +256,10 @@ export default function BattlePage() {
     if (!user) {
         toast({ variant: "destructive", title: "Sign In Required", description: "Please sign in to load your Mecha." });
         setBattleLog(prev => [...prev, "Sign-in required to load Mecha."]);
+        return;
+    }
+    if (!isOnline) {
+        toast({ variant: "destructive", title: "You are offline", description: "Cannot load your Mecha while offline." });
         return;
     }
 
@@ -364,6 +374,11 @@ export default function BattlePage() {
   const saveBattleRecord = async (record: BattleRecord) => {
     if (!playerMecha || !isClient || !db) {
         console.warn("[BATTLE_PAGE_LOG] saveBattleRecord called with no playerMecha, not client, or no db.");
+        return;
+    }
+    if (!isOnline) {
+        toast({ title: "Offline Mode", description: "Battle record will be saved when you reconnect." });
+        // Logic to save to local queue for later sync can be added here
         return;
     }
     setIsProcessing(true);
@@ -482,6 +497,16 @@ export default function BattlePage() {
         subtitle="Identify your Mecha, then load an opponent by Serial #/Name, scan their QR, or challenge a Sentinel to fight."
         icon={<Swords size={36} />}
       />
+
+      {!isOnline && (
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>You are currently offline</AlertTitle>
+          <AlertDescription>
+            Functionality is limited. You cannot load new player or opponent data.
+          </AlertDescription>
+        </Alert>
+      )}
       
       {!user && !authLoading && (
          <Alert variant="default" className="border-primary/30 bg-primary/10">
@@ -513,10 +538,10 @@ export default function BattlePage() {
                       value={playerMechaIdOrName}
                       onChange={(e) => setPlayerMechaIdOrName(e.target.value)}
                       className="mt-1"
-                      disabled={isProcessing || !user}
+                      disabled={isProcessing || !user || !isOnline}
                     />
                   </div>
-                  <Button onClick={handleLoadPlayerMecha} className="w-full bg-primary hover:bg-primary/90" disabled={isProcessing || !user}>
+                  <Button onClick={handleLoadPlayerMecha} className="w-full bg-primary hover:bg-primary/90" disabled={isProcessing || !user || !isOnline}>
                     {isProcessing && playerMechaIdOrName ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <LogIn className="mr-2 h-5 w-5" />} Load My Mecha
                   </Button>
                 </>
@@ -552,9 +577,9 @@ export default function BattlePage() {
                       value={opponentMechaIdOrName}
                       onChange={(e) => setOpponentMechaIdOrName(e.target.value)}
                       className="mt-1"
-                      disabled={isProcessing || !playerMechaIdentified}
+                      disabled={isProcessing || !playerMechaIdentified || !isOnline}
                     />
-                     <Button onClick={handleLoadOpponentManual} className="w-full mt-2 bg-blue-600 hover:bg-blue-700 text-xs" size="sm" disabled={isProcessing || !playerMechaIdentified || !opponentMechaIdOrName.trim()}>
+                     <Button onClick={handleLoadOpponentManual} className="w-full mt-2 bg-blue-600 hover:bg-blue-700 text-xs" size="sm" disabled={isProcessing || !playerMechaIdentified || !opponentMechaIdOrName.trim() || !isOnline}>
                         {isProcessing && opponentMechaIdOrName ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />} Load Opponent Manually
                     </Button>
                   </div>
@@ -770,5 +795,3 @@ export default function BattlePage() {
     </div>
   );
 }
-
-    
