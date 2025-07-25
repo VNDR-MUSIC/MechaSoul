@@ -135,17 +135,16 @@ export default function MyMechasPage() {
     setIsSheetOpen(true);
   };
   
-  const handleSheetOpenChange = async (isOpen: boolean, updatedMecha?: Mecha) => {
-      setIsSheetOpen(isOpen);
-      if (!isOpen) {
-          setSelectedMecha(null);
-          // When sheet closes, refresh the list in case of changes
-          await loadMechas();
-      } else if (updatedMecha) {
-          // If the sheet passes back an updated mecha, update it in the local list immediately for responsiveness
-          const allPilots = await getAllUserPilotsFromFirestore(user?.uid);
-          setMyMechas(prevMechas => prevMechas.map(m => m.id === updatedMecha.id ? ensureMechaDataIntegrity(updatedMecha, allPilots) : m));
-      }
+  const handleSheetOpenChange = (isOpen: boolean, updatedMechaFromSheet?: Mecha) => {
+    setIsSheetOpen(isOpen);
+    if (!isOpen) {
+      setSelectedMecha(null);
+      // When sheet closes, refresh the list in case of changes
+      loadMechas();
+    } else if (updatedMechaFromSheet) {
+      // If the sheet passes back an updated mecha, update it in the local list immediately for responsiveness
+      setMyMechas(prevMechas => prevMechas.map(m => m.id === updatedMechaFromSheet.id ? updatedMechaFromSheet : m));
+    }
   };
 
 

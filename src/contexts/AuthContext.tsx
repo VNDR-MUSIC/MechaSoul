@@ -3,15 +3,13 @@
 
 import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { onAuthStateChanged, type User, signInWithCustomToken } from 'firebase/auth';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
 import { Loader2, AlertTriangle, CheckCircle } from 'lucide-react';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp, increment } from 'firebase/firestore';
 import type { UserProfileData } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { PageTitle } from '@/components/game/PageTitle';
-import { getFirebaseCustomTokenForWallet } from '@/lib/actions';
-
 
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
 const DEFAULT_VSD_LITE_BALANCE = 50;
@@ -23,7 +21,7 @@ interface AuthContextType {
   vsdLiteBalance: number;
   addVsdLite: (amount: number) => Promise<void>;
   spendVsdLite: (amount: number) => Promise<boolean>;
-  linkWallet: (walletAddress: string, signature: string) => Promise<void>;
+  linkWallet: (walletAddress: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -71,25 +69,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [dbError, setDbError] = useState(false);
   const { toast } = useToast();
 
-  const fetchOrCreateUserProfile = useCallback(async (currentUser: User, linkedWalletAddress?: string | null) => {
+  const fetchOrCreateUserProfile = useCallback(async (currentUser: User) => {
     if (!db) {
         console.error("Firestore DB object is null. Cannot fetch/create user profile.");
         setDbError(true);
-        return null; // Return null on error
+        return;
     }
     const profileDocRef = doc(db, USER_PROFILES_COLLECTION, currentUser.uid);
     try {
       const docSnap = await getDoc(profileDocRef);
       if (docSnap.exists()) {
         const profileData = docSnap.data() as UserProfileData;
+        
         let updateData: any = {};
         let profileNeedsUpdate = false;
         
-        if (linkedWalletAddress && profileData.walletAddress !== linkedWalletAddress) {
-          updateData.walletAddress = linkedWalletAddress;
-          profileNeedsUpdate = true;
-        }
-
         if (currentUser.displayName && profileData.displayName !== currentUser.displayName) {
              updateData.displayName = currentUser.displayName;
              profileNeedsUpdate = true;
@@ -102,22 +96,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (profileNeedsUpdate) {
             updateData.updatedAt = serverTimestamp();
             await updateDoc(profileDocRef, updateData);
-            const updatedProfile = { ...profileData, ...updateData };
-            setUserProfile(updatedProfile);
-            setVsdLiteBalance(updatedProfile.vsdLiteBalance || 0);
-            return updatedProfile;
+            setUserProfile({ ...profileData, ...updateData });
+            setVsdLiteBalance(profileData.vsdLiteBalance || 0);
         } else {
             setUserProfile(profileData);
             setVsdLiteBalance(profileData.vsdLiteBalance || 0);
-            return profileData;
         }
-
       } else {
         const newProfile: UserProfileData = {
           uid: currentUser.uid,
           displayName: currentUser.displayName,
           email: currentUser.email,
-          walletAddress: linkedWalletAddress || null,
+          walletAddress: null,
           vsdLiteBalance: DEFAULT_VSD_LITE_BALANCE,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
@@ -127,7 +117,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUserProfile(newProfile);
         setVsdLiteBalance(newProfile.vsdLiteBalance);
         toast({ title: "Welcome!", description: `Your account has been created with ${DEFAULT_VSD_LITE_BALANCE} VSD Lite.` });
-        return newProfile;
       }
     } catch (error) {
         console.error("Error fetching/creating user profile:", error);
@@ -139,7 +128,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             title: "Profile Error", 
             description: "Could not load your profile. Please check your Firestore security rules and configuration."
         });
-        return null;
     }
   }, [toast]);
 
@@ -217,29 +205,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
   
-  const linkWallet = async (walletAddress: string, signature: string) => {
-    if (!auth || !db) {
+  const linkWallet = async (walletAddress: string) => {
+    if (!user || !db) {
       toast({ variant: "destructive", title: "Service Error", description: "Authentication or database service not available."});
-      throw new Error("Auth service not available.");
+      throw new Error("User not signed in or DB not available.");
     }
     setLoading(true);
     try {
-      const customToken = await getFirebaseCustomTokenForWallet(walletAddress, signature);
-      
-      const userCredential = await signInWithCustomToken(auth, customToken);
-      
-      // Update the user state immediately after sign-in
-      setUser(userCredential.user);
-
-      // Now fetch/create the profile with the linked wallet address
-      const newProfile = await fetchOrCreateUserProfile(userCredential.user, walletAddress);
-
-      if (newProfile) {
-        toast({ title: "Wallet Linked!", description: `Wallet ${walletAddress.substring(0,6)}...${walletAddress.substring(walletAddress.length-4)} is now associated with your account.`});
-      } else {
-        throw new Error("Failed to fetch or create user profile after wallet linking.");
-      }
-
+      const profileDocRef = doc(db, USER_PROFILES_COLLECTION, user.uid);
+      await updateDoc(profileDocRef, {
+        walletAddress: walletAddress,
+        updatedAt: serverTimestamp()
+      });
+      const updatedProfile = { ...userProfile, walletAddress, updatedAt: new Date() } as UserProfileData;
+      setUserProfile(updatedProfile);
+      toast({ title: "Wallet Linked!", description: `Wallet ${walletAddress.substring(0,6)}...${walletAddress.substring(walletAddress.length-4)} is now associated with your account.`});
     } catch (error) {
       console.error("Error linking wallet:", error);
       toast({ variant: "destructive", title: "Wallet Link Failed", description: (error as Error).message });
