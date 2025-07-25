@@ -11,6 +11,9 @@ import { Button } from '@/components/ui/button';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, getDocs } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext'; 
+import { useNetworkStatus } from '@/hooks/useNetworkStatus';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -84,9 +87,11 @@ export default function MechaDetailPage() {
   const params = useParams();
   const mechaId = params.mechaId as string;
   const { user } = useAuth();
+  const isOnline = useNetworkStatus();
 
   const [selectedMecha, setSelectedMecha] = useState<Mecha | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isClient, setIsClient] = useState(false);
 
@@ -97,6 +102,14 @@ export default function MechaDetailPage() {
   const loadMecha = useCallback(async () => {
      if (!isClient || !mechaId || !db) return;
       setIsLoading(true);
+      setError(null);
+
+      if (!isOnline) {
+          setError("You are offline. Data cannot be loaded.");
+          setIsLoading(false);
+          return;
+      }
+
       try {
         const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, mechaId);
         const mechaDocSnap = await getDoc(mechaDocRef);
@@ -107,15 +120,21 @@ export default function MechaDetailPage() {
           setSelectedMecha(mechaData);
           setIsSheetOpen(true); // Open sheet once data is loaded
         } else {
-          setSelectedMecha(null); // Mecha not found
+          setError(`Mecha with Serial # "${mechaId}" could not be found.`);
+          setSelectedMecha(null);
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error("Error fetching Mecha from Firestore:", error);
+        if (error.code === 'unavailable') {
+             setError("Cannot connect to the database. Please check your network connection.");
+        } else {
+             setError("An error occurred while fetching Mecha details.");
+        }
         setSelectedMecha(null);
       } finally {
         setIsLoading(false);
       }
-  }, [isClient, mechaId, user]); 
+  }, [isClient, mechaId, user, isOnline]); 
 
   useEffect(() => {
     loadMecha();
@@ -124,10 +143,8 @@ export default function MechaDetailPage() {
   const handleSheetOpenChange = (open: boolean, updatedMecha?: Mecha) => {
     setIsSheetOpen(open);
     if (!open) {
-      router.push('/my-mechas'); // Or a more appropriate page like /forge or homepage
+      router.push('/my-mechas');
     } else if (updatedMecha) {
-        // If the sheet provides an updated Mecha object (e.g., after minting or pilot assignment)
-        // Re-fetch all pilots to ensure the pilot object within the Mecha is fresh
         getAllPilotsForMechaDetail().then(allPilots => {
             setSelectedMecha(ensureMechaDataIntegrity(updatedMecha, allPilots));
         });
@@ -143,11 +160,17 @@ export default function MechaDetailPage() {
     );
   }
 
-  if (!selectedMecha) {
+  if (error || !selectedMecha) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[calc(100vh-200px)] text-center">
-        <PageTitle title="Mecha Not Found" icon={<AlertTriangle size={36} className="text-destructive" />} />
-        <p className="text-muted-foreground">The Mecha with Serial # "{mechaId}" could not be found.</p>
+        <PageTitle title="Error Loading Mecha" icon={<AlertTriangle size={36} className="text-destructive" />} />
+         <Alert variant="destructive" className="max-w-md">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertTitle>Load Failed</AlertTitle>
+            <AlertDescription>
+                {error || `The Mecha with Serial # "${mechaId}" could not be found.`}
+            </AlertDescription>
+        </Alert>
         <Button onClick={() => router.push('/my-mechas')} className="mt-6">
           Go to My Mechas
         </Button>
