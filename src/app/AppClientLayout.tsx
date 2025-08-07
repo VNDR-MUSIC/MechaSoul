@@ -7,30 +7,16 @@ import { Toaster } from "@/components/ui/toaster";
 import { BackgroundVideoContext } from '@/contexts/BackgroundVideoContext';
 import { AuthProvider } from '@/contexts/AuthContext'; // Import AuthProvider
 
-const videoSources = [
-  "https://indiemedia.llc/MechaSoul/bg1.mp4",
-  "https://indiemedia.llc/MechaSoul/bg2.mp4",
-  "https://indiemedia.llc/MechaSoul/bg3.mp4",
-];
+const staticVideoUrl = "https://adilo.bigcommand.com/fc15064d-6ca6-428c-bbf0-053a4cf2e70a.mp4";
 
 export default function AppClientLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [currentVideoUrl, setCurrentVideoUrl] = useState(videoSources[0]);
   const [overrideVideoUrl, setOverrideVideoUrl] = useState<string | null>(null);
 
-  const handleVideoEnded = () => {
-    if (overrideVideoUrl) {
-      return;
-    }
-    const currentIndex = videoSources.indexOf(currentVideoUrl);
-    const nextIndex = (currentIndex + 1) % videoSources.length;
-    setCurrentVideoUrl(videoSources[nextIndex]);
-  };
-
-  const effectiveVideoUrl = overrideVideoUrl || currentVideoUrl;
+  const effectiveVideoUrl = overrideVideoUrl || staticVideoUrl;
 
   return (
     <AuthProvider> {/* Wrap with AuthProvider */}
@@ -40,10 +26,10 @@ export default function AppClientLayout({
           key={effectiveVideoUrl} 
           autoPlay
           muted
+          loop // Add loop for the static video
           playsInline 
           className="fixed top-0 left-0 w-full h-full object-cover -z-20"
           src={effectiveVideoUrl}
-          onEnded={handleVideoEnded}
         >
           Your browser does not support the video tag.
         </video>
