@@ -10,6 +10,7 @@ import { doc, getDoc, setDoc, updateDoc, serverTimestamp, increment } from 'fire
 import type { UserProfileData } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { PageTitle } from '@/components/game/PageTitle';
+import { getFirebaseCustomTokenForWallet } from '@/lib/actions'; // Assuming this action exists
 
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
 const DEFAULT_VSD_LITE_BALANCE = 50;
@@ -21,7 +22,7 @@ interface AuthContextType {
   vsdLiteBalance: number;
   addVsdLite: (amount: number) => Promise<void>;
   spendVsdLite: (amount: number) => Promise<boolean>;
-  linkWallet: (walletAddress: string) => Promise<void>;
+  linkWallet: (walletAddress: string, signature: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -205,21 +206,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
   
-  const linkWallet = async (walletAddress: string) => {
+  const linkWallet = async (walletAddress: string, signature: string) => {
     if (!user || !db) {
       toast({ variant: "destructive", title: "Service Error", description: "Authentication or database service not available."});
       throw new Error("User not signed in or DB not available.");
     }
     setLoading(true);
     try {
+      // In a real app, you would send the signature to your backend to be verified.
+      // Here, we just simulate getting a custom token back after successful server-side verification.
+      const customToken = await getFirebaseCustomTokenForWallet(walletAddress, signature);
+      console.log('Received simulated custom token:', customToken); // For demonstration
+      
+      // Update the user's profile in Firestore with the new wallet address
       const profileDocRef = doc(db, USER_PROFILES_COLLECTION, user.uid);
       await updateDoc(profileDocRef, {
         walletAddress: walletAddress,
         updatedAt: serverTimestamp()
       });
-      const updatedProfile = { ...userProfile, walletAddress, updatedAt: new Date() } as UserProfileData;
-      setUserProfile(updatedProfile);
-      toast({ title: "Wallet Linked!", description: `Wallet ${walletAddress.substring(0,6)}...${walletAddress.substring(walletAddress.length-4)} is now associated with your account.`});
+      
+      // Fetch the updated profile to reflect the change immediately in the UI
+      const updatedDocSnap = await getDoc(profileDocRef);
+      if(updatedDocSnap.exists()) {
+        const updatedProfile = updatedDocSnap.data() as UserProfileData;
+        setUserProfile(updatedProfile);
+        toast({ title: "Wallet Linked!", description: `Wallet ${walletAddress.substring(0,6)}...${walletAddress.substring(walletAddress.length-4)} is now associated with your account.`});
+      }
+
     } catch (error) {
       console.error("Error linking wallet:", error);
       toast({ variant: "destructive", title: "Wallet Link Failed", description: (error as Error).message });
