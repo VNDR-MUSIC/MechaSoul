@@ -29,8 +29,8 @@ import type { Timestamp } from 'firebase/firestore';
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 const MAX_GALLERY_ITEMS = 12;
-const PILOT_FORGE_VIDEO_URL = "https://indiemedia.llc/MechaSoul/bg3.mp4";
-const MECHA_FORGE_VIDEO_URL = "https://indiemedia.llc/MechaSoul/bg1.mp4";
+const PILOT_FORGE_VIDEO_URL = "https://adilo.bigcommand.com/43383d9f-5ef1-4671-816a-6f1af666f0a4.mp4";
+const MECHA_FORGE_VIDEO_URL = "https://adilo.bigcommand.com/1fb293f9-b37d-4256-a6ef-cda920764ce1.mp4";
 
 // For local storage immediate display (can be supplementary to Firestore)
 const LAST_FORGED_PILOT_KEY = 'lastForgedPilot';
@@ -434,4 +434,6 @@ export default function ForgePage() {
     </div>
   );
 }
+    
+
     
