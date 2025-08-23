@@ -20,7 +20,6 @@ import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
 import { generatePilotVoiceLines as callGeneratePilotVoiceLinesServerAction } from '@/lib/actions';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useBackgroundVideo } from '@/contexts/BackgroundVideoContext';
 import { cn } from '@/lib/utils';
 import { db } from '@/lib/firebase';
 import { collection, query, orderBy, limit, getDocs, doc, updateDoc, serverTimestamp, getDoc } from 'firebase/firestore';
@@ -29,8 +28,6 @@ import type { Timestamp } from 'firebase/firestore';
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 const MAX_GALLERY_ITEMS = 12;
-const PILOT_FORGE_VIDEO_URL = "https://adilo.bigcommand.com/43383d9f-5ef1-4671-816a-6f1af666f0a4.mp4";
-const MECHA_FORGE_VIDEO_URL = "https://adilo.bigcommand.com/1fb293f9-b37d-4256-a6ef-cda920764ce1.mp4";
 
 // For local storage immediate display (can be supplementary to Firestore)
 const LAST_FORGED_PILOT_KEY = 'lastForgedPilot';
@@ -52,29 +49,15 @@ export default function ForgePage() {
   const [isClient, setIsClient] = useState(false);
   const [isLoadingGallery, setIsLoadingGallery] = useState(true);
 
-  const { setOverrideVideoUrl } = useBackgroundVideo();
-
   useEffect(() => {
     setIsClient(true);
-    // Initial video set based on default forge type
-    setOverrideVideoUrl(MECHA_FORGE_VIDEO_URL);
-    
     return () => {
-      setOverrideVideoUrl(null); 
       if (audioPlayer) {
         audioPlayer.pause();
         setAudioPlayer(null);
       }
     };
   }, []); 
-
-  useEffect(() => {
-    if (forgeType === 'pilot') {
-      setOverrideVideoUrl(PILOT_FORGE_VIDEO_URL);
-    } else {
-      setOverrideVideoUrl(MECHA_FORGE_VIDEO_URL);
-    }
-  }, [forgeType, setOverrideVideoUrl]);
 
 
   const loadGalleryItems = useCallback(async () => {
@@ -422,13 +405,6 @@ export default function ForgePage() {
                 loadGalleryItems(); // Refresh gallery on close
             }
           }}
-          onGenerateVoiceLines={async () => { 
-            if (lastGeneratedPilot) {
-              const updatedPilotResult = await handleGeneratePilotVoices(lastGeneratedPilot); 
-              return updatedPilotResult; 
-            }
-          }} 
-          isLoadingVoiceLines={isLoadingPilotVoices} 
         />
       )}
     </div>
