@@ -105,14 +105,13 @@ const generateMechaVideoFlow = ai.defineFlow(
     let { operation } = await ai.generate({
       model: googleAI.model('veo-2.0-generate-001'),
       prompt: [
-        { text: `Make this Mecha, named ${input.mechaName}, perform a short, dynamic, cinematic action pose. Focus on subtle movements: powering up, scanning the area, a weapon charging, or shifting its stance. Description for context: "${input.mechaDescription}". The animation should be smooth and high-quality.` },
+        { text: `Animate this Mecha, named ${input.mechaName}, to perform a short, dynamic, cinematic action pose. Focus on subtle movements: powering up, scanning the area, a weapon charging, or shifting its stance. Description for context: "${input.mechaDescription}". The animation should be smooth and high-quality.` },
         { media: { url: imageDataUri } },
       ],
       config: {
-        generationConfig: {
-            durationSeconds: 4,
-            aspectRatio: '9:16', // Portrait aspect ratio suitable for cards
-        }
+        durationSeconds: 4,
+        aspectRatio: '9:16', // Portrait aspect ratio suitable for cards
+        personGeneration: 'allow_adult',
       },
     });
 
