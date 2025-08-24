@@ -108,7 +108,7 @@ export default function MyMechasPage() {
       }
       const allPilots = await getAllUserPilotsFromFirestore(user.uid); 
       
-      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid), orderBy("createdAt", "desc"));
+      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid));
         
       const querySnapshot = await getDocs(mechasQuery);
       if (!isOnline && querySnapshot.metadata.fromCache) {
@@ -117,7 +117,14 @@ export default function MyMechasPage() {
 
       const fetchedMechas = querySnapshot.docs.map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }, allPilots));
       
-      setMyMechas(fetchedMechas.sort((a, b) => (b.marketValue || 0) - (a.marketValue || 0)));
+      // Sort client-side to avoid needing a composite index
+      const sortedMechas = fetchedMechas.sort((a, b) => {
+        const dateA = a.createdAt && (a.createdAt as Timestamp).toDate ? (a.createdAt as Timestamp).toDate() : new Date(0);
+        const dateB = b.createdAt && (b.createdAt as Timestamp).toDate ? (b.createdAt as Timestamp).toDate() : new Date(0);
+        return dateB.getTime() - dateA.getTime();
+      });
+
+      setMyMechas(sortedMechas.sort((a, b) => (b.marketValue || 0) - (a.marketValue || 0)));
     } catch (error) {
       console.error("Error fetching Mechas from Firestore:", error);
       setMyMechas([]);
