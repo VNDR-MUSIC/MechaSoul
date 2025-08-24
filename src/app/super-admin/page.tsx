@@ -15,7 +15,7 @@ import type { Mecha, Pilot, UserProfileData } from '@/lib/types';
 import Image from 'next/image';
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotCard } from '@/components/game/PilotCard';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, parseISO } from 'date-fns';
 import { getAuth } from 'firebase/auth';
 
 const SUPER_ADMINS = ['support@vndrmusic.com']; 
@@ -146,7 +146,7 @@ export default function SuperAdminPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>User</TableHead>
-                    <TableHead>Wallet Address</TableHead>
+                    <TableHead>Joined</TableHead>
                     <TableHead>VSD Lite Balance</TableHead>
                     <TableHead className="w-[250px]">Add VSD Lite</TableHead>
                   </TableRow>
@@ -155,10 +155,20 @@ export default function SuperAdminPage() {
                   {dashboardData?.users.map(u => (
                     <TableRow key={u.uid}>
                       <TableCell>
-                        <div className="font-medium">{u.displayName}</div>
-                        <div className="text-sm text-muted-foreground">{u.email}</div>
+                        <div className="font-medium flex items-center gap-2">
+                           <Image src={u.photoURL || '/default-avatar.png'} alt={u.displayName || 'User'} width={24} height={24} className="rounded-full" data-ai-hint="user avatar" />
+                           <div>
+                                {u.displayName}
+                                <div className="text-xs text-muted-foreground font-mono">{u.email}</div>
+                           </div>
+                        </div>
                       </TableCell>
-                      <TableCell className="font-mono text-xs">{u.walletAddress ? `${u.walletAddress.substring(0, 6)}...${u.walletAddress.substring(u.walletAddress.length - 4)}` : 'Not Linked'}</TableCell>
+                       <TableCell className="text-xs text-muted-foreground">
+                        {u.createdAt && typeof u.createdAt === 'string' 
+                            ? formatDistanceToNow(parseISO(u.createdAt), { addSuffix: true }) 
+                            : 'N/A'
+                        }
+                       </TableCell>
                       <TableCell>{u.vsdLiteBalance.toLocaleString()}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">

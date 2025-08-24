@@ -4,12 +4,22 @@
 import { adminDb, admin } from '@/ai/firebase-admin';
 import type { Mecha, Pilot, UserProfileData } from '@/lib/types';
 import type { DecodedIdToken } from 'firebase-admin/auth';
+import type { Timestamp } from 'firebase-admin/firestore';
 
 const SUPER_ADMINS = ['support@vndrmusic.com']; 
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
+
+// Helper to convert Firestore Timestamps to ISO strings for client component compatibility
+const toDate = (ts: any): string | null => {
+    if (!ts) return null;
+    if (ts.toDate) return ts.toDate().toISOString(); // Firestore Timestamp
+    if (ts._seconds) return new Date(ts._seconds * 1000).toISOString(); // Serialized Timestamp
+    return ts; // Already a string
+};
+
 
 // Helper to verify if the caller is a Super Admin
 async function verifySuperAdmin(idToken: string): Promise<DecodedIdToken> {
@@ -44,15 +54,38 @@ export async function getAdminDashboardData(idToken: string): Promise<{
 
   // Fetch all users from Firestore profiles
   const usersSnapshot = await adminDb.collection(USER_PROFILES_COLLECTION).orderBy('createdAt', 'desc').get();
-  const users = usersSnapshot.docs.map(doc => doc.data() as UserProfileData);
+  const users = usersSnapshot.docs.map(doc => {
+      const data = doc.data() as UserProfileData;
+      return {
+          ...data,
+          createdAt: toDate(data.createdAt),
+          updatedAt: toDate(data.updatedAt)
+      } as UserProfileData;
+  });
   
   // Fetch recent mechas
   const mechasSnapshot = await adminDb.collection(MECHA_COLLECTION_NAME).orderBy('createdAt', 'desc').limit(5).get();
-  const recentMechas = mechasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mecha));
+  const recentMechas = mechasSnapshot.docs.map(doc => {
+    const data = doc.data();
+    return { 
+        id: doc.id, 
+        ...data,
+        createdAt: toDate(data.createdAt),
+        updatedAt: toDate(data.updatedAt)
+    } as Mecha;
+  });
 
   // Fetch recent pilots
   const pilotsSnapshot = await adminDb.collection(PILOT_COLLECTION_NAME).orderBy('createdAt', 'desc').limit(5).get();
-  const recentPilots = pilotsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Pilot));
+  const recentPilots = pilotsSnapshot.docs.map(doc => {
+      const data = doc.data();
+      return { 
+          id: doc.id, 
+          ...data,
+          createdAt: toDate(data.createdAt),
+          updatedAt: toDate(data.updatedAt)
+      } as Pilot;
+  });
 
   return {
     users,
