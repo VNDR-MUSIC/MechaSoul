@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 
 
@@ -45,6 +45,16 @@ import type {
 // Re-define enums locally for Zod-like validation in components if needed, or just for dropdown options
 const SpeciesEnumOptions = ['Human', 'Alien Humanoid', 'AI Construct'] as const;
 const PilotSexEnumOptions = ['Male', 'Female', 'Non-binary', 'Unspecified'] as const;
+
+const googleVoiceOptions = {
+    "English (US) - Female": ["Jadis", "Keres", "Hesper"],
+    "English (US) - Male": ["Iapetus", "Enceladus", "Hyperion"],
+    "English (US) - Neutral": ["Algenib", "Borealis", "Capella"],
+    "English (GB) - Female": ["Eris", "Elara", "Io"],
+    "English (GB) - Male": ["Callisto", "Europa", "Ganymede"],
+    "English (AU) - Female": ["Amalthea", "Rhea"],
+    "English (AU) - Male": ["Titan", "Triton"],
+};
 
 
 export default function TestGeneratingPage() {
@@ -226,9 +236,22 @@ export default function TestGeneratingPage() {
             <Textarea id="ttsTextTest" value={ttsText} onChange={(e) => setTtsText(e.target.value)} />
           </div>
           <div>
-            <Label htmlFor="ttsVoiceTest">Google Voice Name (Optional)</Label>
-            <Input id="ttsVoiceTest" value={ttsVoice} onChange={(e) => setTtsVoice(e.target.value)} placeholder="Default: Algenib" />
-             <p className="text-xs text-muted-foreground mt-1">Find voice names in Google Cloud documentation.</p>
+            <Label htmlFor="ttsVoiceTest">Google Voice Name</Label>
+            <Select onValueChange={setTtsVoice} defaultValue={ttsVoice}>
+              <SelectTrigger id="ttsVoiceTest">
+                <SelectValue placeholder="Select a voice" />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(googleVoiceOptions).map(([group, voices]) => (
+                  <SelectGroup key={group}>
+                    <SelectLabel>{group}</SelectLabel>
+                    {voices.map(voice => (
+                      <SelectItem key={voice} value={voice}>{voice}</SelectItem>
+                    ))}
+                  </SelectGroup>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <Button onClick={() => handleTest(() => testGoogleTTS({ text: ttsText, voice: ttsVoice || undefined }), "Google TTS")} disabled={isLoading}>
              {isLoading ? <Loader2 className="animate-spin mr-2" /> : <Volume2 className="mr-2" /> } Test TTS
