@@ -1,58 +1,65 @@
-{
-  "rules": {
-    "databases": {
-      "database": {
-        "documents": {
-          // Helper function to check if the user is the owner of a resource
-          "function isOwner(resourceId)": "return request.auth.uid == resourceId;",
 
-          // Helper function for admin check (can be expanded later)
-          "function isAdmin()": "return request.auth.token.email_verified && request.auth.token.email in ['support@vndrmusic.com'];",
-          
-          // User Profiles: Users can read any profile, but only write to their own.
-          "collection/{path=**}/mechasoulv1p_db_user_profiles/{userId}": {
-            "allow read": "true;",
-            "allow create": "if isOwner(userId);",
-            "allow update": "if isOwner(userId) || isAdmin();",
-            "allow delete": "if isAdmin();"
-          },
+rules_version = '2';
 
-          // Mechas: Publicly readable. Only owners can create, update, or delete.
-          "collection/{path=**}/mechasoulv1p_db_mechas/{mechaId}": {
-            "allow read": "true;",
-            "allow create": "if request.auth != null;", // Any logged-in user can create a mecha
-            "allow update": "if request.auth != null && (isOwner(request.resource.data.userId) || isOwner(resource.data.userId)) || isAdmin();",
-            "allow delete": "if request.auth != null && (isOwner(resource.data.userId)) || isAdmin();"
-          },
+service cloud.firestore {
+  match /databases/{database}/documents {
 
-          // Pilots: Publicly readable. Only owners can create, update, or delete.
-          "collection/{path=**}/mechasoulv1p_db_pilots/{pilotId}": {
-            "allow read": "true;",
-            "allow create": "if request.auth != null;", // Any logged-in user can create a pilot
-            "allow update": "if request.auth != null && (isOwner(request.resource.data.userId) || isOwner(resource.data.userId)) || isAdmin();",
-            "allow delete": "if request.auth != null && (isOwner(resource.data.userId)) || isAdmin();"
-          },
-          
-          // Marketplace Listings: Publicly readable.
-          // Create/update is handled by server-side actions, but we can set client-side rules too.
-          "collection/{path=**}/mechasoulv1p_db_marketplace_listings/{listingId}": {
-             "allow read": "true;",
-             "allow create": "if request.auth != null && isOwner(request.resource.data.sellerUid);", // Only owner can list
-             "allow update": "if isAdmin();", // All updates (buy/cancel) should be server-side logic
-             "allow delete": "if request.auth != null && (isOwner(resource.data.sellerUid)) || isAdmin();"
-          },
+    // Helper function to check if a user is the designated super admin
+    function isSuperAdmin() {
+      return request.auth != null && request.auth.token.email == 'support@vndrmusic.com';
+    }
 
-          // Game Config and Theme Settings: Publicly readable, admin-only write.
-          "collection/{path=**}/mechasoulv1p_db_game_config/main": {
-            "allow read": "true;",
-            "allow write": "if isAdmin();"
-          },
-          "collection/{path=**}/mechasoulv1p_db_theme_settings/global": {
-            "allow read": "true;",
-            "allow write": "if isAdmin();"
-          }
-        }
-      }
+    // Mechas can be read by anyone, but only created/updated by the owner.
+    match /mechasoulv1p_db_mechas/{mechaId} {
+      allow read: if true;
+      allow create, update: if request.auth != null && request.auth.uid == request.resource.data.userId;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+
+    // Pilots can be read by anyone, but only created/updated by the owner.
+    match /mechasoulv1p_db_pilots/{pilotId} {
+      allow read: if true;
+      allow create, update: if request.auth != null && request.auth.uid == request.resource.data.userId;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+    
+    // Marketplace listings are public to read.
+    // Creation/updates are handled by secure server actions, but we can add basic rules.
+    match /mechasoulv1p_db_marketplace_listings/{listingId} {
+        allow read: if true;
+        allow create: if request.auth != null; 
+        allow update: if request.auth != null && (request.auth.uid == resource.data.sellerUid || request.auth.uid == request.resource.data.buyerUid);
+        allow delete: if false; // Deletes should be handled by status changes
+    }
+
+    // User profiles are public to read (for display names etc) but only the owner can write.
+    match /mechasoulv1p_db_user_profiles/{userId} {
+      allow read: if true;
+      allow create, update: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Revenue events are write-only by authenticated users via server actions. No client reads.
+    match /mechasoulv1p_db_revenue_events/{eventId} {
+        allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+        allow read, update, delete: if false;
+    }
+
+    // Battle replays can be read by anyone.
+    match /mechasoulv1p_db_battle_replays/{replayId} {
+        allow read: if true;
+        allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+        allow update, delete: if false;
+    }
+    
+    // Theme settings can be read by anyone, but ONLY WRITTEN by a super admin.
+    match /mechasoulv1p_db_theme_settings/global {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+    
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
