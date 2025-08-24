@@ -174,11 +174,9 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
             <Dices className="mr-2 h-6 w-6" />
           )}
           Recruit Random Pilot
-          <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={24} height={24} className="ml-2 h-6 w-6 rounded-full border border-white/50" data-ai-hint="token currency"/>
+          <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={24} height={24} className="ml-2 h-6 w-6 rounded-full" data-ai-hint="token currency"/>
         </Button>
       </CardContent>
     </Card>
   );
 }
-
-    

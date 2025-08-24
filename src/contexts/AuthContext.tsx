@@ -159,7 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const updatedProfileData = updatedDocSnap.data() as UserProfileData;
           setUserProfile(updatedProfileData);
           setVsdLiteBalance(updatedProfileData.vsdLiteBalance || 0);
-          toast({ title: "VSD Lite Added!", description: `${amount} VSD Lite credited. New balance: ${(updatedProfileData.vsdLiteBalance || 0).toLocaleString()}.`, action: <CheckCircle className="text-green-500" /> });
+          toast({ title: "VSD Lite Added!", description: `${amount.toLocaleString()} VSD Lite credited. New balance: ${(updatedProfileData.vsdLiteBalance || 0).toLocaleString()}.`, action: <CheckCircle className="text-green-500" /> });
       }
     } catch (error) {
        console.error("Error adding VSD Lite:", error);

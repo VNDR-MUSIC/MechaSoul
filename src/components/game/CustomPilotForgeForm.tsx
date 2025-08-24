@@ -236,12 +236,10 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
               <Sparkles className="mr-2 h-6 w-6" />
             )}
             Design Pilot
-            <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={20} height={20} className="ml-2 h-5 w-5" data-ai-hint="token currency" />
+            <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={20} height={20} className="ml-2 h-5 w-5 rounded-full" data-ai-hint="token currency" />
           </Button>
         </form>
       </CardContent>
     </Card>
   );
 }
-
-    
