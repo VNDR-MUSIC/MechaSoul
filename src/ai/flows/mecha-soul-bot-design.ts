@@ -52,13 +52,13 @@ Design Prompt: {{{designPrompt}}}
 
 Generate the following details for the Mecha:
 1.  Bot Name: If a name is suggested, try to incorporate it or use it as inspiration. If not, create a cool, evocative Mecha name.
-2.  Description: A detailed visual and functional description of the Mecha (around 100-150 words). Focus on VISUAL DIVERSITY:
-    *   Silhouette: Humanoid, animalistic (e.g., wolf-like, insectoid), vehicular (tank-like, jet-like), abstract, etc.
-    *   Locomotion: Bipedal, quadrupedal, tracked, hovering, flying, wheeled.
-    *   Color Scheme: Describe primary, secondary, and accent colors. Consider metallic finishes, matte, camouflage, vibrant or muted palettes.
-    *   Weapon Systems: Describe unique integrated or handheld weapons (e.g., energy claws, shoulder-mounted cannons, particle whips, sniper rifles, missile pods).
-    *   Aesthetic Details: Consider elements like sponsor decals (e.g., 'Trident Corp logo', 'CyberDyne Systems emblem'), custom paint jobs (e.g., 'racing stripes', 'digital camo'), battle wear (scratches, dents, scorch marks), or pristine condition.
-    *   Overall Style: Aim for a Ghost in the Shell (GITS) Japanese animation aesthetic – intricate, futuristic, cyberpunk.
+2.  Description: A detailed visual and functional description of the Mecha (around 100-150 words). Focus on HIGH-FIDELITY VISUALS:
+    *   Silhouette & Form: Describe its shape. Is it humanoid, animalistic (e.g., wolf-like, insectoid), vehicular (tank-like, jet-like), or abstract?
+    *   Materials & Texture: Be specific about its construction. Use terms like "polished chrome plating," "brushed titanium," "matte carbon fiber weave," "anodized metallic red," "glowing energy conduits," and "intricate panel lines." Emphasize metallic sheens and realistic textures.
+    *   Color Scheme: Describe primary, secondary, and accent colors with precision (e.g., "deep cobalt blue," "gunmetal grey," "electric yellow highlights").
+    *   Weapon Systems: Describe unique integrated or handheld weapons (e.g., energy claws, shoulder-mounted railgun, particle whip, gauss rifle).
+    *   Aesthetic Details: Mention elements like sponsor decals ('Trident Corp'), custom paint jobs ('digital camo'), or battle wear (scratches, dents, scorch marks).
+    *   Overall Style: Aim for a Ghost in the Shell (GITS) Japanese animation aesthetic – intricate, futuristic, detailed, and grounded in a cyberpunk reality.
 3.  Backstory: A short, intriguing backstory for the Mecha (around 70-100 words).
 4.  Design Philosophy: A brief statement on the Mecha's design principles (around 30-50 words).
 
@@ -97,7 +97,7 @@ const mechaBotDesignFlow = ai.defineFlow(
 
     // 2. Generate Mecha Image
     let botImage: string | null = null;
-    const imagePromptText = `A detailed, high-quality digital illustration of a Mecha named '${actualBotName}'. Key characteristics: "${textOutput.description}". Design Philosophy: "${textOutput.designPhilosophy}". User's original prompt inspiration: "${input.designPrompt}". Style: Ghost in the Shell (GITS) Japanese animation, cyberpunk aesthetic, intricate details, visually striking. Vertical portrait.`;
+    const imagePromptText = `An ultra-detailed, photorealistic, 8K resolution digital illustration of a Mecha named '${actualBotName}'. Key characteristics: "${textOutput.description}". Emphasize realistic metallic sheen, intricate mechanical details, and cinematic lighting. Style: Ghost in the Shell (GITS) Japanese animation aesthetic, cyberpunk, visually striking. Vertical portrait.`;
     
     console.log(`[MECHA IMAGE GEN - AI FLOW] Attempting image generation for Mecha: ${actualBotName}`);
 
