@@ -81,10 +81,11 @@ export function Chatbot() {
       <div className="fixed bottom-6 right-6 z-50">
         <button 
           onClick={handleToggle} 
-          className="rounded-full w-16 h-16 bg-primary hover:bg-primary/90 shadow-lg flex items-center justify-center overflow-hidden border-2 border-accent"
+          className="group relative w-20 h-20 rounded-2xl bg-primary hover:bg-primary/90 shadow-lg flex items-center justify-center overflow-hidden border-2 border-accent transition-transform duration-200 ease-out hover:scale-105"
           aria-label="Toggle Chatbot"
         >
-          <video
+           {/* The main video icon */}
+           <video
             ref={videoRef}
             src={videoUrl}
             autoPlay
@@ -93,6 +94,8 @@ export function Chatbot() {
             playsInline
             className="absolute w-full h-full object-cover"
           />
+          {/* The chat bubble tail */}
+           <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-primary transform rotate-45 group-hover:bg-primary/90 transition-colors duration-200" />
         </button>
       </div>
 
