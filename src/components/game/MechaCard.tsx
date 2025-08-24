@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { ImagePlaceholder } from './ImagePlaceholder';
 import Link from 'next/link';
 import React from 'react';
+import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 
 interface MechaCardProps {
   mecha: Mecha;
@@ -27,6 +28,35 @@ const rarityColors: Record<Mecha['rarity'], string> = {
   Oni: 'bg-black hover:bg-gray-900 text-red-400 border border-red-500',
   "Founder's Legacy": 'bg-gradient-to-br from-yellow-400 via-amber-500 to-yellow-600 text-background border-2 border-yellow-200/50 shadow-lg hover:from-yellow-500 hover:to-yellow-700',
 };
+
+const mechaClassLegend = [
+    { name: "Juggernaut", description: "Heavy armor, tank-like, frontline defense." },
+    { name: "Scout", description: "Fast, agile, built for reconnaissance." },
+    { name: "Aetherblade", description: "Swift close-combat specialist with energy blades." },
+    { name: "Sniper", description: "Long-range precision marksman." },
+    { name: "Infiltrator", description: "Stealth-based unit for sabotage and espionage." },
+    { name: "Artillery", description: "Long-range bombardment with heavy weapons." },
+    { name: "Support", description: "Provides repairs, shields, and buffs to allies." },
+    { name: "Versatile Frame", description: "A balanced, all-rounder unit." },
+    { name: "Royal Vanguard", description: "Founder's Legacy defensive champion." },
+    { name: "Celestial Striker", description: "Founder's Legacy aerial superiority fighter." },
+    { name: "Apex Juggernaut", description: "Founder's Legacy ultimate siege unit." },
+];
+
+const MechaClassTooltip = () => (
+    <TooltipContent className="p-4 bg-background border-primary/50 shadow-lg max-w-xs">
+        <h4 className="font-headline text-lg text-primary mb-2">Mecha Class Legend</h4>
+        <div className="space-y-1.5">
+            {mechaClassLegend.map(c => (
+                <div key={c.name} className="text-xs">
+                    <span className="font-bold text-foreground">{c.name}:</span>
+                    <span className="text-muted-foreground ml-1">{c.description}</span>
+                </div>
+            ))}
+        </div>
+    </TooltipContent>
+);
+
 
 const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps) => {
 
@@ -113,9 +143,17 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
         <p className="text-[0.65rem] font-mono text-red-400/80 flex items-center gap-1 mt-0.5" title="Serial Number">
           <Fingerprint size={11} />{mecha.id}
         </p>
-        <CardDescription className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
-          <Cpu size={14} /> {mecha.coreClass}
-        </CardDescription>
+        <TooltipProvider>
+           <Tooltip>
+                <TooltipTrigger asChild>
+                    <CardDescription className="text-sm text-muted-foreground flex items-center gap-2 mt-1 cursor-help">
+                      <Cpu size={14} /> {mecha.coreClass}
+                    </CardDescription>
+                </TooltipTrigger>
+                <MechaClassTooltip />
+           </Tooltip>
+        </TooltipProvider>
+
          {mecha.pilot && (
           <p className="text-xs text-accent flex items-center gap-1 mt-1">
             <UserCircle size={12} /> Piloted by: {mecha.pilot.name}
