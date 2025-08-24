@@ -77,8 +77,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const docSnap = await getDoc(profileDocRef);
       if (docSnap.exists()) {
         const profileData = docSnap.data() as UserProfileData;
-        setUserProfile(profileData);
-        setVsdLiteBalance(profileData.vsdLiteBalance || 0);
+        
+        // Sync profile info on login, in case the user changed their Google display name/photo
+        if (profileData.displayName !== currentUser.displayName || profileData.photoURL !== currentUser.photoURL) {
+            await updateDoc(profileDocRef, {
+                displayName: currentUser.displayName,
+                photoURL: currentUser.photoURL,
+                updatedAt: serverTimestamp(),
+            });
+             const updatedProfileData = {...profileData, displayName: currentUser.displayName, photoURL: currentUser.photoURL };
+             setUserProfile(updatedProfileData);
+             setVsdLiteBalance(updatedProfileData.vsdLiteBalance || 0);
+        } else {
+            setUserProfile(profileData);
+            setVsdLiteBalance(profileData.vsdLiteBalance || 0);
+        }
       } else {
         const newProfile: UserProfileData = {
           uid: currentUser.uid,
@@ -97,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     } catch (error) {
         console.error("Error fetching/creating user profile:", error);
-        setDbError(true); // Treat permission/other errors as a DB config problem
+        setDbError(true); 
         setUserProfile(null);
         setVsdLiteBalance(0);
         toast({ 
@@ -119,8 +132,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setLoading(true);
       if (currentUser) {
-        await fetchOrCreateUserProfile(currentUser);
         setUser(currentUser);
+        await fetchOrCreateUserProfile(currentUser);
       } else {
         setUser(null);
         setUserProfile(null);
@@ -189,10 +202,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setLoading(true);
     try {
-      // In a real app, you would call a backend function to verify the signature and get a custom token.
-      // const customToken = await getFirebaseCustomTokenForWallet(walletAddress, signature);
-      // await signInWithCustomToken(auth, customToken);
-      
       const profileDocRef = doc(db, USER_PROFILES_COLLECTION, user.uid);
       await updateDoc(profileDocRef, {
         walletAddress: walletAddress,
@@ -220,7 +229,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return <MissingConfigError />;
   }
 
-  if (loading) {
+  if (loading && !user) { // Only show full page loader on initial load without a user
     return (
       <div className="flex items-center justify-center min-h-screen bg-background text-foreground">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />

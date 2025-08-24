@@ -168,11 +168,8 @@ export default function ProfilePage() {
         throw new Error('No wallet address returned from MetaMask.');
       }
       
-      // For this simulation, we still generate a fake signature.
-      // A real app would use personal_sign here to sign a nonce from the server.
       const simulatedSignature = `0xsimulatedsignature${Math.random().toString(36).substring(2)}`;
       
-      // Call the linkWallet function from AuthContext which handles the backend communication
       await linkWallet(walletAddress, simulatedSignature);
 
     } catch (e: any) {
