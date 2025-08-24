@@ -19,7 +19,13 @@ export default function WalletConnectButton() {
       toast({ title: "Signed In Successfully!", description: "Welcome back!" });
     } catch (error: any) {
       console.error("Error signing in with Google: ", error);
-      toast({ variant: "destructive", title: "Sign In Failed", description: error.message });
+      let description = "An unknown error occurred.";
+      if (error.code === 'auth/unauthorized-domain') {
+          description = "This domain is not authorized for sign-in. Please contact support or check your Firebase console's authorized domains.";
+      } else if (error.message) {
+          description = error.message;
+      }
+      toast({ variant: "destructive", title: "Sign In Failed", description: description });
     }
   };
 
