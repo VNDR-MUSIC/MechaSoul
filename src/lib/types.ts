@@ -1,7 +1,4 @@
 
-
-'use server';
-
 import type { Timestamp, FieldValue } from 'firebase/firestore';
 import { z } from 'zod';
 
@@ -166,6 +163,71 @@ export interface LeaderboardEntry {
   playerAvatar?: string | null;
 }
 
+export interface MarketplaceListing {
+    listingId: string;
+    mechaId: string;
+    sellerUid: string;
+    sellerWallet: string;
+    price: number;
+    listedAt: Timestamp | FieldValue;
+    status: 'active' | 'sold' | 'cancelled';
+    mechaName: string;
+    mechaImageUrl?: string | null;
+    mechaRarity: Mecha['rarity'];
+    mechaCoreClass: string;
+}
+
+
+export interface AssetPair {
+  baseAsset: string; // e.g., 'MECHA'
+  quoteAsset: string; // e.g., 'VSD'
+  symbol: string; // e.g., 'MECHA/VSD'
+  lastPrice?: number;
+  priceChangePercent?: number;
+  high24h?: number;
+  low24h?: number;
+  volume24hBase?: number;
+  baseAssetIconUrl?: string | null;
+  quoteAssetIconUrl?: string | null;
+  baseAssetAiHint?: string;
+  quoteAssetAiHint?: string;
+}
+
+export interface AssetBalance {
+    asset: string;
+    total: number;
+    available: number;
+    iconUrl?: string | null;
+    aiHint?: string;
+}
+
+export interface OrderBookEntry {
+  price: number;
+  size: number;
+  total: number;
+}
+
+export interface TradeEntry {
+  id: string;
+  price: number;
+  size: number;
+  time: string; // ISO string
+  side: 'buy' | 'sell';
+}
+
+export interface OpenOrderEntry {
+  id: string;
+  pair: string;
+  type: 'limit' | 'market';
+  side: 'buy' | 'sell';
+  price: number;
+  amount: number;
+  filledAmount: number;
+  status: 'open' | 'partially_filled';
+  createdAt: string; // ISO string
+}
+
+
 // AI Flow Schemas and Types
 
 // From mecha-soul-bot-design.ts
@@ -279,3 +341,8 @@ export const CustomVoiceLinesOutputSchema = z.object({
   weaponSoundVocalizationText: z.string().describe("The text that was synthesized for the weapon sound."),
 });
 export type CustomVoiceLinesOutput = z.infer<typeof CustomVoiceLinesOutputSchema>;
+
+export interface ThemeSettings {
+  backgroundVideoUrl: string;
+  chatbotVideoUrl: string;
+}
