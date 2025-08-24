@@ -2,7 +2,7 @@
 "use client";
 
 import { PageTitle } from '@/components/game/PageTitle';
-import { Map, Milestone, FlaskConical, Users, ShieldCheck, Gamepad2, Handshake, Landmark, Rocket, Award, History } from 'lucide-react';
+import { Map, Milestone, FlaskConical, Users, ShieldCheck, Gamepad2, Handshake, Landmark, Rocket, Award, History, Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { MechaCard } from '@/components/game/MechaCard';
