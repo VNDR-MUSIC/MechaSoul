@@ -29,7 +29,7 @@ const navItems = [
 
 const adminNavItems = [
     { href: '/super-admin', label: 'Super Admin', icon: <ShieldCheck className="h-5 w-5" /> }
-]
+];
 
 export default function Header() {
   const { user, vsdLiteBalance } = useAuth();
