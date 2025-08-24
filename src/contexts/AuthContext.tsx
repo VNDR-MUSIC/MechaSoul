@@ -5,12 +5,11 @@ import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
-import { Loader2, AlertTriangle, CheckCircle, WifiOff } from 'lucide-react';
+import { Loader2, AlertTriangle, CheckCircle } from 'lucide-react';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp, increment } from 'firebase/firestore';
 import type { UserProfileData } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { PageTitle } from '@/components/game/PageTitle';
-import { getFirebaseCustomTokenForWallet } from '@/lib/actions'; 
 
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
 const DEFAULT_VSD_LITE_BALANCE = 50;
@@ -23,7 +22,6 @@ interface AuthContextType {
   addVsdLite: (amount: number) => Promise<void>;
   spendVsdLite: (amount: number) => Promise<boolean>;
   linkWallet: (walletAddress: string, signature: string) => Promise<void>;
-  isDemoMode: boolean; // New state to indicate demo/offline mode
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -37,40 +35,27 @@ const MissingConfigError = () => (
       />
       <div className="bg-card/80 backdrop-blur-md p-6 rounded-lg border border-destructive/50 space-y-4">
         <p className="text-lg text-foreground">
-          This is a configuration issue, not a bug in the code. Please complete the following two steps:
+          This is a configuration issue, not a bug in the code. Please check the following:
         </p>
-        <ol className="list-decimal list-inside space-y-4 text-muted-foreground">
+        <ol className="list-decimal list-inside space-y-3 text-muted-foreground">
           <li>
-            <strong className="text-foreground">Check Your Environment Variables:</strong> Ensure your <code className="bg-muted px-1 py-0.5 rounded font-mono text-sm">.env</code> file is correctly populated with all values from your Firebase project settings. The app is trying to connect to project: <br />
-            <strong className="text-amber-400 font-mono bg-muted p-1 rounded mt-1 inline-block">{process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "PROJECT ID NOT FOUND"}</strong>
-            <br/>If this is wrong or says "NOT FOUND", your <code className="bg-muted px-1 py-0.5 rounded font-mono text-sm">.env</code> file is the problem.
+            <strong className="text-foreground">Check Your Environment Variables:</strong> Ensure you have a `.env` file in the root of your project and that it is correctly populated with all the `NEXT_PUBLIC_FIREBASE_*` values from your Firebase project settings.
           </li>
           <li>
-            <strong className="text-foreground">Create the Firestore Database:</strong> Even with correct variables, the database itself must be created.
+            <strong className="text-foreground">Create Firestore Database:</strong> Make sure you have created a Firestore database within your Firebase project console.
             <ul className="list-disc list-inside pl-6 mt-2 text-sm">
                 <li>Go to the <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" className="underline hover:text-primary">Firebase Console</a>.</li>
-                <li>Select your project (<strong className="text-amber-400">{process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "your-project-id"}</strong>).</li>
-                <li>In the left menu under "Build", click <strong className="text-foreground">"Firestore Database"</strong>.</li>
-                <li>Click the <strong className="text-foreground">"Create database"</strong> button and follow the setup steps (starting in "Production mode" is recommended).</li>
+                <li>Select your project (`{process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'your-project-id'}`).</li>
+                <li>Go to the "Firestore Database" section.</li>
+                <li>Click "Create database" and follow the setup steps (starting in "Production mode" is recommended).</li>
             </ul>
           </li>
         </ol>
-        <p className="text-sm text-foreground/80 font-semibold text-center pt-2">
-          After completing these steps, you must restart your development server for the changes to take effect.
+        <p className="text-sm text-foreground/80">
+          After you've confirmed these steps, please restart the development server.
         </p>
       </div>
     </div>
-);
-
-const DemoModeBanner = () => (
-  <div className="bg-yellow-500/10 border-b border-yellow-500/30 text-yellow-300 text-center py-2 text-sm">
-    <div className="container mx-auto flex items-center justify-center gap-2">
-      <WifiOff size={16} />
-      <p>
-        <strong>Demo Mode:</strong> Could not connect to the database. Your data will not be saved.
-      </p>
-    </div>
-  </div>
 );
 
 
@@ -79,25 +64,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [userProfile, setUserProfile] = useState<UserProfileData | null>(null);
   const [vsdLiteBalance, setVsdLiteBalance] = useState<number>(0);
   const [loading, setLoading] = useState(true);
-  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [dbError, setDbError] = useState(false);
   const { toast } = useToast();
 
   const fetchOrCreateUserProfile = useCallback(async (currentUser: User) => {
     if (!db) {
-        console.error("Firestore DB object is null. Entering Demo Mode.");
-        setIsDemoMode(true);
-        // Create a local, temporary profile for the UI
-        setUserProfile({
-            uid: currentUser.uid,
-            displayName: currentUser.displayName,
-            email: currentUser.email,
-            photoURL: currentUser.photoURL,
-            vsdLiteBalance: DEFAULT_VSD_LITE_BALANCE,
-            walletAddress: null,
-            createdAt: new Date(),
-            updatedAt: new Date()
-        });
-        setVsdLiteBalance(DEFAULT_VSD_LITE_BALANCE);
+        setDbError(true);
         return;
     }
     const profileDocRef = doc(db, USER_PROFILES_COLLECTION, currentUser.uid);
@@ -105,69 +77,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const docSnap = await getDoc(profileDocRef);
       if (docSnap.exists()) {
         const profileData = docSnap.data() as UserProfileData;
-        
-        let updateData: any = {};
-        let profileNeedsUpdate = false;
-        
-        if (currentUser.displayName && profileData.displayName !== currentUser.displayName) {
-             updateData.displayName = currentUser.displayName;
-             profileNeedsUpdate = true;
-        }
-        if (currentUser.photoURL && profileData.photoURL !== currentUser.photoURL) {
-             updateData.photoURL = currentUser.photoURL;
-             profileNeedsUpdate = true;
-        }
-
-        if (profileNeedsUpdate) {
-            updateData.updatedAt = serverTimestamp();
-            await updateDoc(profileDocRef, updateData);
-            setUserProfile({ ...profileData, ...updateData });
-            setVsdLiteBalance(profileData.vsdLiteBalance || 0);
-        } else {
-            setUserProfile(profileData);
-            setVsdLiteBalance(profileData.vsdLiteBalance || 0);
-        }
+        setUserProfile(profileData);
+        setVsdLiteBalance(profileData.vsdLiteBalance || 0);
       } else {
         const newProfile: UserProfileData = {
           uid: currentUser.uid,
           displayName: currentUser.displayName,
           email: currentUser.email,
+          photoURL: currentUser.photoURL,
           walletAddress: null,
           vsdLiteBalance: DEFAULT_VSD_LITE_BALANCE,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
-          photoURL: currentUser.photoURL,
         };
         await setDoc(profileDocRef, newProfile);
         setUserProfile(newProfile);
         setVsdLiteBalance(newProfile.vsdLiteBalance);
         toast({ title: "Welcome!", description: `Your account has been created with ${DEFAULT_VSD_LITE_BALANCE} VSD Lite.` });
       }
-      setIsDemoMode(false); // Successfully connected, so ensure demo mode is off
-    } catch (error: any) {
-        console.error("Error fetching/creating user profile, entering demo mode:", error);
+    } catch (error) {
+        console.error("Error fetching/creating user profile:", error);
+        setDbError(true); // Treat permission/other errors as a DB config problem
+        setUserProfile(null);
+        setVsdLiteBalance(0);
         toast({ 
             variant: "destructive", 
-            title: "Database Connection Failed", 
-            description: "Could not connect to Firestore. Running in offline demo mode. Your data will not be saved."
+            title: "Profile Error", 
+            description: "Could not load your profile. Please check your Firestore security rules and configuration."
         });
-        // Create a local profile to allow app to function without a DB connection
-        setUserProfile({
-            uid: currentUser.uid,
-            displayName: currentUser.displayName,
-            email: currentUser.email,
-            photoURL: currentUser.photoURL,
-            vsdLiteBalance: DEFAULT_VSD_LITE_BALANCE,
-            walletAddress: null,
-            createdAt: new Date(),
-            updatedAt: new Date()
-        });
-        setVsdLiteBalance(DEFAULT_VSD_LITE_BALANCE);
-        setIsDemoMode(true);
     }
   }, [toast]);
 
   useEffect(() => {
+    if (!db) {
+      console.error("Critical Error: Firestore DB object is null. Check firebase.ts configuration.");
+      setDbError(true);
+      setLoading(false);
+      return;
+    }
+
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setLoading(true);
       if (currentUser) {
@@ -177,7 +125,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         setUserProfile(null);
         setVsdLiteBalance(0);
-        setIsDemoMode(false);
       }
       setLoading(false);
     });
@@ -185,13 +132,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [fetchOrCreateUserProfile]);
 
   const addVsdLite = async (amount: number) => {
-    if (isDemoMode) {
-      const newBalance = vsdLiteBalance + amount;
-      setVsdLiteBalance(newBalance);
-      setUserProfile(prev => prev ? {...prev, vsdLiteBalance: newBalance} : null);
-      toast({ title: "VSD Lite Added (Demo)!", description: `${amount} VSD Lite credited. New balance: ${newBalance.toLocaleString()}.` });
-      return;
-    }
     if (!user || !db || amount <= 0) return;
     
     const profileDocRef = doc(db, USER_PROFILES_COLLECTION, user.uid);
@@ -215,17 +155,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const spendVsdLite = async (amount: number): Promise<boolean> => {
+    if (!user || !db || amount <= 0) return false;
     if (vsdLiteBalance < amount) {
       toast({ variant: "destructive", title: "Insufficient VSD Lite", description: `You need ${amount} VSD Lite for this action.` });
       return false;
     }
-    if (isDemoMode) {
-      const newBalance = vsdLiteBalance - amount;
-      setVsdLiteBalance(newBalance);
-      setUserProfile(prev => prev ? {...prev, vsdLiteBalance: newBalance} : null);
-      return true;
-    }
-    if (!user || !db || amount <= 0) return false;
     
     const profileDocRef = doc(db, USER_PROFILES_COLLECTION, user.uid);
     try {
@@ -249,18 +183,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
   
   const linkWallet = async (walletAddress: string, signature: string) => {
-    if (isDemoMode) {
-      toast({ variant: "destructive", title: "Demo Mode", description: "Cannot link wallet while in demo mode." });
-      throw new Error("Cannot link wallet in demo mode.");
-    }
     if (!user || !db) {
       toast({ variant: "destructive", title: "Service Error", description: "Authentication or database service not available."});
       throw new Error("User not signed in or DB not available.");
     }
     setLoading(true);
     try {
-      const customToken = await getFirebaseCustomTokenForWallet(walletAddress, signature);
-      console.log('Received simulated custom token:', customToken);
+      // In a real app, you would call a backend function to verify the signature and get a custom token.
+      // const customToken = await getFirebaseCustomTokenForWallet(walletAddress, signature);
+      // await signInWithCustomToken(auth, customToken);
       
       const profileDocRef = doc(db, USER_PROFILES_COLLECTION, user.uid);
       await updateDoc(profileDocRef, {
@@ -285,7 +216,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
 
-  if (loading) { 
+  if (dbError) {
+    return <MissingConfigError />;
+  }
+
+  if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background text-foreground">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -295,8 +230,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, userProfile, vsdLiteBalance, addVsdLite, spendVsdLite, linkWallet, isDemoMode }}>
-      {isDemoMode && user && <DemoModeBanner />}
+    <AuthContext.Provider value={{ user, loading, userProfile, vsdLiteBalance, addVsdLite, spendVsdLite, linkWallet }}>
       {children}
     </AuthContext.Provider>
   );

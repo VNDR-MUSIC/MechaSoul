@@ -242,29 +242,6 @@ export async function processMintEvent(eventData: { tokenId: string; owner: stri
     console.log(`[ACTION_SIM_EVENT]   - Would calculate/verify statBoost (if not already done).`);
 }
 
-
-/**
- * Simulates the "verifyWalletAndIssueToken" Cloud Function (Template B from prompt, for auth).
- * A real implementation requires a backend to verify the signature and create a custom Firebase token.
- */
-export async function getFirebaseCustomTokenForWallet(walletAddress: string, signature: string): Promise<string> {
-    console.log(`[ACTION_SIM_AUTH] Simulating getFirebaseCustomTokenForWallet for address: ${walletAddress}`);
-    // IMPORTANT: In a real app, your backend would:
-    // 1. Define a standard message for users to sign (e.g., "Sign in to MechaSoul Forge: <nonce>").
-    // 2. Verify the provided `signature` against the `walletAddress` and the known message + nonce.
-    // 3. If valid, use the Firebase Admin SDK to create a custom token. This might involve
-    //    checking if a Firebase user already exists for this wallet or creating one.
-    //    A mapping between walletAddress and Firebase UID would be stored (e.g., in Firestore).
-    if (!signature.startsWith("0xsimulatedsignature")) {
-        // Basic check for our simulation
-        throw new Error("Simulated signature verification failed.");
-    }
-    await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate backend processing
-    const simulatedCustomToken = `simulated-firebase-custom-token-for-${walletAddress}-${Date.now()}`;
-    console.log(`[ACTION_SIM_AUTH]   Returning simulated custom Firebase token.`);
-    return simulatedCustomToken;
-}
-
 /**
  * Simulates the "syncVsdBalances" Cloud Function.
  * This is purely conceptual for the frontend. A real function would listen to Firestore
