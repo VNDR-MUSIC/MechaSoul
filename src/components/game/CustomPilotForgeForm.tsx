@@ -14,7 +14,6 @@ import { Loader2, UserPlus, AlertTriangle, Sparkles } from 'lucide-react';
 import { generatePilot } from '@/lib/actions';
 import { logRevenueEvent } from '@/lib/revenue-actions';
 import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, PilotSex } from '@/lib/types';
-import { PilotSexEnumSchema, SpeciesEnumSchema } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
@@ -25,11 +24,15 @@ import { useAuth } from '@/contexts/AuthContext';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 const CUSTOM_PILOT_COST = 3; // VSD Lite
 
+// Re-define enums for local Zod schema use
+const SpeciesEnumOptions = ['Human', 'Alien Humanoid', 'AI Construct'] as const;
+const PilotSexEnumOptions = ['Male', 'Female', 'Non-binary', 'Unspecified'] as const;
+
 const formSchema = z.object({
   pilotDescription: z.string().min(10, "Description must be at least 10 characters.").max(500, "Description cannot exceed 500 characters."),
   pilotNameSuggestion: z.string().optional(),
-  speciesPreference: z.enum([...SpeciesEnumSchema.options, 'Any']).default('Any'),
-  sexPreference: z.enum([...PilotSexEnumSchema.options, 'Any']).default('Any'),
+  speciesPreference: z.enum([...SpeciesEnumOptions, 'Any']).default('Any'),
+  sexPreference: z.enum([...PilotSexEnumOptions, 'Any']).default('Any'),
 });
 
 type CustomPilotForgeFormValues = z.infer<typeof formSchema>;
@@ -185,7 +188,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Any">Any (Let AI Choose)</SelectItem>
-                  {SpeciesEnumSchema.options.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  {SpeciesEnumOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -201,7 +204,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Any">Any (Let AI Choose)</SelectItem>
-                  {PilotSexEnumSchema.options.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  {PilotSexEnumOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

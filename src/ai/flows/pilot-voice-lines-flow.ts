@@ -12,7 +12,11 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import { generateAudioFromText } from './google-tts-helpers';
-import { type PilotSex, type Species, SpeciesEnumSchema, PilotSexEnumSchema } from '@/lib/types';
+import { type PilotSex, type Species } from '@/lib/types';
+
+// Schemas are defined locally now
+const SpeciesEnumSchema = z.enum(['Human', 'Alien Humanoid', 'AI Construct']);
+const PilotSexEnumSchema = z.enum(['Male', 'Female', 'Non-binary', 'Unspecified']);
 
 const PilotVoiceLinesInputSchema = z.object({
   pilotName: z.string().describe('The name of the pilot.'),

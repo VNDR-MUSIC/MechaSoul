@@ -41,7 +41,10 @@ import type {
     Species,
     PilotSex
 } from '@/lib/types';
-import { PilotSexEnumSchema, SpeciesEnumSchema } from '@/lib/types';
+
+// Re-define enums locally for Zod-like validation in components if needed, or just for dropdown options
+const SpeciesEnumOptions = ['Human', 'Alien Humanoid', 'AI Construct'] as const;
+const PilotSexEnumOptions = ['Male', 'Female', 'Non-binary', 'Unspecified'] as const;
 
 
 export default function TestGeneratingPage() {
@@ -150,7 +153,7 @@ export default function TestGeneratingPage() {
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                         <SelectItem value="Any">Any</SelectItem>
-                        {SpeciesEnumSchema.options.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                        {SpeciesEnumOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                     </SelectContent>
                 </Select>
              </div>
@@ -160,7 +163,7 @@ export default function TestGeneratingPage() {
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                         <SelectItem value="Any">Any</SelectItem>
-                        {PilotSexEnumSchema.options.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                        {PilotSexEnumOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                     </SelectContent>
                 </Select>
              </div>

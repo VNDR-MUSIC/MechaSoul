@@ -11,9 +11,15 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import type { PilotGenerationInput as PilotGenInputType, PilotGenerationOutput as PilotGenOutputType } from '@/lib/types';
-import { SpeciesEnumSchema, PilotSexEnumSchema, StatBoostTypeEnumSchema, type Species, type PilotSex } from '@/lib/types';
+import { type Species, type PilotSex, type StatBoostType } from '@/lib/types';
 import {adminStorage} from '@/ai/firebase-admin';
 import { v4 as uuidv4 } from 'uuid';
+
+// Schemas are defined locally now
+const SpeciesEnumSchema = z.enum(['Human', 'Alien Humanoid', 'AI Construct']);
+const PilotSexEnumSchema = z.enum(['Male', 'Female', 'Non-binary', 'Unspecified']);
+const StatBoostTypeEnumSchema = z.enum(['Power', 'Armor', 'Speed', 'SyncRate', 'Luck', 'None']);
+
 
 const PilotInputSchema = z.object({
   pilotDescription: z.string().optional().describe('A detailed description or persona for the pilot.'),

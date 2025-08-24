@@ -1,22 +1,18 @@
 
 'use server';
 
-import { z } from 'zod';
+import type { z } from 'zod';
 import type { Timestamp, FieldValue } from 'firebase/firestore';
 import type { TextToSpeechInput as GoogleTtsInput, TextToSpeechOutput as GoogleTtsOutput } from '@/ai/flows/google-tts-helpers';
 
 
-export const SpeciesEnumSchema = z.enum(['Human', 'Alien Humanoid', 'AI Construct']);
-export type Species = z.infer<typeof SpeciesEnumSchema>;
+export type Species = 'Human' | 'Alien Humanoid' | 'AI Construct';
 
-export const PilotSexEnumSchema = z.enum(['Male', 'Female', 'Non-binary', 'Unspecified']);
-export type PilotSex = z.infer<typeof PilotSexEnumSchema>;
+export type PilotSex = 'Male' | 'Female' | 'Non-binary' | 'Unspecified';
 
-export const StatBoostTypeEnumSchema = z.enum(['Power', 'Armor', 'Speed', 'SyncRate', 'Luck', 'None']);
-export type StatBoostType = z.infer<typeof StatBoostTypeEnumSchema>;
+export type StatBoostType = 'Power' | 'Armor' | 'Speed' | 'SyncRate' | 'Luck' | 'None';
 
-const RevenueEventTypeSchema = z.enum(['custom_forge', 'random_forge', 'custom_pilot', 'random_pilot', 'nft_mint', 'pick_a_fight']);
-export type RevenueEventType = z.infer<typeof RevenueEventTypeSchema>;
+export type RevenueEventType = 'custom_forge' | 'random_forge' | 'custom_pilot' | 'random_pilot' | 'nft_mint' | 'pick_a_fight';
 
 
 export interface UserProfileData {
