@@ -5,9 +5,6 @@ import { useEffect, useState } from 'react';
 import MainLayout from '@/components/layout/MainLayout';
 import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider } from '@/contexts/AuthContext';
-import { GameStateProvider } from '@/contexts/GameContext';
-import { BountyModal } from '@/components/game/BountyModal';
-import { PromotionalModal } from '@/components/game/PromotionalModal';
 import { Chatbot } from '@/components/game/Chatbot';
 import { db } from '@/lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
@@ -51,7 +48,6 @@ export default function AppClientLayout({
 
   return (
     <AuthProvider>
-      <GameStateProvider>
         {isLoadingTheme ? (
           <div className="flex flex-col items-center justify-center min-h-screen bg-background">
             <Loader2 className="h-16 w-16 animate-spin text-primary" />
@@ -77,11 +73,8 @@ export default function AppClientLayout({
             </MainLayout>
             <Toaster />
             <Chatbot chatbotVideoUrl={theme?.chatbotVideoUrl} />
-            <BountyModal />
-            <PromotionalModal />
           </>
         )}
-      </GameStateProvider>
     </AuthProvider>
   );
 }
