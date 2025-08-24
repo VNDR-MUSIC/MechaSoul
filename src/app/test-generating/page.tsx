@@ -22,7 +22,6 @@ import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 import { 
   generateMechaDesign,
   generatePilot,
-  generateVoiceLines as generateMechaVoiceLines, 
   generatePilotVoiceLines,
   testGoogleTTS
 } from '@/lib/actions';
@@ -32,8 +31,6 @@ import type {
     GenerateMechaBotOutput,
     PilotGenerationInput,
     PilotGenerationOutput,
-    CustomVoiceLinesInput,
-    CustomVoiceLinesOutput,
     PilotVoiceLinesInput,
     PilotVoiceLinesOutput,
     TextToSpeechInput,
@@ -184,26 +181,6 @@ export default function TestGeneratingPage() {
         </CardContent>
       </Card>
       
-      {/* Test Mecha Voice Lines */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Test Mecha Voice Line Generation</CardTitle>
-          <CardDescription>Generates text and audio for Mecha voice lines using a Mecha's description.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Button 
-            onClick={() => handleTest(async () => {
-                const mechaData = (results?.testName === "Mecha Design" && results.data) ? results.data as GenerateMechaBotOutput : { botName: "TestMech", description: "A generic test mecha."};
-                return generateMechaVoiceLines({ mechaDescription: mechaData.description, mechaName: mechaData.botName });
-            }, "Mecha Voice Lines")} 
-            disabled={isLoading}
-          >
-             {isLoading ? <Loader2 className="animate-spin" /> : "Run Mecha Voice Test"}
-          </Button>
-          <p className="text-xs text-muted-foreground">Uses description from "Test Mecha Design" if run previously, or default.</p>
-        </CardContent>
-      </Card>
-
       {/* Test Pilot Voice Lines */}
       <Card>
         <CardHeader>
@@ -301,11 +278,6 @@ export default function TestGeneratingPage() {
                 {results.data?.audioDataUri && (
                   <Button onClick={() => playAudio(results.data.audioDataUri)} variant="outline" size="sm" className="mt-2">
                     <PlayCircle className="mr-2 h-4 w-4" /> Play Generated Audio (TTS)
-                  </Button>
-                )}
-                {results.data?.weaponSoundAudioUrl && (
-                  <Button onClick={() => playAudio(results.data.weaponSoundAudioUrl)} variant="outline" size="sm" className="mt-2">
-                    <PlayCircle className="mr-2 h-4 w-4" /> Play Weapon SFX
                   </Button>
                 )}
                  {results.data?.pilotNarrativeAudioUrl && (
