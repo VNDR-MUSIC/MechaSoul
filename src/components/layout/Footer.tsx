@@ -8,7 +8,7 @@ import Image from 'next/image';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Wand2 } from 'lucide-react'; // For Theme Studio link
+import { Wand2, ShieldCheck } from 'lucide-react'; // For Theme Studio and Admin link
 
 export default function Footer() {
   const [mechaCount, setMechaCount] = useState<number>(0);
@@ -86,9 +86,14 @@ export default function Footer() {
              </Link>.
             </p>
              {user?.email === 'support@vndrmusic.com' && (
-                <Link href="/theme-studio" className="flex items-center gap-1 text-xs text-accent hover:text-primary transition-colors mt-2 justify-center md:justify-start">
-                    <Wand2 size={12} /> Theme Studio (Admin)
-                </Link>
+                <div className="flex items-center justify-center md:justify-start gap-x-4 mt-2">
+                    <Link href="/theme-studio" className="flex items-center gap-1 text-xs text-accent hover:text-primary transition-colors">
+                        <Wand2 size={12} /> Theme Studio
+                    </Link>
+                     <Link href="/super-admin" className="flex items-center gap-1 text-xs text-accent hover:text-primary transition-colors">
+                        <ShieldCheck size={12} /> Super Admin
+                    </Link>
+                </div>
             )}
         </div>
         
