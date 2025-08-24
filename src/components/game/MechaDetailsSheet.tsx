@@ -573,5 +573,3 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     </>
   );
 }
-
-    

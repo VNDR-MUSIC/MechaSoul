@@ -32,9 +32,9 @@ const founderMechasRawData: Array<Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'create
     name: "Brentwood's Aegis Prime", 
     coreClass: 'Royal Vanguard', 
     rarity: "Founder's Legacy",
-    description: "A colossal, heavily-armored sentinel, Brentwood's Aegis Prime stands as an unbreachable fortress. Its gleaming white and cobalt blue chassis is adorned with gold trim, signifying its champion status. Towering in height, it features an advanced energy shield system capable of absorbing massive amounts of damage, and its primary weapon is a particle projection cannon integrated into its right arm. Its silhouette is broad and imposing, designed for ultimate defense and steadfast protection – the final bastion of the HyperForge Arena.",
-    backstory: "The first of the Johnson brothers' masterpieces, Aegis Prime is piloted by the eldest, Brentwood. It embodies his quiet strength, unwavering resolve, and protective nature. This Mecha is the ultimate defender, a testament to Brentwood's dedication to fair play and the integrity of the Tournament.",
-    designPhilosophy: "To stand as an unyielding bulwark against all challengers, a beacon of tactical superiority and the ultimate test of a contender's might. Its design prioritizes defense and resilience above all else.",
+    description: "A colossal, heavily-armored sentinel, Brentwood's Aegis Prime stands as an unbreachable fortress. Its gleaming white and cobalt blue chassis is adorned with intricate gold filigree, signifying its champion status. Towering in height, it features an advanced, multi-layered energy shield system capable of absorbing and redirecting massive amounts of damage. Its primary weapon is a particle projection cannon integrated into its right arm, capable of both precise blasts and wide-area discharges. Its silhouette is broad and imposing, designed for ultimate defense and steadfast protection – the final bastion of the HyperForge Arena.",
+    backstory: "The first of the Johnson brothers' masterpieces, Aegis Prime is piloted by the eldest, Brentwood. It embodies his quiet strength, unwavering resolve, and protective nature over the tournament his family built. This Mecha is the ultimate defender, a testament to Brentwood's dedication to fair play and the integrity of the Tournament, standing as the gatekeeper against all who would challenge its honor.",
+    designPhilosophy: "To stand as an unyielding bulwark against all challengers, a beacon of tactical superiority and the ultimate test of a contender's might. Its design prioritizes defense and resilience above all else, forcing opponents to find new strategies to overcome its nigh-invincible presence.",
     stats: { power: 85, armor: 100, speed: 60, syncRate: 90, luck: 70 },
   },
   {
@@ -42,9 +42,9 @@ const founderMechasRawData: Array<Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'create
     name: "Trenton's Sky Emperor", 
     coreClass: 'Celestial Striker', 
     rarity: "Founder's Legacy",
-    description: "Sleek and hyper-aerodynamic, Trenton's Sky Emperor resembles a formidable fighter jet fused with an agile humanoid form, a god of the digital skies. Its primary colors are crimson red and gunmetal grey, with glowing orange energy conduits tracing its frame. It boasts large, variable-geometry wings for hypersonic flight and impossible maneuverability, and is armed with twin plasma cannons and razor-sharp energy blades. Its silhouette is sharp and aggressive, built for speed and absolute aerial dominance.",
-    backstory: "Piloted by the ambitious Trenton Johnson, the Sky Emperor is a marvel of speed and precision. It reflects Trenton's bold vision, sharp intellect, and love for high-octane competition. This Mecha is designed to outmaneuver and overwhelm, a symbol of Trenton's relentless pursuit of excellence.",
-    designPhilosophy: "To rule the skies with unparalleled speed and surgical striking power. Its design emphasizes agility, aerial combat prowess, and rapid, decisive engagement – a true challenge for aspiring aces.",
+    description: "Sleek and hyper-aerodynamic, Trenton's Sky Emperor resembles a formidable fighter jet fused with an agile humanoid form, a god of the digital skies. Its primary colors are crimson red and gunmetal grey, with glowing orange energy conduits tracing its frame like veins of magma. It boasts large, variable-geometry wings for hypersonic flight and impossible maneuverability, and is armed with twin rapid-fire plasma cannons and razor-sharp, super-heated energy blades that extend from its wrists. Its silhouette is sharp and aggressive, built for speed and absolute aerial dominance.",
+    backstory: "Piloted by the ambitious Trenton Johnson, the Sky Emperor is a marvel of speed and precision engineering. It reflects Trenton's bold vision, sharp intellect, and love for high-octane competition. This Mecha is designed to outmaneuver and overwhelm any opponent, a symbol of Trenton's relentless pursuit of excellence and his desire to push the boundaries of what's possible.",
+    designPhilosophy: "To rule the skies with unparalleled speed and surgical striking power. Its design emphasizes agility, aerial combat prowess, and rapid, decisive engagement – a true challenge for aspiring aces who dare to look up.",
     stats: { power: 90, armor: 75, speed: 100, syncRate: 85, luck: 65 },
   },
   {
@@ -52,9 +52,9 @@ const founderMechasRawData: Array<Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'create
     name: "Maxwell's World Breaker", 
     coreClass: 'Apex Juggernaut', 
     rarity: "Founder's Legacy",
-    description: "Maxwell's World Breaker is a massive, quadrupedal Mecha built like an unstoppable siege engine, a force of nature barely contained. Its chassis is a rugged, earth-toned olive drab and metallic bronze, heavily armored and capable of traversing any terrain. It features a devastating shoulder-mounted railgun, seismic shockwave emitters, and multiple missile pods, designed for overwhelming firepower and battlefield reshaping capabilities. Its silhouette is low-slung and wide, emphasizing stability and raw, untamed destructive power.",
-    backstory: "The youngest Johnson, Maxwell, pilots the World Breaker, a Mecha that mirrors his immense creative power, boundless energy, and unyielding determination. It's a symbol of raw potential and the ability to overcome any obstacle through sheer force of will and ingenuity. Few can withstand its onslaught.",
-    designPhilosophy: "To be an unstoppable force of nature, capable of altering the very ground it walks upon and delivering overwhelming offensive might. A true test of endurance and power for any challenger.",
+    description: "Maxwell's World Breaker is a massive, quadrupedal Mecha built like an unstoppable siege engine, a force of nature barely contained. Its chassis is a rugged, earth-toned olive drab and metallic bronze, heavily armored and capable of traversing any terrain. It features a devastating shoulder-mounted railgun that can fire projectiles at near-light speed, seismic shockwave emitters on each leg, and multiple concealed missile pods for saturation bombardment. Its silhouette is low-slung and wide, emphasizing stability and raw, untamed destructive power.",
+    backstory: "The youngest Johnson brother, Maxwell, pilots the World Breaker, a Mecha that mirrors his immense creative power, boundless energy, and unyielding determination. It's a symbol of raw potential and the ability to overcome any obstacle through sheer force of will and overwhelming ingenuity. Few can withstand its onslaught, and those who do are never the same.",
+    designPhilosophy: "To be an unstoppable force of nature, capable of altering the very ground it walks upon and delivering overwhelming offensive might from all ranges. A true test of endurance and power for any challenger who dares to stand in its path.",
     stats: { power: 100, armor: 95, speed: 50, syncRate: 80, luck: 75 },
   },
 ];
@@ -165,7 +165,6 @@ export default function LegacyPage() {
               key={mecha.id}
               mecha={mecha}
               onViewDetails={viewMechaDetails}
-              className="border-2 border-yellow-400/50 shadow-yellow-400/20 hover:shadow-yellow-400/40"
             />
           ))}
         </div>

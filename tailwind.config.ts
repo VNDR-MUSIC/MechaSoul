@@ -108,6 +108,10 @@ export default {
         'pulse-border-rare': {
           '0%, 100%': { 'box-shadow': '0 0 0px 0px hsl(var(--primary) / 0.5)', 'border-color': 'hsl(var(--primary) / 0.7)' },
           '50%': { 'box-shadow': '0 0 8px 3px hsl(var(--primary) / 0.3)', 'border-color': 'hsl(var(--primary) / 1)' },
+        },
+        'pulse-border-founders': {
+          '0%, 100%': { 'box-shadow': '0 0 0px 0px hsl(var(--ring) / 0.6)', 'border-color': 'hsl(var(--ring) / 0.8)' },
+          '50%': { 'box-shadow': '0 0 12px 4px hsl(var(--ring) / 0.4)', 'border-color': 'hsl(var(--ring) / 1)' },
         }
       },
       animation: {
@@ -118,6 +122,7 @@ export default {
         'slideUp': 'slideUp 0.5s ease-out forwards',
         'pulse-ring': 'pulse-ring 2s infinite ease-in-out',
         'pulse-border-rare': 'pulse-border-rare 2.5s infinite ease-in-out',
+        'pulse-border-founders': 'pulse-border-founders 2.5s infinite ease-in-out',
       },
     },
   },

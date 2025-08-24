@@ -32,6 +32,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
 
   const holographicStyle = "relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent";
   const isRare = mecha.rarity === 'Rare';
+  const isFounders = mecha.rarity === "Founder's Legacy";
 
   let aiHint = "mecha gits";
   const descriptionLower = mecha.description?.toLowerCase() || "";
@@ -78,6 +79,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
         "bg-card/70 backdrop-blur-md shadow-xl hover:shadow-primary/30 transition-all duration-300 flex flex-col group",
         holographicStyle,
         isRare && "animate-pulse-border-rare",
+        isFounders && "border-2 border-yellow-400/50 shadow-yellow-400/20 hover:shadow-yellow-400/40 animate-pulse-border-founders",
         className
       )}
     >
@@ -144,5 +146,3 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
 }
 
 export const MechaCard = React.memo(MechaCardComponent);
-
-    
