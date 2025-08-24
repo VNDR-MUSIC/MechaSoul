@@ -36,7 +36,7 @@ const founderMechasRawData: Array<Omit<Mecha, 'qrCodeUrl' | 'createdAt' | 'updat
     backstory: "The first of the Johnson brothers' masterpieces, Aegis Prime is piloted by the eldest, Brentwood. It embodies his quiet strength, unwavering resolve, and protective nature over the tournament his family built. This Mecha is the ultimate defender, a testament to Brentwood's dedication to fair play and the integrity of the Tournament, standing as the gatekeeper against all who would challenge its honor.",
     designPhilosophy: "To stand as an unyielding bulwark against all challengers, a beacon of tactical superiority and the ultimate test of a contender's might. Its design prioritizes defense and resilience above all else, forcing opponents to find new strategies to overcome its nigh-invincible presence.",
     stats: { power: 85, armor: 100, speed: 60, syncRate: 90, luck: 70 },
-    imageUrl: 'https://placehold.co/600x800.png',
+    imageUrl: 'https://placehold.co/600x800/FFFFFF/3B82F6?text=Aegis%0APrime',
   },
   {
     id: 'LEGACY-TRENTON-002',
@@ -47,7 +47,7 @@ const founderMechasRawData: Array<Omit<Mecha, 'qrCodeUrl' | 'createdAt' | 'updat
     backstory: "Piloted by the ambitious Trenton Johnson, the Sky Emperor is a marvel of speed and precision engineering. It reflects Trenton's bold vision, sharp intellect, and love for high-octane competition. This Mecha is designed to outmaneuver and overwhelm any opponent, a symbol of Trenton's relentless pursuit of excellence and his desire to push the boundaries of what's possible.",
     designPhilosophy: "To rule the skies with unparalleled speed and surgical striking power. Its design emphasizes agility, aerial combat prowess, and rapid, decisive engagement – a true challenge for aspiring aces who dare to look up.",
     stats: { power: 90, armor: 75, speed: 100, syncRate: 85, luck: 65 },
-    imageUrl: 'https://placehold.co/600x800.png',
+    imageUrl: 'https://placehold.co/600x800/EF4444/404040?text=Sky%0AEmperor',
   },
   {
     id: 'LEGACY-MAXWELL-003',
@@ -58,7 +58,7 @@ const founderMechasRawData: Array<Omit<Mecha, 'qrCodeUrl' | 'createdAt' | 'updat
     backstory: "The youngest Johnson brother, Maxwell, pilots the World Breaker, a Mecha that mirrors his immense creative power, boundless energy, and unyielding determination. It's a symbol of raw potential and the ability to overcome any obstacle through sheer force of will and overwhelming ingenuity. Few can withstand its onslaught, and those who do are never the same.",
     designPhilosophy: "To be an unstoppable force of nature, capable of altering the very ground it walks upon and delivering overwhelming offensive might from all ranges. A true test of endurance and power for any challenger who dares to stand in its path.",
     stats: { power: 100, armor: 95, speed: 50, syncRate: 80, luck: 75 },
-    imageUrl: 'https://placehold.co/600x800.png',
+    imageUrl: 'https://placehold.co/600x800/84CC16/78350F?text=World%0ABreaker',
   },
 ];
 

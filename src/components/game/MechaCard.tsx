@@ -36,14 +36,14 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
 
   let aiHint = "mecha gits";
   const descriptionLower = mecha.description?.toLowerCase() || "";
+  const coreClassLower = mecha.coreClass?.toLowerCase() || "";
 
   if (mecha.rarity === "Founder's Legacy") {
     if (mecha.id.includes("BRENTWOOD")) aiHint = "guardian mecha";
     else if (mecha.id.includes("TRENTON")) aiHint = "jet mecha";
     else if (mecha.id.includes("MAXWELL")) aiHint = "tank mecha";
     else aiHint = "founder legacy";
-  } else if (mecha.coreClass) {
-    const coreClassLower = mecha.coreClass.toLowerCase();
+  } else if (coreClassLower) {
     const firstWordOfCoreClass = coreClassLower.split(' ')[0];
 
     if (descriptionLower.includes("sponsor") || descriptionLower.includes("decal")) aiHint = "sponsored mecha";
