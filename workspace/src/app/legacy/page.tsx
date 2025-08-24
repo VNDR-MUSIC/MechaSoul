@@ -4,12 +4,15 @@
 import { PageTitle } from '@/components/game/PageTitle';
 import { MechaCard } from '@/components/game/MechaCard';
 import type { Mecha, Pilot } from '@/lib/types'; // Added Pilot
-import { Gift, Heart, Info, Users, Award, Sparkles, History, Briefcase, DramaMasks, MapPin, Target } from 'lucide-react'; 
+import { Gift, Heart, Info, Users, Award, Sparkles, History, Briefcase, DramaMasks, MapPin, Target, Copy, Check } from 'lucide-react'; 
 import { useRouter } from 'next/navigation';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { useState, useEffect } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder'; 
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   if (!rarity) return 50;
@@ -59,12 +62,54 @@ const founderMechasRawData: Array<Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'create
   },
 ];
 
+const webSeriesPrompt = `
+### Prompt for Generating a "MechaSoul: HyperForge Protocol" Web Series
+
+**Role:** You are an expert screenwriter specializing in mature, character-driven cyberpunk anime, in the vein of *Ghost in the Shell*, *Psycho-Pass*, and *Gundam*. Your task is to generate a script for the pilot episode of a new web series titled **"MechaSoul: HyperForge Protocol"**.
+
+**Series Logline:** In a neon-drenched future where corporate proxy wars are fought in a global Mecha tournament, a gifted but unknown pilot must climb the ranks to challenge three unbeatable champions, all while navigating a treacherous world of corporate espionage, personal vendettas, and the growing bond with their sentient machine.
+
+**Key Themes:**
+*   **The Ghost in the Machine:** The symbiotic relationship between pilot and Mecha. Is the Mecha just a tool, or does it develop its own "soul"?
+*   **Legacy and Ambition:** The weight of living up to a visionary's dream versus forging one's own path.
+*   **Corporate Dystopia:** How technology and entertainment are used as tools for corporate power and influence.
+*   **Humanity vs. Progress:** Exploring the ethical lines of cybernetic enhancement, AI consciousness, and mechanized warfare disguised as sport.
+
+**Core Elements & Setting:**
+*   **The HyperForge Tournament:** The global stage. It's a dazzling, high-stakes spectacle held in the futuristic metropolis of **Neo-Kyoto** (year 2242).
+*   **The Champions (The Antagonists to Overcome):** The legendary **Johnson Brothers**, who created the tournament and pilot the god-tier "Founder's Legacy" Mechas.
+    *   **Brentwood:** The eldest, the stoic defender. Pilots the fortress-like **Aegis Prime**. He represents tradition and unbreakable will.
+    *   **Trenton:** The ambitious aerial ace. Pilots the hypersonic **Sky Emperor**. He represents progress and ruthless efficiency.
+    *   **Maxwell:** The youngest, the powerhouse creator. Pilots the devastating **World Breaker**. He represents raw, untamed potential.
+*   **The Factions:**
+    *   **Mega-Corporations:** **CyberDyne Systems** (ruthless efficiency), **Trident Corp** (naval/aquatic tech), and the mysterious **Oni Industries** (rumored to push ethical boundaries with their tech). They use teams as pawns.
+    *   **Sponsored Teams:** The noble **Solaris Sentinels** (fighting for a sustainable future) and their rivals, the aggressive **Crimson Syndicate** (a tech cult obsessed with pushing Mechas to their absolute limits).
+*   **Protagonist (To be created by you):** Create a compelling protagonist. Give them a unique background, a strong motivation for entering the tournament, and a distinct piloting style. Examples:
+    *   A rookie pilot from the slums with a natural, almost psychic connection to their jury-rigged Mecha.
+    *   A disgraced ex-corporate pilot seeking redemption.
+    *   A brilliant engineer who built their own Mecha from scratch to prove a point.
+
+**Instructions for the Pilot Episode Script (Titled: "The Spark"):**
+1.  **Opening Scene (The Hook):** Start *in media res* with a visceral, high-energy HyperForge battle. Showcase a mid-tier battle between two established teams (e.g., Solaris Sentinels vs. Crimson Syndicate). Use this to establish the stakes, the spectacle, and the brutality of the tournament.
+2.  **Introduce the Protagonist:** Cut from the high-octane battle to our protagonist's humble reality. Show, don't just tell, their motivation. Are they watching the battle on a flickering screen? Are they working in a grimy workshop, perfecting their Mecha? Establish their desire to enter the HyperForge.
+3.  **The Inciting Incident:** The protagonist gets their chance. They acquire a forging pass, win a local qualifier, or are scouted by a minor team manager. This is their entry ticket into the big leagues.
+4.  **Introduce the World:** Through the protagonist's journey to the main arena in Neo-Kyoto, reveal the world. Show the massive corporate billboards, the fan culture surrounding the pilots, and the stark contrast between the glittering towers and the industrial underbelly.
+5.  **The First Challenge:** The episode should culminate in the protagonist's first official, low-stakes qualifying match. It shouldn't be against a champion, but against another hungry rookie. This is where we see their unique bond with their Mecha and their signature piloting style for the first time.
+6.  **The Climax/Tease:** End the episode with a glimpse of the champions. As the protagonist celebrates their minor victory, have them see one of the Johnson brothers—Brentwood, Trenton, or Maxwell—either on a giant screen or in person. The champion should appear untouchable, god-like. The final shot should be the protagonist looking up at them, a look of awe and fierce determination in their eyes. This sets up the series' central goal.
+
+**Dialogue Style:** Keep dialogue sharp, purposeful, and reflective of the cyberpunk setting. Mix technical jargon with personal, character-driven conversations.
+
+**Output Format:** Standard screenplay format (Scene Heading, Action, Character, Dialogue).
+`;
+
 
 export default function LegacyPage() {
   const router = useRouter();
+  const { toast } = useToast();
   const [selectedMecha, setSelectedMecha] = useState<Mecha | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [legacyMechas, setLegacyMechas] = useState<Mecha[]>([]);
+  const [isCopied, setIsCopied] = useState(false);
 
   useEffect(() => {
     const now = new Date(); // Use a consistent Date object or ISO string
@@ -85,6 +130,16 @@ export default function LegacyPage() {
     }));
     setLegacyMechas(processedFounderMechas);
   }, []);
+
+  const handleCopyPrompt = () => {
+    navigator.clipboard.writeText(webSeriesPrompt.trim());
+    toast({
+      title: "Prompt Copied!",
+      description: "The web series prompt has been copied to your clipboard.",
+    });
+    setIsCopied(true);
+    setTimeout(() => setIsCopied(false), 2000);
+  };
 
 
   const viewMechaDetails = (mecha: Mecha) => {
@@ -138,7 +193,7 @@ export default function LegacyPage() {
         <div className="grid md:grid-cols-2 gap-8 my-10 items-start">
             <div className="space-y-4 p-4 rounded-lg bg-card/40 border border-border/50">
                 <h4 className="font-headline text-xl text-accent flex items-center gap-2"><Briefcase className="h-6 w-6"/>The Corporate Shadow War</h4>
-                <p>Mega-corporations like <strong className="text-foreground">CyberDyne Systems</strong>, <strong className="text-foreground">Trident Corp</strong>, and the elusive <strong className="text-foreground">Oni Industries</strong> pour billions into their sponsored teams. For them, HyperForge is the ultimate R&amp;D lab and marketing stage. Victory means technological supremacy, lucrative military contracts, and global influence. Their pilots are often bound by iron-clad contracts, their Mechas testbeds for experimental and sometimes ethically dubious technology. Espionage, sabotage, and poaching top pilots are common tactics in this high-stakes game of corporate chess.
+                <p>Mega-corporations like <strong className="text-foreground">CyberDyne Systems</strong>, <strong className="text-foreground">Trident Corp</strong>, and the elusive <strong className="text-foreground">Oni Industries</strong> pour billions into their sponsored teams. For them, HyperForge is the ultimate R&D lab and marketing stage. Victory means technological supremacy, lucrative military contracts, and global influence. Their pilots are often bound by iron-clad contracts, their Mechas testbeds for experimental and sometimes ethically dubious technology. Espionage, sabotage, and poaching top pilots are common tactics in this high-stakes game of corporate chess.
                 </p>
             </div>
             <div className="space-y-4 p-4 rounded-lg bg-card/40 border border-border/50">
@@ -178,6 +233,30 @@ export default function LegacyPage() {
           </AlertDescription>
         </Alert>
       )}
+
+      <section className="max-w-5xl mx-auto space-y-6 mt-16">
+        <Card className="bg-card/70 backdrop-blur-md">
+            <CardHeader>
+                <CardTitle className="font-headline text-2xl flex items-center gap-3">
+                    <Sparkles className="text-accent" /> For Creators: Web Series Prompt
+                </CardTitle>
+                <CardDescription>
+                    Use this detailed prompt with a generative AI text model to create a script for a web series based on the MechaSoul universe.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <pre className="text-xs bg-muted/50 p-4 rounded-md overflow-x-auto max-h-[300px] text-foreground/80 whitespace-pre-wrap font-sans">
+                    {webSeriesPrompt.trim()}
+                </pre>
+            </CardContent>
+            <CardFooter>
+                 <Button onClick={handleCopyPrompt} variant="outline">
+                    {isCopied ? <Check className="mr-2 h-4 w-4 text-green-500" /> : <Copy className="mr-2 h-4 w-4" />}
+                    {isCopied ? 'Copied!' : 'Copy Prompt'}
+                </Button>
+            </CardFooter>
+        </Card>
+      </section>
       
       <section className="prose prose-invert prose-lg max-w-4xl mx-auto text-muted-foreground space-y-6 mt-16">
         <div className="border-t-2 border-primary pt-8 text-center">
