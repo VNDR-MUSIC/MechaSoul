@@ -24,8 +24,18 @@ export function Chatbot() {
   const [isPending, startTransition] = useTransition();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const chatVideoRef = useRef<HTMLVideoElement>(null);
+
+  const videoUrl = "https://adilo.bigcommand.com/a72bb922-ffa8-44d9-9d44-6ca122d078fc.mp4";
 
   const handleToggle = () => setIsOpen(prev => !prev);
+
+  useEffect(() => {
+    if (isOpen) {
+      chatVideoRef.current?.play().catch(e => console.error("Chat background video failed to play:", e));
+    }
+  }, [isOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,9 +55,8 @@ export function Chatbot() {
         toast({
           variant: "destructive",
           title: "Chatbot Error",
-          description: "Could not get a response from the Game Master.",
+          description: "Could not get a response from Symbi.",
         });
-        // Optionally add the error message back to the chat
         const errorMessage: Message = { id: uuidv4(), role: 'assistant', content: "I'm sorry, I encountered an error and can't respond right now." };
         setMessages(prev => [...prev, errorMessage]);
       }
@@ -56,7 +65,6 @@ export function Chatbot() {
   
   useEffect(() => {
     if (scrollAreaRef.current) {
-        // A hack to make TS happy with the ref type from shadcn's ScrollArea
         const viewport = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
         if (viewport) {
             viewport.scrollTop = viewport.scrollHeight;
@@ -68,19 +76,41 @@ export function Chatbot() {
   return (
     <>
       <div className="fixed bottom-6 right-6 z-50">
-        <Button onClick={handleToggle} size="icon" className="rounded-full w-14 h-14 bg-primary hover:bg-primary/90 shadow-lg">
-          {isOpen ? <X className="h-6 w-6" /> : <MessageSquare className="h-6 w-6" />}
-        </Button>
+        <button 
+          onClick={handleToggle} 
+          className="rounded-full w-16 h-16 bg-primary hover:bg-primary/90 shadow-lg flex items-center justify-center overflow-hidden border-2 border-accent"
+          aria-label="Toggle Chatbot"
+        >
+          <video
+            ref={videoRef}
+            src={videoUrl}
+            autoPlay
+            loop
+            muted
+            playsInline
+            className="absolute w-full h-full object-cover"
+          />
+        </button>
       </div>
 
       <div
         className={cn(
-          "fixed bottom-24 right-6 z-50 w-[calc(100vw-3rem)] max-w-md h-[70vh] max-h-[600px] bg-card/80 backdrop-blur-xl border border-border rounded-xl shadow-2xl flex flex-col transition-all duration-300 ease-in-out",
+          "fixed bottom-24 right-6 z-50 w-[calc(100vw-3rem)] max-w-md h-[70vh] max-h-[600px] bg-card/80 backdrop-blur-xl border border-border rounded-xl shadow-2xl flex flex-col transition-all duration-300 ease-in-out overflow-hidden",
           isOpen ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10 pointer-events-none'
         )}
       >
-        <header className="flex items-center justify-between p-4 border-b">
-          <h3 className="font-headline text-lg flex items-center gap-2"><Bot className="text-primary" /> MechaSoul Game Master</h3>
+        <video
+            ref={chatVideoRef}
+            src={videoUrl}
+            autoPlay
+            loop
+            muted
+            playsInline
+            className="absolute top-0 left-0 w-full h-full object-cover -z-10 opacity-10"
+        />
+
+        <header className="flex items-center justify-between p-4 border-b bg-black/30">
+          <h3 className="font-headline text-lg flex items-center gap-2"><Bot className="text-primary" /> Symbi Support</h3>
           <Button variant="ghost" size="icon" onClick={handleToggle}><X className="h-4 w-4" /></Button>
         </header>
 
@@ -88,8 +118,8 @@ export function Chatbot() {
           <div className="space-y-4">
              <div className="flex items-start gap-3">
                 <div className="p-2 bg-primary/20 rounded-full"><Bot className="h-5 w-5 text-primary" /></div>
-                <div className="bg-muted p-3 rounded-lg rounded-tl-none max-w-[85%]">
-                    <p className="text-sm">Welcome! I am the MechaSoul Game Master. Ask me anything about the game's lore, mechanics, or features.</p>
+                <div className="bg-muted/80 p-3 rounded-lg rounded-tl-none max-w-[85%]">
+                    <p className="text-sm">Hello! I'm Symbi, your guide to the MechaSoul universe. Ask me anything about the game, and I'll do my best to help!</p>
                 </div>
             </div>
             {messages.map((message) => (
@@ -104,10 +134,10 @@ export function Chatbot() {
                 <div
                   className={cn(
                     "p-3 rounded-lg max-w-[85%]",
-                    message.role === 'user' ? 'bg-primary text-primary-foreground rounded-br-none' : 'bg-muted rounded-tl-none'
+                    message.role === 'user' ? 'bg-primary text-primary-foreground rounded-br-none' : 'bg-muted/80 rounded-tl-none'
                   )}
                 >
-                  <p className="text-sm">{message.content}</p>
+                  <p className="text-sm whitespace-pre-wrap">{message.content}</p>
                 </div>
                 {message.role === 'user' && <div className="p-2 bg-muted/50 rounded-full"><User className="h-5 w-5" /></div>}
               </div>
@@ -115,7 +145,7 @@ export function Chatbot() {
              {isPending && (
                 <div className="flex items-start gap-3">
                     <div className="p-2 bg-primary/20 rounded-full"><Bot className="h-5 w-5 text-primary" /></div>
-                    <div className="bg-muted p-3 rounded-lg rounded-tl-none max-w-[85%]">
+                    <div className="bg-muted/80 p-3 rounded-lg rounded-tl-none max-w-[85%]">
                         <Loader2 className="h-5 w-5 animate-spin" />
                     </div>
                 </div>
@@ -123,13 +153,13 @@ export function Chatbot() {
           </div>
         </ScrollArea>
 
-        <footer className="p-4 border-t">
+        <footer className="p-4 border-t bg-black/30">
           <form onSubmit={handleSubmit} className="flex items-center gap-2">
             <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about Mechas, Pilots, Lore..."
-              className="flex-grow resize-none min-h-0"
+              placeholder="Ask Symbi anything..."
+              className="flex-grow resize-none min-h-0 bg-background/70"
               rows={1}
               disabled={isPending}
               onKeyDown={(e) => {
