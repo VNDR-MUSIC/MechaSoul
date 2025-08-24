@@ -1,19 +1,17 @@
 
-'use server';
-
 import { z } from 'zod';
 import type { Timestamp, FieldValue } from 'firebase/firestore';
 import type { TextToSpeechInput as GoogleTtsInput, TextToSpeechOutput as GoogleTtsOutput } from '@/ai/flows/google-tts-helpers';
 
 
-export const SpeciesEnum = z.enum(['Human', 'Alien Humanoid', 'AI Construct']);
-export type Species = z.infer<typeof SpeciesEnum>;
+export const SpeciesEnumSchema = z.enum(['Human', 'Alien Humanoid', 'AI Construct']);
+export type Species = z.infer<typeof SpeciesEnumSchema>;
 
-export const PilotSexEnum = z.enum(['Male', 'Female', 'Non-binary', 'Unspecified']);
-export type PilotSex = z.infer<typeof PilotSexEnum>;
+export const PilotSexEnumSchema = z.enum(['Male', 'Female', 'Non-binary', 'Unspecified']);
+export type PilotSex = z.infer<typeof PilotSexEnumSchema>;
 
-export const StatBoostTypeEnum = z.enum(['Power', 'Armor', 'Speed', 'SyncRate', 'Luck', 'None']);
-export type StatBoostType = z.infer<typeof StatBoostTypeEnum>;
+export const StatBoostTypeEnumSchema = z.enum(['Power', 'Armor', 'Speed', 'SyncRate', 'Luck', 'None']);
+export type StatBoostType = z.infer<typeof StatBoostTypeEnumSchema>;
 
 export interface UserProfileData {
   uid: string;

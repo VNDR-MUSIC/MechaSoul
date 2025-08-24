@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useTransition } from 'react';
@@ -13,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Loader2, UserPlus, AlertTriangle, Sparkles } from 'lucide-react';
 import { generatePilot } from '@/lib/actions';
 import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, PilotSex } from '@/lib/types';
-import { PilotSexEnum, SpeciesEnum } from '@/lib/types';
+import { PilotSexEnumSchema, SpeciesEnumSchema } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
@@ -27,8 +28,8 @@ const CUSTOM_PILOT_COST = 3; // VSD Lite
 const formSchema = z.object({
   pilotDescription: z.string().min(10, "Description must be at least 10 characters.").max(500, "Description cannot exceed 500 characters."),
   pilotNameSuggestion: z.string().optional(),
-  speciesPreference: z.enum([...SpeciesEnum.options, 'Any']).default('Any'),
-  sexPreference: z.enum([...PilotSexEnum.options, 'Any']).default('Any'),
+  speciesPreference: z.enum([...SpeciesEnumSchema.options, 'Any']).default('Any'),
+  sexPreference: z.enum([...PilotSexEnumSchema.options, 'Any']).default('Any'),
 });
 
 type CustomPilotForgeFormValues = z.infer<typeof formSchema>;
@@ -177,7 +178,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Any">Any (Let AI Choose)</SelectItem>
-                  {SpeciesEnum.options.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  {SpeciesEnumSchema.options.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -193,7 +194,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Any">Any (Let AI Choose)</SelectItem>
-                  {PilotSexEnum.options.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  {PilotSexEnumSchema.options.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

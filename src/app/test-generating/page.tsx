@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useTransition } from 'react';
@@ -40,7 +41,7 @@ import type {
     Species,
     PilotSex
 } from '@/lib/types';
-import { PilotSexEnum, SpeciesEnum } from '@/lib/types';
+import { PilotSexEnumSchema, SpeciesEnumSchema } from '@/lib/types';
 
 
 export default function TestGeneratingPage() {
@@ -149,7 +150,7 @@ export default function TestGeneratingPage() {
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                         <SelectItem value="Any">Any</SelectItem>
-                        {SpeciesEnum.options.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                        {SpeciesEnumSchema.options.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                     </SelectContent>
                 </Select>
              </div>
@@ -159,7 +160,7 @@ export default function TestGeneratingPage() {
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                         <SelectItem value="Any">Any</SelectItem>
-                        {PilotSexEnum.options.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                        {PilotSexEnumSchema.options.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                     </SelectContent>
                 </Select>
              </div>

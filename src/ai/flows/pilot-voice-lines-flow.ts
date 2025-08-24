@@ -12,12 +12,12 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import { generateAudioFromText } from './google-tts-helpers';
-import { SpeciesEnum, PilotSexEnum, type PilotSex, type Species } from '@/lib/types';
+import { type PilotSex, type Species, SpeciesEnumSchema, PilotSexEnumSchema } from '@/lib/types';
 
 const PilotVoiceLinesInputSchema = z.object({
   pilotName: z.string().describe('The name of the pilot.'),
-  pilotSpecies: SpeciesEnum.describe('The species of the pilot.'),
-  pilotSex: PilotSexEnum.describe("The sex/gender of the pilot, used for voice selection."),
+  pilotSpecies: SpeciesEnumSchema.describe('The species of the pilot.'),
+  pilotSex: PilotSexEnumSchema.describe("The sex/gender of the pilot, used for voice selection."),
   pilotDescription: z.string().describe('A brief description or backstory of the pilot to inspire the narrative.'),
 });
 export type PilotVoiceLinesInput = z.infer<typeof PilotVoiceLinesInputSchema>;
