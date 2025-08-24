@@ -267,7 +267,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
   const isOwner = user && user.uid === currentMecha.userId;
 
   return (
-    <>
+    <TooltipProvider>
     <Sheet open={isOpen} onOpenChange={(openState) => {
       onOpenChange(openState, currentMecha || undefined); // Pass current state on close
     }}>
@@ -300,9 +300,14 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
               </Badge>
             </div>
             <SheetTitle className="font-headline text-3xl text-primary">{currentMecha.name}</SheetTitle>
-             <p className="text-sm font-mono text-red-400/90 flex items-center gap-1" title="Serial Number">
-               <Fingerprint size={14} />{currentMecha.id}
-            </p>
+             <Tooltip>
+                <TooltipTrigger asChild>
+                    <p className="text-sm font-mono text-red-400/90 flex items-center gap-1 cursor-help">
+                      <Fingerprint size={14} />{currentMecha.id}
+                    </p>
+                </TooltipTrigger>
+                <TooltipContent><p>Unique Serial Number</p></TooltipContent>
+             </Tooltip>
             <SheetDescription className="text-base text-muted-foreground flex items-center gap-2 pt-1">
               <Cpu size={18} /> {currentMecha.coreClass}
             </SheetDescription>
@@ -493,29 +498,27 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
 
             <div>
               <h4 className="font-semibold text-lg mb-2 text-foreground">QR Code & Sharing</h4>
-              <TooltipProvider>
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <div className="flex justify-center p-2 bg-white rounded-md w-32 h-32 mx-auto shadow-md">
-                           <Link href={`/battle?challengeMechaId=${currentMecha.id}`} className="cursor-pointer">
-                              <div className="w-full h-full relative">
-                                  <Image
-                                      src={currentMecha.qrCodeUrl!}
-                                      alt={`${currentMecha.name} QR Code`}
-                                      fill
-                                      sizes="128px"
-                                      style={{objectFit: 'contain'}}
-                                      data-ai-hint="qr code"
-                                  />
-                              </div>
-                           </Link>
-                        </div>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                        <p>Challenge this Mecha in the Battle Hub</p>
-                    </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
+              <Tooltip>
+                  <TooltipTrigger asChild>
+                      <div className="flex justify-center p-2 bg-white rounded-md w-32 h-32 mx-auto shadow-md">
+                         <Link href={`/battle?challengeMechaId=${currentMecha.id}`} className="cursor-pointer">
+                            <div className="w-full h-full relative">
+                                <Image
+                                    src={currentMecha.qrCodeUrl!}
+                                    alt={`${currentMecha.name} QR Code`}
+                                    fill
+                                    sizes="128px"
+                                    style={{objectFit: 'contain'}}
+                                    data-ai-hint="qr code"
+                                />
+                            </div>
+                         </Link>
+                      </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                      <p>Challenge this Mecha in the Battle Hub</p>
+                  </TooltipContent>
+              </Tooltip>
               <div className="mt-4 flex flex-col sm:flex-row gap-2 justify-center">
                 <Button variant="outline" onClick={handleShareOnX} className="flex-1">
                   <Twitter className="mr-2 h-4 w-4 text-[#1DA1F2]" />
@@ -553,6 +556,6 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
             onListingUpdate={onListingUpdate}
         />
     )}
-    </>
+    </TooltipProvider>
   );
 }

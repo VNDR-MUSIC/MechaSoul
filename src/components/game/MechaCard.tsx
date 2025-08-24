@@ -104,6 +104,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
   };
 
   return (
+     <TooltipProvider>
     <Card
       className={cn(
         "bg-card/70 backdrop-blur-md shadow-xl hover:shadow-primary/30 transition-all duration-300 flex flex-col group border-2 border-transparent",
@@ -140,19 +141,24 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
         <CardTitle className="font-headline text-xl truncate text-primary group-hover:text-accent transition-colors">
           <Link href={`/mechas/${mecha.id}`} onClick={onViewDetails ? handleViewDetails : undefined}>{mecha.name}</Link>
         </CardTitle>
-        <p className="text-[0.65rem] font-mono text-red-400/80 flex items-center gap-1 mt-0.5" title="Serial Number">
-          <Fingerprint size={11} />{mecha.id}
-        </p>
-        <TooltipProvider>
-           <Tooltip>
-                <TooltipTrigger asChild>
-                    <CardDescription className="text-sm text-muted-foreground flex items-center gap-2 mt-1 cursor-help">
-                      <Cpu size={14} /> {mecha.coreClass}
-                    </CardDescription>
-                </TooltipTrigger>
-                <MechaClassTooltip />
-           </Tooltip>
-        </TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <p className="text-[0.65rem] font-mono text-red-400/80 flex items-center gap-1 mt-0.5 cursor-help" >
+              <Fingerprint size={11} />{mecha.id}
+            </p>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>Unique Serial Number</p>
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+              <CardDescription className="text-sm text-muted-foreground flex items-center gap-2 mt-1 cursor-help">
+                <Cpu size={14} /> {mecha.coreClass}
+              </CardDescription>
+          </TooltipTrigger>
+          <MechaClassTooltip />
+        </Tooltip>
 
          {mecha.pilot && (
           <p className="text-xs text-accent flex items-center gap-1 mt-1">
@@ -166,9 +172,18 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
         </p>
         {mecha.stats && (
           <div className="grid grid-cols-3 gap-2 text-xs">
-            <div className="flex items-center gap-1" title="Power"><Zap size={12} className="text-red-400"/> {mecha.stats.power}</div>
-            <div className="flex items-center gap-1" title="Armor"><Shield size={12} className="text-blue-400"/> {mecha.stats.armor}</div>
-            <div className="flex items-center gap-1" title="Speed"><BarChartBig size={12} className="text-green-400"/> {mecha.stats.speed}</div>
+            <Tooltip>
+              <TooltipTrigger asChild><div className="flex items-center gap-1 cursor-help"><Zap size={12} className="text-red-400"/> {mecha.stats.power}</div></TooltipTrigger>
+              <TooltipContent><p>Power</p></TooltipContent>
+            </Tooltip>
+             <Tooltip>
+              <TooltipTrigger asChild><div className="flex items-center gap-1 cursor-help"><Shield size={12} className="text-blue-400"/> {mecha.stats.armor}</div></TooltipTrigger>
+              <TooltipContent><p>Armor</p></TooltipContent>
+            </Tooltip>
+             <Tooltip>
+              <TooltipTrigger asChild><div className="flex items-center gap-1 cursor-help"><BarChartBig size={12} className="text-green-400"/> {mecha.stats.speed}</div></TooltipTrigger>
+              <TooltipContent><p>Speed</p></TooltipContent>
+            </Tooltip>
           </div>
         )}
       </CardContent>
@@ -180,6 +195,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
         </Button>
       </CardFooter>
     </Card>
+    </TooltipProvider>
   );
 }
 

@@ -296,10 +296,12 @@ export default function ProfilePage() {
               <div className="flex flex-col sm:flex-row gap-4">
                  <Tooltip>
                     <TooltipTrigger asChild>
-                        <Button onClick={handleGenerateQrCode} disabled={isGeneratingQr || !user || totalItems === 0} className="flex-1">
+                      <div className="flex-1">
+                        <Button onClick={handleGenerateQrCode} disabled={isGeneratingQr || !user || totalItems === 0} className="w-full">
                             {isGeneratingQr ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <DownloadCloud className="mr-2 h-5 w-5" />}
                             Export Hangar to QR
                         </Button>
+                      </div>
                     </TooltipTrigger>
                     {totalItems === 0 && <TooltipContent><p>You must have at least one Mecha or Pilot to export.</p></TooltipContent>}
                  </Tooltip>
