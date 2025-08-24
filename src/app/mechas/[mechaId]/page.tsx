@@ -52,6 +52,13 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
       resolvedPilot = ensurePilotDataIntegrity(foundPilot);
     }
   }
+  
+  const toDate = (ts: any): string | null => {
+    if (!ts) return null;
+    if (ts.toDate) return ts.toDate().toISOString();
+    if (ts._seconds) return new Date(ts._seconds * 1000).toISOString();
+    return ts;
+  };
 
   return {
     ...mecha,
@@ -64,8 +71,8 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
     marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
     voiceLines: mecha.voiceLines || undefined,
     stats: mecha.stats || defaultStats,
-    createdAt: mecha.createdAt,
-    updatedAt: mecha.updatedAt,
+    createdAt: toDate(mecha.createdAt),
+    updatedAt: toDate(mecha.updatedAt),
   };
 };
 

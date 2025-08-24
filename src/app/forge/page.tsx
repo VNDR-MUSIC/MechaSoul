@@ -32,6 +32,25 @@ const MAX_GALLERY_ITEMS = 12;
 // For local storage immediate display (can be supplementary to Firestore)
 const LAST_FORGED_PILOT_KEY = 'lastForgedPilot';
 
+const toDate = (ts: any): string | null => {
+    if (!ts) return null;
+    if (ts.toDate) return ts.toDate().toISOString();
+    if (ts._seconds) return new Date(ts._seconds * 1000).toISOString();
+    return ts;
+};
+
+const ensureMechaDataIntegrity = (mechaData: any): Mecha => ({
+  ...mechaData,
+  createdAt: toDate(mechaData.createdAt),
+  updatedAt: toDate(mechaData.updatedAt),
+});
+
+const ensurePilotDataIntegrity = (pilotData: any): Pilot => ({
+    ...pilotData,
+    createdAt: toDate(pilotData.createdAt),
+    updatedAt: toDate(pilotData.updatedAt),
+});
+
 
 export default function ForgePage() {
   const [forgeType, setForgeType] = useState<'mecha' | 'pilot'>('mecha');
@@ -69,13 +88,13 @@ export default function ForgePage() {
 
       const [mechaSnapshots, pilotSnapshots] = await Promise.all([getDocs(mechasQuery), getDocs(pilotsQuery)]);
 
-      const mechas: Mecha[] = mechaSnapshots.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() } as Mecha));
-      const pilots: Pilot[] = pilotSnapshots.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() } as Pilot));
+      const mechas: Mecha[] = mechaSnapshots.docs.map(docSnap => ensureMechaDataIntegrity({ id: docSnap.id, ...docSnap.data() }));
+      const pilots: Pilot[] = pilotSnapshots.docs.map(docSnap => ensurePilotDataIntegrity({ id: docSnap.id, ...docSnap.data() }));
       
       const allItems = [...mechas, ...pilots].sort((a,b) => {
-        const dateA = a.createdAt && (a.createdAt as Timestamp).toDate ? (a.createdAt as Timestamp).toDate() : new Date(0);
-        const dateB = b.createdAt && (b.createdAt as Timestamp).toDate ? (b.createdAt as Timestamp).toDate() : new Date(0);
-        return dateB.getTime() - dateA.getTime();
+        const dateA = a.createdAt && new Date(a.createdAt as string).getTime() || 0;
+        const dateB = b.createdAt && new Date(b.createdAt as string).getTime() || 0;
+        return dateB - dateA;
       });
       
       setGalleryItems(allItems.slice(0, MAX_GALLERY_ITEMS));

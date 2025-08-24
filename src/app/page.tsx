@@ -66,6 +66,13 @@ const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   }
 };
 
+const toDate = (ts: any): string | null => {
+    if (!ts) return null;
+    if (ts.toDate) return ts.toDate().toISOString();
+    if (ts._seconds) return new Date(ts._seconds * 1000).toISOString();
+    return ts;
+};
+
 const ensureMechaDataIntegrity = (mechaData: any): Mecha => {
   const mecha = { ...mechaData } as Mecha;
   return {
@@ -77,8 +84,8 @@ const ensureMechaDataIntegrity = (mechaData: any): Mecha => {
     battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
     marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
     stats: mecha.stats || { power: 50, armor: 50, speed: 50, syncRate: 50, luck: 50}, 
-    createdAt: mecha.createdAt, // Keep Firestore timestamp
-    updatedAt: mecha.updatedAt,
+    createdAt: toDate(mecha.createdAt),
+    updatedAt: toDate(mecha.updatedAt),
   };
 };
 
@@ -90,8 +97,8 @@ const ensurePilotDataIntegrity = (pilotData: any): Pilot => {
     backstory: pilot.backstory || "A skilled operative.",
     pronouns: pilot.pronouns || undefined,
     voiceLines: pilot.voiceLines || undefined,
-    createdAt: pilot.createdAt, // Keep Firestore timestamp
-    updatedAt: pilot.updatedAt,
+    createdAt: toDate(pilot.createdAt),
+    updatedAt: toDate(pilot.updatedAt),
   };
 };
 
