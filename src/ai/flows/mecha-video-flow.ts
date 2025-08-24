@@ -16,21 +16,8 @@ import { adminStorage } from '@/ai/firebase-admin';
 import { v4 as uuidv4 } from 'uuid';
 import { Readable } from 'stream';
 import { Buffer } from 'buffer';
-
-
-export const GenerateMechaVideoInputSchema = z.object({
-  mechaId: z.string().describe("The unique ID of the Mecha."),
-  mechaName: z.string().describe("The name of the Mecha."),
-  mechaDescription: z.string().describe("A detailed description of the Mecha to guide the animation."),
-  mechaImageUrl: z.string().url().describe("The public URL of the Mecha's static image."),
-});
-export type GenerateMechaVideoInput = z.infer<typeof GenerateMechaVideoInputSchema>;
-
-export const GenerateMechaVideoOutputSchema = z.object({
-  videoUrl: z.string().url().describe('Public URL of the generated video in Firebase Storage.'),
-});
-export type GenerateMechaVideoOutput = z.infer<typeof GenerateMechaVideoOutputSchema>;
-
+import type { GenerateMechaVideoInput, GenerateMechaVideoOutput } from '@/lib/types';
+import { GenerateMechaVideoInputSchema, GenerateMechaVideoOutputSchema } from '@/lib/types';
 
 /**
  * Fetches an image from a public URL and returns it as a Base64 encoded data URI.

@@ -5,41 +5,20 @@
  * and converting it to audio using Google's TTS model.
  *
  * @exports generatePilotVoiceLines - An async function to generate a custom narrative and audio for a Pilot.
- * @exports PilotVoiceLinesInput - The input type for the generatePilotVoiceLines function.
- * @exports PilotVoiceLinesOutput - The output type, containing narrative audio data URI and text.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import { generateAudioFromText } from './google-tts-helpers';
-import { type PilotSex, type Species } from '@/lib/types';
+import { type PilotSex, type Species, PilotVoiceLinesInputSchema, PilotVoiceLinesOutputSchema } from '@/lib/types';
 
-// Schemas are defined locally now
-const SpeciesEnumSchema = z.enum(['Human', 'Alien Humanoid', 'AI Construct']);
-const PilotSexEnumSchema = z.enum(['Male', 'Female', 'Non-binary', 'Unspecified']);
-
-const PilotVoiceLinesInputSchema = z.object({
-  pilotName: z.string().describe('The name of the pilot.'),
-  pilotSpecies: SpeciesEnumSchema.describe('The species of the pilot.'),
-  pilotSex: PilotSexEnumSchema.describe("The sex/gender of the pilot, used for voice selection."),
-  pilotDescription: z.string().describe('A brief description or backstory of the pilot to inspire the narrative.'),
-});
-export type PilotVoiceLinesInput = z.infer<typeof PilotVoiceLinesInputSchema>;
 
 const PilotNarrativeTextOutputSchema = z.object({
     narrativeText: z.string().describe("A short, engaging narrative or monologue from the pilot's perspective (30-60 words)."),
     commsEffectDescription: z.string().describe("A brief description of a suitable communications sound effect for this pilot (e.g., 'Slight static, clear channel', 'AI voice filter, synthesized tones', 'Alien clicks, translated')."),
 });
 
-// Output type matches PilotVoiceLinesOutput in src/lib/types.ts
-const PilotVoiceLinesOutputSchema = z.object({
-  pilotNarrativeAudioUrl: z.string().url().describe("Data URI for pilot narrative audio."),
-  commsEffectDescription: z.string().describe("Textual description of the suggested comms effect."),
-});
-export type PilotVoiceLinesOutput = z.infer<typeof PilotVoiceLinesOutputSchema>;
-
-
-export async function generatePilotVoiceLines(input: PilotVoiceLinesInput): Promise<PilotVoiceLinesOutput> {
+export async function generatePilotVoiceLines(input: z.infer<typeof PilotVoiceLinesInputSchema>): Promise<z.infer<typeof PilotVoiceLinesOutputSchema>> {
   return pilotNarrativeFlow(input);
 }
 

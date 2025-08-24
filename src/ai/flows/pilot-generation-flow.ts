@@ -4,53 +4,23 @@
  * @fileOverview A flow for generating Pilot characters for Mecha Soul using AI.
  *
  * - generatePilotCharacter - An async function that handles the Pilot generation process.
- * - PilotGenerationInput (imported from types) - The input type for the generatePilotCharacter function.
- * - PilotGenerationOutput (imported from types) - The return type for the generatePilotCharacter function.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import type { PilotGenerationInput as PilotGenInputType, PilotGenerationOutput as PilotGenOutputType } from '@/lib/types';
-import { type Species, type PilotSex, type StatBoostType } from '@/lib/types';
+import { type PilotGenerationInput, type PilotGenerationOutput, PilotGenerationInputSchema, PilotGenerationOutputSchema } from '@/lib/types';
 import {adminStorage} from '@/ai/firebase-admin';
 import { v4 as uuidv4 } from 'uuid';
 
-// Schemas are defined locally now
-const SpeciesEnumSchema = z.enum(['Human', 'Alien Humanoid', 'AI Construct']);
-const PilotSexEnumSchema = z.enum(['Male', 'Female', 'Non-binary', 'Unspecified']);
-const StatBoostTypeEnumSchema = z.enum(['Power', 'Armor', 'Speed', 'SyncRate', 'Luck', 'None']);
-
-
-const PilotInputSchema = z.object({
-  pilotDescription: z.string().optional().describe('A detailed description or persona for the pilot.'),
-  pilotNameSuggestion: z.string().optional().describe('A suggested name for the pilot.'),
-  speciesPreference: z.enum(['Human', 'Alien Humanoid', 'AI Construct', 'Any']).default('Any').describe('Preferred species for the pilot. "Any" allows AI choice.'),
-  sexPreference: z.enum([...PilotSexEnumSchema.options, 'Any']).default('Any').optional().describe('Preferred sex/gender for the pilot. "Any" allows AI choice.'),
-});
-
-// Output schema matches PilotGenerationOutput from types.ts
-const PilotOutputSchema = z.object({
-  name: z.string().describe('The full name of the pilot.'),
-  species: SpeciesEnumSchema.describe('The species of the pilot (Human, Alien Humanoid, or AI Construct).'),
-  sex: PilotSexEnumSchema.describe('The sex/gender of the pilot (Male, Female, Non-binary, or Unspecified).'),
-  avatarUrl: z.string().url().nullable().optional().describe('A public HTTPS URL to a portrait image of the Pilot. This could be a data URI if not uploaded, or null.'),
-  backstory: z.string().optional().describe('A brief backstory or biographical information for the pilot.'),
-  pronouns: z.string().optional().describe('The pronouns the pilot uses (e.g., She/Her, They/Them, He/Him, It/Its).'),
-  pilotTrait: z.string().describe('A key trait or specialization of the pilot (e.g., "Calm Strategist", "Reckless Daredevil", "Cybernetic Savant", "Boosts Mecha Power slightly"). This trait should hint at potential stat boosts.'),
-  boostType: StatBoostTypeEnumSchema.optional().default('None').describe("The primary Mecha stat this pilot boosts (Power, Armor, Speed, SyncRate, Luck). If 'None' or unspecified, no direct stat boost is implied from this field, rely on trait description only."),
-  boostAmount: z.number().int().min(0).max(20).optional().default(0).describe("The amount of the stat boost, if any (e.g., 5, 10, 15). Applies to the boostType. Keep boosts balanced, typically 5-10 for noticeable effects, max 20 for very specialized pilots."),
-});
-
-
-export async function generatePilotCharacter(input: PilotGenInputType): Promise<PilotGenOutputType> {
+export async function generatePilotCharacter(input: PilotGenerationInput): Promise<PilotGenerationOutput> {
   console.log('[PILOT GEN - AI ACTION] Received input:', JSON.stringify(input));
   return pilotGenerationFlow(input);
 }
 
 const pilotPrompt = ai.definePrompt({
     name: 'pilotCharacterPrompt',
-    input: { schema: PilotInputSchema },
-    output: { schema: PilotOutputSchema.omit({ avatarUrl: true }) }, // Avatar URL handled separately
+    input: { schema: PilotGenerationInputSchema },
+    output: { schema: PilotGenerationOutputSchema.omit({ avatarUrl: true }) }, // Avatar URL handled separately
     prompt: `You are a character designer for the game MechaSoul: HyperForge Protocol.
 Create a unique and compelling pilot character based on the following inputs:
 
@@ -77,8 +47,8 @@ Make the pilot distinct and memorable. If Alien Humanoid, describe unique visual
 const pilotGenerationFlow = ai.defineFlow(
   {
     name: 'pilotGenerationFlow',
-    inputSchema: PilotInputSchema,
-    outputSchema: PilotOutputSchema,
+    inputSchema: PilotGenerationInputSchema,
+    outputSchema: PilotGenerationOutputSchema,
   },
   async (input) => {
     console.log('[PILOT GEN - AI FLOW] Received input:', JSON.stringify(input));

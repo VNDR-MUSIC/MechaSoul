@@ -6,20 +6,8 @@
 
 import { ai } from '@/ai/genkit';
 import { googleAI } from '@genkit-ai/googleai';
-import { z } from 'genkit';
+import { type TextToSpeechInput, type TextToSpeechOutput, TextToSpeechInputSchema } from '@/lib/types';
 import wav from 'wav';
-
-const TextToSpeechInputSchema = z.object({
-  text: z.string().describe('The text to synthesize.'),
-  voice: z.string().optional().default('Algenib').describe('The Google prebuilt voice name to use. Defaults to "Algenib".'),
-});
-export type TextToSpeechInput = z.infer<typeof TextToSpeechInputSchema>;
-
-const TextToSpeechOutputSchema = z.object({
-  audioDataUri: z.string().url().describe('The base64 data URI of the generated audio in WAV format.'),
-});
-export type TextToSpeechOutput = z.infer<typeof TextToSpeechOutputSchema>;
-
 
 async function toWav(
   pcmData: Buffer,

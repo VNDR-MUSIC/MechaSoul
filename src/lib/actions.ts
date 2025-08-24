@@ -9,7 +9,7 @@ import { generateAudioFromText } from '@/ai/flows/google-tts-helpers';
 import { askSymbi as askSymbiFlow } from '@/ai/flows/mecha-soul-chat-flow';
 import { generateThemeVideo as generateVideoFlow, generateThemeImage as generateImageFlow } from '@/ai/flows/theme-generation-flow';
 import { generateMechaVideo as generateMechaVideoFlow } from '@/ai/flows/mecha-video-flow';
-import type { GenerateMechaVideoInput, GenerateMechaVideoOutput } from '@/ai/flows/mecha-video-flow';
+import type { GenerateMechaVideoInput, GenerateMechaVideoOutput } from './types';
 
 
 import type {

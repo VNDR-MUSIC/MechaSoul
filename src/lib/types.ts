@@ -3,12 +3,16 @@
 'use server';
 
 import type { Timestamp, FieldValue } from 'firebase/firestore';
+import { z } from 'zod';
 
 export type Species = 'Human' | 'Alien Humanoid' | 'AI Construct';
+export const SpeciesEnumSchema = z.enum(['Human', 'Alien Humanoid', 'AI Construct']);
 
 export type PilotSex = 'Male' | 'Female' | 'Non-binary' | 'Unspecified';
+export const PilotSexEnumSchema = z.enum(['Male', 'Female', 'Non-binary', 'Unspecified']);
 
 export type StatBoostType = 'Power' | 'Armor' | 'Speed' | 'SyncRate' | 'Luck' | 'None';
+export const StatBoostTypeEnumSchema = z.enum(['Power', 'Armor', 'Speed', 'SyncRate', 'Luck', 'None']);
 
 export type RevenueEventType = 'custom_forge' | 'random_forge' | 'custom_pilot' | 'random_pilot' | 'nft_mint' | 'pick_a_fight';
 
@@ -36,10 +40,11 @@ export interface RevenueEvent {
     createdAt: Timestamp | FieldValue | string;
 }
 
-export interface PilotVoiceLinesOutput {
-  pilotNarrativeAudioUrl: string;
-  commsEffectDescription: string;
-}
+export const PilotVoiceLinesOutputSchema = z.object({
+  pilotNarrativeAudioUrl: z.string().url().describe("Data URI for pilot narrative audio."),
+  commsEffectDescription: z.string().describe("Textual description of the suggested comms effect."),
+});
+export type PilotVoiceLinesOutput = z.infer<typeof PilotVoiceLinesOutputSchema>;
 
 export interface Pilot {
   id: string;
@@ -161,154 +166,116 @@ export interface LeaderboardEntry {
   playerAvatar?: string | null;
 }
 
-export interface GenerateMechaBotInput {
-  designPrompt: string;
-  botName?: string;
-}
+// AI Flow Schemas and Types
 
-export interface GenerateMechaBotOutput {
-  botImage: string | null;
-  botName: string;
-  description: string;
-  backstory: string;
-  designPhilosophy: string;
-}
+// From mecha-soul-bot-design.ts
+export const GenerateMechaBotInputSchema = z.object({
+  designPrompt: z.string().describe('A detailed description of the desired Mecha Soul Bot design.'),
+  botName: z.string().optional().describe('The name of the Mecha Soul Bot.'),
+});
+export type GenerateMechaBotInput = z.infer<typeof GenerateMechaBotInputSchema>;
 
-export interface CustomVoiceLinesInput {
-  mechaDescription: string;
-  mechaName?: string;
-}
-
-export interface CustomVoiceLinesOutput {
-  weaponSoundAudioUrl: string;
-  weaponSoundVocalizationText: string;
-}
-
-export interface PilotGenerationInput {
-  pilotDescription?: string;
-  pilotNameSuggestion?: string;
-  speciesPreference: Species | 'Any';
-  sexPreference?: PilotSex | 'Any';
-}
-
-export type PilotGenerationOutput = Omit<Pilot, 'id' | 'voiceLines' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId'> & {
-  avatarUrl?: string | null;
-  boostType?: StatBoostType;
-  boostAmount?: number;
-};
-
-export interface PilotVoiceLinesInput {
-  pilotName: string;
-  pilotSpecies: Species;
-  pilotSex: PilotSex;
-  pilotDescription: string;
-}
-
-export interface OrderBookEntry {
-  price: number;
-  size: number;
-  total?: number;
-  type: 'bid' | 'ask';
-}
-
-export interface TradeEntry {
-  id: string;
-  price: number;
-  size: number;
-  time: string;
-  side: 'buy' | 'sell';
-}
-
-export interface OpenOrderEntry {
-  id: string;
-  pair: string;
-  side: 'buy' | 'sell';
-  type: 'limit' | 'market';
-  price: number;
-  amount: number;
-  filledAmount: number;
-  status: 'open' | 'partially_filled' | 'filled' | 'cancelled';
-  createdAt: string;
-}
-
-export interface AssetBalance {
-  asset: string;
-  total: number;
-  available: number;
-  iconUrl?: string | null;
-  aiHint?: string;
-}
-
-export interface AssetPair {
-  baseAsset: string;
-  quoteAsset: string;
-  symbol: string;
-  lastPrice?: number;
-  priceChangePercent?: number;
-  high24h?: number;
-  low24h?: number;
-  volume24hBase?: number;
-  volume24hQuote?: number;
-  baseAssetIconUrl?: string | null;
-  quoteAssetIconUrl?: string | null;
-  baseAssetAiHint?: string;
-  quoteAssetAiHint?: string;
-}
-
-export interface ContractConfig {
-  mechaNftContractAddress?: string;
-  vsdTokenContractAddress?: string;
-  marketplaceContractAddress?: string;
-}
-
-export interface MarketplaceListing {
-  listingId: string;
-  mechaId: string;
-  sellerUid: string;
-  sellerWallet: string;
-  price: number;
-  listedAt: Timestamp | FieldValue;
-  status: 'active' | 'sold' | 'cancelled';
-  mechaName: string;
-  mechaImageUrl?: string | null;
-  mechaRarity: Mecha['rarity'];
-  mechaCoreClass: string;
-}
-
-export interface TextToSpeechInput {
-  text: string;
-  voice?: string;
-};
-
-export interface TextToSpeechOutput {
-  audioDataUri: string;
-};
+export const GenerateMechaBotOutputSchema = z.object({
+  botImage: z.string().url().nullable().describe('A public HTTPS URL to an image of the Mecha Soul Bot. This could be a data URI if not uploaded, or null.'),
+  botName: z.string().describe('The name of the Mecha Soul Bot (can be the input name or a generated one).'),
+  description: z.string().describe('A detailed description of the Mecha generated by AI, including visual and functional aspects. Aim for visual diversity, potentially including sponsor decals or battle wear.'),
+  backstory: z.string().describe('A compelling backstory for the Mecha generated by AI.'),
+  designPhilosophy: z.string().describe('The design philosophy behind the Mecha generated by AI. Higher rarity should imply more unique philosophy and premium appearance.'),
+});
+export type GenerateMechaBotOutput = z.infer<typeof GenerateMechaBotOutputSchema>;
 
 
-export interface GameConfig {
-    isBountyEnabled: boolean;
-    bountyCost: number;
-    bountyWinChance: number; // e.g., 0.1 for 10%
-    bountyVsdWinChance: number; // e.g., 0.7 for 70% of non-mecha wins are VSD
-    isPromoActive: boolean;
-    promoMessage: string;
-}
+// From pilot-generation-flow.ts
+export const PilotGenerationInputSchema = z.object({
+  pilotDescription: z.string().optional().describe('A detailed description or persona for the pilot.'),
+  pilotNameSuggestion: z.string().optional().describe('A suggested name for the pilot.'),
+  speciesPreference: z.enum(['Human', 'Alien Humanoid', 'AI Construct', 'Any']).default('Any').describe('Preferred species for the pilot. "Any" allows AI choice.'),
+  sexPreference: z.enum([...PilotSexEnumSchema.options, 'Any']).default('Any').optional().describe('Preferred sex/gender for the pilot. "Any" allows AI choice.'),
+});
+export type PilotGenerationInput = z.infer<typeof PilotGenerationInputSchema>;
 
-export interface ThemeSettings {
-  backgroundVideoUrl: string;
-  chatbotVideoUrl: string;
-}
+export const PilotGenerationOutputSchema = z.object({
+  name: z.string().describe('The full name of the pilot.'),
+  species: SpeciesEnumSchema.describe('The species of the pilot (Human, Alien Humanoid, or AI Construct).'),
+  sex: PilotSexEnumSchema.describe('The sex/gender of the pilot (Male, Female, Non-binary, or Unspecified).'),
+  avatarUrl: z.string().url().nullable().optional().describe('A public HTTPS URL to a portrait image of the Pilot. This could be a data URI if not uploaded, or null.'),
+  backstory: z.string().optional().describe('A brief backstory or biographical information for the pilot.'),
+  pronouns: z.string().optional().describe('The pronouns the pilot uses (e.g., She/Her, They/Them, He/Him, It/Its).'),
+  pilotTrait: z.string().describe('A key trait or specialization of the pilot (e.g., "Calm Strategist", "Reckless Daredevil", "Cybernetic Savant", "Boosts Mecha Power slightly"). This trait should hint at potential stat boosts.'),
+  boostType: StatBoostTypeEnumSchema.optional().default('None').describe("The primary Mecha stat this pilot boosts (Power, Armor, Speed, SyncRate, Luck). If 'None' or unspecified, no direct stat boost is implied from this field, rely on trait description only."),
+  boostAmount: z.number().int().min(0).max(20).optional().default(0).describe("The amount of the stat boost, if any (e.g., 5, 10, 15). Applies to the boostType. Keep boosts balanced, typically 5-10 for noticeable effects, max 20 for very specialized pilots."),
+});
+export type PilotGenerationOutput = z.infer<typeof PilotGenerationOutputSchema>;
 
-export interface GenerateVideoInput {
-  prompt: string;
-}
-export interface GenerateVideoOutput {
-  videoUrl: string;
-}
 
-export interface GenerateImageInput {
-  prompt: string;
-}
-export interface GenerateImageOutput {
-  imageUrl: string;
-}
+// From pilot-voice-lines-flow.ts
+export const PilotVoiceLinesInputSchema = z.object({
+  pilotName: z.string().describe('The name of the pilot.'),
+  pilotSpecies: SpeciesEnumSchema.describe('The species of the pilot.'),
+  pilotSex: PilotSexEnumSchema.describe("The sex/gender of the pilot, used for voice selection."),
+  pilotDescription: z.string().describe('A brief description or backstory of the pilot to inspire the narrative.'),
+});
+export type PilotVoiceLinesInput = z.infer<typeof PilotVoiceLinesInputSchema>;
+
+
+// From google-tts-helpers.ts
+export const TextToSpeechInputSchema = z.object({
+  text: z.string().describe('The text to synthesize.'),
+  voice: z.string().optional().default('Algenib').describe('The Google prebuilt voice name to use. Defaults to "Algenib".'),
+});
+export type TextToSpeechInput = z.infer<typeof TextToSpeechInputSchema>;
+
+export const TextToSpeechOutputSchema = z.object({
+  audioDataUri: z.string().url().describe('The base64 data URI of the generated audio in WAV format.'),
+});
+export type TextToSpeechOutput = z.infer<typeof TextToSpeechOutputSchema>;
+
+
+// From theme-generation-flow.ts
+export const GenerateVideoInputSchema = z.object({
+  prompt: z.string().describe('A descriptive prompt for the video generation model.'),
+});
+export type GenerateVideoInput = z.infer<typeof GenerateVideoInputSchema>;
+
+export const GenerateVideoOutputSchema = z.object({
+  videoUrl: z.string().url().describe('Public URL of the generated video in Firebase Storage.'),
+});
+export type GenerateVideoOutput = z.infer<typeof GenerateVideoOutputSchema>;
+
+export const GenerateImageInputSchema = z.object({
+  prompt: z.string().describe('A descriptive prompt for the image generation model.'),
+});
+export type GenerateImageInput = z.infer<typeof GenerateImageInputSchema>;
+
+export const GenerateImageOutputSchema = z.object({
+  imageUrl: z.string().url().describe('Public URL of the generated image in Firebase Storage.'),
+});
+export type GenerateImageOutput = z.infer<typeof GenerateImageOutputSchema>;
+
+// From mecha-video-flow.ts
+export const GenerateMechaVideoInputSchema = z.object({
+  mechaId: z.string().describe("The unique ID of the Mecha."),
+  mechaName: z.string().describe("The name of the Mecha."),
+  mechaDescription: z.string().describe("A detailed description of the Mecha to guide the animation."),
+  mechaImageUrl: z.string().url().describe("The public URL of the Mecha's static image."),
+});
+export type GenerateMechaVideoInput = z.infer<typeof GenerateMechaVideoInputSchema>;
+
+export const GenerateMechaVideoOutputSchema = z.object({
+  videoUrl: z.string().url().describe('Public URL of the generated video in Firebase Storage.'),
+});
+export type GenerateMechaVideoOutput = z.infer<typeof GenerateMechaVideoOutputSchema>;
+
+// From custom-voice-lines.ts (now deleted, but keeping for reference if needed elsewhere)
+// We are removing this feature, but if another flow needs similar types, they are here.
+export const CustomVoiceLinesInputSchema = z.object({
+  mechaDescription: z.string().describe('A detailed description of the Mecha to inspire its weapon sound effects.'),
+  mechaName: z.string().optional().describe('The name of the Mecha.'),
+});
+export type CustomVoiceLinesInput = z.infer<typeof CustomVoiceLinesInputSchema>;
+
+export const CustomVoiceLinesOutputSchema = z.object({
+  weaponSoundAudioUrl: z.string().url().describe('Data URI for weapon sound vocalization audio.'),
+  weaponSoundVocalizationText: z.string().describe("The text that was synthesized for the weapon sound."),
+});
+export type CustomVoiceLinesOutput = z.infer<typeof CustomVoiceLinesOutputSchema>;

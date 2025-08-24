@@ -10,34 +10,10 @@
 
 import { ai } from '@/ai/genkit';
 import { googleAI } from '@genkit-ai/googleai';
-import { z } from 'zod';
 import { adminStorage } from '@/ai/firebase-admin';
 import { v4 as uuidv4 } from 'uuid';
 import { Readable } from 'stream';
-
-
-// Schema for generating a theme video
-const GenerateVideoInputSchema = z.object({
-  prompt: z.string().describe('A descriptive prompt for the video generation model.'),
-});
-export type GenerateVideoInput = z.infer<typeof GenerateVideoInputSchema>;
-
-const GenerateVideoOutputSchema = z.object({
-  videoUrl: z.string().url().describe('Public URL of the generated video in Firebase Storage.'),
-});
-export type GenerateVideoOutput = z.infer<typeof GenerateVideoOutputSchema>;
-
-
-// Schema for generating a theme image
-const GenerateImageInputSchema = z.object({
-  prompt: z.string().describe('A descriptive prompt for the image generation model.'),
-});
-export type GenerateImageInput = z.infer<typeof GenerateImageInputSchema>;
-
-const GenerateImageOutputSchema = z.object({
-  imageUrl: z.string().url().describe('Public URL of the generated image in Firebase Storage.'),
-});
-export type GenerateImageOutput = z.infer<typeof GenerateImageOutputSchema>;
+import { type GenerateVideoInput, type GenerateVideoOutput, GenerateVideoInputSchema, GenerateVideoOutputSchema, type GenerateImageInput, type GenerateImageOutput, GenerateImageInputSchema, GenerateImageOutputSchema } from '@/lib/types';
 
 
 /**
@@ -97,10 +73,8 @@ const generateVideoFlow = ai.defineFlow(
       model: googleAI.model('veo-2.0-generate-001'),
       prompt: input.prompt,
       config: {
-        generationConfig: {
-            durationSeconds: 5,
-            aspectRatio: '16:9',
-        }
+        durationSeconds: 5,
+        aspectRatio: '16:9',
       },
     });
 
