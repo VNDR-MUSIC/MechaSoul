@@ -80,8 +80,8 @@ export default function Footer() {
                 The Vision
              </Link>
              {' | '}
-             <Link href="/legacy" className="font-medium underline underline-offset-4 hover:text-primary">
-                The Lore
+             <Link href="/roadmap" className="font-medium underline underline-offset-4 hover:text-primary">
+                Roadmap
              </Link>.
             </p>
             {isClient && ( 
@@ -132,5 +132,3 @@ export default function Footer() {
     </footer>
   );
 }
-
-    

@@ -31,7 +31,7 @@ const rarityColors: Record<Mecha['rarity'], string> = {
 const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps) => {
 
   const holographicStyle = "relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent";
-  const isRare = mecha.rarity === 'Rare';
+  const isRareOrHigher = ['Rare', 'Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"].includes(mecha.rarity);
   const isFounders = mecha.rarity === "Founder's Legacy";
 
   let aiHint = "mecha gits";
@@ -58,7 +58,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
     else if (coreClassLower.includes("jet") || descriptionLower.includes("jet") || coreClassLower.includes("sky") || coreClassLower.includes("aerial")) aiHint = "mecha jet";
     else if (coreClassLower.includes("drone") || descriptionLower.includes("tiny")) aiHint = "mecha drone";
     else if (coreClassLower.includes("quadruped") || descriptionLower.includes("four-legged")) aiHint = "quadruped mecha";
-    else if (coreClassLower.includes("bipedal") || descriptionLower.includes("humanoid") || descriptionLower.includes("two legs")) aiHint = "bipedal mecha";
+    else if (coreClassLower.includes("bipedal") || descriptionLower.includes("humanoid") || coreClassLower.includes("two legs")) aiHint = "bipedal mecha";
   } else {
     aiHint = `${mecha.rarity.toLowerCase()} mecha`;
   }
@@ -76,10 +76,10 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
   return (
     <Card
       className={cn(
-        "bg-card/70 backdrop-blur-md shadow-xl hover:shadow-primary/30 transition-all duration-300 flex flex-col group",
+        "bg-card/70 backdrop-blur-md shadow-xl hover:shadow-primary/30 transition-all duration-300 flex flex-col group border-2 border-transparent",
+        isFounders && "animate-pulse-border-founders",
+        isRareOrHigher && !isFounders && "animate-pulse-border-rare",
         holographicStyle,
-        isRare && "animate-pulse-border-rare",
-        isFounders && "border-2 border-yellow-400/50 shadow-yellow-400/20 hover:shadow-yellow-400/40 animate-pulse-border-founders",
         className
       )}
     >

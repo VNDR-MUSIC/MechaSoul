@@ -26,14 +26,14 @@ export async function getLeaderboardData(): Promise<LeaderboardEntry[]> {
     for (const mecha of mechas) {
       if (mecha.userId) {
         if (!userMarketValues[mecha.userId]) {
-          userMarketValues[mecha.userId] = { totalValue: 0, mechaCount: 0, topMechaName: mecha.name, topMechaValue: mecha.marketValue };
+          userMarketValues[mecha.userId] = { totalValue: 0, mechaCount: 0, topMechaName: mecha.name, topMechaValue: mecha.marketValue || 0 };
         }
-        userMarketValues[mecha.userId].totalValue += mecha.marketValue;
+        userMarketValues[mecha.userId].totalValue += mecha.marketValue || 0;
         userMarketValues[mecha.userId].mechaCount += 1;
         // Determine the user's top mecha by value
-        if (mecha.marketValue > userMarketValues[mecha.userId].topMechaValue) {
+        if ((mecha.marketValue || 0) > userMarketValues[mecha.userId].topMechaValue) {
              userMarketValues[mecha.userId].topMechaName = mecha.name;
-             userMarketValues[mecha.userId].topMechaValue = mecha.marketValue;
+             userMarketValues[mecha.userId].topMechaValue = mecha.marketValue || 0;
         }
       }
     }
