@@ -2,7 +2,7 @@
 "use client";
 
 import Link from 'next/link';
-import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map, Briefcase, Drama, Lightbulb, FlaskConical, Award } from 'lucide-react';
+import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map, Briefcase, Drama, Lightbulb, FlaskConical, Award, Wand2 } from 'lucide-react';
 import WalletConnectButton from '@/components/game/WalletConnectButton';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -38,7 +38,7 @@ const userNavItems = [
 
 const adminNavItems = [
   { href: '/super-admin', label: 'Super Admin', icon: <ShieldCheck className="h-5 w-5" /> },
-  { href: '/theme-studio', label: 'Theme Studio', icon: <Sparkles className="h-5 w-5" /> },
+  { href: '/theme-studio', label: 'Theme Studio', icon: <Wand2 className="h-5 w-5" /> },
   { href: '/test-generating', label: 'AI Testbed', icon: <FlaskConical className="h-5 w-5" /> },
 ];
 
