@@ -9,7 +9,6 @@ import { OrderForm } from '@/components/exchange/OrderForm';
 import { OrderBook } from '@/components/exchange/OrderBook';
 import { TradeHistory } from '@/components/exchange/TradeHistory';
 import { OpenOrdersTable } from '@/components/exchange/OpenOrdersTable';
-import { Balances } from '@/components/exchange/Balances';
 import type { AssetPair, OrderBookEntry, TradeEntry, OpenOrderEntry, AssetBalance, Mecha, MarketplaceListing } from '@/lib/types';
 import { CandlestickChart, RefreshCw, Bot } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -48,10 +47,11 @@ export default function OrderPage() {
   useEffect(() => {
     if (!db) return;
 
+    // Simplified query to avoid composite index requirement.
+    // Sorting by price will now happen on the client-side after fetching.
     const q = query(
       collection(db, MARKETPLACE_COLLECTION),
-      where("status", "==", "active"),
-      orderBy("price", "asc")
+      where("status", "==", "active")
     );
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
@@ -59,7 +59,11 @@ export default function OrderPage() {
         listingId: doc.id,
         ...doc.data()
       } as MarketplaceListing));
-      setOrderBook(listings);
+      
+      // Sort by price on the client side
+      const sortedListings = listings.sort((a, b) => a.price - b.price);
+      setOrderBook(sortedListings);
+
       // Update asset pair info based on listings
       if (listings.length > 0) {
         const prices = listings.map(l => l.price);
