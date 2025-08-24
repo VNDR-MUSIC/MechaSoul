@@ -1,35 +1,57 @@
 
-"use client"; // Add "use client" because we're using hooks (useAuth, useState)
+"use client";
 
 import Link from 'next/link';
-import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map } from 'lucide-react';
+import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map, Briefcase, Drama, Lightbulb, FlaskConical, Award } from 'lucide-react';
 import WalletConnectButton from '@/components/game/WalletConnectButton';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { MechaSoulLogo } from '@/components/icons/MechaSoulLogo';
 import { useAuth } from '@/contexts/AuthContext';
 import { useState } from 'react';
-import { VsdLitePurchaseModal } from '@/components/game/VsdLitePurchaseModal'; // Import the new modal
+import { VsdLitePurchaseModal } from '@/components/game/VsdLitePurchaseModal';
 import Image from 'next/image';
+import { Separator } from '../ui/separator';
 
-const SUPER_ADMINS = ['support@vndrmusic.com']; 
+const SUPER_ADMINS = ['support@vndrmusic.com'];
 
-const navItems = [
+const gameplayNavItems = [
   { href: '/forge', label: 'Forge', icon: <Sparkles className="h-5 w-5" /> },
   { href: '/my-mechas', label: 'My Mechas', icon: <Bot className="h-5 w-5" /> },
   { href: '/my-pilots', label: 'My Pilots', icon: <UserIcon className="h-5 w-5" /> },
-  { href: '/battle', label: 'Battle', icon: <Gamepad2 className="h-5 w-5" /> },
-  { href: '/profile', label: 'Profile', icon: <UserIcon className="h-5 w-5" /> },
+  { href: '/battle', label: 'Battle Hub', icon: <Gamepad2 className="h-5 w-5" /> },
   { href: '/order', label: 'Marketplace', icon: <CandlestickChart className="h-5 w-5" /> },
   { href: '/championship', label: 'Championship', icon: <Trophy className="h-5 w-5" /> },
+];
+
+const universeNavItems = [
+  { href: '/legacy', label: 'The HyperForge Legacy', icon: <Award className="h-5 w-5" /> },
   { href: '/roadmap', label: 'Roadmap', icon: <Map className="h-5 w-5" /> },
   { href: '/how-it-works', label: 'How It Works', icon: <Info className="h-5 w-5" /> },
+  { href: '/hidden-agenda', label: 'The Vision', icon: <Lightbulb className="h-5 w-5" /> },
   { href: '/faq', label: 'FAQ', icon: <HelpCircle className="h-5 w-5" /> },
 ];
 
-const adminNavItems = [
-    { href: '/super-admin', label: 'Super Admin', icon: <ShieldCheck className="h-5 w-5" /> }
+const userNavItems = [
+  { href: '/profile', label: 'Profile & Data', icon: <UserIcon className="h-5 w-5" /> },
 ];
+
+const adminNavItems = [
+  { href: '/super-admin', label: 'Super Admin', icon: <ShieldCheck className="h-5 w-5" /> },
+  { href: '/theme-studio', label: 'Theme Studio', icon: <Sparkles className="h-5 w-5" /> },
+  { href: '/test-generating', label: 'AI Testbed', icon: <FlaskConical className="h-5 w-5" /> },
+];
+
+const NavLink = ({ href, label, icon }: { href: string; label: string; icon: React.ReactNode }) => (
+    <Link
+        href={href}
+        className="text-lg font-medium transition-colors hover:text-primary flex items-center gap-3 py-2 rounded-md -mx-2 px-2"
+    >
+        <div className="text-primary">{icon}</div>
+        {label}
+    </Link>
+);
+
 
 export default function Header() {
   const { user, vsdLiteBalance } = useAuth();
@@ -43,7 +65,7 @@ export default function Header() {
         <div className="container flex h-16 max-w-screen-2xl items-center justify-between">
           <Link href="/" className="flex items-center space-x-2">
             <MechaSoulLogo className="h-8 w-auto text-primary" />
-            <span className="font-headline text-xl font-bold text-foreground">MechaSoul Forge</span>
+            <span className="font-headline text-xl font-bold text-foreground hidden sm:inline-block">MechaSoul Forge</span>
           </Link>
 
           <div className="flex items-center space-x-3">
@@ -84,27 +106,48 @@ export default function Header() {
                   </SheetTitle>
                 </SheetHeader>
                 <div className="flex-grow p-6 overflow-y-auto">
-                  <nav className="flex flex-col space-y-3">
-                    {navItems.map((item) => (
-                      <Link
-                        key={item.label}
-                        href={item.href}
-                        className="text-lg font-medium transition-colors hover:text-primary flex items-center gap-3 py-2"
-                      >
-                        {item.icon}
-                        {item.label}
-                      </Link>
-                    ))}
-                    {isSuperAdmin && adminNavItems.map((item) => (
-                        <Link
-                            key={item.label}
-                            href={item.href}
-                            className="text-lg font-medium transition-colors hover:text-destructive text-destructive/80 flex items-center gap-3 py-2"
-                        >
-                            {item.icon}
-                            {item.label}
-                        </Link>
-                    ))}
+                    <nav className="flex flex-col space-y-4">
+                        <div>
+                            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">Gameplay</h3>
+                            <div className="flex flex-col space-y-1">
+                                {gameplayNavItems.map(item => <NavLink key={item.label} {...item} />)}
+                            </div>
+                        </div>
+                         <Separator />
+                        <div>
+                            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">Universe</h3>
+                            <div className="flex flex-col space-y-1">
+                                {universeNavItems.map(item => <NavLink key={item.label} {...item} />)}
+                            </div>
+                        </div>
+                        <Separator />
+                        <div>
+                             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">Account</h3>
+                            <div className="flex flex-col space-y-1">
+                                {userNavItems.map(item => <NavLink key={item.label} {...item} />)}
+                            </div>
+                        </div>
+                        
+                        {isSuperAdmin && (
+                            <>
+                                <Separator />
+                                <div>
+                                    <h3 className="text-sm font-semibold text-destructive/80 uppercase tracking-wider mb-2">Admin Area</h3>
+                                    <div className="flex flex-col space-y-1">
+                                    {adminNavItems.map((item) => (
+                                        <Link
+                                            key={item.label}
+                                            href={item.href}
+                                            className="text-lg font-medium transition-colors hover:text-destructive text-destructive/80 flex items-center gap-3 py-2 rounded-md -mx-2 px-2"
+                                        >
+                                            <div className="text-destructive/80">{item.icon}</div>
+                                            {item.label}
+                                        </Link>
+                                    ))}
+                                    </div>
+                                </div>
+                            </>
+                        )}
                   </nav>
                 </div>
                 <div className="p-6 border-t">
