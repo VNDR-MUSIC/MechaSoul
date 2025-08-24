@@ -4,7 +4,7 @@
 /**
  * @fileOverview A Genkit flow for a chatbot that acts as a Game Master for MechaSoul.
  *
- * @exports askGameMaster - An async function that takes a player's question and returns an answer.
+ * @exports askSymbi - An async function that takes a player's question and returns an answer.
  */
 
 import { ai } from '@/ai/genkit';
