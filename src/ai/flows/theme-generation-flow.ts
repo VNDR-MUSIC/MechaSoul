@@ -67,7 +67,7 @@ async function uploadVideoToFirebase(signedUrl: string, destinationPath: string)
     });
 
     return new Promise((resolve, reject) => {
-        downloadResponse.body.pipe(writeStream)
+        downloadResponse.body!.pipe(writeStream)
             .on('finish', async () => {
                 try {
                     await file.makePublic();
@@ -97,8 +97,10 @@ const generateVideoFlow = ai.defineFlow(
       model: googleAI.model('veo-2.0-generate-001'),
       prompt: input.prompt,
       config: {
-        durationSeconds: 5,
-        aspectRatio: '16:9',
+        generationConfig: {
+            durationSeconds: 5,
+            aspectRatio: '16:9',
+        }
       },
     });
 

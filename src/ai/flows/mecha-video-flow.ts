@@ -43,9 +43,9 @@ async function imageUrlToDataUri(imageUrl: string): Promise<string> {
   if (!response.ok) {
     throw new Error(`Failed to fetch image from ${imageUrl}. Status: ${response.status}`);
   }
-  const imageBuffer = await response.buffer();
+  const imageBuffer = await response.arrayBuffer();
   const mimeType = response.headers.get('content-type') || 'image/png';
-  return `data:${mimeType};base64,${imageBuffer.toString('base64')}`;
+  return `data:${mimeType};base64,${Buffer.from(imageBuffer).toString('base64')}`;
 }
 
 
@@ -73,7 +73,7 @@ async function uploadVideoToFirebase(signedUrl: string, destinationPath: string)
     });
 
     return new Promise((resolve, reject) => {
-        downloadResponse.body.pipe(writeStream)
+        downloadResponse.body!.pipe(writeStream)
             .on('finish', async () => {
                 try {
                     await file.makePublic();
@@ -109,8 +109,10 @@ const generateMechaVideoFlow = ai.defineFlow(
         { media: { url: imageDataUri } },
       ],
       config: {
-        durationSeconds: 4,
-        aspectRatio: '9:16', // Portrait aspect ratio suitable for cards
+        generationConfig: {
+            durationSeconds: 4,
+            aspectRatio: '9:16', // Portrait aspect ratio suitable for cards
+        }
       },
     });
 
