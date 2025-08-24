@@ -1,10 +1,10 @@
 
 "use client";
 
-import { useState, useTransition, useEffect, useCallback } from 'react';
+import { useState, useTransition, useEffect, useCallback, useRef } from 'react';
 import { Tabs, TabsContent } from '@/components/ui/tabs'; 
 import { PageTitle } from '@/components/game/PageTitle';
-import { Sparkles, Dices, Bot, User, UserPlus, UserRoundPlus, Loader2, Volume2, Eye, PlayCircle, HelpCircle, GalleryHorizontal } from 'lucide-react';
+import { Sparkles, Dices, Bot, User, UserPlus, UserRoundPlus, Loader2, Volume2, Eye, PlayCircle, HelpCircle, GalleryHorizontal, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotCard } from '@/components/game/PilotCard'; 
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
@@ -19,11 +19,12 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
 import { generatePilotVoiceLines } from '@/lib/actions';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { db } from '@/lib/firebase';
 import { collection, query, orderBy, limit, getDocs, doc, updateDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import type { Timestamp } from 'firebase/firestore';
+import Link from 'next/link';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -67,6 +68,16 @@ export default function ForgePage() {
   const [galleryItems, setGalleryItems] = useState<(Mecha | Pilot)[]>([]);
   const [isClient, setIsClient] = useState(false);
   const [isLoadingGallery, setIsLoadingGallery] = useState(true);
+
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  const scrollGallery = (direction: 'left' | 'right') => {
+    if (scrollAreaRef.current) {
+        const scrollAmount = direction === 'left' ? -300 : 300;
+        scrollAreaRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    }
+  };
+
 
   useEffect(() => {
     setIsClient(true);
@@ -340,9 +351,15 @@ export default function ForgePage() {
 
       {isClient && (
         <section className="mt-12">
-          <h2 className="font-headline text-2xl md:text-3xl font-semibold mb-6 flex items-center">
-            <GalleryHorizontal className="mr-3 h-7 w-7 text-primary" /> Global Forge Gallery (Live from Cloud)
-          </h2>
+            <div className="flex items-center justify-between mb-6">
+                <h2 className="font-headline text-2xl md:text-3xl font-semibold flex items-center">
+                    <GalleryHorizontal className="mr-3 h-7 w-7 text-primary" /> Global Forge Gallery
+                </h2>
+                <Button asChild variant="link" className="text-accent hover:text-primary">
+                    <Link href="/gallery">See All <ArrowRight className="ml-1 h-4 w-4" /></Link>
+                </Button>
+            </div>
+          
           {isLoadingGallery ? (
             <div className="text-center py-10">
               <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />
@@ -355,32 +372,41 @@ export default function ForgePage() {
               </CardContent>
             </Card>
           ) : (
-             <ScrollArea className="w-full">
-                <div className="flex space-x-4 pb-4">
-                  {galleryItems.map((item) => {
-                    if ('coreClass' in item) { // It's a Mecha
-                      return (
-                        <MechaCard
-                          key={`gallery-mecha-${item.id}`}
-                          mecha={item as Mecha}
-                          onViewDetails={viewMechaDetails}
-                          className="w-[220px] sm:w-[250px] flex-shrink-0"
-                        />
-                      );
-                    } else if ('species' in item) { // It's a Pilot
-                      return (
-                        <PilotCard
-                          key={`gallery-pilot-${item.id}`}
-                          pilot={item as Pilot}
-                          onViewDetails={viewPilotDetails}
-                          className="w-[220px] sm:w-[250px] flex-shrink-0"
-                        />
-                      );
-                    }
-                    return null;
-                  })}
-                </div>
-              </ScrollArea>
+             <div className="relative">
+                <Button variant="outline" size="icon" className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 z-10 h-10 w-10 rounded-full" onClick={() => scrollGallery('left')}>
+                    <ChevronLeft className="h-6 w-6" />
+                </Button>
+                <ScrollArea className="w-full" viewportRef={scrollAreaRef}>
+                    <div className="flex space-x-4 pb-4">
+                    {galleryItems.map((item) => {
+                        if ('coreClass' in item) { // It's a Mecha
+                        return (
+                            <MechaCard
+                            key={`gallery-mecha-${item.id}`}
+                            mecha={item as Mecha}
+                            onViewDetails={viewMechaDetails}
+                            className="w-[220px] sm:w-[250px] flex-shrink-0"
+                            />
+                        );
+                        } else if ('species' in item) { // It's a Pilot
+                        return (
+                            <PilotCard
+                            key={`gallery-pilot-${item.id}`}
+                            pilot={item as Pilot}
+                            onViewDetails={viewPilotDetails}
+                            className="w-[220px] sm:w-[250px] flex-shrink-0"
+                            />
+                        );
+                        }
+                        return null;
+                    })}
+                    </div>
+                    <ScrollBar orientation="horizontal" className="invisible" />
+                </ScrollArea>
+                 <Button variant="outline" size="icon" className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 z-10 h-10 w-10 rounded-full" onClick={() => scrollGallery('right')}>
+                    <ChevronRight className="h-6 w-6" />
+                </Button>
+             </div>
           )}
         </section>
       )}
