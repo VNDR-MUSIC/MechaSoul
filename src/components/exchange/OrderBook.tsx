@@ -9,6 +9,7 @@ import { ImagePlaceholder } from '../game/ImagePlaceholder';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
+import { Badge } from '@/components/ui/badge';
 
 
 interface OrderBookProps {
@@ -24,6 +25,8 @@ export function OrderBook({ listings, assetPairSymbol, onSelectListing, selected
 
   const OrderRow = ({ listing }: { listing: MarketplaceListing }) => {
     const isOwner = currentUserId === listing.sellerUid;
+    const isPlatformOwned = listing.sellerUid === 'platform-owned';
+
     return (
       <TableRow 
         className={cn(
@@ -44,6 +47,7 @@ export function OrderBook({ listings, assetPairSymbol, onSelectListing, selected
            <div className="truncate">
              <p className="truncate font-medium">{listing.mechaName}</p>
              <p className="text-muted-foreground text-[0.65rem] truncate">{listing.mechaCoreClass}</p>
+              {isPlatformOwned && <Badge variant="secondary" className="text-[0.6rem] h-auto p-0.5 px-1.5 mt-0.5">Platform</Badge>}
            </div>
         </TableCell>
         <TableCell className="p-1.5 text-right text-foreground/80 hidden sm:table-cell">{listing.mechaRarity}</TableCell>

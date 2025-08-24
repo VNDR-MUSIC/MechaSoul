@@ -1,6 +1,7 @@
 
-import type { Mecha, LeaderboardEntry, Pilot, BattleRecord } from './types';
+import type { Mecha, LeaderboardEntry, Pilot, BattleRecord, MarketplaceListing } from './types';
 import { formatISO } from 'date-fns';
+import { serverTimestamp } from 'firebase/firestore';
 
 const generateMockBattleRecords = (mechaId: string, mechaName: string): BattleRecord[] => {
   const opponents = [
@@ -83,4 +84,58 @@ export const mockSentinels: Mecha[] = [
   }
 ];
 
+export const mockMarketplaceListings: MarketplaceListing[] = [
+  {
+    listingId: 'listing-mock-001',
+    mechaId: 'mecha-mock-001',
+    sellerUid: 'platform-owned',
+    sellerWallet: '0xPlatformWalletAddress',
+    price: 135,
+    listedAt: serverTimestamp(),
+    status: 'active',
+    mechaName: 'Ronin Vindicator',
+    mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/Ronin-Vindicator.png',
+    mechaRarity: 'Epic',
+    mechaCoreClass: 'Aetherblade'
+  },
+  {
+    listingId: 'listing-mock-002',
+    mechaId: 'mecha-mock-002',
+    sellerUid: 'platform-owned',
+    sellerWallet: '0xPlatformWalletAddress',
+    price: 85,
+    listedAt: serverTimestamp(),
+    status: 'active',
+    mechaName: 'Scrapheap Grunt',
+    mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/Scrapheap-Grunt.png',
+    mechaRarity: 'Common',
+    mechaCoreClass: 'Versatile Frame'
+  },
+  {
+    listingId: 'listing-mock-003',
+    mechaId: 'mecha-mock-003',
+    sellerUid: 'platform-owned',
+    sellerWallet: '0xPlatformWalletAddress',
+    price: 220,
+    listedAt: serverTimestamp(),
+    status: 'active',
+    mechaName: 'Aegis Guardian',
+    mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/Aegis-Guardian.png',
+    mechaRarity: 'Legendary',
+    mechaCoreClass: 'Juggernaut'
+  },
+  {
+    listingId: 'listing-mock-004',
+    mechaId: 'mecha-mock-004',
+    sellerUid: 'platform-owned',
+    sellerWallet: '0xPlatformWalletAddress',
+    price: 95,
+    listedAt: serverTimestamp(),
+    status: 'active',
+    mechaName: 'Hornet Interceptor',
+    mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/Hornet-Interceptor.png',
+    mechaRarity: 'Rare',
+    mechaCoreClass: 'Scout'
+  },
+];
     

@@ -18,6 +18,7 @@ import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestor
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { purchaseMecha } from '@/lib/marketplace-actions';
+import { mockMarketplaceListings } from '@/lib/mockData';
 
 const VSD_ICON_URL = "https://indiemedia.llc/vsdlogo.jpg";
 const MECHA_ICON_URL = "https://placehold.co/32x32/8E24AA/FFFFFF?text=M";
@@ -44,33 +45,36 @@ export default function OrderPage() {
     });
   }, []);
 
-  // Listen for real-time marketplace updates
+  // Listen for real-time marketplace updates and merge with mock data
   useEffect(() => {
-    if (!db) return;
+    if (!db) {
+        setOrderBook(mockMarketplaceListings); // Fallback to mock data if db is not available
+        return;
+    };
 
-    // Simplified query to avoid composite index requirement.
-    // Sorting by price will now happen on the client-side after fetching.
     const q = query(
       collection(db, MARKETPLACE_COLLECTION),
       where("status", "==", "active")
     );
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const listings = querySnapshot.docs.map(doc => ({
+      const firestoreListings = querySnapshot.docs.map(doc => ({
         listingId: doc.id,
         ...doc.data()
       } as MarketplaceListing));
       
+      const combinedListings = [...firestoreListings, ...mockMarketplaceListings];
+
       // Sort by price on the client side
-      const sortedListings = listings.sort((a, b) => a.price - b.price);
+      const sortedListings = combinedListings.sort((a, b) => a.price - b.price);
       setOrderBook(sortedListings);
 
       // Update asset pair info based on listings
-      if (listings.length > 0) {
-        const prices = listings.map(l => l.price);
+      if (sortedListings.length > 0) {
+        const prices = sortedListings.map(l => l.price);
         const high24h = Math.max(...prices);
         const low24h = Math.min(...prices);
-        const lastPrice = listings[listings.length - 1].price; // Or average, etc.
+        const lastPrice = sortedListings[sortedListings.length - 1].price;
         setAssetPair(prev => prev ? { ...prev, lastPrice, high24h, low24h } : null);
       } else {
         setAssetPair(prev => prev ? { ...prev, lastPrice: 0, high24h: 0, low24h: 0 } : null);
@@ -78,6 +82,7 @@ export default function OrderPage() {
     }, (error) => {
       console.error("Error fetching marketplace listings: ", error);
       toast({ variant: 'destructive', title: "Error", description: "Could not load marketplace listings." });
+      setOrderBook(mockMarketplaceListings); // Fallback to mock data on error
     });
 
     return () => unsubscribe();
@@ -93,6 +98,9 @@ export default function OrderPage() {
         setSelectedListing(null);
         return;
     }
+     if (listing.sellerUid === 'platform-owned') {
+        toast({ title: "Platform Listing Selected", description: "This is a platform-owned Mecha, ready for purchase." });
+    }
     setSelectedListing(listing);
   };
   
@@ -101,6 +109,16 @@ export default function OrderPage() {
       toast({ variant: 'destructive', title: "Error", description: "No user or listing selected." });
       return;
     }
+    
+    // Handle platform-owned mecha purchase simulation
+    if (selectedListing.sellerUid === 'platform-owned') {
+        toast({ title: "Purchase Simulated", description: `You 'bought' the platform-owned Mecha ${selectedListing.mechaName}. In a real scenario, this would create a new Mecha in your collection.`});
+        setSelectedListing(null);
+        // Here you might deduct VSD and create a new Mecha for the user.
+        // For now, it's just a simulation.
+        return;
+    }
+
     if (vsdLiteBalance < selectedListing.price) {
       toast({ variant: 'destructive', title: "Insufficient Funds", description: `You need ${selectedListing.price} VSD Lite.` });
       return;
