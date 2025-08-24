@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, orderBy, doc, getDoc, type Timestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, orderBy, type Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 
@@ -54,7 +54,11 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
     }
   }
 
-  const toDate = (ts: any) => ts?.toDate ? ts.toDate().toISOString() : null;
+  // Convert Firestore Timestamps to ISO strings for client component compatibility
+  const toDate = (ts: any): string | null => {
+    if (!ts) return null;
+    return ts.toDate ? ts.toDate().toISOString() : ts;
+  };
 
   return {
     ...mecha,
@@ -101,13 +105,16 @@ export default function MyMechasPage() {
 
   const loadMechas = useCallback(async () => {
     if (!isClient || !db || authLoading) return;
+    
+    if (!user) {
+      setMyMechas([]);
+      setIsLoading(false);
+      return;
+    }
+    
     setIsLoading(true);
 
     try {
-      if (!user) {
-        setMyMechas([]);
-        return;
-      }
       const allPilots = await getAllUserPilotsFromFirestore(user.uid); 
       
       const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid));
@@ -119,14 +126,13 @@ export default function MyMechasPage() {
 
       const fetchedMechas = querySnapshot.docs.map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }, allPilots));
       
-      // Sort client-side to avoid needing a composite index
       const sortedMechas = fetchedMechas.sort((a, b) => {
         const dateA = a.createdAt ? new Date(a.createdAt as string).getTime() : 0;
         const dateB = b.createdAt ? new Date(b.createdAt as string).getTime() : 0;
         return dateB - dateA;
       });
 
-      setMyMechas(sortedMechas.sort((a, b) => (b.marketValue || 0) - (a.marketValue || 0)));
+      setMyMechas(sortedMechas);
     } catch (error) {
       console.error("Error fetching Mechas from Firestore:", error);
       setMyMechas([]);
@@ -156,7 +162,6 @@ export default function MyMechasPage() {
     }
   };
 
-
   if (!isClient || authLoading) {
     return (
       <div className="flex justify-center items-center min-h-[calc(100vh-200px)]">
@@ -184,7 +189,6 @@ export default function MyMechasPage() {
         </div>
      )
   }
-
 
   return (
     <div className="space-y-8">
@@ -245,5 +249,3 @@ export default function MyMechasPage() {
     </div>
   );
 }
-
-    
