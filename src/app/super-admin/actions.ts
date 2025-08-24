@@ -1,8 +1,9 @@
 
+
 'use server';
 
 import { adminDb, admin } from '@/ai/firebase-admin';
-import type { Mecha, Pilot, UserProfileData, RevenueEvent } from '@/lib/types';
+import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus } from '@/lib/types';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { Timestamp } from 'firebase-admin/firestore';
 
@@ -120,12 +121,14 @@ export async function getAdminDashboardData(idToken: string): Promise<{
 
   for (const event of revenueEvents) {
     revenueStats.totalRevenue += event.amount;
-    const eventDate = new Date(event.createdAt as string);
-    if (eventDate > twentyFourHoursAgo) {
-        revenueStats.revenueLast24h += event.amount;
-    }
-    if (eventDate > sevenDaysAgo) {
-        revenueStats.revenueLast7d += event.amount;
+    if (event.createdAt) {
+        const eventDate = new Date(event.createdAt as string);
+        if (eventDate > twentyFourHoursAgo) {
+            revenueStats.revenueLast24h += event.amount;
+        }
+        if (eventDate > sevenDaysAgo) {
+            revenueStats.revenueLast7d += event.amount;
+        }
     }
     revenueStats.revenueByType[event.eventType] = (revenueStats.revenueByType[event.eventType] || 0) + event.amount;
   }
@@ -171,4 +174,32 @@ export async function addVsdLiteToUser(idToken: string, userId: string, amount: 
     console.error("Error adding VSD Lite:", error);
     return { success: false, message: (error as Error).message };
   }
+}
+
+export async function toggleUserAccountStatus(idToken: string, userId: string, newStatus: UserAccountStatus): Promise<{ success: boolean; message?: string }> {
+    await verifySuperAdmin(idToken);
+    if (!adminDb || !admin.apps.length) {
+        throw new Error('Server not initialized.');
+    }
+    if (!userId || !newStatus) {
+        return { success: false, message: 'Invalid user ID or status.' };
+    }
+
+    const userProfileRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(userId);
+
+    try {
+        await userProfileRef.update({
+            status: newStatus,
+            updatedAt: adminDb.FieldValue.serverTimestamp()
+        });
+
+        if (newStatus === 'suspended') {
+            await admin.auth().revokeRefreshTokens(userId);
+        }
+
+        return { success: true };
+    } catch (error) {
+        console.error(`Error updating user ${userId} status to ${newStatus}:`, error);
+        return { success: false, message: (error as Error).message };
+    }
 }

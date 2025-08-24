@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import type { z } from 'zod';
@@ -14,6 +15,7 @@ export type StatBoostType = 'Power' | 'Armor' | 'Speed' | 'SyncRate' | 'Luck' | 
 
 export type RevenueEventType = 'custom_forge' | 'random_forge' | 'custom_pilot' | 'random_pilot' | 'nft_mint' | 'pick_a_fight';
 
+export type UserAccountStatus = 'active' | 'suspended';
 
 export interface UserProfileData {
   uid: string;
@@ -24,6 +26,7 @@ export interface UserProfileData {
   createdAt: Timestamp | FieldValue | string;
   updatedAt: Timestamp | FieldValue | string;
   photoURL: string | null;
+  status?: UserAccountStatus;
 }
 
 export interface RevenueEvent {

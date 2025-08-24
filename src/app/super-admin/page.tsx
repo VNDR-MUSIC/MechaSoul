@@ -1,22 +1,36 @@
 
+
 'use client';
 
 import { useState, useEffect } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
-import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart } from 'lucide-react';
+import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart, BadgePercent, Ban, CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
-import { getAdminDashboardData, addVsdLiteToUser, type RevenueStats } from './actions';
-import type { Mecha, Pilot, UserProfileData, RevenueEvent } from '@/lib/types';
+import { getAdminDashboardData, addVsdLiteToUser, toggleUserAccountStatus, type RevenueStats } from './actions';
+import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus } from '@/lib/types';
 import Image from 'next/image';
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotCard } from '@/components/game/PilotCard';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { getAuth } from 'firebase/auth';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const SUPER_ADMINS = ['support@vndrmusic.com']; 
 
@@ -38,6 +52,7 @@ export default function SuperAdminPage() {
   const [vsdAmount, setVsdAmount] = useState<number>(100);
   const [targetUserId, setTargetUserId] = useState<string | null>(null);
   const [isSubmittingVsd, setIsSubmittingVsd] = useState(false);
+  const [isTogglingStatus, setIsTogglingStatus] = useState(false);
 
   const getIdToken = async (): Promise<string> => {
     const firebaseAuth = getAuth();
@@ -103,6 +118,30 @@ export default function SuperAdminPage() {
     }
   };
   
+  const handleToggleStatus = async (userId: string, currentStatus: UserAccountStatus | undefined) => {
+    const newStatus: UserAccountStatus = (currentStatus === 'active' || currentStatus === undefined) ? 'suspended' : 'active';
+    setTargetUserId(userId);
+    setIsTogglingStatus(true);
+    try {
+        const idToken = await getIdToken();
+        const result = await toggleUserAccountStatus(idToken, userId, newStatus);
+        if (result.success) {
+            toast({
+                title: 'User Status Updated',
+                description: `User account has been ${newStatus}.`,
+            });
+            fetchDashboardData();
+        } else {
+            throw new Error(result.message || `Failed to update status.`);
+        }
+    } catch (err: any) {
+        toast({ variant: 'destructive', title: 'Error', description: err.message });
+    } finally {
+        setIsTogglingStatus(false);
+        setTargetUserId(null);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex justify-center items-center h-64">
@@ -192,9 +231,9 @@ export default function SuperAdminPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>User</TableHead>
-                    <TableHead>Joined</TableHead>
-                    <TableHead>VSD Lite Balance</TableHead>
-                    <TableHead className="w-[250px]">Add VSD Lite</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>VSD Balance</TableHead>
+                    <TableHead className="w-[300px]">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -209,12 +248,11 @@ export default function SuperAdminPage() {
                            </div>
                         </div>
                       </TableCell>
-                       <TableCell className="text-xs text-muted-foreground">
-                        {u.createdAt && typeof u.createdAt === 'string' 
-                            ? formatDistanceToNow(parseISO(u.createdAt), { addSuffix: true }) 
-                            : 'N/A'
-                        }
-                       </TableCell>
+                      <TableCell>
+                         <Badge variant="outline" className={cn("text-xs", u.status === 'suspended' ? 'text-destructive border-destructive/50' : 'text-green-400 border-green-500/50')}>
+                            {u.status || 'active'}
+                        </Badge>
+                      </TableCell>
                       <TableCell>{u.vsdLiteBalance.toLocaleString()}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
@@ -222,16 +260,43 @@ export default function SuperAdminPage() {
                             type="number"
                             defaultValue={vsdAmount}
                             onChange={(e) => setVsdAmount(Number(e.target.value))}
-                            className="h-9 w-24"
-                            disabled={isSubmittingVsd}
+                            className="h-9 w-20"
+                            disabled={isSubmittingVsd || isTogglingStatus}
                           />
                           <Button 
                             size="sm"
+                            variant="outline"
                             onClick={() => handleAddVsdLite(u.uid)}
-                            disabled={isSubmittingVsd && targetUserId === u.uid}
+                            disabled={isSubmittingVsd || isTogglingStatus}
                           >
                             {isSubmittingVsd && targetUserId === u.uid ? <Loader2 className="h-4 w-4 animate-spin"/> : <PlusCircle className="h-4 w-4" />}
                           </Button>
+                           <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                  <Button 
+                                    size="sm"
+                                    variant="outline"
+                                    className={cn(u.status === 'suspended' ? 'text-green-400 hover:bg-green-500/10 border-green-500/50 hover:border-green-500' : 'text-destructive hover:bg-destructive/10 border-destructive/50 hover:border-destructive')}
+                                    disabled={isTogglingStatus && targetUserId === u.uid}
+                                  >
+                                    {isTogglingStatus && targetUserId === u.uid ? <Loader2 className="h-4 w-4 animate-spin" /> : (u.status === 'suspended' ? <CheckCircle className="h-4 w-4" /> : <Ban className="h-4 w-4" />)}
+                                  </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                      <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                          You are about to {u.status === 'suspended' ? 'reactivate' : 'suspend'} the account for {u.email}. Suspending an account will revoke their access tokens and prevent them from logging in.
+                                      </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                      <AlertDialogAction onClick={() => handleToggleStatus(u.uid, u.status)} className={cn(u.status === 'suspended' ? 'bg-green-600 hover:bg-green-700' : 'bg-destructive hover:bg-destructive/90')}>
+                                         Confirm {u.status === 'suspended' ? 'Reactivation' : 'Suspension'}
+                                      </AlertDialogAction>
+                                  </AlertDialogFooter>
+                              </AlertDialogContent>
+                          </AlertDialog>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -240,54 +305,30 @@ export default function SuperAdminPage() {
               </Table>
             </CardContent>
           </Card>
-          
-           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Bot /> Recent Mecha Forges</CardTitle>
-              <CardDescription>A live look at the latest Mechas being created on the platform.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {dashboardData?.recentMechas.map(mecha => (
-                    <MechaCard key={mecha.id} mecha={mecha} />
-                ))}
-            </CardContent>
-          </Card>
-          
-           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><UserCircle /> Recent Pilot Recruits</CardTitle>
-               <CardDescription>The latest Pilots joining the ranks across the platform.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-               {dashboardData?.recentPilots.map(pilot => (
-                    <PilotCard key={pilot.id} pilot={pilot} />
-                ))}
-            </CardContent>
-          </Card>
-
         </div>
         <div className="lg:col-span-1 space-y-8">
             <Card>
                 <CardHeader>
-                    <CardTitle>Admin Management</CardTitle>
-                    <CardDescription>Current super administrators.</CardDescription>
+                    <CardTitle className="flex items-center gap-2"><BadgePercent /> Token Activity</CardTitle>
+                    <CardDescription>VSD Lite spent by event type.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <ul className="space-y-2">
-                        {dashboardData?.admins.map(adminEmail => (
-                            <li key={adminEmail} className="text-sm font-medium p-2 bg-muted/50 rounded-md">{adminEmail}</li>
-                        ))}
-                    </ul>
-                    <div className="mt-4">
-                        <Input placeholder="Enter email to add new admin" disabled className="text-sm" />
-                        <Button disabled className="w-full mt-2" variant="outline">Add Admin (Coming Soon)</Button>
-                    </div>
+                    <Table>
+                        <TableBody>
+                            {dashboardData && Object.entries(dashboardData.revenueStats.revenueByType).map(([type, total]) => (
+                                <TableRow key={type}>
+                                    <TableCell className="font-medium capitalize">{type.replace(/_/g, ' ')}</TableCell>
+                                    <TableCell className="text-right">{total.toLocaleString()} VSD</TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
                 </CardContent>
             </Card>
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Revenue Events</CardTitle>
+                    <CardTitle>Recent Revenue Events</CardTitle>
                     <CardDescription>Last 10 VSD spend events.</CardDescription>
                 </CardHeader>
                  <CardContent>

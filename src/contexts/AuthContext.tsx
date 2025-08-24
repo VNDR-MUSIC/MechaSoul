@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import type { ReactNode } from 'react';
@@ -25,6 +26,23 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+const SuspendedAccountError = ({ email }: { email: string | null }) => (
+    <div className="container mx-auto px-4 py-8 max-w-2xl text-center">
+      <PageTitle 
+        title="Account Suspended"
+        icon={<AlertTriangle size={36} className="text-destructive" />}
+      />
+      <div className="bg-card/80 backdrop-blur-md p-6 rounded-lg border border-destructive/50 space-y-4">
+        <p className="text-lg text-foreground">
+          Access to this account ({email}) has been suspended by an administrator.
+        </p>
+        <p className="text-muted-foreground">
+          If you believe this is a mistake, please contact support.
+        </p>
+      </div>
+    </div>
+);
 
 const MissingConfigError = () => (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
@@ -65,6 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [vsdLiteBalance, setVsdLiteBalance] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [dbError, setDbError] = useState(false);
+  const [isSuspended, setIsSuspended] = useState(false);
   const { toast } = useToast();
 
   const fetchOrCreateUserProfile = useCallback(async (currentUser: User) => {
@@ -77,6 +96,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const docSnap = await getDoc(profileDocRef);
       if (docSnap.exists()) {
         const profileData = docSnap.data() as UserProfileData;
+        
+        if (profileData.status === 'suspended') {
+          setIsSuspended(true);
+          setUserProfile(profileData);
+          setVsdLiteBalance(0); // Show 0 balance for suspended users
+          auth.signOut(); // Log them out on the client side
+          return;
+        }
+        setIsSuspended(false);
         
         // Sync profile info on login, in case the user changed their Google display name/photo
         if (profileData.displayName !== currentUser.displayName || profileData.photoURL !== currentUser.photoURL) {
@@ -102,9 +130,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           vsdLiteBalance: DEFAULT_VSD_LITE_BALANCE,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
+          status: 'active',
         };
         await setDoc(profileDocRef, newProfile);
         setUserProfile(newProfile);
+        setIsSuspended(false);
         setVsdLiteBalance(newProfile.vsdLiteBalance);
         toast({ title: "Welcome!", description: `Your account has been created with ${DEFAULT_VSD_LITE_BALANCE} VSD Lite.` });
       }
@@ -131,6 +161,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setLoading(true);
+      setIsSuspended(false); // Reset suspended state on auth change
       if (currentUser) {
         setUser(currentUser);
         await fetchOrCreateUserProfile(currentUser);
@@ -236,6 +267,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         <p className="ml-4 text-xl">Initializing Authentication...</p>
       </div>
     );
+  }
+
+  if (isSuspended) {
+      return <SuspendedAccountError email={userProfile?.email || 'N/A'} />;
   }
 
   return (
