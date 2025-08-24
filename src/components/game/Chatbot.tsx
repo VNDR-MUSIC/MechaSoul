@@ -17,7 +17,13 @@ interface Message {
   content: string;
 }
 
-export function Chatbot() {
+interface ChatbotProps {
+  chatbotVideoUrl?: string | null;
+}
+
+const defaultChatbotVideoUrl = "https://adilo.bigcommand.com/a72bb922-ffa8-44d9-9d44-6ca122d078fc.mp4";
+
+export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -27,13 +33,12 @@ export function Chatbot() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const chatVideoRef = useRef<HTMLVideoElement>(null);
 
-  const videoUrl = "https://adilo.bigcommand.com/a72bb922-ffa8-44d9-9d44-6ca122d078fc.mp4";
+  const effectiveVideoUrl = chatbotVideoUrl || defaultChatbotVideoUrl;
 
   const handleToggle = () => setIsOpen(prev => !prev);
 
   useEffect(() => {
     if (isOpen) {
-      // Small delay to ensure the video element is rendered before playing
       setTimeout(() => {
         chatVideoRef.current?.play().catch(e => console.error("Chat background video failed to play:", e));
       }, 100);
@@ -84,17 +89,16 @@ export function Chatbot() {
           className="group relative w-20 h-20 rounded-2xl bg-primary hover:bg-primary/90 shadow-lg flex items-center justify-center overflow-hidden border-2 border-accent transition-transform duration-200 ease-out hover:scale-105"
           aria-label="Toggle Chatbot"
         >
-           {/* The main video icon */}
            <video
             ref={videoRef}
-            src={videoUrl}
+            src={effectiveVideoUrl}
+            key={effectiveVideoUrl}
             autoPlay
             loop
             muted
             playsInline
             className="absolute w-full h-full object-cover"
           />
-          {/* The chat bubble tail */}
            <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-primary transform rotate-45 group-hover:bg-primary/90 transition-colors duration-200" />
         </button>
       </div>
@@ -107,7 +111,8 @@ export function Chatbot() {
       >
         <video
             ref={chatVideoRef}
-            src={videoUrl}
+            src={effectiveVideoUrl}
+            key={effectiveVideoUrl}
             autoPlay
             loop
             muted

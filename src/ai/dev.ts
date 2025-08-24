@@ -9,3 +9,4 @@ import '@/ai/flows/pilot-generation-flow.ts';
 import '@/ai/flows/pilot-voice-lines-flow.ts'; 
 import '@/ai/flows/google-tts-helpers.ts';
 import '@/ai/flows/mecha-soul-chat-flow.ts';
+import '@/ai/flows/theme-generation-flow.ts';

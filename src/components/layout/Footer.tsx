@@ -8,6 +8,7 @@ import Image from 'next/image';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { Wand2 } from 'lucide-react'; // For Theme Studio link
 
 export default function Footer() {
   const [mechaCount, setMechaCount] = useState<number>(0);
@@ -84,10 +85,10 @@ export default function Footer() {
                 Roadmap
              </Link>.
             </p>
-            {isClient && ( 
-                <p className="text-xs text-muted-foreground/70 mt-1">
-                Registered Mechas: {mechaCount > 0 ? mechaCount : '0'}
-                </p>
+             {user?.email === 'support@vndrmusic.com' && (
+                <Link href="/theme-studio" className="flex items-center gap-1 text-xs text-accent hover:text-primary transition-colors mt-2 justify-center md:justify-start">
+                    <Wand2 size={12} /> Theme Studio (Admin)
+                </Link>
             )}
         </div>
         

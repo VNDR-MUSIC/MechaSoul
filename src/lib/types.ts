@@ -1,5 +1,4 @@
 
-
 import { z } from 'zod';
 import type { Timestamp, FieldValue } from 'firebase/firestore';
 import type { TextToSpeechInput as GoogleTtsInput, TextToSpeechOutput as GoogleTtsOutput } from '@/ai/flows/google-tts-helpers';
@@ -18,9 +17,8 @@ export interface UserProfileData {
   uid: string;
   displayName?: string | null;
   email?: string | null;
-  walletAddress?: string | null; // For linked Polygon wallet
-  vsdLiteBalance: number; // Off-chain balance for in-game actions
-  // Potentially: vsdOnChainBalance: string; // For real ERC-20 VSD, represented as string for BigNumber precision
+  walletAddress?: string | null;
+  vsdLiteBalance: number;
   createdAt: Timestamp | FieldValue;
   updatedAt: Timestamp | FieldValue;
   photoURL?: string | null;
@@ -90,35 +88,32 @@ export interface Mecha {
   description: string;
   backstory?: string;
   designPhilosophy?: string;
-  imageUrl: string | null; // Firebase Storage URL or initial placeholder
+  imageUrl: string | null;
   qrCodeUrl: string;
-  stats: MechaStats; // Base stats
-  statBoost?: Partial<MechaStats>; // The boost amount applied on minting (e.g., { power: 7, armor: 7 })
-
-  // Blockchain specific fields (populated after minting)
+  stats: MechaStats;
+  statBoost?: Partial<MechaStats>;
   minted?: boolean;
-  owner?: string | null; // Wallet address of NFT owner (legacy for mock data)
-  walletAddress?: string | null; // Polygon wallet address of the NFT owner
-  tokenId?: string | null; // The NFT's unique ID on the blockchain (can be same as `id`)
-  tokenURI?: string | null; // IPFS URI for the metadata JSON
-  contractAddress?: string | null; // Address of the MechaNFT smart contract
-  transactionHash?: string | null; // Hash of the minting transaction
-  isListed?: boolean; // New field to indicate if the Mecha is on the marketplace
-
+  owner?: string | null;
+  walletAddress?: string | null;
+  tokenId?: string | null;
+  tokenURI?: string | null;
+  contractAddress?: string | null;
+  transactionHash?: string | null;
+  isListed?: boolean;
   pilotId?: string | null;
   pilot?: Pilot | null;
   battleHistory?: BattleRecord[];
   createdAt?: Timestamp | FieldValue;
   updatedAt?: Timestamp | FieldValue;
-  userId?: string | null; // Firebase UID of the creator/initial game owner
-  marketValue: number; // Off-chain VSD Lite market value
+  userId?: string | null;
+  marketValue: number;
   voiceLines?: CustomVoiceLinesOutput;
 }
 
 export interface MechaMetadata {
   name: string;
   description: string;
-  image: string; // e.g., ipfs://<CID_of_image>
+  image: string;
   external_url?: string;
   attributes: NftAttribute[];
 }
@@ -233,24 +228,20 @@ export interface AssetPair {
   quoteAssetAiHint?: string;
 }
 
-// For contract configuration storage (frontend conceptual type)
 export interface ContractConfig {
   mechaNftContractAddress?: string;
   vsdTokenContractAddress?: string;
   marketplaceContractAddress?: string;
-  // lastCheckedBlock?: number; // For event listeners, backend concern
 }
 
-// For marketplace listings (frontend conceptual type)
 export interface MarketplaceListing {
-  listingId: string; // Document ID
+  listingId: string;
   mechaId: string;
   sellerUid: string;
   sellerWallet: string;
-  price: number; // In VSD Lite
+  price: number;
   listedAt: Timestamp | FieldValue;
   status: 'active' | 'sold' | 'cancelled';
-  // Denormalized data for quick display
   mechaName: string;
   mechaImageUrl?: string | null;
   mechaRarity: Mecha['rarity'];
@@ -259,3 +250,31 @@ export interface MarketplaceListing {
 
 export type TextToSpeechInput = GoogleTtsInput;
 export type TextToSpeechOutput = GoogleTtsOutput;
+
+export interface GameConfig {
+    isBountyEnabled: boolean;
+    bountyCost: number;
+    bountyWinChance: number; // e.g., 0.1 for 10%
+    bountyVsdWinChance: number; // e.g., 0.7 for 70% of non-mecha wins are VSD
+    isPromoActive: boolean;
+    promoMessage: string;
+}
+
+export interface ThemeSettings {
+  backgroundVideoUrl: string;
+  chatbotVideoUrl: string;
+}
+
+export interface GenerateVideoInput {
+  prompt: string;
+}
+export interface GenerateVideoOutput {
+  videoUrl: string;
+}
+
+export interface GenerateImageInput {
+  prompt: string;
+}
+export interface GenerateImageOutput {
+  imageUrl: string;
+}

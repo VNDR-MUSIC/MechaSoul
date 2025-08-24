@@ -1,39 +1,87 @@
 
 "use client";
 
+import { useEffect, useState } from 'react';
 import MainLayout from '@/components/layout/MainLayout';
 import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider } from '@/contexts/AuthContext';
+import { GameStateProvider } from '@/contexts/GameContext';
+import { BountyModal } from '@/components/game/BountyModal';
+import { PromotionalModal } from '@/components/game/PromotionalModal';
 import { Chatbot } from '@/components/game/Chatbot';
+import { db } from '@/lib/firebase';
+import { doc, onSnapshot } from 'firebase/firestore';
+import type { ThemeSettings } from '@/lib/types';
+import { Loader2 } from 'lucide-react';
 
-const staticVideoUrl = "https://adilo.bigcommand.com/fc15064d-6ca6-428c-bbf0-053a4cf2e70a.mp4";
+const defaultVideoUrl = "https://adilo.bigcommand.com/fc15064d-6ca6-428c-bbf0-053a4cf2e70a.mp4";
 
 export default function AppClientLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const [theme, setTheme] = useState<ThemeSettings | null>(null);
+  const [isLoadingTheme, setIsLoadingTheme] = useState(true);
+
+  useEffect(() => {
+    if (!db) {
+      setTheme({ backgroundVideoUrl: defaultVideoUrl, chatbotVideoUrl: defaultVideoUrl });
+      setIsLoadingTheme(false);
+      return;
+    }
+    const themeDocRef = doc(db, "mechasoulv1p_db_theme_settings", "global");
+    const unsubscribe = onSnapshot(themeDocRef, (docSnap) => {
+      if (docSnap.exists()) {
+        setTheme(docSnap.data() as ThemeSettings);
+      } else {
+        setTheme({ backgroundVideoUrl: defaultVideoUrl, chatbotVideoUrl: defaultVideoUrl });
+      }
+      setIsLoadingTheme(false);
+    }, (error) => {
+      console.error("Error fetching theme settings:", error);
+      setTheme({ backgroundVideoUrl: defaultVideoUrl, chatbotVideoUrl: defaultVideoUrl });
+      setIsLoadingTheme(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const effectiveVideoUrl = theme?.backgroundVideoUrl || defaultVideoUrl;
 
   return (
     <AuthProvider>
-        <video
-          id="background-video"
-          key={staticVideoUrl} 
-          autoPlay
-          muted
-          loop
-          playsInline 
-          className="fixed top-0 left-0 w-full h-full object-cover -z-20"
-          src={staticVideoUrl}
-        >
-          Your browser does not support the video tag.
-        </video>
-        <div className="fixed inset-0 bg-black/80 -z-10" />
-        <MainLayout className="relative z-0">
-          {children}
-        </MainLayout>
-        <Toaster />
-        <Chatbot />
+      <GameStateProvider>
+        {isLoadingTheme ? (
+          <div className="flex flex-col items-center justify-center min-h-screen bg-background">
+            <Loader2 className="h-16 w-16 animate-spin text-primary" />
+            <p className="mt-4 text-muted-foreground">Loading Visual Core...</p>
+          </div>
+        ) : (
+          <>
+            <video
+              id="background-video"
+              key={effectiveVideoUrl} 
+              autoPlay
+              muted
+              loop
+              playsInline 
+              className="fixed top-0 left-0 w-full h-full object-cover -z-20 transition-opacity duration-1000"
+              src={effectiveVideoUrl}
+            >
+              Your browser does not support the video tag.
+            </video>
+            <div className="fixed inset-0 bg-black/80 -z-10" />
+            <MainLayout className="relative z-0">
+              {children}
+            </MainLayout>
+            <Toaster />
+            <Chatbot chatbotVideoUrl={theme?.chatbotVideoUrl} />
+            <BountyModal />
+            <PromotionalModal />
+          </>
+        )}
+      </GameStateProvider>
     </AuthProvider>
   );
 }
