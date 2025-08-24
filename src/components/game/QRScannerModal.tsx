@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from '@/components/ui/button';
 import { QrCode, X } from 'lucide-react'; // Camera removed as it's handled by ImagePlaceholder
 import { useToast } from '@/hooks/use-toast';
-import { initialMockMechas } from '@/lib/mockData';
+import { v4 as uuidv4 } from 'uuid'; // Import uuid to generate unique IDs
 import { ImagePlaceholder } from './ImagePlaceholder';
 
 interface QRScannerModalProps {
@@ -18,7 +18,8 @@ export function QRScannerModal({ isOpen, onOpenChange, onScanSuccess }: QRScanne
   const { toast } = useToast();
 
   const handleSimulateScan = () => {
-    const targetMechaId = initialMockMechas.length > 0 ? initialMockMechas[0].id : `test-mecha-${crypto.randomUUID()}`;
+    // Generate a random but valid-looking mecha ID for the simulation to ensure the QR code is not blank.
+    const targetMechaId = `mecha-sim-${uuidv4().slice(0, 8)}`;
     const mockScanData = `MechaProfile::${targetMechaId}`; 
     
     onScanSuccess(mockScanData);
