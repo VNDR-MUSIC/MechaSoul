@@ -1,46 +1,36 @@
-
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Mechas: Publicly readable, but only owner can create/update/delete
+    
+    // Mecha and Pilot data can be read by anyone (for leaderboards, viewing profiles).
+    // Write/update/delete is restricted to the owner of the document.
+    // Create is allowed for any authenticated user (they create it for themselves).
     match /mechasoulv1p_db_mechas/{mechaId} {
       allow read: if true;
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null;
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
     }
 
-    // Pilots: Publicly readable, but only owner can create/update/delete
     match /mechasoulv1p_db_pilots/{pilotId} {
       allow read: if true;
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null;
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
     }
 
-    // User Profiles: Only the owner can read/write their own profile
+    // User profiles are private. Only the authenticated user can read or write their own profile.
     match /mechasoulv1p_db_user_profiles/{userId} {
-      allow read, update: if request.auth != null && request.auth.uid == userId;
-      allow create: if request.auth != null && request.resource.data.uid == userId;
-      // No public delete of user profiles through client
-      allow delete: if false;
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Marketplace Listings: Publicly readable, owner can create/cancel, no one can update directly.
+    // Marketplace listings can be read by anyone.
+    // Only authenticated users can create a listing.
+    // Only the original seller can update (e.g., cancel) or delete their listing.
+    // Status updates (e.g., to 'sold') might need more complex rules or handling via Cloud Functions for security.
     match /mechasoulv1p_db_marketplace_listings/{listingId} {
         allow read: if true;
-        // Allow user to create a listing if they are the authenticated seller
         allow create: if request.auth != null && request.resource.data.sellerUid == request.auth.uid;
-        // Allow user to update a listing only to cancel it, if they are the seller.
-        allow update: if request.auth != null 
-                      && resource.data.sellerUid == request.auth.uid 
-                      && request.resource.data.status == 'cancelled';
-        allow delete: if false; // Deleting listings should be handled by a backend process
-    }
-    
-    // Super Admins: (Conceptual - not used by client code, but good practice)
-    // Assumes a "super_admins" collection exists with UIDs of admins.
-    match /super_admins/{userId} {
-      allow read, write: if get(/databases/$(database)/documents/super_admins/$(request.auth.uid)).exists == true;
+        allow update, delete: if request.auth != null && request.auth.uid == resource.data.sellerUid;
     }
   }
 }

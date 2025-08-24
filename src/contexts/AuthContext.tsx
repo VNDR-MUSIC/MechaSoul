@@ -296,7 +296,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={{ user, loading, userProfile, vsdLiteBalance, addVsdLite, spendVsdLite, linkWallet, isDemoMode }}>
-      {isDemoMode && <DemoModeBanner />}
+      {isDemoMode && user && <DemoModeBanner />}
       {children}
     </AuthContext.Provider>
   );
@@ -309,5 +309,3 @@ export function useAuth() {
   }
   return context;
 }
-
-    
