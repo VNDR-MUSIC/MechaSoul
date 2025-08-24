@@ -25,6 +25,7 @@ import { collection, doc, getDoc, updateDoc, arrayUnion, serverTimestamp, getDoc
 import { useAuth } from '@/contexts/AuthContext';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { v4 as uuidv4 } from 'uuid';
+import { logRevenueEvent } from '@/lib/revenue-actions';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -356,7 +357,7 @@ export default function BattlePage() {
   };
 
   const handlePickAFight = async () => {
-    if (!opponentInfo || opponentInfo.type !== 'qr_generic') {
+    if (!user || !opponentInfo || opponentInfo.type !== 'qr_generic') {
         toast({ variant: "destructive", title: "Invalid Action", description: "Pick a Fight is for generic QR scanned opponents."});
         return;
     }
@@ -374,6 +375,13 @@ export default function BattlePage() {
       toast({ variant: "destructive", title: "Transaction Failed", description: `Could not spend ${PICK_A_FIGHT_COST} VSD Lite.`});
       return;
     }
+    
+    await logRevenueEvent({
+        userId: user.uid,
+        eventType: 'pick_a_fight',
+        amount: PICK_A_FIGHT_COST,
+        details: `Challenged generic QR target: ${opponentInfo.name}`,
+    });
 
     setCanStartBattle(true);
     setBattleLog(prev => [...prev, `You chose to pick a fight with ${opponentInfo.name} for ${PICK_A_FIGHT_COST} VSD Lite.`]);

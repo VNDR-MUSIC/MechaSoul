@@ -3,15 +3,15 @@
 
 import { useState, useEffect } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
-import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
+import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
-import { getAdminDashboardData, addVsdLiteToUser } from './actions';
-import type { Mecha, Pilot, UserProfileData } from '@/lib/types';
+import { getAdminDashboardData, addVsdLiteToUser, type RevenueStats } from './actions';
+import type { Mecha, Pilot, UserProfileData, RevenueEvent } from '@/lib/types';
 import Image from 'next/image';
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotCard } from '@/components/game/PilotCard';
@@ -31,6 +31,8 @@ export default function SuperAdminPage() {
     recentMechas: Mecha[];
     recentPilots: Pilot[];
     admins: string[];
+    revenueStats: RevenueStats;
+    recentRevenueEvents: RevenueEvent[];
   } | null>(null);
 
   const [vsdAmount, setVsdAmount] = useState<number>(100);
@@ -133,6 +135,50 @@ export default function SuperAdminPage() {
         icon={<ShieldCheck size={36} />}
         actions={<Button onClick={fetchDashboardData} variant="outline" disabled={isLoading}><RefreshCw className="mr-2 h-4 w-4"/> Refresh Data</Button>}
       />
+
+       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+              <DollarSign className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{dashboardData?.revenueStats.totalRevenue.toLocaleString()} VSD</div>
+              <p className="text-xs text-muted-foreground">All-time VSD spent by players.</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Registered Users</CardTitle>
+              <Users className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{dashboardData?.users.length}</div>
+              <p className="text-xs text-muted-foreground">Total number of created profiles.</p>
+            </CardContent>
+          </Card>
+           <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Revenue (24h)</CardTitle>
+              <LineChart className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{dashboardData?.revenueStats.revenueLast24h.toLocaleString()} VSD</div>
+               <p className="text-xs text-muted-foreground">VSD spent in the last 24 hours.</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Revenue (7d)</CardTitle>
+              <LineChart className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{dashboardData?.revenueStats.revenueLast7d.toLocaleString()} VSD</div>
+              <p className="text-xs text-muted-foreground">VSD spent in the last 7 days.</p>
+            </CardContent>
+          </Card>
+        </div>
+
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <div className="lg:col-span-2 space-y-8">
@@ -238,6 +284,36 @@ export default function SuperAdminPage() {
                     </div>
                 </CardContent>
             </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Revenue Events</CardTitle>
+                    <CardDescription>Last 10 VSD spend events.</CardDescription>
+                </CardHeader>
+                 <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Type</TableHead>
+                                <TableHead>Amount</TableHead>
+                                <TableHead>Date</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {dashboardData?.recentRevenueEvents.map(event => (
+                                <TableRow key={event.id}>
+                                    <TableCell className="text-xs font-mono">{event.eventType}</TableCell>
+                                    <TableCell className="text-xs">{event.amount}</TableCell>
+                                    <TableCell className="text-xs text-muted-foreground">
+                                        {event.createdAt ? formatDistanceToNow(parseISO(event.createdAt as string), { addSuffix: true }) : 'N/A'}
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+
         </div>
       </div>
     </div>

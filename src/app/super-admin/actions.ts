@@ -2,7 +2,7 @@
 'use server';
 
 import { adminDb, admin } from '@/ai/firebase-admin';
-import type { Mecha, Pilot, UserProfileData } from '@/lib/types';
+import type { Mecha, Pilot, UserProfileData, RevenueEvent } from '@/lib/types';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { Timestamp } from 'firebase-admin/firestore';
 
@@ -11,6 +11,8 @@ const SUPER_ADMINS = ['support@vndrmusic.com'];
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
+const REVENUE_EVENTS_COLLECTION = 'mechasoulv1p_db_revenue_events';
+
 
 // Helper to convert Firestore Timestamps to ISO strings for client component compatibility
 const toDate = (ts: any): string | null => {
@@ -40,12 +42,20 @@ async function verifySuperAdmin(idToken: string): Promise<DecodedIdToken> {
     return decodedToken;
 }
 
+export interface RevenueStats {
+    totalRevenue: number;
+    revenueLast24h: number;
+    revenueLast7d: number;
+    revenueByType: { [key: string]: number };
+}
 
 export async function getAdminDashboardData(idToken: string): Promise<{
   users: UserProfileData[];
   recentMechas: Mecha[];
   recentPilots: Pilot[];
   admins: string[];
+  revenueStats: RevenueStats;
+  recentRevenueEvents: RevenueEvent[];
 }> {
   await verifySuperAdmin(idToken);
   if (!adminDb) {
@@ -87,11 +97,46 @@ export async function getAdminDashboardData(idToken: string): Promise<{
       } as Pilot;
   });
 
+  // Fetch and process revenue data
+  const revenueEventsSnapshot = await adminDb.collection(REVENUE_EVENTS_COLLECTION).orderBy('createdAt', 'desc').get();
+  const revenueEvents = revenueEventsSnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+          ...data,
+          createdAt: toDate(data.createdAt),
+      } as RevenueEvent;
+  });
+
+  const now = new Date();
+  const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+  const revenueStats: RevenueStats = {
+    totalRevenue: 0,
+    revenueLast24h: 0,
+    revenueLast7d: 0,
+    revenueByType: {},
+  };
+
+  for (const event of revenueEvents) {
+    revenueStats.totalRevenue += event.amount;
+    const eventDate = new Date(event.createdAt as string);
+    if (eventDate > twentyFourHoursAgo) {
+        revenueStats.revenueLast24h += event.amount;
+    }
+    if (eventDate > sevenDaysAgo) {
+        revenueStats.revenueLast7d += event.amount;
+    }
+    revenueStats.revenueByType[event.eventType] = (revenueStats.revenueByType[event.eventType] || 0) + event.amount;
+  }
+
   return {
     users,
     recentMechas,
     recentPilots,
     admins: SUPER_ADMINS,
+    revenueStats,
+    recentRevenueEvents: revenueEvents.slice(0, 10), // Return last 10 events
   };
 }
 

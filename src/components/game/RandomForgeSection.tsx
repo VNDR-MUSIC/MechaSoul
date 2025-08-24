@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, Dices, AlertTriangle, Sparkles } from 'lucide-react';
 import { generateMechaDesign } from '@/lib/actions';
+import { logRevenueEvent } from '@/lib/revenue-actions';
 import type { GenerateMechaBotInput, GenerateMechaBotOutput as FlowOutput, Mecha } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
@@ -140,6 +141,13 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
         const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, mechaId);
         await setDoc(mechaDocRef, mechaToSave);
         
+        await logRevenueEvent({
+            userId: user.uid,
+            eventType: 'random_forge',
+            amount: RANDOM_FORGE_COST,
+            details: `Mecha: ${newMechaData.name} (${newMechaData.id})`,
+        });
+
         localStorage.setItem(LAST_FORGED_MECHA_KEY, JSON.stringify(newMechaData));
         let recentlyForged: Mecha[] = [];
         const storedRecentlyRaw = localStorage.getItem(RECENTLY_FORGED_MECHAS_KEY);
@@ -216,5 +224,3 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
     </Card>
   );
 }
-
-    

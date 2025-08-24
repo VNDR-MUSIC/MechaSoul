@@ -1,4 +1,6 @@
 
+'use server';
+
 import { z } from 'zod';
 import type { Timestamp, FieldValue } from 'firebase/firestore';
 import type { TextToSpeechInput as GoogleTtsInput, TextToSpeechOutput as GoogleTtsOutput } from '@/ai/flows/google-tts-helpers';
@@ -13,15 +15,28 @@ export type PilotSex = z.infer<typeof PilotSexEnumSchema>;
 export const StatBoostTypeEnumSchema = z.enum(['Power', 'Armor', 'Speed', 'SyncRate', 'Luck', 'None']);
 export type StatBoostType = z.infer<typeof StatBoostTypeEnumSchema>;
 
+const RevenueEventTypeSchema = z.enum(['custom_forge', 'random_forge', 'custom_pilot', 'random_pilot', 'nft_mint', 'pick_a_fight']);
+export type RevenueEventType = z.infer<typeof RevenueEventTypeSchema>;
+
+
 export interface UserProfileData {
   uid: string;
   displayName?: string | null;
   email?: string | null;
   walletAddress?: string | null;
   vsdLiteBalance: number;
-  createdAt: Timestamp | FieldValue;
-  updatedAt: Timestamp | FieldValue;
+  createdAt: Timestamp | FieldValue | string;
+  updatedAt: Timestamp | FieldValue | string;
   photoURL: string | null;
+}
+
+export interface RevenueEvent {
+    id: string;
+    userId: string;
+    eventType: RevenueEventType;
+    amount: number;
+    details: string;
+    createdAt: Timestamp | FieldValue | string;
 }
 
 export interface PilotVoiceLinesOutput {

@@ -23,6 +23,7 @@ import { db } from '@/lib/firebase';
 import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { initiateMechaMintingProcess, processMintEvent } from '@/lib/actions';
+import { logRevenueEvent } from '@/lib/revenue-actions';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const NFT_MINT_COST = 2; // VSD Lite
@@ -72,6 +73,13 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
       }
 
       try {
+        await logRevenueEvent({
+            userId: user.uid,
+            eventType: 'nft_mint',
+            amount: NFT_MINT_COST,
+            details: `Mecha: ${mecha.name} (${mecha.id})`,
+        });
+
         // Call the refined server action that simulates the entire minting backend flow
         const mintResult = await initiateMechaMintingProcess(mecha, userProfile.walletAddress!);
 

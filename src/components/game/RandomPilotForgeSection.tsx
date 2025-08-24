@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, Dices, AlertTriangle, UserRoundPlus, Users } from 'lucide-react';
 import { generatePilot } from '@/lib/actions';
+import { logRevenueEvent } from '@/lib/revenue-actions';
 import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, PilotSex } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
@@ -104,6 +105,13 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
         const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, pilotId);
         await setDoc(pilotDocRef, pilotToSave);
         
+        await logRevenueEvent({
+            userId: user.uid,
+            eventType: 'random_pilot',
+            amount: RANDOM_PILOT_COST,
+            details: `Pilot: ${newPilotData.name} (${newPilotData.id})`,
+        });
+
         localStorage.setItem(LAST_FORGED_PILOT_KEY, JSON.stringify(newPilotData));
         let recentlyForged: Pilot[] = [];
         const storedRecentlyRaw = localStorage.getItem(RECENTLY_FORGED_PILOTS_KEY);

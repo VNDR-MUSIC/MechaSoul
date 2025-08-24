@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useTransition } from 'react';
@@ -13,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, UserPlus, AlertTriangle, Sparkles } from 'lucide-react';
 import { generatePilot } from '@/lib/actions';
+import { logRevenueEvent } from '@/lib/revenue-actions';
 import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, PilotSex } from '@/lib/types';
 import { PilotSexEnumSchema, SpeciesEnumSchema } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
@@ -118,6 +118,13 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
         const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, pilotId);
         await setDoc(pilotDocRef, pilotToSave);
         
+        await logRevenueEvent({
+            userId: user.uid,
+            eventType: 'custom_pilot',
+            amount: CUSTOM_PILOT_COST,
+            details: `Pilot: ${newPilotData.name} (${newPilotData.id})`,
+        });
+
         localStorage.setItem(LAST_FORGED_PILOT_KEY, JSON.stringify(newPilotData));
         let recentlyForged: Pilot[] = [];
         const storedRecentlyRaw = localStorage.getItem(RECENTLY_FORGED_PILOTS_KEY);
