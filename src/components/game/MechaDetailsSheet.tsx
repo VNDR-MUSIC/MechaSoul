@@ -1,7 +1,7 @@
 
 "use client";
 
-import type { Mecha, CustomVoiceLinesOutput, BattleRecord, Pilot } from '@/lib/types';
+import type { Mecha, BattleRecord, Pilot } from '@/lib/types';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -9,9 +9,9 @@ import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video } from 'lucide-react';
+import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video } from 'lucide-react';
 import { useState, useTransition, useEffect, useCallback } from 'react';
-import { generateVoiceLines, generateMechaVideo } from '@/lib/actions';
+import { generateMechaVideo } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { NftMintControls } from './NftMintControls';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -79,7 +79,6 @@ const ensureMechaDataIntegrityLocal = (mecha: Mecha): Mecha => {
     pilotId: mecha.pilotId || null,
     battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
     marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
-    voiceLines: mecha.voiceLines || undefined,
     tokenId: mecha.tokenId || null,
     contractAddress: mecha.contractAddress || null,
     transactionHash: mecha.transactionHash || null,
@@ -90,10 +89,8 @@ const ensureMechaDataIntegrityLocal = (mecha: Mecha): Mecha => {
 
 export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }: MechaDetailsSheetProps) {
   const [currentMecha, setCurrentMecha] = useState<Mecha | null>(initialMecha ? ensureMechaDataIntegrityLocal(initialMecha) : null);
-  const [isLoadingVoiceLines, startVoiceLinesTransition] = useTransition();
   const [isLoadingVideo, startVideoTransition] = useTransition();
   const { toast } = useToast();
-  const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
   const [isPilotModalOpen, setIsPilotModalOpen] = useState(false);
   const [isSellModalOpen, setIsSellModalOpen] = useState(false);
   const { user } = useAuth();
@@ -124,38 +121,6 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     cacheUserPilots();
   }, [isOpen, user, currentMecha]);
 
-
-  useEffect(() => {
-    return () => {
-      if (audioPlayer) {
-        audioPlayer.pause();
-        setAudioPlayer(null);
-      }
-    };
-  }, [audioPlayer, isOpen]);
-
-  const handleGenerateVoiceLines = async () => {
-    if (!currentMecha || !db) return;
-    startVoiceLinesTransition(async () => {
-      try {
-        const result = await generateVoiceLines({
-            mechaDescription: currentMecha.description, 
-            mechaName: currentMecha.name,
-        });
-        const updatedMechaWithVoice = { ...currentMecha, voiceLines: result, updatedAt: serverTimestamp() as Timestamp };
-        
-        const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, currentMecha.id);
-        await updateDoc(mechaDocRef, { voiceLines: result, updatedAt: serverTimestamp() });
-        
-        setCurrentMecha(updatedMechaWithVoice);
-        toast({ title: "Mecha SFX Generated & Saved!", description: `${currentMecha.name}'s weapon sound is ready!` });
-        onOpenChange(isOpen, updatedMechaWithVoice); // Notify parent of update
-      } catch (error) {
-        toast({ variant: "destructive", title: "Error Generating SFX", description: (error as Error).message });
-      }
-    });
-  };
-
   const handleGenerateVideo = () => {
     if (!currentMecha || !db || !currentMecha.imageUrl) {
         toast({ variant: 'destructive', title: "Cannot Generate Video", description: "Mecha must have an image to generate a video."});
@@ -182,20 +147,6 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
             toast({ variant: "destructive", title: "Video Generation Failed", description: (error as Error).message });
         }
     });
-  };
-
-  const playAudio = (audioUrl?: string) => {
-    if (audioPlayer) audioPlayer.pause();
-    if (audioUrl && audioUrl !== '') {
-      const newAudio = new Audio(audioUrl);
-      setAudioPlayer(newAudio);
-      newAudio.play().catch(e => {
-        console.error("Error playing audio:", e);
-        toast({ variant: "destructive", title: "Playback Error", description: "Could not play audio."});
-      });
-    } else {
-      toast({ variant: "default", title: "No Audio Available", description: "Audio for this SFX is not available."});
-    }
   };
 
   const handleShareOnX = () => {
@@ -306,7 +257,6 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
   if (!currentMecha) return null;
 
   const sortedBattleHistory = currentMecha.battleHistory?.sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime());
-  const hasAudioData = currentMecha.voiceLines && currentMecha.voiceLines.weaponSoundAudioUrl;
 
   const shouldUsePlaceholderImage = !currentMecha.imageUrl || currentMecha.imageUrl.includes('placehold.co');
   const pilotShouldUsePlaceholder = !currentMecha.pilot?.avatarUrl || currentMecha.pilot.avatarUrl.includes('placehold.co');
@@ -320,7 +270,6 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     <>
     <Sheet open={isOpen} onOpenChange={(openState) => {
       onOpenChange(openState, currentMecha || undefined); // Pass current state on close
-      if (!openState && audioPlayer) audioPlayer.pause();
     }}>
       <SheetContent className="sm:max-w-lg w-full flex flex-col p-0" side="right">
         <ScrollArea className="flex-grow">
@@ -493,12 +442,8 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
 
 
              <div>
-              <h4 className="font-semibold text-lg mb-3 text-foreground">Audio & Video Profile</h4>
+              <h4 className="font-semibold text-lg mb-3 text-foreground">Video Profile</h4>
               <div className="space-y-2">
-                <Button onClick={handleGenerateVoiceLines} className="w-full bg-accent hover:bg-accent/90" disabled={isLoadingVoiceLines || !isOwner}>
-                    {isLoadingVoiceLines ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
-                    Generate Weapon SFX
-                </Button>
                  <Button onClick={handleGenerateVideo} className="w-full bg-blue-600 hover:bg-blue-700" disabled={isLoadingVideo || !isOwner || !currentMecha.imageUrl}>
                     {isLoadingVideo ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Video className="mr-2 h-4 w-4" />}
                     Generate Action Video
@@ -506,18 +451,6 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
               </div>
               {!isOwner && <p className="text-xs text-center text-muted-foreground mt-1">Only the owner can generate audio/video.</p>}
               {!currentMecha.imageUrl && <p className="text-xs text-center text-muted-foreground mt-1">An image is required to generate a video.</p>}
-
-
-              {currentMecha.voiceLines && hasAudioData && (
-                <div className="space-y-2 text-sm mt-3">
-                  {currentMecha.voiceLines.weaponSoundAudioUrl && (
-                    <div className="flex items-center justify-between">
-                      <p><strong>Weapon SFX</strong> (<span className="italic text-muted-foreground text-xs">{currentMecha.voiceLines.weaponSoundVocalizationText}</span>)</p>
-                      <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.voiceLines?.weaponSoundAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
 
             <Separator />
@@ -599,7 +532,6 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
         <SheetFooter className="p-6 border-t bg-background">
           <Button variant="outline" onClick={() => {
             onOpenChange(false, currentMecha || undefined);
-            if (audioPlayer) audioPlayer.pause();
           }} className="w-full">Close</Button>
         </SheetFooter>
       </SheetContent>

@@ -61,11 +61,6 @@ export interface Pilot {
   userId?: string | null;
 }
 
-export interface CustomVoiceLinesOutput {
-  weaponSoundAudioUrl: string;
-  weaponSoundVocalizationText: string;
-}
-
 export interface BattleRecord {
   id: string;
   opponentName: string;
@@ -135,7 +130,6 @@ export interface Mecha {
   updatedAt?: Timestamp | FieldValue | string;
   userId?: string | null;
   marketValue: number;
-  voiceLines?: CustomVoiceLinesOutput;
 }
 
 export interface MechaMetadata {
@@ -147,7 +141,7 @@ export interface MechaMetadata {
 }
 
 export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'voiceLines' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId'>;
-export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'voiceLines' | 'pilot' | 'pilotId' | 'createdAt' | 'updatedAt' | 'userId' | 'tokenId' | 'contractAddress' | 'transactionHash' | 'tokenURI' | 'statBoost' | 'owner' | 'walletAddress'> & {
+export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'pilot' | 'pilotId' | 'createdAt' | 'updatedAt' | 'userId' | 'tokenId' | 'contractAddress' | 'transactionHash' | 'tokenURI' | 'statBoost' | 'owner' | 'walletAddress'> & {
   pilot?: SanitizedPilot;
   minted?: boolean;
 };
@@ -183,6 +177,11 @@ export interface GenerateMechaBotOutput {
 export interface CustomVoiceLinesInput {
   mechaDescription: string;
   mechaName?: string;
+}
+
+export interface CustomVoiceLinesOutput {
+  weaponSoundAudioUrl: string;
+  weaponSoundVocalizationText: string;
 }
 
 export interface PilotGenerationInput {

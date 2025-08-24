@@ -2,7 +2,6 @@
 'use server';
 
 import { generateMechaBot, type GenerateMechaBotInput } from '@/ai/flows/mecha-soul-bot-design';
-import { generateCustomVoiceLines, type CustomVoiceLinesInput } from '@/ai/flows/custom-voice-lines';
 import { generatePilotCharacter } from '@/ai/flows/pilot-generation-flow';
 import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-voice-lines-flow';
 import { generateAudioFromText } from '@/ai/flows/google-tts-helpers';
@@ -12,7 +11,6 @@ import { generateMechaVideo as generateMechaVideoFlow, type GenerateMechaVideoIn
 
 import type {
     GenerateMechaBotOutput,
-    CustomVoiceLinesOutput,
     PilotGenerationInput,
     PilotGenerationOutput,
     PilotVoiceLinesInput,
@@ -27,6 +25,8 @@ import type {
     GenerateImageOutput,
     TextToSpeechInput,
     TextToSpeechOutput,
+    CustomVoiceLinesInput,
+    CustomVoiceLinesOutput,
 } from './types';
 
 import { adminDb } from '@/ai/firebase-admin';
@@ -58,21 +58,6 @@ export async function generateMechaDesign(input: GenerateMechaBotInput): Promise
       throw new Error(error.message);
     }
     throw new Error("Failed to generate Mecha design with AI. Please try again.");
-  }
-}
-
-export async function generateVoiceLines(input: CustomVoiceLinesInput): Promise<CustomVoiceLinesOutput> {
-  console.log('[ACTION] generateVoiceLines (Mecha) called with:', JSON.stringify(input));
-  try {
-    const result = await generateCustomVoiceLines(input);
-    console.log('[ACTION] generateVoiceLines (Mecha) result obtained.');
-    return result;
-  } catch (error) {
-    console.error("Error in generateVoiceLines action (Mecha):", error);
-    if (error instanceof Error && error.message) {
-      throw new Error(error.message);
-    }
-    throw new Error("Failed to generate Mecha voice lines with AI. Please try again.");
   }
 }
 
