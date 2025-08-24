@@ -19,7 +19,13 @@ const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 
 const ensurePilotDataIntegrity = (pilotData: any): Pilot => {
   const pilot = { ...pilotData } as Pilot;
-  const toDate = (ts: any) => ts?.toDate ? ts.toDate().toISOString() : null;
+  const toDate = (ts: any): string | null => {
+    if (!ts) return null;
+    if (ts.toDate) return ts.toDate().toISOString();
+    if (ts._seconds) return new Date(ts._seconds * 1000).toISOString();
+    return ts;
+  };
+
   return {
     ...pilot,
     avatarUrl: pilot.avatarUrl || null,
@@ -192,5 +198,3 @@ export default function MyPilotsPage() {
     </div>
   );
 }
-
-    

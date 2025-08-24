@@ -85,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 photoURL: currentUser.photoURL,
                 updatedAt: serverTimestamp(),
             });
-             const updatedProfileData = {...profileData, displayName: currentUser.displayName, photoURL: currentUser.photoURL };
+             const updatedProfileData = {...profileData, displayName: currentUser.displayName, photoURL: currentUser.photoURL || null };
              setUserProfile(updatedProfileData);
              setVsdLiteBalance(updatedProfileData.vsdLiteBalance || 0);
         } else {

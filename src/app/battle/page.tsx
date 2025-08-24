@@ -76,7 +76,12 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
     if (foundPilot) resolvedPilot = ensurePilotDataIntegrity(foundPilot);
   }
   
-  const toDate = (ts: any) => ts?.toDate ? ts.toDate().toISOString() : null;
+  const toDate = (ts: any): string | null => {
+    if (!ts) return null;
+    if (ts.toDate) return ts.toDate().toISOString();
+    if (ts._seconds) return new Date(ts._seconds * 1000).toISOString();
+    return ts;
+  };
 
   return {
     ...mecha,
@@ -824,5 +829,3 @@ export default function BattlePage() {
     </div>
   );
 }
-
-    

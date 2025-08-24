@@ -21,7 +21,7 @@ export interface UserProfileData {
   vsdLiteBalance: number;
   createdAt: Timestamp | FieldValue;
   updatedAt: Timestamp | FieldValue;
-  photoURL?: string | null;
+  photoURL: string | null;
 }
 
 export interface PilotVoiceLinesOutput {
@@ -44,8 +44,8 @@ export interface Pilot {
   lastPilotedMechaId?: string | null;
   boostType?: StatBoostType;
   boostAmount?: number;
-  createdAt?: Timestamp | FieldValue;
-  updatedAt?: Timestamp | FieldValue;
+  createdAt?: Timestamp | FieldValue | string;
+  updatedAt?: Timestamp | FieldValue | string;
   userId?: string | null;
 }
 
@@ -119,8 +119,8 @@ export interface Mecha {
   pilotId?: string | null;
   pilot?: Pilot | null;
   battleHistory?: BattleRecord[];
-  createdAt?: Timestamp | FieldValue;
-  updatedAt?: Timestamp | FieldValue;
+  createdAt?: Timestamp | FieldValue | string;
+  updatedAt?: Timestamp | FieldValue | string;
   userId?: string | null;
   marketValue: number;
   voiceLines?: CustomVoiceLinesOutput;

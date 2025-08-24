@@ -57,7 +57,9 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
   // Convert Firestore Timestamps to ISO strings for client component compatibility
   const toDate = (ts: any): string | null => {
     if (!ts) return null;
-    return ts.toDate ? ts.toDate().toISOString() : ts;
+    if (ts.toDate) return ts.toDate().toISOString(); // Firestore Timestamp
+    if (ts._seconds) return new Date(ts._seconds * 1000).toISOString(); // Serialized Timestamp
+    return ts; // Already a string
   };
 
   return {
