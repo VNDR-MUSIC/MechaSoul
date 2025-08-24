@@ -1,4 +1,6 @@
 
+'use server';
+
 import { z } from 'zod';
 import type { Timestamp, FieldValue } from 'firebase/firestore';
 import type { TextToSpeechInput as GoogleTtsInput, TextToSpeechOutput as GoogleTtsOutput } from '@/ai/flows/google-tts-helpers';
@@ -61,9 +63,24 @@ export interface BattleRecord {
   opponentMechaClass?: string;
   result: 'Victory' | 'Defeat' | 'Draw';
   date: string;
-  mechaName: string;
   mechaId: string;
+  mechaName: string;
   details?: string;
+}
+
+export interface BattleReplay {
+    replayId: string;
+    playerMechaId: string;
+    playerMechaName: string;
+    playerMechaImageUrl?: string | null;
+    opponentMechaId: string;
+    opponentMechaName: string;
+    opponentMechaImageUrl?: string | null;
+    result: 'Victory' | 'Defeat' | 'Draw';
+    battleTimestamp: FieldValue;
+    videoUrl?: string | null;
+    videoGenerationStatus: 'pending' | 'processing' | 'complete' | 'failed';
+    userId: string;
 }
 
 export interface MechaStats {
@@ -89,6 +106,7 @@ export interface Mecha {
   backstory?: string;
   designPhilosophy?: string;
   imageUrl: string | null;
+  actionVideoUrl?: string | null; // New field for action video
   qrCodeUrl: string;
   stats: MechaStats;
   statBoost?: Partial<MechaStats>;

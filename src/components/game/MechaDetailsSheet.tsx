@@ -9,9 +9,9 @@ import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network } from 'lucide-react';
+import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, Volume2, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video } from 'lucide-react';
 import { useState, useTransition, useEffect, useCallback } from 'react';
-import { generateVoiceLines } from '@/lib/actions';
+import { generateVoiceLines, generateMechaVideo } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { NftMintControls } from './NftMintControls';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -91,6 +91,7 @@ const ensureMechaDataIntegrityLocal = (mecha: Mecha): Mecha => {
 export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }: MechaDetailsSheetProps) {
   const [currentMecha, setCurrentMecha] = useState<Mecha | null>(initialMecha ? ensureMechaDataIntegrityLocal(initialMecha) : null);
   const [isLoadingVoiceLines, startVoiceLinesTransition] = useTransition();
+  const [isLoadingVideo, startVideoTransition] = useTransition();
   const { toast } = useToast();
   const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
   const [isPilotModalOpen, setIsPilotModalOpen] = useState(false);
@@ -152,6 +153,34 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
       } catch (error) {
         toast({ variant: "destructive", title: "Error Generating SFX", description: (error as Error).message });
       }
+    });
+  };
+
+  const handleGenerateVideo = () => {
+    if (!currentMecha || !db || !currentMecha.imageUrl) {
+        toast({ variant: 'destructive', title: "Cannot Generate Video", description: "Mecha must have an image to generate a video."});
+        return;
+    };
+    startVideoTransition(async () => {
+        try {
+            const result = await generateMechaVideo({
+                mechaId: currentMecha.id,
+                mechaName: currentMecha.name,
+                mechaDescription: currentMecha.description,
+                mechaImageUrl: currentMecha.imageUrl!,
+            });
+            
+            const updatedMechaWithVideo = { ...currentMecha, actionVideoUrl: result.videoUrl, updatedAt: serverTimestamp() as Timestamp };
+            
+            const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, currentMecha.id);
+            await updateDoc(mechaDocRef, { actionVideoUrl: result.videoUrl, updatedAt: serverTimestamp() });
+
+            setCurrentMecha(updatedMechaWithVideo);
+            toast({ title: "Action Video Generated!", description: "Your Mecha's new action sequence is ready."});
+            onOpenChange(isOpen, updatedMechaWithVideo);
+        } catch (error) {
+            toast({ variant: "destructive", title: "Video Generation Failed", description: (error as Error).message });
+        }
     });
   };
 
@@ -297,20 +326,24 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
         <ScrollArea className="flex-grow">
           <SheetHeader className="p-6">
             <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden mb-4 border border-border">
-               <Link href={`/battle?challengeMechaId=${currentMecha.id}`} title="Click image to challenge this Mecha in Battle Hub">
-                {shouldUsePlaceholderImage ? (
-                  <ImagePlaceholder iconType="mecha" dataAiHint="mecha portrait" />
+                {currentMecha.actionVideoUrl ? (
+                    <video key={currentMecha.actionVideoUrl} src={currentMecha.actionVideoUrl} autoPlay loop muted playsInline className="w-full h-full object-cover" />
                 ) : (
-                  <Image
-                    src={currentMecha.imageUrl!}
-                    alt={currentMecha.name}
-                    fill
-                    style={{objectFit:"cover"}}
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    data-ai-hint="mecha portrait"
-                  />
+                    <Link href={`/battle?challengeMechaId=${currentMecha.id}`} title="Click image to challenge this Mecha in Battle Hub">
+                        {shouldUsePlaceholderImage ? (
+                        <ImagePlaceholder iconType="mecha" dataAiHint="mecha portrait" />
+                        ) : (
+                        <Image
+                            src={currentMecha.imageUrl!}
+                            alt={currentMecha.name}
+                            fill
+                            style={{objectFit:"cover"}}
+                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                            data-ai-hint="mecha portrait"
+                        />
+                        )}
+                    </Link>
                 )}
-              </Link>
               <Badge
                 className={`absolute top-2 right-2 text-sm font-bold ${rarityColors[currentMecha.rarity] || 'bg-gray-500'}`}
               >
@@ -460,12 +493,20 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
 
 
              <div>
-              <h4 className="font-semibold text-lg mb-3 text-foreground">Audio Profile (Mecha SFX)</h4>
-              <Button onClick={handleGenerateVoiceLines} className="w-full bg-accent hover:bg-accent/90" disabled={isLoadingVoiceLines || !isOwner}>
-                {isLoadingVoiceLines ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
-                Generate Weapon SFX
-              </Button>
-              {!isOwner && <p className="text-xs text-center text-muted-foreground mt-1">Only the owner can generate audio.</p>}
+              <h4 className="font-semibold text-lg mb-3 text-foreground">Audio & Video Profile</h4>
+              <div className="space-y-2">
+                <Button onClick={handleGenerateVoiceLines} className="w-full bg-accent hover:bg-accent/90" disabled={isLoadingVoiceLines || !isOwner}>
+                    {isLoadingVoiceLines ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
+                    Generate Weapon SFX
+                </Button>
+                 <Button onClick={handleGenerateVideo} className="w-full bg-blue-600 hover:bg-blue-700" disabled={isLoadingVideo || !isOwner || !currentMecha.imageUrl}>
+                    {isLoadingVideo ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Video className="mr-2 h-4 w-4" />}
+                    Generate Action Video
+                </Button>
+              </div>
+              {!isOwner && <p className="text-xs text-center text-muted-foreground mt-1">Only the owner can generate audio/video.</p>}
+              {!currentMecha.imageUrl && <p className="text-xs text-center text-muted-foreground mt-1">An image is required to generate a video.</p>}
+
 
               {currentMecha.voiceLines && hasAudioData && (
                 <div className="space-y-2 text-sm mt-3">

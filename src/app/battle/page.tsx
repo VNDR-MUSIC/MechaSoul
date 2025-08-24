@@ -10,7 +10,7 @@ import { QRScannerModal } from '@/components/game/QRScannerModal';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import Image from 'next/image';
-import type { Mecha, BattleRecord, Pilot, MechaStats } from '@/lib/types';
+import type { Mecha, BattleRecord, Pilot, MechaStats, BattleReplay } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -21,12 +21,15 @@ import { mockSentinels as defaultSentinels } from '@/lib/mockData';
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 import { calculateBoostedStats } from '@/lib/utils';
 import { db } from '@/lib/firebase';
-import { collection, doc, getDoc, updateDoc, arrayUnion, serverTimestamp, getDocs, query, where, orderBy } from 'firebase/firestore';
+import { collection, doc, getDoc, updateDoc, arrayUnion, serverTimestamp, getDocs, query, where, orderBy, addDoc } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
+import { v4 as uuidv4 } from 'uuid';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
+const BATTLE_REPLAYS_COLLECTION_NAME = 'mechasoulv1p_db_battle_replays';
+
 
 interface OpponentInfo {
   name: string;
@@ -371,14 +374,13 @@ export default function BattlePage() {
     toast({ title: "Fight Initiated!", description: `You are forcing a battle with ${opponentInfo.name}. Cost: ${PICK_A_FIGHT_COST} VSD Lite.` });
   };
 
-  const saveBattleRecord = async (record: BattleRecord) => {
+  const saveBattleRecord = async (record: BattleRecord, replayId: string) => {
     if (!playerMecha || !isClient || !db) {
         console.warn("[BATTLE_PAGE_LOG] saveBattleRecord called with no playerMecha, not client, or no db.");
         return;
     }
     if (!isOnline) {
         toast({ title: "Offline Mode", description: "Battle record will be saved when you reconnect." });
-        // Logic to save to local queue for later sync can be added here
         return;
     }
     setIsProcessing(true);
@@ -404,7 +406,7 @@ export default function BattlePage() {
          marketValue: newMarketValue
         }) : null
       );
-      toast({ title: "Battle Record Saved to Cloud", description: `History & Market Value updated for ${playerMecha.name}. New Value: ${newMarketValue} VSD Lite.` });
+      toast({ title: "Battle Record Saved to Cloud", description: `History & Market Value updated. Replay ID: ${replayId}.` });
     } catch (error) {
       console.error("[BATTLE_PAGE_LOG] Error saving battle record to Firestore:", error);
       toast({ variant: "destructive", title: "Save Error", description: "Failed to save battle record to cloud." });
@@ -413,7 +415,7 @@ export default function BattlePage() {
     }
   };
 
-  const simulateBattle = () => {
+  const simulateBattle = async () => {
     if (!playerMechaIdentified || !playerMecha) {
       setBattleLog(prev => [...prev, "Error: Player Mecha not identified."]);
       toast({ variant: "destructive", title: "Battle Error", description: "Please load your Mecha first." });
@@ -470,7 +472,7 @@ export default function BattlePage() {
         `Picked fight with generic QR target: ${opponentInfo.name}`;
 
     const record: BattleRecord = {
-      id: crypto.randomUUID(),
+      id: uuidv4(),
       opponentName: opponentInfo.name,
       opponentImageUrl: (opponentInfo.type === 'sentinel' || opponentInfo.type === 'qr_mecha' || opponentInfo.type === 'manual_mecha') ? opponentInfo.imageUrl || undefined : undefined,
       opponentMechaClass: (opponentInfo.type === 'sentinel' || opponentInfo.type === 'qr_mecha' || opponentInfo.type === 'manual_mecha') ? opponentInfo.mechaClass : 'Unknown Class',
@@ -480,7 +482,33 @@ export default function BattlePage() {
       mechaName: playerMecha.name,
       details: battleDetails
     };
-    saveBattleRecord(record);
+
+    // Save replay data for async video generation
+    if (db && user) {
+        const replayData: BattleReplay = {
+            replayId: record.id,
+            playerMechaId: playerMecha.id,
+            playerMechaName: playerMecha.name,
+            playerMechaImageUrl: playerMecha.imageUrl,
+            opponentMechaId: opponentInfo.id || 'unknown',
+            opponentMechaName: opponentInfo.name,
+            opponentMechaImageUrl: opponentInfo.imageUrl,
+            result: battleResult,
+            battleTimestamp: serverTimestamp(),
+            videoGenerationStatus: 'pending',
+            userId: user.uid,
+        };
+        try {
+            await addDoc(collection(db, BATTLE_REPLAYS_COLLECTION_NAME), replayData);
+            setBattleLog(prev => [...prev, `Battle replay data saved (ID: ${record.id}). Video generation queued.`]);
+        } catch(e) {
+             console.error("Failed to save battle replay data:", e);
+             setBattleLog(prev => [...prev, `Error: Failed to queue battle for video generation.`]);
+        }
+    }
+
+
+    await saveBattleRecord(record, record.id);
     setCanStartBattle(false);
   };
 

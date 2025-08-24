@@ -8,6 +8,7 @@ import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-
 import { generateAudioFromText, type TextToSpeechInput, type TextToSpeechOutput } from '@/ai/flows/google-tts-helpers';
 import { askSymbi as askSymbiFlow } from '@/ai/flows/mecha-soul-chat-flow';
 import { generateThemeVideo as generateVideoFlow, generateThemeImage as generateImageFlow } from '@/ai/flows/theme-generation-flow';
+import { generateMechaVideo as generateMechaVideoFlow, type GenerateMechaVideoInput, type GenerateMechaVideoOutput } from '@/ai/flows/mecha-video-flow';
 
 import type {
     GenerateMechaBotOutput,
@@ -137,6 +138,10 @@ export async function generateThemeVideo(input: GenerateVideoInput): Promise<Gen
 }
 export async function generateThemeImage(input: GenerateImageInput): Promise<GenerateImageOutput> {
     return generateImageFlow(input);
+}
+
+export async function generateMechaVideo(input: GenerateMechaVideoInput): Promise<GenerateMechaVideoOutput> {
+    return generateMechaVideoFlow(input);
 }
 
 // --- Simulated Blockchain Integration Actions ---
