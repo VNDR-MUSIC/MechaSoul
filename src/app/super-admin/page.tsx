@@ -21,6 +21,12 @@ import { getAuth } from 'firebase/auth';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -224,85 +230,99 @@ export default function SuperAdminPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Users /> User Management</CardTitle>
-              <CardDescription>View all registered users and manage their accounts.</CardDescription>
+              <CardDescription>View all registered users and manage their accounts. Click a user to see their transaction history.</CardDescription>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>User</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>VSD Balance</TableHead>
-                    <TableHead className="w-[300px]">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {dashboardData?.users.map(u => (
-                    <TableRow key={u.uid}>
-                      <TableCell>
-                        <div className="font-medium flex items-center gap-2">
-                           <Image src={u.photoURL || '/default-avatar.png'} alt={u.displayName || 'User'} width={24} height={24} className="rounded-full" data-ai-hint="user avatar" />
-                           <div>
-                                {u.displayName}
-                                <div className="text-xs text-muted-foreground font-mono">{u.email}</div>
-                           </div>
+              <Accordion type="single" collapsible className="w-full">
+                {dashboardData?.users.map(u => (
+                  <AccordionItem key={u.uid} value={u.uid} className="border-b">
+                    <AccordionTrigger className="hover:no-underline [&[data-state=open]>svg]:rotate-90">
+                      <div className="grid grid-cols-4 gap-4 w-full text-left items-center">
+                        <div className="font-medium flex items-center gap-2 col-span-2">
+                            <Image src={u.photoURL || '/default-avatar.png'} alt={u.displayName || 'User'} width={32} height={32} className="rounded-full" data-ai-hint="user avatar" />
+                            <div>
+                                <p className="truncate font-semibold">{u.displayName}</p>
+                                <p className="text-xs text-muted-foreground font-mono truncate">{u.email}</p>
+                            </div>
                         </div>
-                      </TableCell>
-                      <TableCell>
-                         <Badge variant="outline" className={cn("text-xs", u.status === 'suspended' ? 'text-destructive border-destructive/50' : 'text-green-400 border-green-500/50')}>
-                            {u.status || 'active'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>{u.vsdLiteBalance.toLocaleString()}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Input
-                            type="number"
-                            defaultValue={vsdAmount}
-                            onChange={(e) => setVsdAmount(Number(e.target.value))}
-                            className="h-9 w-20"
-                            disabled={isSubmittingVsd || isTogglingStatus}
-                          />
-                          <Button 
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleAddVsdLite(u.uid)}
-                            disabled={isSubmittingVsd || isTogglingStatus}
-                          >
-                            {isSubmittingVsd && targetUserId === u.uid ? <Loader2 className="h-4 w-4 animate-spin"/> : <PlusCircle className="h-4 w-4" />}
-                          </Button>
-                           <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                  <Button 
-                                    size="sm"
-                                    variant="outline"
-                                    className={cn(u.status === 'suspended' ? 'text-green-400 hover:bg-green-500/10 border-green-500/50 hover:border-green-500' : 'text-destructive hover:bg-destructive/10 border-destructive/50 hover:border-destructive')}
-                                    disabled={isTogglingStatus && targetUserId === u.uid}
-                                  >
-                                    {isTogglingStatus && targetUserId === u.uid ? <Loader2 className="h-4 w-4 animate-spin" /> : (u.status === 'suspended' ? <CheckCircle className="h-4 w-4" /> : <Ban className="h-4 w-4" />)}
-                                  </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                  <AlertDialogHeader>
-                                      <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                      <AlertDialogDescription>
-                                          You are about to {u.status === 'suspended' ? 'reactivate' : 'suspend'} the account for {u.email}. Suspending an account will revoke their access tokens and prevent them from logging in.
-                                      </AlertDialogDescription>
-                                  </AlertDialogHeader>
-                                  <AlertDialogFooter>
-                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                      <AlertDialogAction onClick={() => handleToggleStatus(u.uid, u.status)} className={cn(u.status === 'suspended' ? 'bg-green-600 hover:bg-green-700' : 'bg-destructive hover:bg-destructive/90')}>
-                                         Confirm {u.status === 'suspended' ? 'Reactivation' : 'Suspension'}
-                                      </AlertDialogAction>
-                                  </AlertDialogFooter>
-                              </AlertDialogContent>
-                          </AlertDialog>
+                        <div className="text-center">
+                            <Badge variant="outline" className={cn("text-xs", u.status === 'suspended' ? 'text-destructive border-destructive/50' : 'text-green-400 border-green-500/50')}>
+                                {u.status || 'active'}
+                            </Badge>
                         </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                        <div className="text-right font-semibold">{u.vsdLiteBalance.toLocaleString()} VSD</div>
+                      </div>
+                    </AccordionTrigger>
+                    <AccordionContent className="bg-muted/30">
+                        <div className="p-4 flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
+                            <div className="flex-grow">
+                                <h4 className="font-semibold text-sm mb-2">Transaction History</h4>
+                                {u.revenueEvents && u.revenueEvents.length > 0 ? (
+                                     <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead className="h-8">Type</TableHead>
+                                                <TableHead className="h-8">Amount</TableHead>
+                                                <TableHead className="h-8">Date</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {u.revenueEvents.map(event => (
+                                                <TableRow key={event.id} className="text-xs">
+                                                    <TableCell className="py-1 capitalize">{event.eventType.replace(/_/g, ' ')}</TableCell>
+                                                    <TableCell className="py-1">{event.amount} VSD</TableCell>
+                                                    <TableCell className="py-1 text-muted-foreground">
+                                                        {event.createdAt ? formatDistanceToNow(parseISO(event.createdAt as string), { addSuffix: true }) : 'N/A'}
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                     </Table>
+                                ) : (
+                                    <p className="text-sm text-muted-foreground">No revenue events found for this user.</p>
+                                )}
+                            </div>
+
+                            <div className="flex items-center gap-2 p-2 border rounded-md bg-background flex-shrink-0">
+                                <Input
+                                type="number"
+                                defaultValue={vsdAmount}
+                                onChange={(e) => setVsdAmount(Number(e.target.value))}
+                                className="h-9 w-20"
+                                disabled={isSubmittingVsd || isTogglingStatus}
+                                />
+                                <Button size="sm" variant="outline" onClick={() => handleAddVsdLite(u.uid)} disabled={isSubmittingVsd || isTogglingStatus}>
+                                    {isSubmittingVsd && targetUserId === u.uid ? <Loader2 className="h-4 w-4 animate-spin"/> : <PlusCircle className="h-4 w-4" />}
+                                    <span className="sr-only">Add VSD</span>
+                                </Button>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button size="sm" variant="outline" className={cn(u.status === 'suspended' ? 'text-green-400 hover:bg-green-500/10 border-green-500/50 hover:border-green-500' : 'text-destructive hover:bg-destructive/10 border-destructive/50 hover:border-destructive')} disabled={isTogglingStatus && targetUserId === u.uid}>
+                                            {isTogglingStatus && targetUserId === u.uid ? <Loader2 className="h-4 w-4 animate-spin" /> : (u.status === 'suspended' ? <CheckCircle className="h-4 w-4" /> : <Ban className="h-4 w-4" />)}
+                                            <span className="sr-only">{u.status === 'suspended' ? 'Reactivate' : 'Suspend'} Account</span>
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                You are about to {u.status === 'suspended' ? 'reactivate' : 'suspend'} the account for {u.email}. Suspending an account will revoke their access tokens and prevent them from logging in.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction onClick={() => handleToggleStatus(u.uid, u.status)} className={cn(u.status === 'suspended' ? 'bg-green-600 hover:bg-green-700' : 'bg-destructive hover:bg-destructive/90')}>
+                                                Confirm {u.status === 'suspended' ? 'Reactivation' : 'Suspension'}
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                            </div>
+                        </div>
+                    </AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
             </CardContent>
           </Card>
         </div>

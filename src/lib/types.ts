@@ -27,6 +27,7 @@ export interface UserProfileData {
   updatedAt: Timestamp | FieldValue | string;
   photoURL: string | null;
   status?: UserAccountStatus;
+  revenueEvents?: RevenueEvent[];
 }
 
 export interface RevenueEvent {

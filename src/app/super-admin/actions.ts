@@ -63,14 +63,36 @@ export async function getAdminDashboardData(idToken: string): Promise<{
     throw new Error('Firestore admin is not initialized.');
   }
 
-  // Fetch all users from Firestore profiles
+  // Fetch all users
   const usersSnapshot = await adminDb.collection(USER_PROFILES_COLLECTION).orderBy('createdAt', 'desc').get();
+  
+  // Fetch all revenue events
+  const revenueEventsSnapshot = await adminDb.collection(REVENUE_EVENTS_COLLECTION).orderBy('createdAt', 'desc').get();
+  const allRevenueEvents = revenueEventsSnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+          ...data,
+          createdAt: toDate(data.createdAt),
+      } as RevenueEvent;
+  });
+
+  // Group revenue events by userId
+  const revenueEventsByUser: { [key: string]: RevenueEvent[] } = {};
+  for (const event of allRevenueEvents) {
+    if (!revenueEventsByUser[event.userId]) {
+      revenueEventsByUser[event.userId] = [];
+    }
+    revenueEventsByUser[event.userId].push(event);
+  }
+
+  // Map users and attach their events
   const users = usersSnapshot.docs.map(doc => {
       const data = doc.data() as UserProfileData;
       return {
           ...data,
           createdAt: toDate(data.createdAt),
-          updatedAt: toDate(data.updatedAt)
+          updatedAt: toDate(data.updatedAt),
+          revenueEvents: revenueEventsByUser[data.uid] || [] // Attach user's events or empty array
       } as UserProfileData;
   });
   
@@ -98,16 +120,6 @@ export async function getAdminDashboardData(idToken: string): Promise<{
       } as Pilot;
   });
 
-  // Fetch and process revenue data
-  const revenueEventsSnapshot = await adminDb.collection(REVENUE_EVENTS_COLLECTION).orderBy('createdAt', 'desc').get();
-  const revenueEvents = revenueEventsSnapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-          ...data,
-          createdAt: toDate(data.createdAt),
-      } as RevenueEvent;
-  });
-
   const now = new Date();
   const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -119,7 +131,7 @@ export async function getAdminDashboardData(idToken: string): Promise<{
     revenueByType: {},
   };
 
-  for (const event of revenueEvents) {
+  for (const event of allRevenueEvents) {
     revenueStats.totalRevenue += event.amount;
     if (event.createdAt) {
         const eventDate = new Date(event.createdAt as string);
@@ -139,7 +151,7 @@ export async function getAdminDashboardData(idToken: string): Promise<{
     recentPilots,
     admins: SUPER_ADMINS,
     revenueStats,
-    recentRevenueEvents: revenueEvents.slice(0, 10), // Return last 10 events
+    recentRevenueEvents: allRevenueEvents.slice(0, 10), // Return last 10 global events
   };
 }
 
