@@ -155,7 +155,11 @@ export default function ThemeStudioPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
                 <p className="font-semibold mb-2">Current Background:</p>
-                <video key={`current-${currentVideoUrl}`} src={currentVideoUrl} autoPlay loop muted playsInline className="w-full rounded-md aspect-video bg-muted object-cover" />
+                {currentVideoUrl ? (
+                    <video key={`current-${currentVideoUrl}`} src={currentVideoUrl} autoPlay loop muted playsInline className="w-full rounded-md aspect-video bg-muted object-cover" />
+                ) : (
+                   <div className="w-full rounded-md aspect-video bg-muted flex items-center justify-center text-muted-foreground text-sm">Loading current background...</div>
+                )}
             </div>
             <div>
                 <p className="font-semibold mb-2">New Preview:</p>
@@ -188,7 +192,11 @@ export default function ThemeStudioPage() {
            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
                 <p className="font-semibold mb-2">Current Icon Video:</p>
-                <video key={`current-img-${currentImageUrl}`} src={currentImageUrl} autoPlay loop muted playsInline className="w-48 h-48 rounded-md bg-muted object-cover" />
+                {currentImageUrl ? (
+                    <video key={`current-img-${currentImageUrl}`} src={currentImageUrl} autoPlay loop muted playsInline className="w-48 h-48 rounded-md bg-muted object-cover" />
+                ) : (
+                    <div className="w-48 h-48 rounded-md bg-muted flex items-center justify-center text-muted-foreground text-sm">Loading current icon...</div>
+                )}
             </div>
             <div>
                 <p className="font-semibold mb-2">New Preview:</p>
