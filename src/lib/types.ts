@@ -111,7 +111,7 @@ export interface Mecha {
   backstory?: string;
   designPhilosophy?: string;
   imageUrl: string | null;
-  actionVideoUrl?: string | null; // New field for action video
+  actionVideoUrls?: string[];
   qrCodeUrl: string;
   stats: MechaStats;
   statBoost?: Partial<MechaStats>;

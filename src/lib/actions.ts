@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { generateMechaBot, type GenerateMechaBotInput } from '@/ai/flows/mecha-soul-bot-design';
@@ -7,7 +8,9 @@ import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-
 import { generateAudioFromText } from '@/ai/flows/google-tts-helpers';
 import { askSymbi as askSymbiFlow } from '@/ai/flows/mecha-soul-chat-flow';
 import { generateThemeVideo as generateVideoFlow, generateThemeImage as generateImageFlow } from '@/ai/flows/theme-generation-flow';
-import { generateMechaVideo as generateMechaVideoFlow, type GenerateMechaVideoInput, type GenerateMechaVideoOutput } from '@/ai/flows/mecha-video-flow';
+import { generateMechaVideo as generateMechaVideoFlow } from '@/ai/flows/mecha-video-flow';
+import type { GenerateMechaVideoInput, GenerateMechaVideoOutput } from '@/ai/flows/mecha-video-flow';
+
 
 import type {
     GenerateMechaBotOutput,

@@ -21,11 +21,13 @@ import { PilotAssignmentModal } from './PilotAssignmentModal';
 import { calculateBoostedStats, getStatBoostText } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import { db } from '@/lib/firebase';
-import { doc, updateDoc, serverTimestamp, getDoc, collection, query, where, getDocs, writeBatch } from 'firebase/firestore';
+import { doc, updateDoc, serverTimestamp, getDoc, collection, query, where, getDocs, writeBatch, arrayUnion } from 'firebase/firestore';
 import type { Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { SellMechaModal } from './SellMechaModal';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -83,6 +85,7 @@ const ensureMechaDataIntegrityLocal = (mecha: Mecha): Mecha => {
     contractAddress: mecha.contractAddress || null,
     transactionHash: mecha.transactionHash || null,
     isListed: mecha.isListed || false,
+    actionVideoUrls: mecha.actionVideoUrls || [],
   };
 };
 
@@ -135,13 +138,14 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                 mechaImageUrl: currentMecha.imageUrl!,
             });
             
-            const updatedMechaWithVideo = { ...currentMecha, actionVideoUrl: result.videoUrl, updatedAt: serverTimestamp() as Timestamp };
+            const updatedVideoList = [...(currentMecha.actionVideoUrls || []), result.videoUrl];
+            const updatedMechaWithVideo = { ...currentMecha, actionVideoUrls: updatedVideoList, updatedAt: serverTimestamp() as Timestamp };
             
             const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, currentMecha.id);
-            await updateDoc(mechaDocRef, { actionVideoUrl: result.videoUrl, updatedAt: serverTimestamp() });
+            await updateDoc(mechaDocRef, { actionVideoUrls: arrayUnion(result.videoUrl), updatedAt: serverTimestamp() });
 
             setCurrentMecha(updatedMechaWithVideo);
-            toast({ title: "Action Video Generated!", description: "Your Mecha's new action sequence is ready."});
+            toast({ title: "Action Video Generated!", description: "Your Mecha's new action sequence has been added to its media gallery."});
             onOpenChange(isOpen, updatedMechaWithVideo);
         } catch (error) {
             toast({ variant: "destructive", title: "Video Generation Failed", description: (error as Error).message });
@@ -266,6 +270,12 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
   
   const isOwner = user && user.uid === currentMecha.userId;
 
+  const mediaItems = [
+    { type: 'image', url: currentMecha.imageUrl },
+    ...(currentMecha.actionVideoUrls || []).map(url => ({ type: 'video', url }))
+  ].filter(item => item.url);
+
+
   return (
     <TooltipProvider>
     <Sheet open={isOpen} onOpenChange={(openState) => {
@@ -274,32 +284,53 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
       <SheetContent className="sm:max-w-lg w-full flex flex-col p-0" side="right">
         <ScrollArea className="flex-grow">
           <SheetHeader className="p-6">
-            <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden mb-4 border border-border">
-                {currentMecha.actionVideoUrl ? (
-                    <video key={currentMecha.actionVideoUrl} src={currentMecha.actionVideoUrl} autoPlay loop muted playsInline className="w-full h-full object-cover" />
-                ) : (
-                    <Link href={`/battle?challengeMechaId=${currentMecha.id}`} title="Click image to challenge this Mecha in Battle Hub">
-                        {shouldUsePlaceholderImage ? (
+            <Carousel className="w-full relative">
+              <CarouselContent>
+                {mediaItems.length > 0 ? mediaItems.map((item, index) => (
+                  <CarouselItem key={index}>
+                    <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden border border-border">
+                      {item.type === 'video' ? (
+                        <video key={item.url} src={item.url} autoPlay loop muted playsInline className="w-full h-full object-cover" />
+                      ) : (
+                        <Link href={`/battle?challengeMechaId=${currentMecha.id}`} title="Click image to challenge this Mecha in Battle Hub">
+                          {shouldUsePlaceholderImage ? (
+                            <ImagePlaceholder iconType="mecha" dataAiHint="mecha portrait" />
+                          ) : (
+                            <Image
+                              src={item.url!}
+                              alt={currentMecha.name}
+                              fill
+                              style={{ objectFit: "cover" }}
+                              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                              data-ai-hint="mecha portrait"
+                            />
+                          )}
+                        </Link>
+                      )}
+                    </div>
+                  </CarouselItem>
+                )) : (
+                  <CarouselItem>
+                    <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden border border-border">
                         <ImagePlaceholder iconType="mecha" dataAiHint="mecha portrait" />
-                        ) : (
-                        <Image
-                            src={currentMecha.imageUrl!}
-                            alt={currentMecha.name}
-                            fill
-                            style={{objectFit:"cover"}}
-                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                            data-ai-hint="mecha portrait"
-                        />
-                        )}
-                    </Link>
+                    </div>
+                   </CarouselItem>
                 )}
-              <Badge
+              </CarouselContent>
+              {mediaItems.length > 1 && (
+                <>
+                    <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2" />
+                    <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2" />
+                </>
+              )}
+               <Badge
                 className={`absolute top-2 right-2 text-sm font-bold ${rarityColors[currentMecha.rarity] || 'bg-gray-500'}`}
               >
                 {currentMecha.rarity}
               </Badge>
-            </div>
-            <SheetTitle className="font-headline text-3xl text-primary">{currentMecha.name}</SheetTitle>
+            </Carousel>
+            
+            <SheetTitle className="font-headline text-3xl text-primary mt-4">{currentMecha.name}</SheetTitle>
              <Tooltip>
                 <TooltipTrigger asChild>
                     <p className="text-sm font-mono text-red-400/90 flex items-center gap-1 cursor-help">

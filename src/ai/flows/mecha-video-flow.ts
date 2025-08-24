@@ -18,7 +18,7 @@ import { Readable } from 'stream';
 import { Buffer } from 'buffer';
 
 
-const GenerateMechaVideoInputSchema = z.object({
+export const GenerateMechaVideoInputSchema = z.object({
   mechaId: z.string().describe("The unique ID of the Mecha."),
   mechaName: z.string().describe("The name of the Mecha."),
   mechaDescription: z.string().describe("A detailed description of the Mecha to guide the animation."),
@@ -26,7 +26,7 @@ const GenerateMechaVideoInputSchema = z.object({
 });
 export type GenerateMechaVideoInput = z.infer<typeof GenerateMechaVideoInputSchema>;
 
-const GenerateMechaVideoOutputSchema = z.object({
+export const GenerateMechaVideoOutputSchema = z.object({
   videoUrl: z.string().url().describe('Public URL of the generated video in Firebase Storage.'),
 });
 export type GenerateMechaVideoOutput = z.infer<typeof GenerateMechaVideoOutputSchema>;
