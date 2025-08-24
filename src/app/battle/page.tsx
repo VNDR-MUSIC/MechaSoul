@@ -21,7 +21,7 @@ import { mockSentinels as defaultSentinels } from '@/lib/mockData';
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 import { calculateBoostedStats } from '@/lib/utils';
 import { db } from '@/lib/firebase';
-import { collection, doc, getDoc, updateDoc, arrayUnion, serverTimestamp, getDocs, query, where, orderBy, addDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, updateDoc, arrayUnion, serverTimestamp, getDocs, query, where, orderBy, addDoc, type Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { v4 as uuidv4 } from 'uuid';
@@ -74,9 +74,10 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
   if (mecha.pilotId) {
     const foundPilot = allPilots.find(p => p.id === mecha.pilotId);
     if (foundPilot) resolvedPilot = ensurePilotDataIntegrity(foundPilot);
-  } else if (mecha.pilot) {
-     resolvedPilot = ensurePilotDataIntegrity(mecha.pilot);
   }
+  
+  const toDate = (ts: any) => ts?.toDate ? ts.toDate().toISOString() : null;
+
   return {
     ...mecha,
     imageUrl: mecha.imageUrl || null,
@@ -89,8 +90,8 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
     designPhilosophy: mecha.designPhilosophy || "Standard HyperForge construction.",
     pilot: resolvedPilot,
     pilotId: resolvedPilot ? resolvedPilot.id : null,
-    createdAt: mecha.createdAt,
-    updatedAt: mecha.updatedAt,
+    createdAt: toDate(mecha.createdAt),
+    updatedAt: toDate(mecha.updatedAt),
   };
 };
 
@@ -823,3 +824,5 @@ export default function BattlePage() {
     </div>
   );
 }
+
+    

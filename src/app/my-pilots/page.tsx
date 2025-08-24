@@ -19,6 +19,7 @@ const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 
 const ensurePilotDataIntegrity = (pilotData: any): Pilot => {
   const pilot = { ...pilotData } as Pilot;
+  const toDate = (ts: any) => ts?.toDate ? ts.toDate().toISOString() : null;
   return {
     ...pilot,
     avatarUrl: pilot.avatarUrl || null,
@@ -30,8 +31,8 @@ const ensurePilotDataIntegrity = (pilotData: any): Pilot => {
     assignedMechaId: pilot.assignedMechaId || null,
     lastPilotedTimestamp: pilot.lastPilotedTimestamp || null,
     lastPilotedMechaId: pilot.lastPilotedMechaId || null,
-    createdAt: pilot.createdAt,
-    updatedAt: pilot.updatedAt,
+    createdAt: toDate(pilot.createdAt),
+    updatedAt: toDate(pilot.updatedAt),
   };
 };
 
@@ -71,9 +72,9 @@ export default function MyPilotsPage() {
       
       // Sort client-side to avoid needing a composite index
       const sortedPilots = fetchedPilots.sort((a, b) => {
-        const dateA = a.createdAt && (a.createdAt as Timestamp).toDate ? (a.createdAt as Timestamp).toDate() : new Date(0);
-        const dateB = b.createdAt && (b.createdAt as Timestamp).toDate ? (b.createdAt as Timestamp).toDate() : new Date(0);
-        return dateB.getTime() - dateA.getTime();
+        const dateA = a.createdAt ? new Date(a.createdAt as string).getTime() : 0;
+        const dateB = b.createdAt ? new Date(b.createdAt as string).getTime() : 0;
+        return dateB - dateA;
       });
 
       setMyPilots(sortedPilots);
@@ -191,3 +192,5 @@ export default function MyPilotsPage() {
     </div>
   );
 }
+
+    

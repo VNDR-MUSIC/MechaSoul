@@ -54,6 +54,8 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
     }
   }
 
+  const toDate = (ts: any) => ts?.toDate ? ts.toDate().toISOString() : null;
+
   return {
     ...mecha,
     qrCodeUrl: mecha.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mecha.id}`,
@@ -64,8 +66,8 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
     battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
     marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
     stats: mecha.stats || defaultStats,
-    createdAt: mecha.createdAt,
-    updatedAt: mecha.updatedAt,
+    createdAt: toDate(mecha.createdAt),
+    updatedAt: toDate(mecha.updatedAt),
   };
 };
 
@@ -119,9 +121,9 @@ export default function MyMechasPage() {
       
       // Sort client-side to avoid needing a composite index
       const sortedMechas = fetchedMechas.sort((a, b) => {
-        const dateA = a.createdAt && (a.createdAt as Timestamp).toDate ? (a.createdAt as Timestamp).toDate() : new Date(0);
-        const dateB = b.createdAt && (b.createdAt as Timestamp).toDate ? (b.createdAt as Timestamp).toDate() : new Date(0);
-        return dateB.getTime() - dateA.getTime();
+        const dateA = a.createdAt ? new Date(a.createdAt as string).getTime() : 0;
+        const dateB = b.createdAt ? new Date(b.createdAt as string).getTime() : 0;
+        return dateB - dateA;
       });
 
       setMyMechas(sortedMechas.sort((a, b) => (b.marketValue || 0) - (a.marketValue || 0)));
@@ -243,3 +245,5 @@ export default function MyMechasPage() {
     </div>
   );
 }
+
+    
