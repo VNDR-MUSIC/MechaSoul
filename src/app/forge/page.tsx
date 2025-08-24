@@ -18,7 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image'; 
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
-import { generatePilotVoiceLines as callGeneratePilotVoiceLinesServerAction } from '@/lib/actions';
+import { generatePilotVoiceLines } from '@/lib/actions';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { db } from '@/lib/firebase';
@@ -163,7 +163,7 @@ export default function ForgePage() {
     return new Promise((resolve, reject) => {
       startPilotVoicesTransition(async () => {
         try {
-          const result = await callGeneratePilotVoiceLinesServerAction({
+          const result = await generatePilotVoiceLines({
             pilotName: targetPilot.name,
             pilotSpecies: targetPilot.species,
             pilotSex: targetPilot.sex,

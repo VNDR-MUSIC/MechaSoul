@@ -2,10 +2,7 @@
 
 'use server';
 
-import type { z } from 'zod';
 import type { Timestamp, FieldValue } from 'firebase/firestore';
-import type { TextToSpeechInput as GoogleTtsInput, TextToSpeechOutput as GoogleTtsOutput } from '@/ai/flows/google-tts-helpers';
-
 
 export type Species = 'Human' | 'Alien Humanoid' | 'AI Construct';
 
@@ -279,8 +276,15 @@ export interface MarketplaceListing {
   mechaCoreClass: string;
 }
 
-export type TextToSpeechInput = GoogleTtsInput;
-export type TextToSpeechOutput = GoogleTtsOutput;
+export interface TextToSpeechInput {
+  text: string;
+  voice?: string;
+};
+
+export interface TextToSpeechOutput {
+  audioDataUri: string;
+};
+
 
 export interface GameConfig {
     isBountyEnabled: boolean;

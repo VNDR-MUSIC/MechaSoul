@@ -5,7 +5,7 @@ import { generateMechaBot, type GenerateMechaBotInput } from '@/ai/flows/mecha-s
 import { generateCustomVoiceLines, type CustomVoiceLinesInput } from '@/ai/flows/custom-voice-lines';
 import { generatePilotCharacter } from '@/ai/flows/pilot-generation-flow';
 import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-voice-lines-flow';
-import { generateAudioFromText, type TextToSpeechInput, type TextToSpeechOutput } from '@/ai/flows/google-tts-helpers';
+import { generateAudioFromText } from '@/ai/flows/google-tts-helpers';
 import { askSymbi as askSymbiFlow } from '@/ai/flows/mecha-soul-chat-flow';
 import { generateThemeVideo as generateVideoFlow, generateThemeImage as generateImageFlow } from '@/ai/flows/theme-generation-flow';
 import { generateMechaVideo as generateMechaVideoFlow, type GenerateMechaVideoInput, type GenerateMechaVideoOutput } from '@/ai/flows/mecha-video-flow';
@@ -24,7 +24,9 @@ import type {
     GenerateVideoInput,
     GenerateVideoOutput,
     GenerateImageInput,
-    GenerateImageOutput
+    GenerateImageOutput,
+    TextToSpeechInput,
+    TextToSpeechOutput,
 } from './types';
 
 import { adminDb } from '@/ai/firebase-admin';
