@@ -52,13 +52,9 @@ async function uploadVideoToFirebase(signedUrl: string, destinationPath: string)
     }
 
     const nodeFetch = (await import('node-fetch')).default;
-    const apiKey = process.env.GENAI_API_KEY || process.env.GOOGLE_API_KEY;
-    if (!apiKey) {
-        throw new Error("Google API key is required for downloading the generated video.");
-    }
     
-    // Append API key to the signed URL for authentication
-    const downloadResponse = await nodeFetch(`${signedUrl}&key=${apiKey}`);
+    // The signedUrl from Google is self-contained and doesn't need an API key appended.
+    const downloadResponse = await nodeFetch(signedUrl);
     
     if (!downloadResponse.ok || !downloadResponse.body) {
         throw new Error(`Failed to download video from signed URL. Status: ${downloadResponse.status}`);
