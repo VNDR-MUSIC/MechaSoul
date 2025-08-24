@@ -25,6 +25,7 @@ import { doc, updateDoc, serverTimestamp, getDoc, collection, query, where, getD
 import type { Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { SellMechaModal } from './SellMechaModal';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -518,20 +519,29 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
 
             <div>
               <h4 className="font-semibold text-lg mb-2 text-foreground">QR Code & Sharing</h4>
-              <div className="flex justify-center p-2 bg-white rounded-md w-32 h-32 mx-auto shadow-md">
-                 <Link href={`/battle?challengeMechaId=${currentMecha.id}`} title="Click QR to challenge this Mecha in Battle Hub" className="cursor-pointer">
-                    <div className="w-full h-full relative">
-                        <Image
-                            src={currentMecha.qrCodeUrl!}
-                            alt={`${currentMecha.name} QR Code`}
-                            fill
-                            sizes="128px"
-                            style={{objectFit: 'contain'}}
-                            data-ai-hint="qr code"
-                        />
-                    </div>
-                 </Link>
-              </div>
+              <TooltipProvider>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <div className="flex justify-center p-2 bg-white rounded-md w-32 h-32 mx-auto shadow-md">
+                           <Link href={`/battle?challengeMechaId=${currentMecha.id}`} className="cursor-pointer">
+                              <div className="w-full h-full relative">
+                                  <Image
+                                      src={currentMecha.qrCodeUrl!}
+                                      alt={`${currentMecha.name} QR Code`}
+                                      fill
+                                      sizes="128px"
+                                      style={{objectFit: 'contain'}}
+                                      data-ai-hint="qr code"
+                                  />
+                              </div>
+                           </Link>
+                        </div>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        <p>Challenge this Mecha in the Battle Hub</p>
+                    </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
               <div className="mt-4 flex flex-col sm:flex-row gap-2 justify-center">
                 <Button variant="outline" onClick={handleShareOnX} className="flex-1">
                   <Twitter className="mr-2 h-4 w-4 text-[#1DA1F2]" />

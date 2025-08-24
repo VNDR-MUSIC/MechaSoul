@@ -494,7 +494,7 @@ export default function BattlePage() {
     <div className="space-y-8">
       <PageTitle
         title="Battle Hub"
-        subtitle="Identify your Mecha, then load an opponent by Serial #/Name, scan their QR, or challenge a Sentinel to fight."
+        subtitle="Identify your Mecha, then load an opponent to fight by Serial #/Name, scanning a QR, or by challenging a Sentinel."
         icon={<Swords size={36} />}
       />
 

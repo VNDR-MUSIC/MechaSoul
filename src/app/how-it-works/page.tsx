@@ -74,11 +74,11 @@ export default function HowItWorksPage() {
              <div className="grid md:grid-cols-2 gap-6 items-center">
                <ImagePlaceholder iconType="qr-code" dataAiHint="qr scan" aspectRatio="aspect-video" className="order-last md:order-first" />
                 <div>
-                    <p className="mb-4">Every Mecha you forge comes with a unique QR code, its digital fingerprint. The Battle Hub is your gateway to interacting with other Mechas and players (conceptually, as direct PvP is simulated for now).</p>
+                    <p className="mb-4">Every Mecha you forge comes with a unique QR code, its digital fingerprint. The Battle Hub is your gateway to interacting with other Mechas.</p>
                     <ul className="list-disc list-inside space-y-2 pl-4">
-                    <li><strong>Scan Mecha Profiles:</strong> Encounter another Mecha's QR code? Scan it to instantly view its detailed profile, including stats, rarity, and owner (if minted). Our system navigates you directly to the Mecha's dedicated details page.</li>
-                    <li><strong>Initiate Battles (Conceptual):</strong> In a full implementation, scanning specific types of QR codes could directly challenge another player to a battle or trigger PvE encounters.</li>
-                    <li><strong>Share Your Mechas:</strong> Display your Mecha's QR code for others to scan and admire.</li>
+                    <li><strong>Challenge Mechas:</strong> See a QR code in a Mecha's profile? Click it to instantly load that Mecha as an opponent in the Battle Hub, ready for a simulated fight.</li>
+                    <li><strong>Scan to Load:</strong> Use the QR Scanner in the Battle Hub to load an opponent's profile by scanning their code.</li>
+                    <li><strong>Share Your Mechas:</strong> Display your Mecha's QR code for others to scan, view, and challenge.</li>
                     </ul>
                 </div>
             </div>
@@ -90,13 +90,11 @@ export default function HowItWorksPage() {
             <CardTitle className="font-headline text-2xl flex items-center gap-2"><CandlestickChart className="text-accent" />Trading Terminal: Master the Market</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
-            <p>The Trading Terminal (Order Page) is a simulated exchange environment where you can engage with the MechaSoul economy. While it uses mock data for now, it demonstrates the potential for a player-driven market.</p>
+            <p>The Trading Terminal (Marketplace Page) is a simulated exchange environment where you can engage with the MechaSoul economy by buying and selling minted Mechas.</p>
             <ul className="list-disc list-inside space-y-2 pl-4">
-              <li><strong>Trade Assets:</strong> Practice trading in-game assets like 'MECHA' and 'SOUL' tokens against 'VSD' (Virtual System Dollar), our stable in-game currency.</li>
-              <li><strong>Order Book:</strong> Observe simulated buy (bid) and sell (ask) orders to understand market depth.</li>
-              <li><strong>Price Charts:</strong> View mock price history for asset pairs.</li>
-              <li><strong>Place Orders:</strong> Experiment with placing limit and market orders to buy or sell assets.</li>
-              <li><strong>Manage Balances:</strong> Keep track of your mock VSD, MECHA, and SOUL balances.</li>
+              <li><strong>Buy Mechas:</strong> Browse active listings from other players and purchase their minted Mechas using your VSD Lite balance.</li>
+              <li><strong>Sell Mechas:</strong> List your own minted Mechas for sale. Set your price and put your creation on the market for others to acquire.</li>
+              <li><strong>Live Listings:</strong> The marketplace is updated in real-time, showing the latest Mechas available for purchase.</li>
             </ul>
             <p className="mt-2">This feature lays the groundwork for a future where players could trade valuable in-game items and resources, including potentially minted NFT Mechas on external marketplaces.</p>
           </CardContent>
@@ -153,5 +151,3 @@ export default function HowItWorksPage() {
     </div>
   );
 }
-
-    
