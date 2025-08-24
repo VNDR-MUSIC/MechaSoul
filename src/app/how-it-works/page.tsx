@@ -1,7 +1,7 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Info, Sparkles, CandlestickChart, Trophy, ShieldCheck, UserPlus, Briefcase, Bot as BotIcon } from 'lucide-react'; // Renamed Bot import
+import { Info, Sparkles, CandlestickChart, Trophy, ShieldCheck, UserPlus, Bot as BotIcon, Gamepad2, QrCode } from 'lucide-react';
 import Image from 'next/image'; 
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 
@@ -22,18 +22,18 @@ export default function HowItWorksPage() {
           <CardContent className="space-y-6 text-muted-foreground">
             <div className="grid md:grid-cols-2 gap-6 items-center">
               <div>
-                <p className="mb-2">The Mecha Forge is where your journey begins. Here, you can bring powerful Mecha Soul Bots to life through two distinct methods, both utilizing VSD tokens, our primary in-game currency.</p>
-                <h3 className="font-semibold text-lg text-foreground mb-2">1. Random Generation (Cost: 3 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
-                <p className="mb-4">Feeling lucky? Let the HyperForge decide your fate! For a modest sum of VSD, you can summon a Mecha with completely randomized attributes. This includes:</p>
+                <p className="mb-2">The Mecha Forge is where your journey begins. Here, you can bring powerful Mecha Soul Bots to life through two distinct methods, both utilizing VSD Lite, our primary in-game currency.</p>
+                <h3 className="font-semibold text-lg text-foreground mb-2">1. Random Generation (Cost: 3 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" /> VSD Lite)</h3>
+                <p className="mb-4">Feeling lucky? Let the HyperForge decide your fate! For a modest sum, you can summon a Mecha with completely randomized attributes. This includes:</p>
                 <ul className="list-disc list-inside space-y-1 pl-4 mb-4">
                   <li><strong>Unique Name & ID:</strong> Each Mecha is an individual entity.</li>
                   <li><strong>Core Class:</strong> Determines its general role (e.g., Juggernaut, Sniper).</li>
                   <li><strong>Rarity:</strong> From Common to the elusive Oni class, impacting its base potential and scarcity. We use a weighted system, so rarer Mechas are genuinely harder to obtain.</li>
                   <li><strong>AI-Generated Design:</strong> A unique visual appearance in our signature GITS Japanese animation style.</li>
-                  <li><strong>Base Stats:</strong> Power, Armor, Speed, SyncRate, and Luck, forming its combat capabilities.</li>
+                  <li><strong>Base Stats:</strong> Power, Armor, Speed, SyncRate, and Luck.</li>
                 </ul>
-                <h3 className="font-semibold text-lg text-foreground mb-2">2. Custom Forge (Cost: 7 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
-                <p>For those with a specific vision, the Custom Forge allows you to guide the AI. Provide a detailed text prompt describing your desired Mecha's appearance, style, features, and even weaponry. The AI will then interpret your prompt to generate a bespoke Mecha design and description. This is the premium way to craft a bot that truly reflects your style.</p>
+                <h3 className="font-semibold text-lg text-foreground mb-2">2. Custom Forge (Cost: 7 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" /> VSD Lite)</h3>
+                <p>For those with a specific vision, the Custom Forge allows you to guide the AI. Provide a detailed text prompt describing your desired Mecha. The AI will interpret your prompt to generate a bespoke Mecha design and description.</p>
               </div>
               <ImagePlaceholder iconType="bot" dataAiHint="forge creation" aspectRatio="aspect-video" />
             </div>
@@ -48,19 +48,14 @@ export default function HowItWorksPage() {
             <div className="grid md:grid-cols-2 gap-6 items-center">
                  <ImagePlaceholder iconType="users" dataAiHint="pilot lineup" aspectRatio="aspect-video" className="order-last md:order-first" />
               <div>
-                <p className="mb-2">A Mecha is a formidable weapon, but a Pilot is its heart and soul. In the Pilot Hangar (found under the Forge tab), you can recruit or design the skilled individuals who will command your Mecha roster.</p>
-                <p className="mb-4">Pilots bring unique personalities, backstories, and potentially tactical advantages to your Mechas. They come from diverse backgrounds:</p>
+                <p className="mb-2">A Mecha is a formidable weapon, but a Pilot is its heart and soul. In the Pilot Hangar, you can recruit skilled individuals who will command your Mecha roster.</p>
+                <p className="mb-4">Pilots bring unique personalities and tactical advantages. A well-matched pilot can boost a Mecha's stats and unlock its true potential. They come from diverse backgrounds:</p>
                 <ul className="list-disc list-inside space-y-1 pl-4 mb-4">
-                  <li><strong>Humans:</strong> Battle-scarred veterans, prodigious young talents, or cunning strategists from the sprawling megacities.</li>
-                  <li><strong>Alien Humanoids:</strong> Beings from distant worlds, possessing unique physiologies or cultural approaches to combat that can offer unconventional tactics.</li>
-                  <li><strong>AI Constructs:</strong> Sophisticated artificial intelligences, ranging from emotionless tactical processors to emergent personalities with their own digital "souls".</li>
+                  <li><strong>Humans:</strong> Battle-scarred veterans or prodigious young talents.</li>
+                  <li><strong>Alien Humanoids:</strong> Beings from distant worlds with unconventional tactics.</li>
+                  <li><strong>AI Constructs:</strong> Sophisticated artificial intelligences with their own digital "souls".</li>
                 </ul>
-                <p className="mb-2">Like Mechas, Pilots can be acquired through:</p>
-                <h3 className="font-semibold text-lg text-foreground mb-1">1. Random Recruitment (Cost: 1 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
-                <p className="mb-3">Acquire a pilot with a randomly generated appearance, species, name, and backstory.</p>
-                <h3 className="font-semibold text-lg text-foreground mb-1">2. Custom Design (Cost: 3 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" />VSD)</h3>
-                <p>Provide a detailed description to the AI to generate a pilot tailored to your specifications, including their look, personality, and preferred species.</p>
-                <p className="mt-3">A skilled pilot, well-matched with their Mecha, can be the difference between victory and defeat. Building a diverse and capable pilot roster is crucial for success in the HyperForge Protocol.</p>
+                <p>Like Mechas, Pilots can be acquired through Random Recruitment or Custom Design in the Forge.</p>
               </div>
             </div>
           </CardContent>
@@ -68,7 +63,7 @@ export default function HowItWorksPage() {
 
         <Card className="bg-card/80 backdrop-blur-md">
           <CardHeader>
-            <CardTitle className="font-headline text-2xl flex items-center gap-2"><UserPlus className="text-accent" />Battle Hub & QR System: Engage & Explore</CardTitle> 
+            <CardTitle className="font-headline text-2xl flex items-center gap-2"><Gamepad2 className="text-accent" />Battle Hub & QR System: Engage & Explore</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
              <div className="grid md:grid-cols-2 gap-6 items-center">
@@ -77,8 +72,9 @@ export default function HowItWorksPage() {
                     <p className="mb-4">Every Mecha you forge comes with a unique QR code, its digital fingerprint. The Battle Hub is your gateway to interacting with other Mechas.</p>
                     <ul className="list-disc list-inside space-y-2 pl-4">
                     <li><strong>Challenge Mechas:</strong> See a QR code in a Mecha's profile? Click it to instantly load that Mecha as an opponent in the Battle Hub, ready for a simulated fight.</li>
-                    <li><strong>Scan to Load:</strong> Use the QR Scanner in the Battle Hub to load an opponent's profile by scanning their code.</li>
-                    <li><strong>Share Your Mechas:</strong> Display your Mecha's QR code for others to scan, view, and challenge.</li>
+                    <li><strong>Scan Opponents:</strong> Use the QR Scanner in the Battle Hub to load an opponent's profile by scanning their code in real life.</li>
+                    <li><strong>Manual Entry:</strong> Manually enter a Mecha's Serial # to challenge them.</li>
+                    <li><strong>Challenge Sentinels:</strong> Test your skills against AI-controlled HyperForge Sentinels.</li>
                     </ul>
                 </div>
             </div>
@@ -96,23 +92,23 @@ export default function HowItWorksPage() {
               <li><strong>Sell Mechas:</strong> List your own minted Mechas for sale. Set your price and put your creation on the market for others to acquire.</li>
               <li><strong>Live Listings:</strong> The marketplace is updated in real-time, showing the latest Mechas available for purchase.</li>
             </ul>
-            <p className="mt-2">This feature lays the groundwork for a future where players could trade valuable in-game items and resources, including potentially minted NFT Mechas on external marketplaces.</p>
+            <p className="mt-2">This feature lays the groundwork for a future where players could trade valuable in-game assets and resources.</p>
           </CardContent>
         </Card>
         
         <Card className="bg-card/80 backdrop-blur-md">
           <CardHeader>
-            <CardTitle className="font-headline text-2xl flex items-center gap-2"><UserPlus className="text-accent" />Championship & Rankings: Rise to Glory</CardTitle> 
+            <CardTitle className="font-headline text-2xl flex items-center gap-2"><Trophy className="text-accent" />Championship & Rankings: Rise to Glory</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <div className="grid md:grid-cols-2 gap-6 items-center">
                 <div>
                     <p className="mb-4">The HyperForge Protocol isn't just about creation; it's about proving your mettle. The Championship system is where legends are made.</p>
                     <ul className="list-disc list-inside space-y-2 pl-4">
-                    <li><strong>Live Leaderboard:</strong> Track your progress and see how you stack up against other pilots globally.</li>
-                    <li><strong>Tiered System:</strong> Battle your way through ranks from Bronze, Silver, Gold, Platinum, all the way to the coveted Oni Class. Each tier signifies your skill and dedication.</li>
-                    <li><strong>Earn Points:</strong> Engage in ranked battles (conceptual) to earn Championship Points and climb the ladder.</li>
-                    <li><strong>Forge Champion:</strong> The ultimate accolade. Periodically, the top player is crowned Forge Champion, receiving exclusive rewards and eternal bragging rights.</li>
+                    <li><strong>Live Leaderboard:</strong> Track your progress based on the total Market Value of your Mecha collection.</li>
+                    <li><strong>Tiered System:</strong> Battle to increase your Mechas' value and climb through ranks from Bronze to the coveted Oni Class.</li>
+                    <li><strong>Earn Points:</strong> A Mecha's market value increases with each battle, win or lose. Victories provide the largest boost.</li>
+                    <li><strong>Forge Champion:</strong> The ultimate accolade. Periodically, the top player is crowned Forge Champion, receiving exclusive rewards.</li>
                     </ul>
                 </div>
                 <ImagePlaceholder iconType="trophy" dataAiHint="trophy champion" aspectRatio="aspect-video" />
@@ -125,12 +121,12 @@ export default function HowItWorksPage() {
             <CardTitle className="font-headline text-2xl flex items-center gap-2"><ShieldCheck className="text-accent" />NFT Minting: True Ownership & Power</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
-            <p>Take your Mecha ownership to the next level by minting it as an NFT (Non-Fungible Token) on the blockchain. This transforms your in-game creation into a unique, verifiable digital asset.</p>
+            <p>Take your Mecha ownership to the next level by minting it as an NFT (Non-Fungible Token). This transforms your in-game creation into a unique, verifiable digital asset (on a simulated blockchain).</p>
             <ul className="list-disc list-inside space-y-2 pl-4">
               <li><strong>Proof of Ownership:</strong> The NFT serves as undeniable proof that you own that specific Mecha.</li>
-              <li><strong>Trading Potential:</strong> Minted Mechas could potentially be traded on compatible third-party NFT marketplaces.</li>
+              <li><strong>Enables Trading:</strong> Only minted Mechas can be listed on the public marketplace for other players to buy.</li>
               <li><strong>Stat Boost:</strong> Minting your Mecha grants it a permanent slight increase in its base stats (Power and Armor), making it more formidable.</li>
-              <li><strong>VSD Cost:</strong> This process requires VSD tokens, adding a strategic layer to your collection management.</li>
+              <li><strong>VSD Lite Cost:</strong> This process requires a small amount of VSD Lite, adding a strategic layer to your collection management.</li>
             </ul>
             <p className="mt-2">Minting is optional but offers significant advantages for dedicated collectors and competitive players.</p>
           </CardContent>
@@ -142,11 +138,7 @@ export default function HowItWorksPage() {
         <p className="text-lg text-muted-foreground mb-6">
           The HyperForge Protocol awaits. Dive in, create your ultimate Mecha, and etch your name in the annals of MechaSoul history.
         </p>
-        <PageTitle actions={
-            <div className="flex flex-col sm:flex-row justify-center gap-4">
-             <BotIcon className="text-primary" /> 
-            </div>
-        } title={""} /> 
+        <BotIcon size={40} className="text-primary inline-block" />
       </section>
     </div>
   );

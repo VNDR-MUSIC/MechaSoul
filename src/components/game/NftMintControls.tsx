@@ -142,7 +142,7 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
     });
   };
 
-  const canMint = user && userProfile?.walletAddress && !isCommonMecha;
+  const canMint = user && userProfile?.walletAddress && !isCommonMecha && mecha.userId === user.uid;
 
   return (
     <div>
@@ -213,7 +213,7 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
         <>
           <AlertDialog>
             <TooltipProvider>
-               <Tooltip open={!canMint ? undefined : false}> {/* Manage tooltip visibility based on canMint */}
+               <Tooltip open={!canMint ? undefined : false}>
                 <TooltipTrigger asChild>
                   <AlertDialogTrigger asChild>
                     <Button
@@ -230,6 +230,7 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
                     <p className="flex items-center text-xs">
                         <Info size={14} className="mr-1 text-orange-400"/>
                         {!user ? "Sign in to mint." :
+                         mecha.userId !== user.uid ? "You are not the owner of this Mecha." :
                          !userProfile?.walletAddress ? "Link your wallet in Profile to mint." :
                          isCommonMecha ? "Common Mechas cannot be minted." : ""}
                     </p>
@@ -257,6 +258,7 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
             <p className="text-xs text-muted-foreground mt-2 flex items-center">
               <Info size={14} className="mr-1.5 text-orange-400 flex-shrink-0"/>
               {!user ? "Please sign in to enable NFT minting." :
+               mecha.userId !== user.uid ? "You must be the owner to mint this Mecha." :
                !userProfile?.walletAddress ? "Link your wallet in your Profile page to enable minting." :
                isCommonMecha ? "Common Mechas are not eligible for NFT minting. Only Rare or higher tier Mechas can be minted." : ""}
             </p>
@@ -265,7 +267,7 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
       )}
       {!isCommonMecha && !mecha.minted && canMint && (
         <p className="text-xs text-muted-foreground mt-2">
-          Minting provides simulated on-chain ownership, enables future trading (conceptual), and gives a permanent stat increase. {NFT_MINT_COST} VSD Lite required.
+          Minting provides simulated on-chain ownership, enables future trading, and gives a permanent stat increase. {NFT_MINT_COST} VSD Lite required.
         </p>
       )}
     </div>

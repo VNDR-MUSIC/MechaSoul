@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { QrCode, User, DownloadCloud, Loader2, Info, AlertTriangle, Wallet, CheckCircle, UploadCloud } from 'lucide-react';
 import Image from 'next/image';
 import type { Mecha, Pilot, HangarData, SanitizedMecha, SanitizedPilot, UserProfileData } from '@/lib/types';
@@ -14,6 +14,7 @@ import { collection, getDocs, query, where } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { QRScannerModal } from '@/components/game/QRScannerModal';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const QR_CODE_DATA_PREFIX = "MechaSoulHangarData::";
 const MAX_QR_DATA_LENGTH_APPROX = 2000;
@@ -217,7 +218,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <>
+    <TooltipProvider>
     <div className="space-y-8">
       <PageTitle
         title="Profile & Hangar Data"
@@ -293,14 +294,15 @@ export default function ProfilePage() {
               </Alert>
               
               <div className="flex flex-col sm:flex-row gap-4">
-                 <Button onClick={handleGenerateQrCode} disabled={isGeneratingQr || !user} className="flex-1">
-                    {isGeneratingQr ? (
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    ) : (
-                    <DownloadCloud className="mr-2 h-5 w-5" />
-                    )}
-                    Export Hangar to QR
-                </Button>
+                 <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Button onClick={handleGenerateQrCode} disabled={isGeneratingQr || !user || totalItems === 0} className="flex-1">
+                            {isGeneratingQr ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <DownloadCloud className="mr-2 h-5 w-5" />}
+                            Export Hangar to QR
+                        </Button>
+                    </TooltipTrigger>
+                    {totalItems === 0 && <TooltipContent><p>You must have at least one Mecha or Pilot to export.</p></TooltipContent>}
+                 </Tooltip>
                 <Button onClick={() => setIsScannerOpen(true)} disabled={!user} variant="outline" className="flex-1">
                     <UploadCloud className="mr-2 h-5 w-5"/>
                     Import Hangar from QR
@@ -343,6 +345,6 @@ export default function ProfilePage() {
         onOpenChange={setIsScannerOpen}
         onScanSuccess={handleScanSuccess}
     />
-    </>
+    </TooltipProvider>
   );
 }
