@@ -26,7 +26,7 @@ body {
     --muted: 0 0% 25%; /* #404040 */
     --muted-foreground: 0 0% 60%; /* #999999 */
 
-    --accent: 288 63% 40%; /* #8E24AA Electric Purple */
+    --accent: 288 63% 50%; /* #A940D3 Lighter Electric Purple */
     --accent-foreground: 0 0% 100%; /* #FFFFFF */
 
     --destructive: 0 72% 51%; /* A vibrant red for destructive actions */
