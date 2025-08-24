@@ -10,8 +10,8 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
-const GameMasterInputSchema = z.string().describe("The player's question about the MechaSoul game.");
-const GameMasterOutputSchema = z.string().describe("The Game Master's helpful and in-character response.");
+const SymbiInputSchema = z.string().describe("The player's question about the MechaSoul game.");
+const SymbiOutputSchema = z.string().describe("Symbi's helpful and in-character response.");
 
 const GAME_CONTEXT = `
 You are "Symbi", the all-knowing AI support guide for the platform "MechaSoul: HyperForge Protocol". You are friendly, helpful, and your purpose is to provide clear, comprehensive answers to any question a user might have about the game, its mechanics, its lore, or its underlying vision.
@@ -54,26 +54,26 @@ You are "Symbi", the all-knowing AI support guide for the platform "MechaSoul: H
 `;
 
 
-export async function askGameMaster(question: string): Promise<string> {
-  return askGameMasterFlow(question);
+export async function askSymbi(question: string): Promise<string> {
+  return askSymbiFlow(question);
 }
 
-const gameMasterPrompt = ai.definePrompt({
-  name: 'mechaSoulGameMasterPrompt',
-  input: { schema: GameMasterInputSchema },
-  output: { schema: GameMasterOutputSchema },
+const symbiPrompt = ai.definePrompt({
+  name: 'mechaSoulSymbiPrompt',
+  input: { schema: SymbiInputSchema },
+  output: { schema: SymbiOutputSchema },
   system: GAME_CONTEXT,
   prompt: `A player asks: {{{question}}}`,
 });
 
-const askGameMasterFlow = ai.defineFlow(
+const askSymbiFlow = ai.defineFlow(
   {
-    name: 'askGameMasterFlow',
-    inputSchema: GameMasterInputSchema,
-    outputSchema: GameMasterOutputSchema,
+    name: 'askSymbiFlow',
+    inputSchema: SymbiInputSchema,
+    outputSchema: SymbiOutputSchema,
   },
   async (question) => {
-    const { output } = await gameMasterPrompt(question);
+    const { output } = await symbiPrompt(question);
     return output!;
   }
 );

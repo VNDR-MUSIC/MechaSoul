@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Bot, MessageSquare, Send, X, Loader2, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { askGameMaster } from '@/lib/actions';
+import { askSymbi } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -33,7 +33,10 @@ export function Chatbot() {
 
   useEffect(() => {
     if (isOpen) {
-      chatVideoRef.current?.play().catch(e => console.error("Chat background video failed to play:", e));
+      // Small delay to ensure the video element is rendered before playing
+      setTimeout(() => {
+        chatVideoRef.current?.play().catch(e => console.error("Chat background video failed to play:", e));
+      }, 100);
     }
   }, [isOpen]);
 
@@ -48,7 +51,7 @@ export function Chatbot() {
 
     startTransition(async () => {
       try {
-        const assistantResponse = await askGameMaster(currentInput);
+        const assistantResponse = await askSymbi(currentInput);
         const assistantMessage: Message = { id: uuidv4(), role: 'assistant', content: assistantResponse };
         setMessages(prev => [...prev, assistantMessage]);
       } catch (error) {

@@ -6,7 +6,7 @@ import { generateCustomVoiceLines, type CustomVoiceLinesInput } from '@/ai/flows
 import { generatePilotCharacter } from '@/ai/flows/pilot-generation-flow';
 import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-voice-lines-flow';
 import { generateAudioFromText, type TextToSpeechInput, type TextToSpeechOutput } from '@/ai/flows/google-tts-helpers';
-import { askGameMaster as askGameMasterFlow } from '@/ai/flows/mecha-soul-chat-flow';
+import { askSymbi as askSymbiFlow } from '@/ai/flows/mecha-soul-chat-flow';
 import type {
     GenerateMechaBotOutput,
     CustomVoiceLinesOutput,
@@ -111,17 +111,17 @@ export async function testGoogleTTS(input: TextToSpeechInput): Promise<TextToSpe
   }
 }
 
-export async function askGameMaster(question: string): Promise<string> {
-  console.log('[ACTION] askGameMaster called with:', question);
+export async function askSymbi(question: string): Promise<string> {
+  console.log('[ACTION] askSymbi called with:', question);
   try {
-    const result = await askGameMasterFlow(question);
+    const result = await askSymbiFlow(question);
     return result;
   } catch (error) {
-    console.error("Error in askGameMaster action:", error);
+    console.error("Error in askSymbi action:", error);
     if (error instanceof Error && error.message) {
       throw new Error(error.message);
     }
-    throw new Error("The Game Master is currently unavailable. Please try again later.");
+    throw new Error("Symbi is currently unavailable. Please try again later.");
   }
 }
 
