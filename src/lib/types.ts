@@ -2,6 +2,8 @@
 
 import { z } from 'zod';
 import type { Timestamp, FieldValue } from 'firebase/firestore';
+import type { TextToSpeechInput as GoogleTtsInput, TextToSpeechOutput as GoogleTtsOutput } from '@/ai/flows/google-tts-helpers';
+
 
 export const SpeciesEnum = z.enum(['Human', 'Alien Humanoid', 'AI Construct']);
 export type Species = z.infer<typeof SpeciesEnum>;
@@ -110,6 +112,7 @@ export interface Mecha {
   updatedAt?: Timestamp | FieldValue;
   userId?: string | null; // Firebase UID of the creator/initial game owner
   marketValue: number; // Off-chain VSD Lite market value
+  voiceLines?: CustomVoiceLinesOutput;
 }
 
 export interface MechaMetadata {
@@ -254,4 +257,5 @@ export interface MarketplaceListing {
   mechaCoreClass: string;
 }
 
-export type { TextToSpeechInput, TextToSpeechOutput } from '@/ai/flows/elevenlabs-helpers';
+export type TextToSpeechInput = GoogleTtsInput;
+export type TextToSpeechOutput = GoogleTtsOutput;

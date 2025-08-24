@@ -23,7 +23,7 @@ import {
   generatePilot,
   generateVoiceLines as generateMechaVoiceLines, 
   generatePilotVoiceLines,
-  testElevenLabsTTS
+  testGoogleTTS
 } from '@/lib/actions';
 
 import type { 
@@ -60,7 +60,7 @@ export default function TestGeneratingPage() {
 
 
   const [ttsText, setTtsText] = useState("Hello from the MechaSoul Forge!");
-  const [ttsVoiceId, setTtsVoiceId] = useState("pNInz6obpgDQGcFmaJgB"); // Default: Adam
+  const [ttsVoice, setTtsVoice] = useState("Algenib"); // Default: Google's Algenib
 
   const playAudio = (audioUrl?: string) => {
     if (audioPlayer) audioPlayer.pause();
@@ -210,11 +210,11 @@ export default function TestGeneratingPage() {
         </CardContent>
       </Card>
 
-      {/* Test ElevenLabs TTS */}
+      {/* Test Google TTS */}
       <Card>
         <CardHeader>
-          <CardTitle>Test ElevenLabs TTS Directly</CardTitle>
-          <CardDescription>Synthesizes audio from text using a specific voice ID.</CardDescription>
+          <CardTitle>Test Google TTS Directly</CardTitle>
+          <CardDescription>Synthesizes audio from text using a specific voice.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
@@ -222,11 +222,11 @@ export default function TestGeneratingPage() {
             <Textarea id="ttsTextTest" value={ttsText} onChange={(e) => setTtsText(e.target.value)} />
           </div>
           <div>
-            <Label htmlFor="ttsVoiceIdTest">ElevenLabs Voice ID (Optional)</Label>
-            <Input id="ttsVoiceIdTest" value={ttsVoiceId} onChange={(e) => setTtsVoiceId(e.target.value)} placeholder="Default: Adam (pNInz6obpgDQGcFmaJgB)" />
-             <p className="text-xs text-muted-foreground mt-1">Find Voice IDs on ElevenLabs website.</p>
+            <Label htmlFor="ttsVoiceTest">Google Voice Name (Optional)</Label>
+            <Input id="ttsVoiceTest" value={ttsVoice} onChange={(e) => setTtsVoice(e.target.value)} placeholder="Default: Algenib" />
+             <p className="text-xs text-muted-foreground mt-1">Find voice names in Google Cloud documentation.</p>
           </div>
-          <Button onClick={() => handleTest(() => testElevenLabsTTS({ text: ttsText, voiceId: ttsVoiceId || undefined }), "ElevenLabs TTS")} disabled={isLoading}>
+          <Button onClick={() => handleTest(() => testGoogleTTS({ text: ttsText, voice: ttsVoice || undefined }), "Google TTS")} disabled={isLoading}>
              {isLoading ? <Loader2 className="animate-spin mr-2" /> : <Volume2 className="mr-2" /> } Test TTS
           </Button>
         </CardContent>
@@ -276,9 +276,9 @@ export default function TestGeneratingPage() {
                     <PlayCircle className="mr-2 h-4 w-4" /> Play Generated Audio (TTS)
                   </Button>
                 )}
-                {results.data?.battleCryAudioUrl && (
-                  <Button onClick={() => playAudio(results.data.battleCryAudioUrl)} variant="outline" size="sm" className="mt-2">
-                    <PlayCircle className="mr-2 h-4 w-4" /> Play Battle Cry
+                {results.data?.weaponSoundAudioUrl && (
+                  <Button onClick={() => playAudio(results.data.weaponSoundAudioUrl)} variant="outline" size="sm" className="mt-2">
+                    <PlayCircle className="mr-2 h-4 w-4" /> Play Weapon SFX
                   </Button>
                 )}
                  {results.data?.pilotNarrativeAudioUrl && (

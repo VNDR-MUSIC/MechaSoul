@@ -4,7 +4,7 @@
 /**
  * @fileOverview This file defines a Genkit flow for generating custom weapon sound
  * vocalizations (as text) for a Mecha Soul bot and then converting that text to audio
- * using ElevenLabs.
+ * using Google's TTS model.
  *
  * @exports generateCustomVoiceLines - An async function to generate weapon SFX and audio for a Mecha.
  * @exports CustomVoiceLinesInput - The input type for the generateCustomVoiceLines function.
@@ -13,7 +13,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { generateAudioFromText } from './elevenlabs-helpers'; 
+import { generateAudioFromText } from './google-tts-helpers'; 
 
 const CustomVoiceLinesInputSchema = z.object({
   mechaDescription: z
@@ -65,12 +65,12 @@ const customVoiceLinesFlow = ai.defineFlow(
     }
     console.log('[MECHA SFX GEN - AI] Generated SFX text:', textLine);
 
-    // Using a robotic/neutral voice for SFX, could be more abstract
-    const sfxVoiceId = 'SOg6s71NGE2mUCvMXBa1'; // Example: A deep, somewhat robotic voice
+    // Use a robotic/neutral voice for SFX.
+    const sfxVoice = 'Algenib'; // A deep, somewhat robotic voice from Google's catalog
     
     let weaponSoundAudioUrl = '';
     try {
-        const audioResult = await generateAudioFromText({ text: textLine.weaponSoundVocalizationText, voiceId: sfxVoiceId });
+        const audioResult = await generateAudioFromText({ text: textLine.weaponSoundVocalizationText, voice: sfxVoice });
         weaponSoundAudioUrl = audioResult.audioDataUri;
         console.log('[MECHA SFX GEN - AI] Audio synthesis for SFX successful.');
     } catch(error) {
@@ -84,4 +84,3 @@ const customVoiceLinesFlow = ai.defineFlow(
     };
   }
 );
-

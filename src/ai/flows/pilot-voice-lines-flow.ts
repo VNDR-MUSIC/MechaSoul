@@ -2,7 +2,7 @@
 'use server';
 /**
  * @fileOverview A Genkit flow for generating a custom narrative (as text) for Mecha Soul Pilots,
- * and converting it to audio using ElevenLabs.
+ * and converting it to audio using Google's TTS model.
  *
  * @exports generatePilotVoiceLines - An async function to generate a custom narrative and audio for a Pilot.
  * @exports PilotVoiceLinesInput - The input type for the generatePilotVoiceLines function.
@@ -11,7 +11,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { generateAudioFromText } from './elevenlabs-helpers';
+import { generateAudioFromText } from './google-tts-helpers';
 import { SpeciesEnum, PilotSexEnum, type PilotSex, type Species } from '@/lib/types';
 
 const PilotVoiceLinesInputSchema = z.object({
@@ -59,10 +59,10 @@ Based on these details:
 `
 });
 
-// ElevenLabs Voice IDs - Examples (You should pick voices you like from their library)
-const femaleVoices = ['21m00Tcm4TlvDq8ikWAM', 'EXhP12tA77t1jZAR6zO9', 'oWAxZDx3wV2R8Xy9V0L5']; // Rachel, Nicole, Lily
-const maleVoices = ['pNInz6obpgDQGcFmaJgB', 'SOg6s71NGE2mUCvMXBa1', 'N2lVS1w4EtoT3dr4eOWO']; // Adam, Adam (deep), Fin
-const neutralVoices = [' رسميMOlV273m9p5uATR9', 'JBFqnCBsd6RMkjVDRZzb']; // Glinda, Dorothy (can be robotic/neutral)
+// Google Prebuilt Voice Names
+const femaleVoices = ['Jadis', 'Hesper', 'Keres']; // Example Google voices
+const maleVoices = ['Enceladus', 'Hyperion', 'Iapetus']; // Example Google voices
+const neutralVoices = ['Algenib', 'Borealis', 'Capella']; // Example Google voices
 
 const getPilotVoiceId = (species: Species, sex: PilotSex, description: string): string => {
     if (sex === 'Female') {
@@ -109,12 +109,12 @@ const pilotNarrativeFlow = ai.defineFlow(
     console.log('[PILOT VOICE GEN - AI] Generated text:', textOutput);
 
     // 2. Synthesize audio for the narrative
-    const voiceId = getPilotVoiceId(input.pilotSpecies, input.pilotSex, input.pilotDescription);
+    const voice = getPilotVoiceId(input.pilotSpecies, input.pilotSex, input.pilotDescription);
     let narrativeAudioUrl = '';
     try {
-        const audioResult = await generateAudioFromText({ text: textOutput.narrativeText, voiceId: voiceId });
+        const audioResult = await generateAudioFromText({ text: textOutput.narrativeText, voice: voice });
         narrativeAudioUrl = audioResult.audioDataUri;
-        console.log('[PILOT VOICE GEN - AI] Audio synthesis successful using voice ID:', voiceId);
+        console.log('[PILOT VOICE GEN - AI] Audio synthesis successful using voice:', voice);
     } catch (error) {
         console.error('[PILOT VOICE GEN - AI] Audio synthesis failed:', error);
         // Keep narrativeAudioUrl as empty string (placeholder)
@@ -126,4 +126,3 @@ const pilotNarrativeFlow = ai.defineFlow(
     };
   }
 );
-
