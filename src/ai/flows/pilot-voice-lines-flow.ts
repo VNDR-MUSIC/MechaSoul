@@ -93,19 +93,19 @@ const pilotNarrativeFlow = ai.defineFlow(
 
     // 2. Synthesize audio for the narrative
     const voice = getPilotVoiceId(input.pilotSpecies, input.pilotSex, input.pilotDescription);
-    let narrativeAudioUrl = '';
     try {
         const audioResult = await generateAudioFromText({ text: textOutput.narrativeText, voice: voice });
-        narrativeAudioUrl = audioResult.audioDataUri;
         console.log('[PILOT VOICE GEN - AI] Audio synthesis successful using voice:', voice);
+        
+        return {
+            pilotNarrativeAudioUrl: audioResult.audioDataUri,
+            commsEffectDescription: textOutput.commsEffectDescription,
+        };
+
     } catch (error) {
         console.error('[PILOT VOICE GEN - AI] Audio synthesis failed:', error);
-        // Keep narrativeAudioUrl as empty string (placeholder)
+        // Re-throw the error to be handled by the caller, preventing invalid data from being returned.
+        throw new Error(`Failed to generate audio for pilot narrative. Details: ${(error as Error).message}`);
     }
-
-    return {
-      pilotNarrativeAudioUrl: narrativeAudioUrl,
-      commsEffectDescription: textOutput.commsEffectDescription,
-    };
   }
 );
