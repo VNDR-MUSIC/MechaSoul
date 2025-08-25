@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Button } from '@/components/ui/button';
@@ -21,11 +22,11 @@ export default function WalletConnectButton() {
       console.error("Error signing in with Google: ", error);
       let description = "An unknown error occurred.";
       if (error.code === 'auth/unauthorized-domain') {
-          description = "This domain is not authorized for sign-in. Please contact support or check your Firebase console's authorized domains.";
+          description = "This domain (localhost) is not authorized for sign-in in your Firebase project. Please add it to the authorized domains in the Firebase Authentication console to enable local development sign-in.";
       } else if (error.message) {
           description = error.message;
       }
-      toast({ variant: "destructive", title: "Sign In Failed", description: description });
+      toast({ variant: "destructive", title: "Sign In Failed", description: description, duration: 9000 });
     }
   };
 
