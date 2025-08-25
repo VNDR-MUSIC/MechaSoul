@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { PageTitle } from '@/components/game/PageTitle';
-import { QrCode, Swords, ShieldAlert, Info, Bot, ShieldCheck, Fingerprint, UserCheck, LogIn, Send, Coins, Loader2, CheckCircle, AlertTriangle, Search } from 'lucide-react';
+import { QrCode, Swords, ShieldAlert, Info, Bot, ShieldCheck, Fingerprint, UserCheck, LogIn, Send, Coins, Loader2, CheckCircle, AlertTriangle, Search, ChevronsUpDown } from 'lucide-react';
 import { QRScannerModal } from '@/components/game/QRScannerModal';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -26,6 +26,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { v4 as uuidv4 } from 'uuid';
 import { logRevenueEvent } from '@/lib/revenue-actions';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { cn } from '@/lib/utils';
+
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -159,17 +163,37 @@ export default function BattlePage() {
   const isOnline = useNetworkStatus();
 
   const [playerMecha, setPlayerMecha] = useState<Mecha | null>(null);
-  const [playerMechaIdentified, setPlayerMechaIdentified] = useState(false);
-  const [playerMechaIdOrName, setPlayerMechaIdOrName] = useState('');
   const [opponentMechaIdOrName, setOpponentMechaIdOrName] = useState('');
   const [canStartBattle, setCanStartBattle] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [ownedMechas, setOwnedMechas] = useState<Mecha[]>([]);
+  const [isComboboxOpen, setIsComboboxOpen] = useState(false);
 
   const availableSentinels = useMemo(() => defaultSentinels.map(s => ensureMechaDataIntegrity(s, [])), []);
 
+  const fetchOwnedMechas = useCallback(async () => {
+    if (!user || !db) {
+        setOwnedMechas([]);
+        return;
+    }
+    try {
+        const q = query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid));
+        const querySnapshot = await getDocs(q);
+        const mechas = querySnapshot.docs.map(doc => ensureMechaDataIntegrity({id: doc.id, ...doc.data()}, []));
+        setOwnedMechas(mechas);
+    } catch (error) {
+        console.error("Failed to fetch owned mechas:", error);
+        toast({ variant: "destructive", title: "Load Failed", description: "Could not fetch your Mechas." });
+    }
+  }, [user, toast]);
+
   useEffect(() => {
     setIsClient(true);
-  }, []);
+    if (user) {
+        fetchOwnedMechas();
+    }
+  }, [isClient, user, fetchOwnedMechas]);
+
 
   const loadOpponentFromQueryOrManual = useCallback(async (mechaIdToLoad: string, source: 'query' | 'manual_input' | 'qr_mecha') => {
     if (!isClient || !mechaIdToLoad) {
@@ -205,7 +229,7 @@ export default function BattlePage() {
             });
             setBattleLog(prev => [...prev, `Opponent Sentinel '${foundOpponentMecha.name}' (Serial #: ${foundOpponentMecha.id}) loaded.`]);
             toast({ title: "Opponent Sentinel Loaded", description: `${foundOpponentMecha.name} is ready to face you.` });
-            if (playerMechaIdentified) setCanStartBattle(true);
+            if (playerMecha) setCanStartBattle(true);
             setIsProcessing(false);
             return true;
         }
@@ -223,7 +247,7 @@ export default function BattlePage() {
         });
         setBattleLog(prev => [...prev, `Opponent Mecha '${foundOpponentMecha.name}' (Serial #: ${foundOpponentMecha.id}) loaded via ${source}. Identify your Mecha to battle.`]);
         toast({ title: "Opponent Loaded", description: `${foundOpponentMecha.name} is ready to face you.` });
-        if (playerMechaIdentified) setCanStartBattle(true);
+        if (playerMecha) setCanStartBattle(true);
         if (source === 'query') router.replace('/battle', {scroll: false});
         setOpponentMechaIdOrName('');
         setIsProcessing(false);
@@ -235,7 +259,7 @@ export default function BattlePage() {
         setIsProcessing(false);
         return false;
     }
-  }, [isClient, playerMechaIdentified, router, toast, availableSentinels, isOnline]);
+  }, [isClient, playerMecha, router, toast, availableSentinels, isOnline]);
 
 
   useEffect(() => {
@@ -249,58 +273,20 @@ export default function BattlePage() {
   }, [isClient, searchParams, loadOpponentFromQueryOrManual]);
 
 
-  const handleLoadPlayerMecha = async () => {
-    if (!isClient || authLoading) {
-        console.warn("[BATTLE_PAGE_LOG] handleLoadPlayerMecha called too early or while auth is loading.");
-        return;
+  const handleSelectPlayerMecha = async (mechaId: string) => {
+    if (!user) return;
+    const selected = ownedMechas.find(m => m.id === mechaId);
+    if (selected) {
+        const allPilots = await getAllPilotsFromFirestore();
+        const mechaWithPilot = ensureMechaDataIntegrity(selected, allPilots);
+        setPlayerMecha(mechaWithPilot);
+        setBattleLog(prev => [...prev, `Player Mecha '${mechaWithPilot.name}' (Serial #: ${mechaWithPilot.id}) identified.`]);
+        toast({ title: "Mecha Loaded", description: `${mechaWithPilot.name} is ready for deployment.` });
+        if (opponentInfo) {
+            setCanStartBattle(true);
+        }
     }
-     if (!db) {
-      toast({ variant: "destructive", title: "Database Error", description: "Firestore connection not available." });
-      return;
-    }
-    if (!playerMechaIdOrName.trim()) {
-      toast({ variant: "destructive", title: "Input Required", description: "Please enter your Mecha Serial # or Name." });
-      setBattleLog(prev => [...prev, "Error: Mecha Serial # or Name cannot be empty."]);
-      return;
-    }
-    if (!user) {
-        toast({ variant: "destructive", title: "Sign In Required", description: "Please sign in to load your Mecha." });
-        setBattleLog(prev => [...prev, "Sign-in required to load Mecha."]);
-        return;
-    }
-    if (!isOnline) {
-        toast({ variant: "destructive", title: "You are offline", description: "Cannot load your Mecha while offline." });
-        return;
-    }
-
-    setIsProcessing(true);
-    const searchTerm = playerMechaIdOrName.trim();
-    setBattleLog(prev => [...prev, `Identifying Player Mecha: '${searchTerm}'...`]);
-    const allPilots = await getAllPilotsFromFirestore();
-    const foundMecha = await getMechaFromFirestore(searchTerm, allPilots);
-
-    if (foundMecha && foundMecha.userId === user.uid) {
-      setPlayerMecha(foundMecha);
-      setPlayerMechaIdentified(true);
-      setBattleLog(prev => [...prev, `Player Mecha '${foundMecha.name}' (Serial #: ${foundMecha.id}) identified. Market Value: ${foundMecha.marketValue} VSD Lite.`]);
-      toast({ title: "Mecha Loaded", description: `${foundMecha.name} is ready for deployment.` });
-      if (opponentInfo && (opponentInfo.type === 'sentinel' || opponentInfo.type === 'qr_mecha' || opponentInfo.type === 'manual_mecha')) {
-        setCanStartBattle(true);
-      }
-    } else if (foundMecha && foundMecha.userId !== user.uid) {
-      setPlayerMecha(null);
-      setPlayerMechaIdentified(false);
-      setBattleLog(prev => [...prev, `Error: Mecha '${searchTerm}' found, but it does not belong to you.`]);
-      toast({ variant: "destructive", title: "Access Denied", description: `Mecha "${searchTerm}" is not in your hangar.` });
-      setCanStartBattle(false);
-    } else {
-      setPlayerMecha(null);
-      setPlayerMechaIdentified(false);
-      setBattleLog(prev => [...prev, `Error: Mecha with Serial # or Name '${searchTerm}' not found in your records.`]);
-      toast({ variant: "destructive", title: "Load Failed", description: `Mecha with Serial # or Name "${searchTerm}" not found.` });
-      setCanStartBattle(false);
-    }
-    setIsProcessing(false);
+    setIsComboboxOpen(false);
   };
   
   const handleLoadOpponentManual = () => {
@@ -314,8 +300,6 @@ export default function BattlePage() {
 
   const handleChangeMecha = () => {
     setPlayerMecha(null);
-    setPlayerMechaIdentified(false);
-    setPlayerMechaIdOrName('');
     setCanStartBattle(false);
     setBattleLog(prev => [...prev, "Player Mecha changed. Please identify your new Mecha."]);
   };
@@ -337,7 +321,7 @@ export default function BattlePage() {
     } else {
       setOpponentInfo({ name: data, type: 'qr_generic', id: data, imageUrl: null, serialNumber: 'N/A', stats: defaultStats });
       setBattleLog(prev => [...prev, `Scanned generic QR: ${data}. You may need to "Pick a Fight" to engage if player mecha is identified.`]);
-      if (playerMechaIdentified) setCanStartBattle(false);
+      if (playerMecha) setCanStartBattle(false);
     }
   };
 
@@ -353,7 +337,7 @@ export default function BattlePage() {
       stats: sentinel.stats,
     });
     setBattleLog(prev => [...prev, `Challenging HyperForge Sentinel: ${sentinel.name} (Serial #: ${sentinel.id})`]);
-    if (playerMechaIdentified) setCanStartBattle(true);
+    if (playerMecha) setCanStartBattle(true);
   };
 
   const handlePickAFight = async () => {
@@ -361,7 +345,7 @@ export default function BattlePage() {
         toast({ variant: "destructive", title: "Invalid Action", description: "Pick a Fight is for generic QR scanned opponents."});
         return;
     }
-    if (!playerMechaIdentified) {
+    if (!playerMecha) {
         toast({ variant: "destructive", title: "Identify Mecha", description: "Please load your Mecha first."});
         return;
     }
@@ -430,7 +414,7 @@ export default function BattlePage() {
   };
 
   const simulateBattle = async () => {
-    if (!playerMechaIdentified || !playerMecha) {
+    if (!playerMecha) {
       setBattleLog(prev => [...prev, "Error: Player Mecha not identified."]);
       toast({ variant: "destructive", title: "Battle Error", description: "Please load your Mecha first." });
       return;
@@ -569,23 +553,55 @@ export default function BattlePage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {!playerMechaIdentified ? (
+              {!playerMecha ? (
                 <>
                   <div>
-                    <Label htmlFor="playerMechaIdOrName" className="text-sm">Enter Your Mecha Serial # or Name</Label>
-                    <Input
-                      id="playerMechaIdOrName"
-                      type="text"
-                      placeholder="e.g., mecha-xyz-123 or 'Nightwing'"
-                      value={playerMechaIdOrName}
-                      onChange={(e) => setPlayerMechaIdOrName(e.target.value)}
-                      className="mt-1"
-                      disabled={isProcessing || !user || !isOnline}
-                    />
+                    <Label htmlFor="playerMechaIdOrName" className="text-sm">Select Your Mecha</Label>
+                     <Popover open={isComboboxOpen} onOpenChange={setIsComboboxOpen}>
+                        <PopoverTrigger asChild>
+                            <Button
+                                variant="outline"
+                                role="combobox"
+                                aria-expanded={isComboboxOpen}
+                                className="w-full justify-between mt-1"
+                                disabled={isProcessing || !user || !isOnline || ownedMechas.length === 0}
+                            >
+                                {playerMecha ? playerMecha.name : "Select your Mecha..."}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[300px] p-0">
+                            <Command>
+                                <CommandInput placeholder="Search Mechas..." />
+                                <CommandList>
+                                    <CommandEmpty>No Mechas found.</CommandEmpty>
+                                    <CommandGroup>
+                                        {ownedMechas.map((mecha) => (
+                                            <CommandItem
+                                                key={mecha.id}
+                                                value={mecha.id}
+                                                onSelect={() => handleSelectPlayerMecha(mecha.id)}
+                                                className="flex items-center gap-2"
+                                            >
+                                                <Image 
+                                                    src={mecha.imageUrl || "https://placehold.co/32x32.png"} 
+                                                    alt={mecha.name} 
+                                                    width={24} height={24} 
+                                                    className="rounded-sm"
+                                                    data-ai-hint="mecha icon"
+                                                />
+                                                <span className="truncate">{mecha.name}</span>
+                                            </CommandItem>
+                                        ))}
+                                    </CommandGroup>
+                                </CommandList>
+                            </Command>
+                        </PopoverContent>
+                    </Popover>
+                    {ownedMechas.length === 0 && user && (
+                         <p className="text-xs text-muted-foreground mt-1">You don't own any Mechas. Go to the Forge!</p>
+                    )}
                   </div>
-                  <Button onClick={handleLoadPlayerMecha} className="w-full bg-primary hover:bg-primary/90" disabled={isProcessing || !user || !isOnline}>
-                    {isProcessing && playerMechaIdOrName ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <LogIn className="mr-2 h-5 w-5" />} Load My Mecha
-                  </Button>
                 </>
               ) : (
                 <Alert variant="default" className="border-green-500/30 bg-green-500/10">
@@ -604,7 +620,7 @@ export default function BattlePage() {
             </CardContent>
           </Card>
 
-          {playerMechaIdentified && (
+          {playerMecha && (
             <Card className="bg-card/80 backdrop-blur-sm">
               <CardHeader>
                 <CardTitle className="font-headline text-xl">2. Engage Opponent</CardTitle>
@@ -619,21 +635,21 @@ export default function BattlePage() {
                       value={opponentMechaIdOrName}
                       onChange={(e) => setOpponentMechaIdOrName(e.target.value)}
                       className="mt-1"
-                      disabled={isProcessing || !playerMechaIdentified || !isOnline}
+                      disabled={isProcessing || !playerMecha || !isOnline}
                     />
-                     <Button onClick={handleLoadOpponentManual} className="w-full mt-2 bg-blue-600 hover:bg-blue-700 text-xs" size="sm" disabled={isProcessing || !playerMechaIdentified || !opponentMechaIdOrName.trim() || !isOnline}>
+                     <Button onClick={handleLoadOpponentManual} className="w-full mt-2 bg-blue-600 hover:bg-blue-700 text-xs" size="sm" disabled={isProcessing || !playerMecha || !opponentMechaIdOrName.trim() || !isOnline}>
                         {isProcessing && opponentMechaIdOrName ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />} Load Opponent Manually
                     </Button>
                   </div>
                   <Separator className="my-3"/>
                 
                 <div className="space-y-2">
-                    <Button onClick={() => { resetOpponentState(); setIsScannerOpen(true); }} className="w-full bg-accent hover:bg-accent/90" disabled={isProcessing || !playerMechaIdentified}>
+                    <Button onClick={() => { resetOpponentState(); setIsScannerOpen(true); }} className="w-full bg-accent hover:bg-accent/90" disabled={isProcessing || !playerMecha}>
                         <QrCode className="mr-2 h-5 w-5" /> Scan Opponent QR
                     </Button>
                 </div>
 
-                {opponentInfo && playerMechaIdentified && opponentInfo.type === 'qr_generic' && !canStartBattle && (
+                {opponentInfo && playerMecha && opponentInfo.type === 'qr_generic' && !canStartBattle && (
                   <div className="pt-3 border-t border-border/50 mt-3 space-y-2">
                      <p className="text-sm text-center text-muted-foreground">Opponent: <span className="font-semibold text-foreground">{opponentInfo.name}</span> (Generic QR)</p>
                     <Button onClick={handlePickAFight} className="w-full bg-orange-500 hover:bg-orange-600" disabled={isProcessing}>
@@ -642,7 +658,7 @@ export default function BattlePage() {
                   </div>
                 )}
 
-                {opponentInfo && playerMechaIdentified && (opponentInfo.type === 'sentinel' || opponentInfo.type === 'qr_mecha' || opponentInfo.type === 'manual_mecha') && (
+                {opponentInfo && playerMecha && (opponentInfo.type === 'sentinel' || opponentInfo.type === 'qr_mecha' || opponentInfo.type === 'manual_mecha') && (
                      <Alert variant="default" className="border-green-500/30 bg-green-500/10 mt-2">
                         <CheckCircle className="h-5 w-5 text-green-400" />
                         <AlertTitle className="text-green-300">
@@ -654,13 +670,13 @@ export default function BattlePage() {
                     </Alert>
                 )}
 
-                {canStartBattle && playerMechaIdentified && opponentInfo && (
+                {canStartBattle && playerMecha && opponentInfo && (
                    <Button onClick={simulateBattle} size="lg" className="w-full bg-primary hover:bg-primary/80 mt-4" disabled={isProcessing}>
                       {isProcessing ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Swords className="mr-2 h-5 w-5" /> } Start Simulated Battle
                   </Button>
                 )}
 
-                {!opponentInfo && playerMechaIdentified && (
+                {!opponentInfo && playerMecha && (
                     <Alert variant="default" className="border-accent/30 bg-accent/10 mt-4">
                         <Info className="h-5 w-5 text-accent" />
                         <AlertTitle className="text-accent">Awaiting Opponent</AlertTitle>
@@ -702,7 +718,7 @@ export default function BattlePage() {
           <CardContent className="space-y-4">
             <div className="flex flex-col sm:flex-row items-start justify-around gap-4 p-4">
               <div className="flex flex-col items-center text-center w-full sm:w-2/5">
-                <div className={`h-48 w-full sm:h-64 relative rounded-lg overflow-hidden border-2 ${playerMechaIdentified ? 'border-blue-500/50' : 'border-muted'} shadow-lg`}>
+                <div className={`h-48 w-full sm:h-64 relative rounded-lg overflow-hidden border-2 ${playerMecha ? 'border-blue-500/50' : 'border-muted'} shadow-lg`}>
                   {playerShouldUsePlaceholder ? (
                     <ImagePlaceholder iconType="mecha" dataAiHint="player mecha" className="w-full h-full" />
                   ) : (
@@ -717,7 +733,7 @@ export default function BattlePage() {
                   )}
                 </div>
                 <h3 className="mt-2 font-semibold text-lg text-blue-400">{playerDisplayMecha.name}</h3>
-                {playerMechaIdentified && playerDisplayMecha.id && (
+                {playerMecha && playerDisplayMecha.id && (
                      <p className="text-[0.65rem] font-mono text-red-400 flex items-center gap-1" title="Serial Number">
                         <Fingerprint size={11} />{playerDisplayMecha.id}
                     </p>
@@ -727,7 +743,7 @@ export default function BattlePage() {
                   <br />
                   {playerMecha?.pilot && `Pilot: ${playerMecha.pilot.name}`}
                 </p>
-                {playerMechaIdentified && playerEffectiveDisplayStats && (
+                {playerMecha && playerEffectiveDisplayStats && (
                   <p className="text-[0.6rem] text-blue-300/70 mt-0.5">
                     P:{playerEffectiveDisplayStats.power} A:{playerEffectiveDisplayStats.armor} S:{playerEffectiveDisplayStats.speed}
                   </p>
@@ -757,7 +773,7 @@ export default function BattlePage() {
                         <Fingerprint size={11} />{opponentInfo.serialNumber}
                     </p>
                 )}
-                 <p className="text-xs text-muted-foreground mt-0.5">{opponentInfo?.mechaClass || (opponentInfo ? 'Unknown Class' : (playerMechaIdentified ? 'Select Opponent' : 'Identify Mecha First'))}</p>
+                 <p className="text-xs text-muted-foreground mt-0.5">{opponentInfo?.mechaClass || (opponentInfo ? 'Unknown Class' : (playerMecha ? 'Select Opponent' : 'Identify Mecha First'))}</p>
                   {opponentInfo?.stats && (
                   <p className="text-[0.6rem] text-red-300/70 mt-0.5">
                     P:{opponentInfo.stats.power} A:{opponentInfo.stats.armor} S:{opponentInfo.stats.speed}
@@ -765,7 +781,7 @@ export default function BattlePage() {
                 )}
               </div>
             </div>
-             {!playerMechaIdentified && user && (
+             {!playerMecha && user && (
                 <Alert variant="default" className="border-primary/30 bg-primary/10 mt-4">
                   <Info className="h-5 w-5 text-primary" />
                   <AlertTitle className="text-primary">Load Your Mecha</AlertTitle>
@@ -808,7 +824,7 @@ export default function BattlePage() {
                         <CardDescription className="text-xs mt-0.5">{sentinel.coreClass} - {sentinel.rarity}</CardDescription>
                       </CardHeader>
                       <CardContent className="p-2 pt-0">
-                        <Button size="sm" variant="outline" className="w-full text-xs" onClick={() => handleChallengeSentinel(sentinel)} disabled={isProcessing || !playerMechaIdentified}>
+                        <Button size="sm" variant="outline" className="w-full text-xs" onClick={() => handleChallengeSentinel(sentinel)} disabled={isProcessing || !playerMecha}>
                           <Bot className="mr-1.5 h-3 w-3" /> Challenge
                         </Button>
                       </CardContent>
