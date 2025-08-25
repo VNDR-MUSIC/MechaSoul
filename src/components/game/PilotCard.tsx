@@ -47,8 +47,8 @@ const PilotCardComponent = ({ pilot, onViewDetails, className }: PilotCardProps)
 
   return (
     <Card className={cn("bg-card/70 backdrop-blur-md shadow-xl hover:shadow-accent/30 transition-all duration-300 flex flex-col group", holographicStyle, className)}>
-      <CardHeader className="p-4">
-        <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-3">
+      <CardHeader className="p-3">
+        <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-2">
           {shouldUsePlaceholder ? (
             <ImagePlaceholder iconType="pilot" dataAiHint={aiHint} />
           ) : (
@@ -63,28 +63,22 @@ const PilotCardComponent = ({ pilot, onViewDetails, className }: PilotCardProps)
             />
           )}
         </div>
-        <CardTitle className="font-headline text-xl truncate text-accent group-hover:text-primary transition-colors">
+        <CardTitle className="font-headline text-lg truncate text-accent group-hover:text-primary transition-colors">
           {pilot.name}
         </CardTitle>
-        <CardDescription className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
+        <CardDescription className="text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
           <span className="flex items-center gap-1">{speciesIcon(pilot.species)} {pilot.species}</span>
           <span className="flex items-center gap-1">{sexIcon(pilot.sex)} {pilot.sex || 'N/A'}</span>
-          {pilot.pronouns && <span className="text-xs">({pilot.pronouns})</span>}
         </CardDescription>
       </CardHeader>
-      <CardContent className="p-4 pt-0 flex-grow">
+      <CardContent className="p-3 pt-0 flex-grow">
         <p className="text-xs text-muted-foreground/90 italic line-clamp-2">
           Trait: {pilot.pilotTrait}
         </p>
-        {pilot.backstory && (
-            <p className="text-xs text-muted-foreground/80 line-clamp-2 mt-2">
-             {pilot.backstory}
-            </p>
-        )}
       </CardContent>
-      <CardFooter className="p-4 pt-2">
+      <CardFooter className="p-3 pt-1">
         {onViewDetails && (
-          <Button variant="outline" size="sm" onClick={() => onViewDetails(pilot)} className="border-accent text-accent hover:bg-accent hover:text-accent-foreground w-full">
+          <Button variant="outline" size="sm" onClick={() => onViewDetails(pilot)} className="border-accent text-accent hover:bg-accent hover:text-accent-foreground w-full text-xs">
             <Eye className="mr-2 h-4 w-4" /> View Details
           </Button>
         )}
