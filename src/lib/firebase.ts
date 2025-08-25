@@ -1,5 +1,4 @@
 
-
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, connectAuthEmulator } from 'firebase/auth';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
@@ -31,76 +30,70 @@ if (missingConfigKeys.length > 0) {
   // Throwing an error here can be an option in some setups, but logging is safer for Next.js build processes.
 }
 
-
 let app: FirebaseApp;
-let db: Firestore | null = null; // Initialize db as null
+let auth: ReturnType<typeof getAuth>;
+let db: Firestore | null = null;
+let storage: ReturnType<typeof getStorage>;
+let googleProvider: GoogleAuthProvider;
 
-// Initialize Firebase
-// Check if Firebase has already been initialized
+// Singleton initialization
 if (!getApps().length) {
   app = initializeApp(firebaseConfig);
 } else {
-  app = getApps()[0]; // Use the existing app
+  app = getApps()[0];
 }
 
-const auth = getAuth(app);
-const storage = getStorage(app);
-const googleProvider = new GoogleAuthProvider();
+auth = getAuth(app);
+storage = getStorage(app);
+googleProvider = new GoogleAuthProvider();
 
-
-// Initialize services. This will fail if `app` failed to initialize due to missing config.
-try {
-  // Only attempt to initialize Firestore if the config seems valid
-  if (missingConfigKeys.length === 0) {
+// Initialize Firestore only if config is valid
+if (missingConfigKeys.length === 0) {
+  try {
     db = getFirestore(app);
-    // Enable offline persistence
-    if (typeof window !== 'undefined') {
-        enableIndexedDbPersistence(db)
-          .catch((err) => {
-            if (err.code == 'failed-precondition') {
-              console.warn(
-                'Firestore Persistence failed: Multiple tabs open. Offline persistence can only be enabled in one tab at a time.'
-              );
-            } else if (err.code == 'unimplemented') {
-              console.warn(
-                'Firestore Persistence failed: The current browser does not support all of the features required to enable persistence.'
-              );
-            }
-          });
-    }
-  } else {
-      console.error("Firestore initialization skipped due to missing Firebase configuration.");
+  } catch (e) {
+    console.error("Could not initialize Firestore. This is often due to missing or incorrect Firebase project configuration.", e);
+    db = null;
   }
-} catch(e) {
-  console.error("Could not initialize Firestore. This is often due to missing or incorrect Firebase project configuration.", e);
-  // db remains null
+} else {
+  console.error("Firestore initialization skipped due to missing Firebase configuration.");
 }
 
-// Connect to Firebase Emulators in development
+// Connect to Emulators in development
 if (process.env.NODE_ENV === 'development') {
-  // Check if window is defined (we're on the client)
-  if (typeof window !== 'undefined') {
-    // Before connecting, check if emulators are already running for this instance
-    // to prevent re-connecting on hot reloads, which causes errors.
-    // The `_isInitialized` is an unofficial property, but it's a common workaround.
-    if (!(auth as any)._isInitialized) {
-      console.log('Connecting to Firebase Auth Emulator');
-      connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
+    console.log('Development mode detected, attempting to connect to Firebase Emulators.');
+    
+    // Check for a custom flag to prevent re-connecting during hot reloads
+    if (auth && !(auth as any)._emulator) {
+        console.log('Connecting to Firebase Auth Emulator on http://localhost:9099');
+        connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
+        (auth as any)._emulator = true;
     }
     
-    // For Firestore and Storage, we check a custom flag to prevent reconnecting
     if (db && !(db as any)._emulator) {
-        console.log('Connecting to Firebase Firestore Emulator');
+        console.log('Connecting to Firebase Firestore Emulator on http://localhost:8080');
         connectFirestoreEmulator(db, 'localhost', 8080);
         (db as any)._emulator = true;
     }
     
     if (storage && !(storage as any)._emulator) {
-        console.log('Connecting to Firebase Storage Emulator');
+        console.log('Connecting to Firebase Storage Emulator on http://localhost:9199');
         connectStorageEmulator(storage, 'localhost', 9199);
         (storage as any)._emulator = true;
     }
-  }
 }
+
+
+// Enable offline persistence only on the client-side
+if (typeof window !== 'undefined' && db) {
+  enableIndexedDbPersistence(db).catch((err) => {
+    if (err.code === 'failed-precondition') {
+      console.warn('Firestore Persistence failed: Multiple tabs open. Offline persistence can only be enabled in one tab at a time.');
+    } else if (err.code === 'unimplemented') {
+      console.warn('Firestore Persistence failed: The current browser does not support all of the features required to enable persistence.');
+    }
+  });
+}
+
 
 export { app, auth, storage, googleProvider, db };
