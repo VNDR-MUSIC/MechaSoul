@@ -42,10 +42,10 @@ Based on these details:
 `
 });
 
-// Google Prebuilt Voice Names - Validated List
-const femaleVoices = ['aoede', 'calypso', 'dione', 'elara', 'eris', 'heloise'];
-const maleVoices = ['enceladus', 'iapetus', 'janus', 'jove', 'oberon']; 
-const neutralVoices = ['algenib', 'antares', 'arturos', 'capella', 'hadar'];
+// Google Prebuilt Voice Names - Validated List from Error Message
+const femaleVoices = ['achird', 'algieba', 'aoede', 'autonoe', 'callirrhoe', 'despina', 'erinome', 'laomedeia', 'leda', 'pulcherrima', 'sadaltager', 'scheda', 'umbriel', 'vindemiatrix', 'zaniah'];
+const maleVoices = ['alnilam', 'charon', 'enceladus', 'fenrir', 'gacrux', 'iapetus', 'orus', 'puck', 'rasalgethi', 'sulafat', 'zubenelgenubi'];
+const neutralVoices = ['algenib'];
 
 // Helper function to get a random voice from a list
 const getVoiceName = (voices: string[]): string => {
@@ -104,7 +104,7 @@ const pilotNarrativeFlow = ai.defineFlow(
         };
 
     } catch (error) {
-        console.error('[PILOT VOICE GEN - AI] Audio synthesis failed:', error);
+        console.error(`[PILOT VOICE GEN - AI] Audio synthesis failed with voice '${voice}':`, error);
         // Re-throw the error to be handled by the caller, preventing invalid data from being returned.
         throw new Error(`Failed to generate audio for pilot narrative. Details: ${(error as Error).message}`);
     }
