@@ -8,5 +8,4 @@ import '@/ai/flows/pilot-generation-flow.ts';
 import '@/ai/flows/pilot-voice-lines-flow.ts'; 
 import '@/ai/flows/mecha-soul-chat-flow.ts';
 import '@/ai/flows/theme-generation-flow.ts';
-import '@/ai/flows/mecha-video-flow.ts';
 import '@/ai/flows/custom-voice-lines.ts';

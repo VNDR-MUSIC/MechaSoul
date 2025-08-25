@@ -120,7 +120,7 @@ export interface Mecha {
   backstory?: string;
   designPhilosophy?: string;
   imageUrl: string | null;
-  actionVideoUrls?: string[];
+  actionVideoUrl?: string | null; // Kept for potential single video use
   qrCodeUrl: string;
   stats: MechaStats;
   statBoost?: Partial<MechaStats>;
@@ -238,7 +238,6 @@ export interface OpenOrderEntry {
 
 // AI Flow Schemas and Types
 
-// From mecha-soul-bot-design.ts
 export const GenerateMechaBotInputSchema = z.object({
   designPrompt: z.string().describe('A detailed description of the desired Mecha Soul Bot design.'),
   botName: z.string().optional().describe('The name of the Mecha Soul Bot.'),
@@ -255,7 +254,6 @@ export const GenerateMechaBotOutputSchema = z.object({
 export type GenerateMechaBotOutput = z.infer<typeof GenerateMechaBotOutputSchema>;
 
 
-// From pilot-generation-flow.ts
 export const PilotGenerationInputSchema = z.object({
   pilotDescription: z.string().optional().describe('A detailed description or persona for the pilot.'),
   pilotNameSuggestion: z.string().optional().describe('A suggested name for the pilot.'),
@@ -278,7 +276,6 @@ export const PilotGenerationOutputSchema = z.object({
 export type PilotGenerationOutput = z.infer<typeof PilotGenerationOutputSchema>;
 
 
-// From pilot-voice-lines-flow.ts
 export const PilotVoiceLinesInputSchema = z.object({
   pilotName: z.string().describe('The name of the pilot.'),
   pilotSpecies: SpeciesEnumSchema.describe('The species of the pilot.'),
@@ -288,7 +285,6 @@ export const PilotVoiceLinesInputSchema = z.object({
 export type PilotVoiceLinesInput = z.infer<typeof PilotVoiceLinesInputSchema>;
 
 
-// From google-tts-helpers.ts
 export const TextToSpeechInputSchema = z.object({
   text: z.string().describe('The text to synthesize.'),
   voice: z.string().optional().describe('The Google prebuilt voice name to use.'),
@@ -301,7 +297,6 @@ export const TextToSpeechOutputSchema = z.object({
 export type TextToSpeechOutput = z.infer<typeof TextToSpeechOutputSchema>;
 
 
-// From theme-generation-flow.ts
 export const GenerateVideoInputSchema = z.object({
   prompt: z.string().describe('A descriptive prompt for the video generation model.'),
 });
@@ -322,22 +317,6 @@ export const GenerateImageOutputSchema = z.object({
 });
 export type GenerateImageOutput = z.infer<typeof GenerateImageOutputSchema>;
 
-// From mecha-video-flow.ts
-export const GenerateMechaVideoInputSchema = z.object({
-  mechaId: z.string().describe("The unique ID of the Mecha."),
-  mechaName: z.string().describe("The name of the Mecha."),
-  mechaDescription: z.string().describe("A detailed description of the Mecha to guide the animation."),
-  mechaImageUrl: z.string().url().describe("The public URL of the Mecha's static image."),
-});
-export type GenerateMechaVideoInput = z.infer<typeof GenerateMechaVideoInputSchema>;
-
-export const GenerateMechaVideoOutputSchema = z.object({
-  videoUrl: z.string().url().describe('Public URL of the generated video in Firebase Storage.'),
-});
-export type GenerateMechaVideoOutput = z.infer<typeof GenerateMechaVideoOutputSchema>;
-
-
-// From custom-voice-lines.ts
 export const CustomVoiceLinesInputSchema = z.object({
   mechaDescription: z.string().describe('A detailed description of the Mecha to inspire its weapon sound effects.'),
   mechaName: z.string().optional().describe('The name of the Mecha.'),

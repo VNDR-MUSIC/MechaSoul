@@ -7,7 +7,6 @@ import { generatePilotCharacter } from '@/ai/flows/pilot-generation-flow';
 import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-voice-lines-flow';
 import { askSymbi as askSymbiFlow } from '@/ai/flows/mecha-soul-chat-flow';
 import { generateThemeVideo as generateVideoFlow, generateThemeImage as generateImageFlow } from '@/ai/flows/theme-generation-flow';
-import { generateMechaVideo as generateMechaVideoFlow } from '@/ai/flows/mecha-video-flow';
 import { generateCustomVoiceLines } from '@/ai/flows/custom-voice-lines';
 
 import type {
@@ -29,8 +28,6 @@ import type {
     GenerateImageOutput,
     TextToSpeechInput,
     TextToSpeechOutput,
-    GenerateMechaVideoInput,
-    GenerateMechaVideoOutput
 } from './types';
 
 import { adminDb } from '@/ai/firebase-admin';
@@ -132,10 +129,6 @@ export async function generateThemeVideo(input: GenerateVideoInput): Promise<Gen
 }
 export async function generateThemeImage(input: GenerateImageInput): Promise<GenerateImageOutput> {
     return generateImageFlow(input);
-}
-
-export async function generateMechaVideo(input: GenerateMechaVideoInput): Promise<GenerateMechaVideoOutput> {
-    return generateMechaVideoFlow(input);
 }
 
 // --- Simulated Blockchain Integration Actions ---

@@ -11,7 +11,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video } from 'lucide-react';
 import { useState, useTransition, useEffect, useCallback } from 'react';
-import { generateMechaVideo } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { NftMintControls } from './NftMintControls';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -26,7 +25,6 @@ import type { Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { SellMechaModal } from './SellMechaModal';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
@@ -85,7 +83,7 @@ const ensureMechaDataIntegrityLocal = (mecha: Mecha): Mecha => {
     contractAddress: mecha.contractAddress || null,
     transactionHash: mecha.transactionHash || null,
     isListed: mecha.isListed || false,
-    actionVideoUrls: mecha.actionVideoUrls || [],
+    actionVideoUrl: mecha.actionVideoUrl || null,
   };
 };
 
@@ -124,34 +122,6 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     cacheUserPilots();
   }, [isOpen, user, currentMecha]);
 
-  const handleGenerateVideo = () => {
-    if (!currentMecha || !db || !currentMecha.imageUrl) {
-        toast({ variant: 'destructive', title: "Cannot Generate Video", description: "Mecha must have an image to generate a video."});
-        return;
-    };
-    startVideoTransition(async () => {
-        try {
-            const result = await generateMechaVideo({
-                mechaId: currentMecha.id,
-                mechaName: currentMecha.name,
-                mechaDescription: currentMecha.description,
-                mechaImageUrl: currentMecha.imageUrl!,
-            });
-            
-            const updatedVideoList = [...(currentMecha.actionVideoUrls || []), result.videoUrl];
-            const updatedMechaWithVideo = { ...currentMecha, actionVideoUrls: updatedVideoList, updatedAt: serverTimestamp() as Timestamp };
-            
-            const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, currentMecha.id);
-            await updateDoc(mechaDocRef, { actionVideoUrls: arrayUnion(result.videoUrl), updatedAt: serverTimestamp() });
-
-            setCurrentMecha(updatedMechaWithVideo);
-            toast({ title: "Action Video Generated!", description: "Your Mecha's new action sequence has been added to its media gallery."});
-            onOpenChange(isOpen, updatedMechaWithVideo);
-        } catch (error) {
-            toast({ variant: "destructive", title: "Video Generation Failed", description: (error as Error).message });
-        }
-    });
-  };
 
   const handleShareOnX = () => {
     if (!currentMecha) return;
@@ -270,11 +240,6 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
   
   const isOwner = user && user.uid === currentMecha.userId;
 
-  const mediaItems = [
-    { type: 'image', url: currentMecha.imageUrl },
-    ...(currentMecha.actionVideoUrls || []).map(url => ({ type: 'video', url }))
-  ].filter(item => item.url);
-
 
   return (
     <TooltipProvider>
@@ -284,51 +249,27 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
       <SheetContent className="sm:max-w-lg w-full flex flex-col p-0" side="right">
         <ScrollArea className="flex-grow">
           <SheetHeader className="p-6">
-            <Carousel className="w-full relative">
-              <CarouselContent>
-                {mediaItems.length > 0 ? mediaItems.map((item, index) => (
-                  <CarouselItem key={index}>
-                    <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden border border-border">
-                      {item.type === 'video' ? (
-                        <video key={item.url} src={item.url} autoPlay loop muted playsInline className="w-full h-full object-cover" />
-                      ) : (
-                        <Link href={`/battle?challengeMechaId=${currentMecha.id}`} title="Click image to challenge this Mecha in Battle Hub">
-                          {shouldUsePlaceholderImage ? (
-                            <ImagePlaceholder iconType="mecha" dataAiHint="mecha portrait" />
-                          ) : (
-                            <Image
-                              src={item.url!}
-                              alt={currentMecha.name}
-                              fill
-                              style={{ objectFit: "cover" }}
-                              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                              data-ai-hint="mecha portrait"
-                            />
-                          )}
-                        </Link>
-                      )}
-                    </div>
-                  </CarouselItem>
-                )) : (
-                  <CarouselItem>
-                    <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden border border-border">
-                        <ImagePlaceholder iconType="mecha" dataAiHint="mecha portrait" />
-                    </div>
-                   </CarouselItem>
+            <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden border border-border">
+              <Link href={`/battle?challengeMechaId=${currentMecha.id}`} title="Click image to challenge this Mecha in Battle Hub">
+                {shouldUsePlaceholderImage ? (
+                  <ImagePlaceholder iconType="mecha" dataAiHint="mecha portrait" />
+                ) : (
+                  <Image
+                    src={currentMecha.imageUrl!}
+                    alt={currentMecha.name}
+                    fill
+                    style={{ objectFit: "cover" }}
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    data-ai-hint="mecha portrait"
+                  />
                 )}
-              </CarouselContent>
-              {mediaItems.length > 1 && (
-                <>
-                    <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2" />
-                    <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2" />
-                </>
-              )}
-               <Badge
+              </Link>
+              <Badge
                 className={`absolute top-2 right-2 text-sm font-bold ${rarityColors[currentMecha.rarity] || 'bg-gray-500'}`}
               >
                 {currentMecha.rarity}
               </Badge>
-            </Carousel>
+            </div>
             
             <SheetTitle className="font-headline text-3xl text-primary mt-4">{currentMecha.name}</SheetTitle>
              <Tooltip>
@@ -478,15 +419,14 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
 
 
              <div>
-              <h4 className="font-semibold text-lg mb-3 text-foreground">Video Profile</h4>
-              <div className="space-y-2">
-                 <Button onClick={handleGenerateVideo} className="w-full bg-blue-600 hover:bg-blue-700" disabled={isLoadingVideo || !isOwner || !currentMecha.imageUrl}>
-                    {isLoadingVideo ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Video className="mr-2 h-4 w-4" />}
-                    Generate Action Video
-                </Button>
-              </div>
-              {!isOwner && <p className="text-xs text-center text-muted-foreground mt-1">Only the owner can generate audio/video.</p>}
-              {!currentMecha.imageUrl && <p className="text-xs text-center text-muted-foreground mt-1">An image is required to generate a video.</p>}
+              <h4 className="font-semibold text-lg mb-3 text-foreground">Media Profile</h4>
+              {currentMecha.actionVideoUrl && (
+                <div className="space-y-2">
+                    <video key={currentMecha.actionVideoUrl} src={currentMecha.actionVideoUrl} autoPlay loop muted playsInline className="w-full rounded-md aspect-video bg-muted object-cover" />
+                    <p className="text-xs text-muted-foreground text-center">Action video generated.</p>
+                </div>
+              )}
+              {!isOwner && <p className="text-xs text-center text-muted-foreground mt-1">Only the owner can generate media.</p>}
             </div>
 
             <Separator />
