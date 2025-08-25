@@ -77,7 +77,7 @@ const PilotCardComponent = ({ pilot, onViewDetails, className }: PilotCardProps)
           Trait: {pilot.pilotTrait}
         </p>
         {pilot.backstory && (
-            <p className="text-xs text-muted-foreground/80 line-clamp-3 mt-2">
+            <p className="text-xs text-muted-foreground/80 line-clamp-2 mt-2">
              {pilot.backstory}
             </p>
         )}
