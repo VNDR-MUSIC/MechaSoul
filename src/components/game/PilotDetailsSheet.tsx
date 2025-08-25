@@ -157,7 +157,9 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
 
             <div>
               <h4 className="font-semibold text-lg mb-2 text-foreground">Backstory</h4>
-              <p className="text-sm text-muted-foreground">{currentPilot.backstory || "No detailed backstory available."}</p>
+              <ScrollArea className="h-28 pr-3">
+                 <p className="text-sm text-muted-foreground">{currentPilot.backstory || "No detailed backstory available."}</p>
+              </ScrollArea>
             </div>
 
             <Separator />
