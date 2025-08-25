@@ -2,21 +2,23 @@
 
 'use server';
 
-import { generateMechaBot, type GenerateMechaBotInput } from '@/ai/flows/mecha-soul-bot-design';
+import { generateMechaBot } from '@/ai/flows/mecha-soul-bot-design';
 import { generatePilotCharacter } from '@/ai/flows/pilot-generation-flow';
 import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-voice-lines-flow';
 import { askSymbi as askSymbiFlow } from '@/ai/flows/mecha-soul-chat-flow';
 import { generateThemeVideo as generateVideoFlow, generateThemeImage as generateImageFlow } from '@/ai/flows/theme-generation-flow';
 import { generateMechaVideo as generateMechaVideoFlow } from '@/ai/flows/mecha-video-flow';
-import type { GenerateMechaVideoInput, GenerateMechaVideoOutput } from './types';
-
+import { generateCustomVoiceLines } from '@/ai/flows/custom-voice-lines';
 
 import type {
+    GenerateMechaBotInput,
     GenerateMechaBotOutput,
     PilotGenerationInput,
     PilotGenerationOutput,
     PilotVoiceLinesInput,
     PilotVoiceLinesOutput,
+    CustomVoiceLinesInput,
+    CustomVoiceLinesOutput,
     Mecha,
     MechaStats,
     MechaMetadata,
@@ -27,6 +29,8 @@ import type {
     GenerateImageOutput,
     TextToSpeechInput,
     TextToSpeechOutput,
+    GenerateMechaVideoInput,
+    GenerateMechaVideoOutput
 } from './types';
 
 import { adminDb } from '@/ai/firebase-admin';
@@ -90,6 +94,12 @@ export async function generatePilotVoiceLines(input: PilotVoiceLinesInput): Prom
     throw new Error("Failed to generate Pilot voice lines with AI. Please try again.");
   }
 }
+
+export async function generateVoiceLines(input: CustomVoiceLinesInput): Promise<CustomVoiceLinesOutput> {
+    console.log('[ACTION] generateVoiceLines (for Mecha) called with:', JSON.stringify(input));
+    return generateCustomVoiceLines(input);
+}
+
 
 // This function is for testing purposes from the test-generating page
 export async function testGoogleTTS(input: TextToSpeechInput): Promise<TextToSpeechOutput> {

@@ -22,6 +22,7 @@ import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 import { 
   generateMechaDesign,
   generatePilot,
+  generateVoiceLines as generateMechaVoiceLines,
   generatePilotVoiceLines,
   testGoogleTTS
 } from '@/lib/actions';
@@ -36,7 +37,9 @@ import type {
     TextToSpeechInput,
     TextToSpeechOutput,
     Species,
-    PilotSex
+    PilotSex,
+    CustomVoiceLinesInput,
+    CustomVoiceLinesOutput
 } from '@/lib/types';
 
 // Re-define enums locally for Zod-like validation in components if needed, or just for dropdown options
@@ -137,6 +140,27 @@ export default function TestGeneratingPage() {
           </Button>
         </CardContent>
       </Card>
+      
+      {/* Test Mecha Voice Lines */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Test Mecha Weapon SFX Audio</CardTitle>
+          <CardDescription>Generates text and audio for a Mecha's weapon sound.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Button 
+            onClick={() => handleTest(async () => {
+                const mechaData = (results?.testName === "Mecha Design" && results.data) ? results.data as GenerateMechaBotOutput : { name: "TestMecha", description: "A generic test mecha with a big laser."};
+                return generateMechaVoiceLines({ mechaName: mechaData.botName, mechaDescription: mechaData.description });
+            }, "Mecha SFX Audio")} 
+            disabled={isLoading}
+          >
+             {isLoading ? <Loader2 className="animate-spin" /> : "Run Mecha SFX Test"}
+          </Button>
+           <p className="text-xs text-muted-foreground">Uses details from "Test Mecha Design" if run previously, or default.</p>
+        </CardContent>
+      </Card>
+
 
       {/* Test Pilot Design */}
       <Card>
@@ -273,6 +297,11 @@ export default function TestGeneratingPage() {
                         <Image src={results.data.avatarUrl} alt="Generated Pilot" width={200} height={250} className="rounded-md border" data-ai-hint="generated pilot"/>
                     )}
                   </div>
+                )}
+                 {(results.testName === "Mecha SFX Audio") && results.data?.weaponSoundAudioUrl && (
+                  <Button onClick={() => playAudio(results.data.weaponSoundAudioUrl)} variant="outline" size="sm" className="mt-2">
+                    <PlayCircle className="mr-2 h-4 w-4" /> Play Mecha SFX
+                  </Button>
                 )}
 
                 {results.data?.audioDataUri && (

@@ -1,4 +1,5 @@
 
+
 import type { Timestamp, FieldValue } from 'firebase/firestore';
 import { z } from 'zod';
 
@@ -104,6 +105,12 @@ export interface NftAttribute {
   display_type?: 'number' | 'date' | 'boost_percentage' | 'boost_number';
 }
 
+export const CustomVoiceLinesOutputSchema = z.object({
+  weaponSoundAudioUrl: z.string().url().describe('Data URI for weapon sound vocalization audio.'),
+  weaponSoundVocalizationText: z.string().describe("The text that was synthesized for the weapon sound."),
+});
+export type CustomVoiceLinesOutput = z.infer<typeof CustomVoiceLinesOutputSchema>;
+
 export interface Mecha {
   id: string;
   name: string;
@@ -132,6 +139,7 @@ export interface Mecha {
   updatedAt?: Timestamp | FieldValue | string;
   userId?: string | null;
   marketValue: number;
+  voiceLines?: CustomVoiceLinesOutput;
 }
 
 export interface MechaMetadata {
@@ -283,7 +291,7 @@ export type PilotVoiceLinesInput = z.infer<typeof PilotVoiceLinesInputSchema>;
 // From google-tts-helpers.ts
 export const TextToSpeechInputSchema = z.object({
   text: z.string().describe('The text to synthesize.'),
-  voice: z.string().optional().default('Algenib').describe('The Google prebuilt voice name to use. Defaults to "Algenib".'),
+  voice: z.string().optional().describe('The Google prebuilt voice name to use.'),
 });
 export type TextToSpeechInput = z.infer<typeof TextToSpeechInputSchema>;
 
@@ -328,19 +336,14 @@ export const GenerateMechaVideoOutputSchema = z.object({
 });
 export type GenerateMechaVideoOutput = z.infer<typeof GenerateMechaVideoOutputSchema>;
 
-// From custom-voice-lines.ts (now deleted, but keeping for reference if needed elsewhere)
-// We are removing this feature, but if another flow needs similar types, they are here.
+
+// From custom-voice-lines.ts
 export const CustomVoiceLinesInputSchema = z.object({
   mechaDescription: z.string().describe('A detailed description of the Mecha to inspire its weapon sound effects.'),
   mechaName: z.string().optional().describe('The name of the Mecha.'),
 });
 export type CustomVoiceLinesInput = z.infer<typeof CustomVoiceLinesInputSchema>;
 
-export const CustomVoiceLinesOutputSchema = z.object({
-  weaponSoundAudioUrl: z.string().url().describe('Data URI for weapon sound vocalization audio.'),
-  weaponSoundVocalizationText: z.string().describe("The text that was synthesized for the weapon sound."),
-});
-export type CustomVoiceLinesOutput = z.infer<typeof CustomVoiceLinesOutputSchema>;
 
 export interface ThemeSettings {
   backgroundVideoUrl: string;

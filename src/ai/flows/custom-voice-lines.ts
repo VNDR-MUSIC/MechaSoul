@@ -7,31 +7,18 @@
  * using Google's TTS model.
  *
  * @exports generateCustomVoiceLines - An async function to generate weapon SFX and audio for a Mecha.
- * @exports CustomVoiceLinesInput - The input type for the generateCustomVoiceLines function.
- * @exports CustomVoiceLinesOutput - The output type, containing audio data URI and text for weapon SFX.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import { generateAudioFromText } from './google-tts-helpers'; 
+import { type CustomVoiceLinesInput, CustomVoiceLinesInputSchema, type CustomVoiceLinesOutput, CustomVoiceLinesOutputSchema } from '@/lib/types';
 
-const CustomVoiceLinesInputSchema = z.object({
-  mechaDescription: z
-    .string()
-    .describe('A detailed description of the Mecha to inspire its weapon sound effects.'),
-  mechaName: z.string().optional().describe('The name of the Mecha.'),
-});
-export type CustomVoiceLinesInput = z.infer<typeof CustomVoiceLinesInputSchema>;
 
 const VoiceLineTextOutputSchema = z.object({
   weaponSoundVocalizationText: z.string().describe("Text for a Mecha vocalizing its primary weapon sound (e.g., 'VzzzzT!', 'Clank-Boom!', 'ShhHWWooOM!', 'Pew-Pew!', 'Klang!'). Keep it short, onomatopoeic, and sound like a robot or battle sound effect."),
 });
 
-const CustomVoiceLinesOutputSchema = z.object({
-  weaponSoundAudioUrl: z.string().url().describe('Data URI for weapon sound vocalization audio.'),
-  weaponSoundVocalizationText: z.string().describe("The text that was synthesized for the weapon sound."),
-});
-export type CustomVoiceLinesOutput = z.infer<typeof CustomVoiceLinesOutputSchema>;
 
 export async function generateCustomVoiceLines(input: CustomVoiceLinesInput): Promise<CustomVoiceLinesOutput> {
   return customVoiceLinesFlow(input);
