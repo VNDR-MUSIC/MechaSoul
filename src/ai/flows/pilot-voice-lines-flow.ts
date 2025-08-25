@@ -42,36 +42,37 @@ Based on these details:
 `
 });
 
-// Google Prebuilt Voice Names
-const femaleVoices = ['Jadis', 'Hesper', 'Keres']; // Example Google voices
-const maleVoices = ['Enceladus', 'Hyperion', 'Iapetus']; // Example Google voices
-const neutralVoices = ['Algenib', 'Borealis', 'Capella']; // Example Google voices
+// Google Prebuilt Voice Names - Validated List
+const femaleVoices = ['aoede', 'calypso', 'dione', 'elara', 'eris', 'heloise'];
+const maleVoices = ['enceladus', 'iapetus', 'janus', 'jove', 'oberon']; 
+const neutralVoices = ['algenib', 'antares', 'arturos', 'capella', 'hadar'];
 
-const getPilotVoiceId = (species: Species, sex: PilotSex, description: string): string => {
+// Helper function to get a random voice from a list
+const getVoiceName = (voices: string[]): string => {
+    return voices[Math.floor(Math.random() * voices.length)];
+};
+
+const getPilotVoice = (species: Species, sex: PilotSex, description: string): string => {
     if (sex === 'Female') {
-        return femaleVoices[Math.floor(Math.random() * femaleVoices.length)];
+        return getVoiceName(femaleVoices);
     }
     if (sex === 'Male') {
-        return maleVoices[Math.floor(Math.random() * maleVoices.length)];
+        return getVoiceName(maleVoices);
     }
-
-    // Fallbacks if sex is not explicitly 'Male' or 'Female'
     if (species === 'AI Construct' && (sex === 'Non-binary' || sex === 'Unspecified')) {
-        return neutralVoices[Math.floor(Math.random() * neutralVoices.length)];
+        return getVoiceName(neutralVoices);
     }
-
-    // Further fallbacks based on description for Human/Alien Humanoid if sex is Non-binary/Unspecified
+    // Fallbacks for Human/Alien Humanoid if sex is Non-binary/Unspecified
     const lowerDescription = description.toLowerCase();
     if (lowerDescription.includes('female') || lowerDescription.includes('woman') || lowerDescription.includes('her')) {
-         return femaleVoices[Math.floor(Math.random() * femaleVoices.length)];
+         return getVoiceName(femaleVoices);
     }
     if (lowerDescription.includes('male') || lowerDescription.includes('man') || lowerDescription.includes('him')) {
-         return maleVoices[Math.floor(Math.random() * maleVoices.length)];
+         return getVoiceName(maleVoices);
     }
-    
-    // Final fallback: if sex is Non-binary/Unspecified for Human/Alien Humanoid and description doesn't give clues, pick from any voice.
+    // Final fallback: if sex is Non-binary/Unspecified, pick from any voice.
     const allNonSpecificVoices = [...femaleVoices, ...maleVoices, ...neutralVoices];
-    return allNonSpecificVoices[Math.floor(Math.random() * allNonSpecificVoices.length)];
+    return getVoiceName(allNonSpecificVoices);
 };
 
 
@@ -92,7 +93,7 @@ const pilotNarrativeFlow = ai.defineFlow(
     console.log('[PILOT VOICE GEN - AI] Generated text:', textOutput);
 
     // 2. Synthesize audio for the narrative
-    const voice = getPilotVoiceId(input.pilotSpecies, input.pilotSex, input.pilotDescription);
+    const voice = getPilotVoice(input.pilotSpecies, input.pilotSex, input.pilotDescription);
     try {
         const audioResult = await generateAudioFromText({ text: textOutput.narrativeText, voice: voice });
         console.log('[PILOT VOICE GEN - AI] Audio synthesis successful using voice:', voice);
