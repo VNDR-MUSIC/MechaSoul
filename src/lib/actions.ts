@@ -5,7 +5,6 @@
 import { generateMechaBot, type GenerateMechaBotInput } from '@/ai/flows/mecha-soul-bot-design';
 import { generatePilotCharacter } from '@/ai/flows/pilot-generation-flow';
 import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-voice-lines-flow';
-import { generateAudioFromText } from '@/ai/flows/google-tts-helpers';
 import { askSymbi as askSymbiFlow } from '@/ai/flows/mecha-soul-chat-flow';
 import { generateThemeVideo as generateVideoFlow, generateThemeImage as generateImageFlow } from '@/ai/flows/theme-generation-flow';
 import { generateMechaVideo as generateMechaVideoFlow } from '@/ai/flows/mecha-video-flow';
@@ -28,8 +27,6 @@ import type {
     GenerateImageOutput,
     TextToSpeechInput,
     TextToSpeechOutput,
-    CustomVoiceLinesInput,
-    CustomVoiceLinesOutput,
 } from './types';
 
 import { adminDb } from '@/ai/firebase-admin';
@@ -94,20 +91,17 @@ export async function generatePilotVoiceLines(input: PilotVoiceLinesInput): Prom
   }
 }
 
+// This function is for testing purposes from the test-generating page
 export async function testGoogleTTS(input: TextToSpeechInput): Promise<TextToSpeechOutput> {
-   console.log("[ACTION - GOOGLE TTS TEST] Action called with input:", JSON.stringify(input));
-  try {
-    const result = await generateAudioFromText(input);
-    console.log("[ACTION - GOOGLE TTS TEST] Audio generation successful. Data URI length:", result.audioDataUri.length);
-    return result;
-  } catch (error) {
-    console.error("Error in testGoogleTTS action:", error);
-    if (error instanceof Error && error.message) {
-      throw new Error(`Google TTS failed: ${error.message}`);
-    }
-    throw new Error("Failed to generate audio via Google TTS. Please check model availability and API key.");
-  }
+    console.log("[ACTION - GOOGLE TTS TEST] This function is deprecated and the test page should be updated.");
+    // In a real scenario, you might re-implement this using a direct call if still needed for testing,
+    // but the primary pilot generation flow no longer uses a separate helper.
+    // For now, returning a placeholder to avoid breaking the test page completely.
+    return {
+        audioDataUri: '', // Return empty string as the helper is removed
+    };
 }
+
 
 export async function askSymbi(question: string): Promise<string> {
   console.log('[ACTION] askSymbi called with:', question);

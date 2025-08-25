@@ -9,8 +9,8 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { generateAudioFromText } from './google-tts-helpers';
 import { type PilotSex, type Species, PilotVoiceLinesInputSchema, PilotVoiceLinesOutputSchema } from '@/lib/types';
+import { generateAudioFromText } from './google-tts-helpers';
 
 
 const PilotNarrativeTextOutputSchema = z.object({
