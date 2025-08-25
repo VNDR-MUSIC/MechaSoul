@@ -3,8 +3,8 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { MechaCard } from '@/components/game/MechaCard';
-import type { Mecha, Pilot } from '@/lib/types'; // Added Pilot
-import { Gift, Heart, Info, Users, Award, Sparkles, History, Briefcase, Drama, Lightbulb, FlaskConical, DramaIcon } from 'lucide-react'; 
+import type { Mecha } from '@/lib/types';
+import { Gift, Heart, Info, Users, Award, Sparkles, History, Briefcase, Drama, Lightbulb, FlaskConical, DramaIcon, Copy, Check } from 'lucide-react'; 
 import { useRouter } from 'next/navigation';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { useState, useEffect } from 'react';
@@ -13,7 +13,6 @@ import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Copy, Check } from 'lucide-react';
 
 const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   if (!rarity) return 50;
@@ -113,7 +112,7 @@ export default function LegacyPage() {
   const [isCopied, setIsCopied] = useState(false);
 
   useEffect(() => {
-    const now = new Date();
+    const now = new Date().toISOString();
     const processedFounderMechas = founderMechasRawData.map(mechaData => ({
       ...mechaData,
       imageUrl: null, 
@@ -126,8 +125,8 @@ export default function LegacyPage() {
       owner: "Johnson Family Legacy",
       userId: null, 
       voiceLines: undefined, 
-      createdAt: now.toISOString(),
-      updatedAt: now.toISOString(),
+      createdAt: now,
+      updatedAt: now,
     }));
     setLegacyMechas(processedFounderMechas as unknown as Mecha[]);
   }, []);
@@ -290,3 +289,5 @@ export default function LegacyPage() {
     </div>
   );
 }
+
+    
