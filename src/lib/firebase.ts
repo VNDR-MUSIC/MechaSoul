@@ -1,8 +1,9 @@
 
+
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { getStorage } from 'firebase/storage';
-import { getFirestore, enableIndexedDbPersistence, type Firestore } from 'firebase/firestore';
+import { getAuth, GoogleAuthProvider, connectAuthEmulator } from 'firebase/auth';
+import { getStorage, connectStorageEmulator } from 'firebase/storage';
+import { getFirestore, enableIndexedDbPersistence, connectFirestoreEmulator, type Firestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -42,6 +43,11 @@ if (!getApps().length) {
   app = getApps()[0]; // Use the existing app
 }
 
+const auth = getAuth(app);
+const storage = getStorage(app);
+const googleProvider = new GoogleAuthProvider();
+
+
 // Initialize services. This will fail if `app` failed to initialize due to missing config.
 try {
   // Only attempt to initialize Firestore if the config seems valid
@@ -68,9 +74,25 @@ try {
   // db remains null
 }
 
-
-const auth = getAuth(app);
-const storage = getStorage(app);
-const googleProvider = new GoogleAuthProvider();
+// Connect to Firebase Emulators in development
+if (process.env.NODE_ENV === 'development' && db) {
+  // Check if window is defined (we're on the client)
+  if (typeof window !== 'undefined') {
+    // Before connecting, check if emulators are already running for this auth instance
+    // to prevent re-connecting on hot reloads, which causes errors.
+    // The `_isInitialized` is an unofficial property, but it's a common workaround.
+    if (!(auth as any)._isInitialized) {
+      console.log('Connecting to Firebase Auth Emulator');
+      connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
+    }
+    
+    // Firestore and Storage emulators don't throw errors on reconnect, so it's safer.
+    console.log('Connecting to Firebase Firestore Emulator');
+    connectFirestoreEmulator(db, 'localhost', 8080);
+    
+    console.log('Connecting to Firebase Storage Emulator');
+    connectStorageEmulator(storage, 'localhost', 9199);
+  }
+}
 
 export { app, auth, storage, googleProvider, db };
