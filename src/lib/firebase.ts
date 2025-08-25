@@ -54,18 +54,20 @@ try {
   if (missingConfigKeys.length === 0) {
     db = getFirestore(app);
     // Enable offline persistence
-    enableIndexedDbPersistence(db)
-      .catch((err) => {
-        if (err.code == 'failed-precondition') {
-          console.warn(
-            'Firestore Persistence failed: Multiple tabs open. Offline persistence can only be enabled in one tab at a time.'
-          );
-        } else if (err.code == 'unimplemented') {
-          console.warn(
-            'Firestore Persistence failed: The current browser does not support all of the features required to enable persistence.'
-          );
-        }
-      });
+    if (typeof window !== 'undefined') {
+        enableIndexedDbPersistence(db)
+          .catch((err) => {
+            if (err.code == 'failed-precondition') {
+              console.warn(
+                'Firestore Persistence failed: Multiple tabs open. Offline persistence can only be enabled in one tab at a time.'
+              );
+            } else if (err.code == 'unimplemented') {
+              console.warn(
+                'Firestore Persistence failed: The current browser does not support all of the features required to enable persistence.'
+              );
+            }
+          });
+    }
   } else {
       console.error("Firestore initialization skipped due to missing Firebase configuration.");
   }
@@ -75,10 +77,10 @@ try {
 }
 
 // Connect to Firebase Emulators in development
-if (process.env.NODE_ENV === 'development' && db) {
+if (process.env.NODE_ENV === 'development') {
   // Check if window is defined (we're on the client)
   if (typeof window !== 'undefined') {
-    // Before connecting, check if emulators are already running for this auth instance
+    // Before connecting, check if emulators are already running for this instance
     // to prevent re-connecting on hot reloads, which causes errors.
     // The `_isInitialized` is an unofficial property, but it's a common workaround.
     if (!(auth as any)._isInitialized) {
@@ -86,12 +88,18 @@ if (process.env.NODE_ENV === 'development' && db) {
       connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
     }
     
-    // Firestore and Storage emulators don't throw errors on reconnect, so it's safer.
-    console.log('Connecting to Firebase Firestore Emulator');
-    connectFirestoreEmulator(db, 'localhost', 8080);
+    // For Firestore and Storage, we check a custom flag to prevent reconnecting
+    if (db && !(db as any)._emulator) {
+        console.log('Connecting to Firebase Firestore Emulator');
+        connectFirestoreEmulator(db, 'localhost', 8080);
+        (db as any)._emulator = true;
+    }
     
-    console.log('Connecting to Firebase Storage Emulator');
-    connectStorageEmulator(storage, 'localhost', 9199);
+    if (storage && !(storage as any)._emulator) {
+        console.log('Connecting to Firebase Storage Emulator');
+        connectStorageEmulator(storage, 'localhost', 9199);
+        (storage as any)._emulator = true;
+    }
   }
 }
 
