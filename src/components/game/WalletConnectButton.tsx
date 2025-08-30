@@ -5,30 +5,15 @@
 import { Button } from '@/components/ui/button';
 import { Wallet, LogOut, UserCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { auth, googleProvider } from '@/lib/firebase';
-import { signInWithPopup, signOut } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { signOut } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
+import Link from 'next/link';
 
 export default function WalletConnectButton() {
   const { user, loading } = useAuth();
   const { toast } = useToast();
-
-  const handleGoogleSignIn = async () => {
-    try {
-      await signInWithPopup(auth, googleProvider);
-      toast({ title: "Signed In Successfully!", description: "Welcome back!" });
-    } catch (error: any) {
-      console.error("Error signing in with Google: ", error);
-      let description = "An unknown error occurred.";
-      if (error.code === 'auth/unauthorized-domain') {
-          description = "This domain (localhost) is not authorized for sign-in in your Firebase project. Please add it to the authorized domains in the Firebase Authentication console to enable local development sign-in.";
-      } else if (error.message) {
-          description = error.message;
-      }
-      toast({ variant: "destructive", title: "Sign In Failed", description: description, duration: 9000 });
-    }
-  };
 
   const handleSignOut = async () => {
     try {
@@ -72,9 +57,11 @@ export default function WalletConnectButton() {
   }
 
   return (
-    <Button onClick={handleGoogleSignIn} variant="default" className="bg-primary hover:bg-primary/90 text-primary-foreground">
-      <Wallet className="mr-2 h-5 w-5" />
-      Sign In / Connect
+    <Button asChild variant="default" className="bg-primary hover:bg-primary/90 text-primary-foreground">
+      <Link href="/login">
+        <Wallet className="mr-2 h-5 w-5" />
+        Sign In / Connect
+      </Link>
     </Button>
   );
 }
