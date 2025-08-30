@@ -59,27 +59,39 @@ if (missingConfigKeys.length === 0) {
   console.error("Firestore initialization skipped due to missing Firebase configuration.");
 }
 
-// Connect to Emulators in development
-if (process.env.NODE_ENV === 'development') {
-    console.log('Development mode detected, attempting to connect to Firebase Emulators.');
+// Connect to Emulators if NEXT_PUBLIC_USE_EMULATORS is true
+if (process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
+    console.log('Connecting to Firebase Emulators...');
     
     // Check for a custom flag to prevent re-connecting during hot reloads
     if (auth && !(auth as any)._emulator) {
         console.log('Connecting to Firebase Auth Emulator on http://localhost:9099');
-        connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
-        (auth as any)._emulator = true;
+        try {
+            connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
+            (auth as any)._emulator = true;
+        } catch(e) {
+            console.error("Auth Emulator connection failed:", e)
+        }
     }
     
     if (db && !(db as any)._emulator) {
         console.log('Connecting to Firebase Firestore Emulator on http://localhost:8080');
-        connectFirestoreEmulator(db, 'localhost', 8080);
-        (db as any)._emulator = true;
+        try {
+            connectFirestoreEmulator(db, 'localhost', 8080);
+            (db as any)._emulator = true;
+        } catch(e) {
+            console.error("Firestore Emulator connection failed:", e)
+        }
     }
     
     if (storage && !(storage as any)._emulator) {
         console.log('Connecting to Firebase Storage Emulator on http://localhost:9199');
-        connectStorageEmulator(storage, 'localhost', 9199);
-        (storage as any)._emulator = true;
+        try {
+            connectStorageEmulator(storage, 'localhost', 9199);
+            (storage as any)._emulator = true;
+        } catch(e) {
+            console.error("Storage Emulator connection failed:", e)
+        }
     }
 }
 
