@@ -59,40 +59,29 @@ if (missingConfigKeys.length === 0) {
   console.error("Firestore initialization skipped due to missing Firebase configuration.");
 }
 
-// Connect to Emulators if NEXT_PUBLIC_USE_EMULATORS is true
+// --- Emulator Connection ---
+// This block now runs unconditionally. It's designed for local development.
+// In a production environment, NEXT_PUBLIC_USE_EMULATORS would not be 'true'.
 if (process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
-    console.log('Connecting to Firebase Emulators...');
-    
-    // Check for a custom flag to prevent re-connecting during hot reloads
-    if (auth && !(auth as any)._emulator) {
-        console.log('Connecting to Firebase Auth Emulator on http://localhost:9099');
-        try {
-            connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
-            (auth as any)._emulator = true;
-        } catch(e) {
-            console.error("Auth Emulator connection failed:", e)
-        }
-    }
-    
-    if (db && !(db as any)._emulator) {
-        console.log('Connecting to Firebase Firestore Emulator on http://localhost:8080');
-        try {
-            connectFirestoreEmulator(db, 'localhost', 8080);
-            (db as any)._emulator = true;
-        } catch(e) {
-            console.error("Firestore Emulator connection failed:", e)
-        }
-    }
-    
-    if (storage && !(storage as any)._emulator) {
-        console.log('Connecting to Firebase Storage Emulator on http://localhost:9199');
-        try {
-            connectStorageEmulator(storage, 'localhost', 9199);
-            (storage as any)._emulator = true;
-        } catch(e) {
-            console.error("Storage Emulator connection failed:", e)
-        }
-    }
+  console.log("Connecting to Firebase Emulators...");
+
+  if (auth && !(auth as any)._emulator) {
+    connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
+    (auth as any)._emulator = true;
+    console.log("Auth Emulator connected.");
+  }
+
+  if (db && !(db as any)._emulator) {
+    connectFirestoreEmulator(db, 'localhost', 8080);
+    (db as any)._emulator = true;
+    console.log("Firestore Emulator connected.");
+  }
+
+  if (storage && !(storage as any)._emulator) {
+    connectStorageEmulator(storage, 'localhost', 9199);
+    (storage as any)._emulator = true;
+    console.log("Storage Emulator connected.");
+  }
 }
 
 
