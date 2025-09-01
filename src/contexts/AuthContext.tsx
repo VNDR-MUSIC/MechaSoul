@@ -68,6 +68,9 @@ const MissingConfigError = () => (
                 <li>Click "Create database" and follow the setup steps (starting in "Production mode" is recommended).</li>
             </ul>
           </li>
+           <li>
+            <strong className="text-foreground">Run Firebase Emulators:</strong> If you are developing locally, ensure the Firebase emulators are running. You can start them by running `firebase emulators:start` in your terminal.
+          </li>
         </ol>
         <p className="text-sm text-foreground/80">
           After you've confirmed these steps, please restart the development server.
@@ -153,7 +156,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!db) {
-      console.error("Critical Error: Firestore DB object is null. Check firebase.ts configuration.");
+      if (process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
+        console.error("Critical Error: Firestore DB object is null, but app is configured to use emulators. Ensure emulators are running and firebase.ts is correct.");
+      } else {
+        console.error("Critical Error: Firestore DB object is null. Check Firebase project configuration in your .env file.");
+      }
       setDbError(true);
       setLoading(false);
       return;
