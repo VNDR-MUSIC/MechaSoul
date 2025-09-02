@@ -63,24 +63,22 @@ if (missingConfigKeys.length === 0) {
 // This block now runs conditionally based on the environment variable.
 // This is the most reliable way to ensure emulators are only used in local dev.
 if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
-  console.log("Connecting to Firebase Emulators...");
+  // Check for a custom flag to prevent re-connecting during hot reloads
+  if (!(globalThis as any)._firebaseEmulatorsConnected) {
+    console.log("Connecting to Firebase Emulators...");
 
-  if (auth && !(auth as any)._emulator) {
     connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
-    (auth as any)._emulator = true;
     console.log("Auth Emulator connected.");
-  }
 
-  if (db && !(db as any)._emulator) {
-    connectFirestoreEmulator(db, 'localhost', 8080);
-    (db as any)._emulator = true;
-    console.log("Firestore Emulator connected.");
-  }
+    if (db) {
+      connectFirestoreEmulator(db, 'localhost', 8080);
+      console.log("Firestore Emulator connected.");
+    }
 
-  if (storage && !(storage as any)._emulator) {
     connectStorageEmulator(storage, 'localhost', 9199);
-    (storage as any)._emulator = true;
     console.log("Storage Emulator connected.");
+    
+    (globalThis as any)._firebaseEmulatorsConnected = true;
   }
 }
 
