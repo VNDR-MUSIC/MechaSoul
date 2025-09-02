@@ -110,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsSuspended(false);
         
         // Sync profile info on login, in case the user changed their Google display name/photo
-        if (profileData.displayName !== currentUser.displayName || profileData.photoURL !== currentUser.photoURL) {
+        if (currentUser.providerData[0].providerId === 'google.com' && (profileData.displayName !== currentUser.displayName || profileData.photoURL !== currentUser.photoURL)) {
             await updateDoc(profileDocRef, {
                 displayName: currentUser.displayName,
                 photoURL: currentUser.photoURL,
@@ -124,9 +124,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setVsdLiteBalance(profileData.vsdLiteBalance || 0);
         }
       } else {
+        const displayName = currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : `Pilot-${currentUser.uid.slice(0,6)}`);
         const newProfile: UserProfileData = {
           uid: currentUser.uid,
-          displayName: currentUser.displayName,
+          displayName: displayName,
           email: currentUser.email,
           photoURL: currentUser.photoURL,
           walletAddress: null,
