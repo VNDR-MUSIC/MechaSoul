@@ -62,7 +62,7 @@ if (missingConfigKeys.length === 0) {
 // --- Emulator Connection ---
 // This block now runs conditionally based on the environment variable.
 // This is the most reliable way to ensure emulators are only used in local dev.
-if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
+if (process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
   // Check for a custom flag to prevent re-connecting during hot reloads
   if (!(globalThis as any)._firebaseEmulatorsConnected) {
     console.log("Connecting to Firebase Emulators...");
