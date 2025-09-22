@@ -16,6 +16,8 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import type { ThemeSettings } from '@/lib/types';
 import { useAuth } from '@/contexts/AuthContext';
 
+export const maxDuration = 120; // Set timeout to 120 seconds for video generation
+
 const THEME_SETTINGS_DOC = 'mechasoulv1p_db_theme_settings/global';
 
 export default function ThemeStudioPage() {
