@@ -2,80 +2,65 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // USER PROFILES
-    match /mechasoulv1p_db_user_profiles/{userId} {
-      // Users can read any profile (for display names, etc.)
-      allow read: if request.auth != null;
-      // Users can only create and update their own profile.
-      allow create, update: if request.auth != null && request.auth.uid == userId;
-    }
-
-    // MECHAS & PILOTS
-    // Allow any authenticated user to read mechas/pilots (for galleries, opponent lookups)
-    match /mechasoulv1p_db_mechas/{mechaId} {
-      allow read: if request.auth != null;
-      // Allow users to create, update, and delete their own mechas.
-      // On create, the userId must match the user's uid.
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      // On update/delete, the existing document's userId must match the user's uid.
-      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
-    }
-
-    match /mechasoulv1p_db_pilots/{pilotId} {
-      allow read: if request.auth != null;
-      // Allow users to create, update, and delete their own pilots.
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
-    }
-    
-    // BATTLE REPLAYS
-    // Users can read replays (for a future replay viewer)
-    // Users can only create replays for themselves.
-    match /mechasoulv1p_db_battle_replays/{replayId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      // No updates or deletes allowed for replay records
-      allow update, delete: if false;
-    }
-    
-    // MARKETPLACE LISTINGS
-    match /mechasoulv1p_db_marketplace_listings/{listingId} {
-        // Anyone can see active listings
-        allow read: if request.auth != null;
-        // Only the owner of a mecha can create/update a listing for it.
-        // This is complex to verify here, so it's mainly handled by backend Cloud Functions/server actions,
-        // but we can add a basic check.
-        allow create, update: if request.auth != null;
-        // Generally, don't allow direct client deletion.
-        allow delete: if false;
-    }
-
-    // REVENUE EVENTS
-    // Only backend can write here. No client access.
-    match /mechasoulv1p_db_revenue_events/{eventId} {
+  
+    // Default Deny: Disallow all reads and writes by default.
+    // Specific rules below will grant access where needed.
+    match /{document=**} {
       allow read, write: if false;
     }
+    
+    // User Profiles: Users can read any profile (for display names, avatars)
+    // but can only create and update their own.
+    match /mechasoulv1p_db_user_profiles/{userId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null && request.auth.uid == userId;
+    }
 
-    // THEME SETTINGS
-    // Anyone can read the theme.
-    // Only admins should write (handled by server-side logic).
-    match /mechasoulv1p_db_theme_settings/{docId} {
-        allow read: if true;
-        allow write: if false; // Disallow client writes
+    // Chat Messages: A user can read and write messages only within their own session document.
+    match /chatMessages/{userId}/{messageId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Mechas & Pilots: Users can create their own, and update/delete their own.
+    // Anyone can read any Mecha/Pilot profile (for gallery, battle hub, etc.).
+    match /mechasoulv1p_db_mechas/{mechaId} {
+      allow read: if true; // Publicly readable
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
     
-    // CHAT MESSAGES
-    match /chatMessages/{messageId} {
-      // Any authenticated user can read chat messages.
-      allow read: if request.auth != null;
-      
-      // An authenticated user can create a message if the userId in the message
-      // matches their own uid. They cannot spoof messages from others.
+    match /mechasoulv1p_db_pilots/{pilotId} {
+      allow read: if true; // Publicly readable
       allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      
-      // Nobody can edit or delete chat messages.
-      allow update, delete: if false;
+      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+
+    // Revenue Events: Internal use only. Should only be written by a trusted server/backend.
+    // Denying client-side writes is crucial for security.
+    match /mechasoulv1p_db_revenue_events/{eventId} {
+      allow read, write: if false; // Only backend can write
+    }
+    
+    // Marketplace Listings: Authenticated users can read all listings.
+    // They can only create a listing if the mecha belongs to them (checked in backend).
+    // They can only update a listing to 'sold' (purchase), this logic is handled in a transaction.
+    match /mechasoulv1p_db_marketplace_listings/{listingId} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null; // Server-side validation handles ownership
+        allow update: if request.auth != null; // Server-side transaction handles purchase
+    }
+    
+    // Battle Replays: Users can create their own replays. Reading might be public.
+    match /mechasoulv1p_db_battle_replays/{replayId} {
+        allow read: if true;
+        allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+    }
+    
+    // Theme Settings: Only readable by clients. Writable only by admins (handled by backend).
+    match /mechasoulv1p_db_theme_settings/global {
+        allow read: if true;
+        allow write: if false; // Admin-only action
     }
   }
 }

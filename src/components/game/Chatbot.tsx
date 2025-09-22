@@ -13,30 +13,24 @@ import { useAuth } from '@/contexts/AuthContext';
 import { db } from '@/lib/firebase';
 import { collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, limit, type Timestamp } from 'firebase/firestore';
 import Image from 'next/image';
-import { formatDistanceToNow } from 'date-fns';
+import { askSymbi } from '@/lib/actions';
+import type { ChatMessage } from '@/lib/types';
 
-interface Message {
-  id: string;
-  userId: string;
-  displayName: string | null;
-  photoURL: string | null;
-  text: string;
-  createdAt: Timestamp | Date; // Allow both types for optimistic update
-}
 
 interface ChatbotProps {
   chatbotVideoUrl?: string | null;
 }
 
 const defaultChatbotVideoUrl = "https://adilo.bigcommand.com/a72bb922-ffa8-44d9-9d44-6ca122d078fc.mp4";
-const CHAT_COLLECTION = 'chatMessages';
+const CHAT_SESSIONS_COLLECTION = 'chatMessages';
+const MESSAGES_SUBCOLLECTION = 'messages';
 const MESSAGES_LIMIT = 50;
 
 export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
-  const [isSending, setIsSending] = useState(false);
+  const [isSending, startSendingTransition] = useTransition();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -56,19 +50,25 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
   }, [isOpen]);
   
    useEffect(() => {
-    if (!db || !isOpen) return;
+    if (!db || !isOpen || !user) {
+        setMessages([]); // Clear messages if user logs out while open
+        return;
+    };
 
-    // Fetch messages sorted ascending (oldest first)
-    const q = query(collection(db, CHAT_COLLECTION), orderBy("createdAt", "asc"), limit(MESSAGES_LIMIT));
+    const messagesQuery = query(
+      collection(db, CHAT_SESSIONS_COLLECTION, user.uid, MESSAGES_SUBCOLLECTION),
+      orderBy("createdAt", "asc"),
+      limit(MESSAGES_LIMIT)
+    );
 
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+    const unsubscribe = onSnapshot(messagesQuery, (querySnapshot) => {
       const msgs = querySnapshot.docs.map(doc => {
           const data = doc.data();
           return {
               id: doc.id,
               ...data,
               createdAt: data.createdAt?.toDate() // Convert Firestore Timestamp to JS Date
-          } as Message
+          } as ChatMessage
       });
       setMessages(msgs);
     }, (error) => {
@@ -76,53 +76,63 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
       toast({
         variant: "destructive",
         title: "Chat Error",
-        description: "Could not load messages. This might be due to Firestore security rules.",
+        description: "Could not load messages. Check Firestore security rules.",
       });
     });
 
     return () => unsubscribe();
-  }, [isOpen, toast]);
+  }, [isOpen, user, toast]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || isSending || !user) return;
 
-    const optimisticMessage: Message = {
+    const userMessage: ChatMessage = {
       id: uuidv4(),
-      userId: user.uid,
-      displayName: user.displayName,
-      photoURL: user.photoURL,
-      text: input,
+      role: 'user',
+      content: input,
       createdAt: new Date(),
     };
     
     // Optimistically update UI
-    setMessages(prev => [...prev, optimisticMessage]);
+    setMessages(prev => [...prev, userMessage]);
     const currentInput = input;
     setInput('');
-    setIsSending(true);
+    
+    startSendingTransition(async () => {
+        try {
+            const userMessageRef = collection(db, CHAT_SESSIONS_COLLECTION, user.uid, MESSAGES_SUBCOLLECTION);
+            await addDoc(userMessageRef, {
+                role: 'user',
+                content: currentInput,
+                createdAt: serverTimestamp(),
+            });
 
-    try {
-      await addDoc(collection(db, CHAT_COLLECTION), {
-        userId: user.uid,
-        displayName: user.displayName,
-        photoURL: user.photoURL,
-        text: currentInput,
-        createdAt: serverTimestamp(),
-      });
-    } catch (error) {
-      console.error("Error sending message:", error);
-      toast({
-        variant: "destructive",
-        title: "Send Error",
-        description: "Your message could not be sent. Check permissions and connection.",
-      });
-      // Rollback optimistic update
-      setMessages(prev => prev.filter(msg => msg.id !== optimisticMessage.id));
-      setInput(currentInput); // Restore input
-    } finally {
-      setIsSending(false);
-    }
+            // Get AI response
+            const aiResponse = await askSymbi({
+                userId: user.uid,
+                message: currentInput,
+                history: [...messages, userMessage] // send history for context
+            });
+
+            const aiMessageRef = collection(db, CHAT_SESSIONS_COLLECTION, user.uid, MESSAGES_SUBCOLLECTION);
+            await addDoc(aiMessageRef, {
+                role: 'model',
+                content: aiResponse.response,
+                createdAt: serverTimestamp(),
+            });
+
+        } catch (error) {
+            console.error("Error sending message:", error);
+            toast({
+                variant: "destructive",
+                title: "Send Error",
+                description: `Your message could not be sent. ${(error as Error).message}`,
+            });
+            setMessages(prev => prev.filter(msg => msg.id !== userMessage.id));
+            setInput(currentInput);
+        }
+    });
   };
   
   useEffect(() => {
@@ -132,7 +142,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
             viewport.scrollTop = viewport.scrollHeight;
         }
     }
-  }, [messages]);
+  }, [messages, isSending]);
   
 
   return (
@@ -175,52 +185,38 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
         />
 
         <header className="flex items-center justify-between p-4 border-b bg-black/30">
-          <h3 className="font-headline text-lg flex items-center gap-2"><MessageSquare className="text-primary" /> Global Chat</h3>
+          <h3 className="font-headline text-lg flex items-center gap-2"><MessageSquare className="text-primary" /> Symbi Chat</h3>
           <Button variant="ghost" size="icon" onClick={handleToggle}><X className="h-4 w-4" /></Button>
         </header>
 
         <ScrollArea className="flex-grow p-4" ref={scrollAreaRef}>
           <div className="space-y-4">
-            {messages.map((message, index) => {
-              const sameUserAsPrevious = index > 0 && messages[index - 1].userId === message.userId;
-              const isCurrentUser = user && user.uid === message.userId;
+            {messages.map((message) => {
+              const isCurrentUser = message.role === 'user';
               
               return (
                 <div
                   key={message.id}
-                  className={cn(
-                    "flex items-start gap-3",
-                    isCurrentUser ? 'justify-end' : '',
-                    sameUserAsPrevious ? 'mt-1' : 'mt-4'
-                  )}
+                  className={cn("flex items-start gap-3", isCurrentUser ? 'justify-end' : '')}
                 >
                   {!isCurrentUser && (
-                    <div className="flex-shrink-0 w-8">
-                      {!sameUserAsPrevious && (
-                        <Image src={message.photoURL || `https://i.pravatar.cc/32?u=${message.userId}`} alt={message.displayName || 'User'} width={32} height={32} className="rounded-full" />
-                      )}
+                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center border border-primary/50">
+                      <Bot className="h-5 w-5 text-primary" />
                     </div>
                   )}
                   
                   <div className={cn("flex flex-col", isCurrentUser ? "items-end" : "items-start")}>
-                     {!sameUserAsPrevious && (
-                        <p className={cn("text-xs text-muted-foreground mb-1", isCurrentUser ? 'mr-3' : 'ml-3')}>
-                          {message.displayName || 'Anonymous Pilot'}
-                        </p>
-                      )}
                      <div className={cn(
                         "p-3 rounded-lg max-w-[250px] w-fit",
                         isCurrentUser ? 'bg-primary text-primary-foreground rounded-br-none' : 'bg-muted/80 rounded-tl-none'
                       )}>
-                      <p className="text-sm whitespace-pre-wrap">{message.text}</p>
+                      <p className="text-sm whitespace-pre-wrap">{message.content}</p>
                     </div>
                   </div>
                   
-                  {isCurrentUser && (
+                  {isCurrentUser && user && (
                      <div className="flex-shrink-0 w-8">
-                        {!sameUserAsPrevious && (
-                           <Image src={message.photoURL || `https://i.pravatar.cc/32?u=${message.userId}`} alt={message.displayName || 'User'} width={32} height={32} className="rounded-full" />
-                        )}
+                           <Image src={user.photoURL || `https://i.pravatar.cc/32?u=${user.uid}`} alt={user.displayName || 'User'} width={32} height={32} className="rounded-full" />
                      </div>
                   )}
 
@@ -228,9 +224,12 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
               );
             })}
              {isSending && (
-                <div className="flex items-start gap-3 justify-end">
-                    <div className="bg-primary/50 p-3 rounded-lg rounded-br-none max-w-[85%]">
-                        <Loader2 className="h-5 w-5 animate-spin text-primary-foreground" />
+                <div className="flex items-start gap-3 justify-start">
+                     <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center border border-primary/50">
+                      <Bot className="h-5 w-5 text-primary" />
+                    </div>
+                    <div className="bg-muted/80 p-3 rounded-lg rounded-tl-none">
+                        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                     </div>
                 </div>
             )}
@@ -242,7 +241,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
             <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={user ? "Type your message..." : "Please sign in to chat"}
+              placeholder={user ? "Ask Symbi anything..." : "Please sign in to chat"}
               className="flex-grow resize-none min-h-0 bg-background/70"
               rows={1}
               disabled={isSending || !user}

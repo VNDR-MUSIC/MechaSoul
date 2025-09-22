@@ -236,6 +236,14 @@ export interface OpenOrderEntry {
 }
 
 
+export interface ChatMessage {
+    id: string;
+    role: 'user' | 'model';
+    content: string;
+    createdAt: Timestamp | Date;
+}
+
+
 // AI Flow Schemas and Types
 
 export const GenerateMechaBotInputSchema = z.object({
@@ -322,6 +330,21 @@ export const CustomVoiceLinesInputSchema = z.object({
   mechaName: z.string().optional().describe('The name of the Mecha.'),
 });
 export type CustomVoiceLinesInput = z.infer<typeof CustomVoiceLinesInputSchema>;
+
+export const AskSymbiInputSchema = z.object({
+  userId: z.string(),
+  message: z.string(),
+  history: z.array(z.object({
+      role: z.enum(['user', 'model']),
+      content: z.string(),
+  })).optional(),
+});
+export type AskSymbiInput = z.infer<typeof AskSymbiInputSchema>;
+
+export const AskSymbiOutputSchema = z.object({
+  response: z.string(),
+});
+export type AskSymbiOutput = z.infer<typeof AskSymbiOutputSchema>;
 
 
 export interface ThemeSettings {
