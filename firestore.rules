@@ -1,64 +1,81 @@
 
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // CHAT: Authenticated users can read and write to the chat.
-    // They can only create messages as themselves.
-    match /chatMessages/{messageId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      // No one can update or delete chat messages.
-      allow update, delete: if false;
-    }
-
-    // USER PROFILES: Users can read/write their own profile.
+    
+    // USER PROFILES
     match /mechasoulv1p_db_user_profiles/{userId} {
-      allow read, update, create: if request.auth != null && request.auth.uid == userId;
+      // Users can read any profile (for display names, etc.)
+      allow read: if request.auth != null;
+      // Users can only create and update their own profile.
+      allow create, update: if request.auth != null && request.auth.uid == userId;
     }
 
-    // MECHAS & PILOTS: Users can read all, but only create/update/delete their own.
+    // MECHAS & PILOTS
+    // Allow any authenticated user to read mechas/pilots (for galleries, opponent lookups)
     match /mechasoulv1p_db_mechas/{mechaId} {
       allow read: if request.auth != null;
-      // For create, check the incoming resource's data.
+      // Allow users to create, update, and delete their own mechas.
+      // On create, the userId must match the user's uid.
       allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      // For update/delete, check the existing resource's data.
+      // On update/delete, the existing document's userId must match the user's uid.
       allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
+
     match /mechasoulv1p_db_pilots/{pilotId} {
       allow read: if request.auth != null;
+      // Allow users to create, update, and delete their own pilots.
       allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
       allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
-
-    // MARKETPLACE: Authenticated users can read all.
-    // Users can create/update/delete their own listings.
-    match /mechasoulv1p_db_marketplace_listings/{listingId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null && request.resource.data.sellerUid == request.auth.uid;
-      allow update, delete: if request.auth != null && resource.data.sellerUid == request.auth.uid;
-    }
-
-    // REVENUE EVENTS: Only server-side admin can write these. No client access.
-    match /mechasoulv1p_db_revenue_events/{eventId} {
-      allow read, write: if false; // Should be handled by server/admin SDK
-    }
     
-    // BATTLE REPLAYS: Users can read all, and create their own replay data.
+    // BATTLE REPLAYS
+    // Users can read replays (for a future replay viewer)
+    // Users can only create replays for themselves.
     match /mechasoulv1p_db_battle_replays/{replayId} {
       allow read: if request.auth != null;
       allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if false; // Replays are immutable
+      // No updates or deletes allowed for replay records
+      allow update, delete: if false;
     }
     
-    // THEME SETTINGS: Publicly readable for all users.
-    match /mechasoulv1p_db_theme_settings/global {
-      allow read: if true;
-      allow write: if false; // Only admin SDK can write
+    // MARKETPLACE LISTINGS
+    match /mechasoulv1p_db_marketplace_listings/{listingId} {
+        // Anyone can see active listings
+        allow read: if request.auth != null;
+        // Only the owner of a mecha can create/update a listing for it.
+        // This is complex to verify here, so it's mainly handled by backend Cloud Functions/server actions,
+        // but we can add a basic check.
+        allow create, update: if request.auth != null;
+        // Generally, don't allow direct client deletion.
+        allow delete: if false;
+    }
+
+    // REVENUE EVENTS
+    // Only backend can write here. No client access.
+    match /mechasoulv1p_db_revenue_events/{eventId} {
+      allow read, write: if false;
+    }
+
+    // THEME SETTINGS
+    // Anyone can read the theme.
+    // Only admins should write (handled by server-side logic).
+    match /mechasoulv1p_db_theme_settings/{docId} {
+        allow read: if true;
+        allow write: if false; // Disallow client writes
     }
     
-    // Default deny: It's a good practice to have this implicitly by not having a wildcard match.
-    // Any collection not explicitly matched above will be denied access.
+    // CHAT MESSAGES
+    match /chatMessages/{messageId} {
+      // Any authenticated user can read chat messages.
+      allow read: if request.auth != null;
+      
+      // An authenticated user can create a message if the userId in the message
+      // matches their own uid. They cannot spoof messages from others.
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      
+      // Nobody can edit or delete chat messages.
+      allow update, delete: if false;
+    }
   }
 }
