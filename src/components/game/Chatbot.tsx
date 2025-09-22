@@ -58,7 +58,8 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
    useEffect(() => {
     if (!db || !isOpen) return;
 
-    const q = query(collection(db, CHAT_COLLECTION), orderBy("createdAt", "desc"), limit(MESSAGES_LIMIT));
+    // Fetch messages sorted ascending (oldest first)
+    const q = query(collection(db, CHAT_COLLECTION), orderBy("createdAt", "asc"), limit(MESSAGES_LIMIT));
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const msgs = querySnapshot.docs.map(doc => {
@@ -68,7 +69,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
               ...data,
               createdAt: data.createdAt?.toDate() // Convert Firestore Timestamp to JS Date
           } as Message
-      }).reverse(); // Reverse to show oldest first
+      });
       setMessages(msgs);
     }, (error) => {
       console.error("Error fetching chat messages: ", error);
@@ -114,7 +115,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
       toast({
         variant: "destructive",
         title: "Send Error",
-        description: "Your message could not be sent.",
+        description: "Your message could not be sent. Check permissions and connection.",
       });
       // Rollback optimistic update
       setMessages(prev => prev.filter(msg => msg.id !== optimisticMessage.id));
