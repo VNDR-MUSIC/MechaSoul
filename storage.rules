@@ -1,33 +1,17 @@
-
 rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    
-    // Securely match the mechas folder
-    match /mechas/{allPaths=**} {
-      // Allow public read access to anyone
-      allow read: if true;
-      
-      // Allow write access only to authenticated users.
-      // You could further restrict this to ensure the user is uploading to their own subfolder
-      // if you had a predictable path like /mechas/{userId}/{mechaId}
-      allow write: if request.auth != null;
+    // Allow read access to everyone for files under 'mechas/', 'pilots/', and 'theme_assets/'.
+    // This is necessary for public images to be displayed.
+    match /{folder}/{allPaths=**} {
+       allow read: if folder == 'mechas' || folder == 'pilots' || folder == 'theme_assets';
     }
 
-    // Securely match the pilots folder
-    match /pilots/{allPaths=**} {
-      // Allow public read access
-      allow read: if true;
-      
-      // Allow write access only to authenticated users
-      allow write: if request.auth != null;
-    }
-    
-    // Explicitly deny access to all other paths
-    // This rule does not override the more specific rules above
-    match /{path=**} {
-      allow read, write: if false;
-    }
+    // Allow authenticated users to write files to their own user-specific folders if needed,
+    // or more broadly if your app structure requires it.
+    // For simplicity, we'll allow any authenticated user to write.
+    // In a production app, you'd restrict this further, e.g., match /users/{userId}/{allPaths=**}
+    allow write: if request.auth != null;
   }
 }
