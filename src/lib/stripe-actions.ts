@@ -10,9 +10,9 @@ const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
 // You must create these products and prices in your Stripe Dashboard.
 const VSD_LITE_PACKS: { [key: string]: number } = {
   // Example Price IDs (replace with your actual Stripe Price IDs)
-  'price_1P...': 100,  // Corresponds to the 100 VSD Lite pack
-  'price_1P...': 550,  // Corresponds to the 550 VSD Lite pack
-  'price_1P...': 1200, // Corresponds to the 1200 VSD Lite pack
+  [process.env.NEXT_PUBLIC_STRIPE_PRICE_ID_100 || 'price_sandbox_100_vsd']: 100,
+  [process.env.NEXT_PUBLIC_STRIPE_PRICE_ID_550 || 'price_sandbox_550_vsd']: 550,
+  [process.env.NEXT_PUBLIC_STRIPE_PRICE_ID_1200 || 'price_sandbox_1200_vsd']: 1200,
 };
 
 /**
