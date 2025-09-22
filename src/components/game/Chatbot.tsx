@@ -75,7 +75,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
       toast({
         variant: "destructive",
         title: "Chat Error",
-        description: "Could not load messages. Check Firestore rules.",
+        description: "Could not load messages. This might be due to Firestore security rules.",
       });
     });
 
