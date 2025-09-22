@@ -6,9 +6,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { Sparkles, Gamepad2, CandlestickChart, Check, X } from 'lucide-react';
+import { Sparkles, Gamepad2, CandlestickChart, Check, X, ArrowRight, ArrowLeft, Trophy, UserCheck, Bot } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import Image from 'next/image';
+import { Progress } from '../ui/progress';
+import { cn } from '@/lib/utils';
 
 interface OnboardingModalProps {
   isOpen: boolean;
@@ -18,68 +20,112 @@ interface OnboardingModalProps {
 
 const onboardingSteps = [
   {
+    icon: <Bot className="h-10 w-10 text-primary" />,
+    title: "Welcome to the HyperForge Protocol!",
+    description: "You're about to enter a world of AI-powered Mecha creation, strategic battles, and a simulated economy. This short guide will show you the ropes.",
+  },
+  {
     icon: <Sparkles className="h-10 w-10 text-primary" />,
-    title: "Forge Your Legend",
-    description: "Head to the Forge to create unique Mechas and recruit skilled Pilots. Use Random Generation for a surprise, or Custom Design to bring your specific vision to life with AI.",
+    title: "Step 1: The Forge",
+    description: "Your journey starts at the Forge. Use your initial VSD Lite to create Mechas and recruit Pilots. Choose Random Generation for a surprise, or Custom Design to bring your unique vision to life with AI.",
+  },
+  {
+    icon: <UserCheck className="h-10 w-10 text-primary" />,
+    title: "Step 2: Assign a Pilot",
+    description: "A Mecha is only as good as its pilot. Go to your Mecha's details page ('My Mechas') to assign a pilot. A good match boosts your Mecha's stats and unlocks its true potential.",
   },
   {
     icon: <Gamepad2 className="h-10 w-10 text-primary" />,
-    title: "Battle for Glory",
-    description: "Take your Mechas to the Battle Hub. Challenge AI Sentinels or other players' Mechas by scanning their QR code or entering their Serial #. Every battle increases your Mecha's Market Value.",
+    title: "Step 3: The Battle Hub",
+    description: "Increase your Mecha's Market Value by fighting in the Battle Hub. Every battle, win or lose, adds value. Challenge AI Sentinels or other players' Mechas via their QR codes.",
   },
   {
     icon: <CandlestickChart className="h-10 w-10 text-primary" />,
-    title: "Master the Marketplace",
-    description: "Mint your 'Rare' or higher Mechas as simulated NFTs to give them a stat boost and make them sellable. Buy and sell on the Marketplace to build your collection's value.",
+    title: "Step 4: The Marketplace",
+    description: "Ready to trade? First, mint your 'Rare' or higher tier Mechas as simulated NFTs to get a stat boost. Then, list them on the Marketplace or buy powerful new units from other players.",
+  },
+  {
+    icon: <Trophy className="h-10 w-10 text-primary" />,
+    title: "Your Goal: Become a Legend",
+    description: "Your ultimate goal is to climb the Championship leaderboard by increasing the total Market Value of your Mecha collection. Forge, battle, and trade your way to the top!",
   },
 ];
 
 export function OnboardingModal({ isOpen, onOpenChange, onComplete }: OnboardingModalProps) {
   const { user } = useAuth();
+  const [step, setStep] = useState(0);
   const [neverShowAgain, setNeverShowAgain] = useState(false);
 
   const handleComplete = () => {
     onComplete(neverShowAgain);
   };
 
+  const handleNext = () => {
+    if (step < onboardingSteps.length - 1) {
+      setStep(prev => prev + 1);
+    }
+  };
+  
+  const handlePrev = () => {
+      if (step > 0) {
+          setStep(prev => prev - 1);
+      }
+  }
+
+  const currentStep = onboardingSteps[step];
+  const progressPercent = ((step + 1) / onboardingSteps.length) * 100;
+
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={(open) => {
+        if (!open) {
+            handleComplete();
+        }
+        onOpenChange(open);
+    }}>
       <DialogContent className="sm:max-w-xl bg-card text-card-foreground p-0">
         <DialogHeader className="p-6 pb-4 text-center">
           <DialogTitle className="font-headline text-3xl">
-            Welcome to the HyperForge, {user?.displayName || 'Pilot'}!
+            Welcome, {user?.displayName || 'Pilot'}!
           </DialogTitle>
           <DialogDescription className="text-md">
-            Here are the essentials to begin your journey.
+            You've been granted <span className="font-bold text-accent">50 VSD Lite</span> to start your journey.
           </DialogDescription>
         </DialogHeader>
         
-        <div className="p-6 grid grid-cols-1 gap-6">
-          {onboardingSteps.map((step, index) => (
-            <div key={index} className="flex items-start gap-4">
-              <div className="flex-shrink-0 bg-primary/10 p-3 rounded-full">
-                {step.icon}
-              </div>
-              <div>
-                <h3 className="font-semibold text-lg text-foreground">{step.title}</h3>
-                <p className="text-sm text-muted-foreground">{step.description}</p>
-              </div>
+        <div className="p-6 text-center h-56 flex flex-col justify-center items-center">
+            <div className="mb-4 bg-primary/10 p-4 rounded-full">
+                {currentStep.icon}
             </div>
-          ))}
+            <h3 className="font-semibold text-xl text-foreground mb-2">{currentStep.title}</h3>
+            <p className="text-sm text-muted-foreground max-w-md mx-auto">{currentStep.description}</p>
         </div>
         
-        <div className="p-6 text-center text-sm text-muted-foreground">
-            <p>You've been granted an initial balance of <span className="font-bold text-accent">50 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px mx-0.5" data-ai-hint="token currency"/> VSD Lite</span> to start. Use it wisely!</p>
+        <div className="px-6">
+            <Progress value={progressPercent} className="w-full h-2" />
         </div>
 
-        <DialogFooter className="p-6 bg-background/50 border-t flex-col-reverse sm:flex-row sm:justify-between w-full">
-            <div className="flex items-center space-x-2 mt-2 sm:mt-0">
+        <DialogFooter className="p-6 bg-background/50 border-t grid grid-cols-3 items-center w-full">
+            <div className="flex items-center space-x-2 justify-start">
                 <Checkbox id="never-show-again" checked={neverShowAgain} onCheckedChange={(checked) => setNeverShowAgain(checked as boolean)} />
-                <Label htmlFor="never-show-again" className="text-xs text-muted-foreground">Don't show this again</Label>
+                <Label htmlFor="never-show-again" className="text-xs text-muted-foreground">Don't show again</Label>
             </div>
-            <Button onClick={handleComplete}>
-                <Check className="mr-2 h-4 w-4" /> Got It, Let's Go!
-            </Button>
+            <div className="flex items-center justify-center gap-2">
+                 <Button variant="outline" size="icon" onClick={handlePrev} disabled={step === 0}>
+                    <ArrowLeft className="h-4 w-4" />
+                </Button>
+                 <Button variant="outline" size="icon" onClick={handleNext} disabled={step === onboardingSteps.length - 1}>
+                    <ArrowRight className="h-4 w-4" />
+                </Button>
+            </div>
+             <div className="flex justify-end">
+                {step === onboardingSteps.length - 1 ? (
+                    <Button onClick={handleComplete}>
+                        <Check className="mr-2 h-4 w-4" /> Let's Go!
+                    </Button>
+                ) : (
+                    <Button variant="ghost" onClick={handleComplete}>Skip</Button>
+                )}
+             </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
