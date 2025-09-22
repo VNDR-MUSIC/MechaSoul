@@ -5,7 +5,6 @@
 import { generateMechaBot } from '@/ai/flows/mecha-soul-bot-design';
 import { generatePilotCharacter } from '@/ai/flows/pilot-generation-flow';
 import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-voice-lines-flow';
-import { askSymbi as askSymbiFlow } from '@/ai/flows/mecha-soul-chat-flow';
 import { generateThemeVideo as generateVideoFlow, generateThemeImage as generateImageFlow } from '@/ai/flows/theme-generation-flow';
 import { generateCustomVoiceLines } from '@/ai/flows/custom-voice-lines';
 
@@ -107,21 +106,6 @@ export async function testGoogleTTS(input: TextToSpeechInput): Promise<TextToSpe
     return {
         audioDataUri: '', // Return empty string as the helper is removed
     };
-}
-
-
-export async function askSymbi(question: string): Promise<string> {
-  console.log('[ACTION] askSymbi called with:', question);
-  try {
-    const result = await askSymbiFlow(question);
-    return result;
-  } catch (error) {
-    console.error("Error in askSymbi action:", error);
-    if (error instanceof Error && error.message) {
-      throw new Error(error.message);
-    }
-    throw new Error("Symbi is currently unavailable. Please try again later.");
-  }
 }
 
 export async function generateThemeVideo(input: GenerateVideoInput): Promise<GenerateVideoOutput> {

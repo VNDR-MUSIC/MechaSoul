@@ -1,65 +1,55 @@
 
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper function to check if a user is the designated super admin
-    function isSuperAdmin() {
-      return request.auth != null && request.auth.token.email == 'support@vndrmusic.com';
-    }
-
-    // Mechas can be read by anyone, but only created/updated by the owner.
+    // Mechas: Users can only read all mechas, but only create/update/delete their own.
     match /mechasoulv1p_db_mechas/{mechaId} {
       allow read: if true;
-      allow create, update: if request.auth != null && request.auth.uid == request.resource.data.userId;
-      allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
 
-    // Pilots can be read by anyone, but only created/updated by the owner.
+    // Pilots: Users can only manage their own pilots.
     match /mechasoulv1p_db_pilots/{pilotId} {
-      allow read: if true;
-      allow create, update: if request.auth != null && request.auth.uid == request.resource.data.userId;
-      allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
-    }
-    
-    // Marketplace listings are public to read.
-    // Creation/updates are handled by secure server actions, but we can add basic rules.
-    match /mechasoulv1p_db_marketplace_listings/{listingId} {
-        allow read: if true;
-        allow create: if request.auth != null; 
-        allow update: if request.auth != null && (request.auth.uid == resource.data.sellerUid || request.auth.uid == request.resource.data.buyerUid);
-        allow delete: if false; // Deletes should be handled by status changes
+      allow read, create, update, delete: if request.auth != null && request.resource.data.userId == request.auth.uid;
     }
 
-    // User profiles are public to read (for display names etc) but only the owner can write.
+    // User Profiles: Users can read anyone's basic profile, but can only write to their own.
     match /mechasoulv1p_db_user_profiles/{userId} {
       allow read: if true;
       allow create, update: if request.auth != null && request.auth.uid == userId;
-    }
-    
-    // Revenue events are write-only by authenticated users via server actions. No client reads.
-    match /mechasoulv1p_db_revenue_events/{eventId} {
-        allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-        allow read, update, delete: if false;
+      allow delete: if false; // Generally, don't allow users to delete their own profiles directly
     }
 
-    // Battle replays can be read by anyone.
+    // Revenue Events: Users can't read them, only server can create them
+    match /mechasoulv1p_db_revenue_events/{eventId} {
+        allow read, write: if false; // Only accessible via admin SDK
+    }
+    
+    // Marketplace Listings: All users can read, only owners can create/update.
+    match /mechasoulv1p_db_marketplace_listings/{listingId} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && request.resource.data.sellerUid == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.sellerUid == request.auth.uid;
+    }
+    
+    // Battle Replays: Users can only manage their own.
     match /mechasoulv1p_db_battle_replays/{replayId} {
+       allow read, create, update, delete: if request.auth != null && request.resource.data.userId == request.auth.uid;
+    }
+    
+    // Theme Settings: Read-only for clients, admin-only for writes.
+    match /mechasoulv1p_db_theme_settings/{docId} {
         allow read: if true;
-        allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-        allow update, delete: if false;
+        allow write: if false; // Should be managed by Admin SDK
     }
-    
-    // Theme settings can be read by anyone, but ONLY WRITTEN by a super admin.
-    match /mechasoulv1p_db_theme_settings/global {
-      allow read: if true;
-      allow write: if isSuperAdmin();
-    }
-    
-    // Default deny all other paths
-    match /{document=**} {
-      allow read, write: if false;
+
+    // Global Chat: Users can read all messages, but can only create their own. No editing/deleting.
+    match /chatMessages/{messageId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
     }
   }
 }

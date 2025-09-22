@@ -7,14 +7,21 @@ import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Bot, MessageSquare, Send, X, Loader2, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { askSymbi } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
+import { useAuth } from '@/contexts/AuthContext';
+import { db } from '@/lib/firebase';
+import { collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, limit, type Timestamp } from 'firebase/firestore';
+import Image from 'next/image';
+import { formatDistanceToNow } from 'date-fns';
 
 interface Message {
   id: string;
-  role: 'user' | 'assistant';
-  content: string;
+  userId: string;
+  displayName: string | null;
+  photoURL: string | null;
+  text: string;
+  createdAt: Timestamp | Date; // Allow both types for optimistic update
 }
 
 interface ChatbotProps {
@@ -22,16 +29,19 @@ interface ChatbotProps {
 }
 
 const defaultChatbotVideoUrl = "https://adilo.bigcommand.com/a72bb922-ffa8-44d9-9d44-6ca122d078fc.mp4";
+const CHAT_COLLECTION = 'chatMessages';
+const MESSAGES_LIMIT = 50;
 
 export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
-  const [isPending, startTransition] = useTransition();
+  const [isSending, setIsSending] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const videoRef = useRef<HTMLVideoElement>(null);
   const chatVideoRef = useRef<HTMLVideoElement>(null);
+  const { user } = useAuth();
 
   const effectiveVideoUrl = chatbotVideoUrl || defaultChatbotVideoUrl;
 
@@ -44,31 +54,74 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
       }, 100);
     }
   }, [isOpen]);
+  
+   useEffect(() => {
+    if (!db || !isOpen) return;
+
+    const q = query(collection(db, CHAT_COLLECTION), orderBy("createdAt", "desc"), limit(MESSAGES_LIMIT));
+
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const msgs = querySnapshot.docs.map(doc => {
+          const data = doc.data();
+          return {
+              id: doc.id,
+              ...data,
+              createdAt: data.createdAt?.toDate() // Convert Firestore Timestamp to JS Date
+          } as Message
+      }).reverse(); // Reverse to show oldest first
+      setMessages(msgs);
+    }, (error) => {
+      console.error("Error fetching chat messages: ", error);
+      toast({
+        variant: "destructive",
+        title: "Chat Error",
+        description: "Could not load messages. Check Firestore rules.",
+      });
+    });
+
+    return () => unsubscribe();
+  }, [isOpen, toast]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || isPending) return;
+    if (!input.trim() || isSending || !user) return;
 
-    const userMessage: Message = { id: uuidv4(), role: 'user', content: input };
-    setMessages(prev => [...prev, userMessage]);
+    const optimisticMessage: Message = {
+      id: uuidv4(),
+      userId: user.uid,
+      displayName: user.displayName,
+      photoURL: user.photoURL,
+      text: input,
+      createdAt: new Date(),
+    };
+    
+    // Optimistically update UI
+    setMessages(prev => [...prev, optimisticMessage]);
     const currentInput = input;
     setInput('');
+    setIsSending(true);
 
-    startTransition(async () => {
-      try {
-        const assistantResponse = await askSymbi(currentInput);
-        const assistantMessage: Message = { id: uuidv4(), role: 'assistant', content: assistantResponse };
-        setMessages(prev => [...prev, assistantMessage]);
-      } catch (error) {
-        toast({
-          variant: "destructive",
-          title: "Chatbot Error",
-          description: "Could not get a response from Symbi.",
-        });
-        const errorMessage: Message = { id: uuidv4(), role: 'assistant', content: "I'm sorry, I encountered an error and can't respond right now." };
-        setMessages(prev => [...prev, errorMessage]);
-      }
-    });
+    try {
+      await addDoc(collection(db, CHAT_COLLECTION), {
+        userId: user.uid,
+        displayName: user.displayName,
+        photoURL: user.photoURL,
+        text: currentInput,
+        createdAt: serverTimestamp(),
+      });
+    } catch (error) {
+      console.error("Error sending message:", error);
+      toast({
+        variant: "destructive",
+        title: "Send Error",
+        description: "Your message could not be sent.",
+      });
+      // Rollback optimistic update
+      setMessages(prev => prev.filter(msg => msg.id !== optimisticMessage.id));
+      setInput(currentInput); // Restore input
+    } finally {
+      setIsSending(false);
+    }
   };
   
   useEffect(() => {
@@ -121,43 +174,62 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
         />
 
         <header className="flex items-center justify-between p-4 border-b bg-black/30">
-          <h3 className="font-headline text-lg flex items-center gap-2"><Bot className="text-primary" /> Symbi Support</h3>
+          <h3 className="font-headline text-lg flex items-center gap-2"><MessageSquare className="text-primary" /> Global Chat</h3>
           <Button variant="ghost" size="icon" onClick={handleToggle}><X className="h-4 w-4" /></Button>
         </header>
 
         <ScrollArea className="flex-grow p-4" ref={scrollAreaRef}>
           <div className="space-y-4">
-             <div className="flex items-start gap-3">
-                <div className="p-2 bg-primary/20 rounded-full"><Bot className="h-5 w-5 text-primary" /></div>
-                <div className="bg-muted/80 p-3 rounded-lg rounded-tl-none max-w-[85%]">
-                    <p className="text-sm">Hello! I'm Symbi, your guide to the MechaSoul universe. Ask me anything about the game, and I'll do my best to help!</p>
-                </div>
-            </div>
-            {messages.map((message) => (
-              <div
-                key={message.id}
-                className={cn(
-                  "flex items-start gap-3",
-                  message.role === 'user' ? 'justify-end' : ''
-                )}
-              >
-                {message.role === 'assistant' && <div className="p-2 bg-primary/20 rounded-full"><Bot className="h-5 w-5 text-primary" /></div>}
+            {messages.map((message, index) => {
+              const sameUserAsPrevious = index > 0 && messages[index - 1].userId === message.userId;
+              const isCurrentUser = user && user.uid === message.userId;
+              
+              return (
                 <div
+                  key={message.id}
                   className={cn(
-                    "p-3 rounded-lg max-w-[85%]",
-                    message.role === 'user' ? 'bg-primary text-primary-foreground rounded-br-none' : 'bg-muted/80 rounded-tl-none'
+                    "flex items-start gap-3",
+                    isCurrentUser ? 'justify-end' : '',
+                    sameUserAsPrevious ? 'mt-1' : 'mt-4'
                   )}
                 >
-                  <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                  {!isCurrentUser && (
+                    <div className="flex-shrink-0 w-8">
+                      {!sameUserAsPrevious && (
+                        <Image src={message.photoURL || `https://i.pravatar.cc/32?u=${message.userId}`} alt={message.displayName || 'User'} width={32} height={32} className="rounded-full" />
+                      )}
+                    </div>
+                  )}
+                  
+                  <div className={cn("flex flex-col", isCurrentUser ? "items-end" : "items-start")}>
+                     {!sameUserAsPrevious && (
+                        <p className={cn("text-xs text-muted-foreground mb-1", isCurrentUser ? 'mr-3' : 'ml-3')}>
+                          {message.displayName || 'Anonymous Pilot'}
+                        </p>
+                      )}
+                     <div className={cn(
+                        "p-3 rounded-lg max-w-[250px] w-fit",
+                        isCurrentUser ? 'bg-primary text-primary-foreground rounded-br-none' : 'bg-muted/80 rounded-tl-none'
+                      )}>
+                      <p className="text-sm whitespace-pre-wrap">{message.text}</p>
+                    </div>
+                  </div>
+                  
+                  {isCurrentUser && (
+                     <div className="flex-shrink-0 w-8">
+                        {!sameUserAsPrevious && (
+                           <Image src={message.photoURL || `https://i.pravatar.cc/32?u=${message.userId}`} alt={message.displayName || 'User'} width={32} height={32} className="rounded-full" />
+                        )}
+                     </div>
+                  )}
+
                 </div>
-                {message.role === 'user' && <div className="p-2 bg-muted/50 rounded-full"><User className="h-5 w-5" /></div>}
-              </div>
-            ))}
-             {isPending && (
-                <div className="flex items-start gap-3">
-                    <div className="p-2 bg-primary/20 rounded-full"><Bot className="h-5 w-5 text-primary" /></div>
-                    <div className="bg-muted/80 p-3 rounded-lg rounded-tl-none max-w-[85%]">
-                        <Loader2 className="h-5 w-5 animate-spin" />
+              );
+            })}
+             {isSending && (
+                <div className="flex items-start gap-3 justify-end">
+                    <div className="bg-primary/50 p-3 rounded-lg rounded-br-none max-w-[85%]">
+                        <Loader2 className="h-5 w-5 animate-spin text-primary-foreground" />
                     </div>
                 </div>
             )}
@@ -169,10 +241,10 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
             <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask Symbi anything..."
+              placeholder={user ? "Type your message..." : "Please sign in to chat"}
               className="flex-grow resize-none min-h-0 bg-background/70"
               rows={1}
-              disabled={isPending}
+              disabled={isSending || !user}
               onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
@@ -180,7 +252,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
                   }
               }}
             />
-            <Button type="submit" size="icon" disabled={isPending || !input.trim()}>
+            <Button type="submit" size="icon" disabled={isSending || !input.trim() || !user}>
               <Send className="h-4 w-4" />
             </Button>
           </form>
