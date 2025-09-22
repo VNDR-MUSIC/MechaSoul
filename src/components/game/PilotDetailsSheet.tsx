@@ -55,13 +55,19 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
           pilotSex: currentPilot.sex,
           pilotDescription: currentPilot.backstory || "A skilled pilot.",
         });
-
-        const updatedPilotWithAudio = { ...currentPilot, voiceLines: result, updatedAt: serverTimestamp() as Timestamp };
         
-        const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, currentPilot.id);
-        await updateDoc(pilotDocRef, { voiceLines: result, updatedAt: serverTimestamp() });
+        const updatedData = {
+          voiceLines: result,
+          updatedAt: serverTimestamp(),
+        };
 
-        setCurrentPilot(updatedPilotWithAudio);
+        const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, currentPilot.id);
+        await updateDoc(pilotDocRef, updatedData);
+
+        // Optimistically update local state for immediate UI feedback
+        const updatedPilotForState = { ...currentPilot, voiceLines: result };
+        setCurrentPilot(updatedPilotForState);
+
         toast({ title: "Pilot Narrative Audio Generated!", description: `${currentPilot.name}'s story is ready.` });
       } catch (error) {
         toast({ variant: "destructive", title: "Error Generating Pilot Audio", description: (error as Error).message });

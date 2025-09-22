@@ -181,17 +181,22 @@ export default function ForgePage() {
             pilotDescription: targetPilot.backstory || "A skilled pilot.",
           });
           
-          updatedPilotWithAudio = { ...targetPilot, voiceLines: result, updatedAt: serverTimestamp() as Timestamp };
-          
-          const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, targetPilot.id);
-          await updateDoc(pilotDocRef, { voiceLines: result, updatedAt: serverTimestamp() });
+          const updatedData = {
+              voiceLines: result,
+              updatedAt: serverTimestamp(),
+          };
 
+          const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, targetPilot.id);
+          await updateDoc(pilotDocRef, updatedData);
+
+          updatedPilotWithAudio = { ...targetPilot, voiceLines: result };
+          
           if (lastGeneratedPilot && lastGeneratedPilot.id === updatedPilotWithAudio.id) {
               setLastGeneratedPilot(updatedPilotWithAudio);
           }
           
           // Save a client-side version to localStorage for immediate UI consistency
-          localStorage.setItem(LAST_FORGED_PILOT_KEY, JSON.stringify({ ...targetPilot, voiceLines: result }));
+          localStorage.setItem(LAST_FORGED_PILOT_KEY, JSON.stringify(updatedPilotWithAudio));
           
           toast({ title: "Pilot Narrative Audio Generated!", description: `${targetPilot.name}'s story is ready.` });
           loadGalleryItems(); 
@@ -458,3 +463,4 @@ export default function ForgePage() {
     
 
     
+
