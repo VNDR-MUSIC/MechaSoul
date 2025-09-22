@@ -4,7 +4,7 @@
 import { PageTitle } from '@/components/game/PageTitle';
 import { MechaCard } from '@/components/game/MechaCard';
 import type { Mecha } from '@/lib/types';
-import { Gift, Heart, Info, Users, Award, Sparkles, History, Briefcase, Drama, Copy, Check } from 'lucide-react'; 
+import { Gift, Heart, Info, Users, Award, Sparkles, History, Briefcase, Theater, Copy, Check } from 'lucide-react'; 
 import { useRouter } from 'next/navigation';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { useState, useEffect } from 'react';
@@ -113,7 +113,7 @@ export default function LegacyPage() {
 
   useEffect(() => {
     const now = new Date().toISOString();
-    const processedFounderMechas = founderMechasRawData.map(mechaData => ({
+    const processedFounderMechas: Mecha[] = founderMechasRawData.map(mechaData => ({
       ...mechaData,
       imageUrl: null, 
       qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaData.id}`,
@@ -128,7 +128,7 @@ export default function LegacyPage() {
       createdAt: now,
       updatedAt: now,
     }));
-    setLegacyMechas(processedFounderMechas as unknown as Mecha[]);
+    setLegacyMechas(processedFounderMechas);
   }, []);
 
   const handleCopyPrompt = () => {
@@ -197,7 +197,7 @@ export default function LegacyPage() {
                 </p>
             </div>
             <div className="space-y-4 p-4 rounded-lg bg-card/40 border border-border/50">
-                <h4 className="font-headline text-xl text-accent flex items-center gap-2"><Drama className="h-6 w-6"/>Pilot Dramas & Team Rivalries</h4>
+                <h4 className="font-headline text-xl text-accent flex items-center gap-2"><Theater className="h-6 w-6"/>Pilot Dramas & Team Rivalries</h4>
                 <p>Each team and pilot brings a unique story. The <strong className="text-foreground">Solaris Sentinels</strong>, backed by renewable energy giant Helios Corp, fight for a sustainable future, their Mechas often adorned with solar panels and nature-inspired motifs. They clash ideologically and physically with the <strong className="text-foreground">Crimson Syndicate</strong>, rumored to have ties to underground tech cults, whose pilots are known for their aggressive, almost berserker-like combat styles. Star pilots, like the stoic ace <strong className="text-foreground">'Raven'</strong> or the flamboyant crowd-pleaser <strong className="text-foreground">'Zero-G'</strong>, have their own loyal fanbases, bitter rivals, and hidden motivations – from avenging fallen comrades to seeking redemption for past failures.
                 </p>
             </div>
@@ -289,5 +289,3 @@ export default function LegacyPage() {
     </div>
   );
 }
-
-    
