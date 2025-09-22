@@ -10,43 +10,64 @@ import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { logRevenueEvent } from '@/lib/revenue-actions';
 
 interface VsdLitePurchaseModalProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
 }
 
+// In a real application, these would be your actual Stripe Price IDs
 const vsdLitePacks = [
-  { amount: 100, price: "$0.99", bestValue: false },
-  { amount: 550, price: "$4.99", bestValue: true, bonus: "10% More" },
-  { amount: 1200, price: "$9.99", bestValue: false, bonus: "20% More" },
+  { amount: 100, price: "$0.99", bestValue: false, priceId: 'price_sandbox_100_vsd' },
+  { amount: 550, price: "$4.99", bestValue: true, bonus: "10% More", priceId: 'price_sandbox_550_vsd' },
+  { amount: 1200, price: "$9.99", bestValue: false, bonus: "20% More", priceId: 'price_sandbox_1200_vsd' },
 ];
 
 export function VsdLitePurchaseModal({ isOpen, onOpenChange }: VsdLitePurchaseModalProps) {
-  const { addVsdLite, vsdLiteBalance } = useAuth();
+  const { user, vsdLiteBalance } = useAuth();
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
-  const [selectedPackAmount, setSelectedPackAmount] = useState<number | null>(null);
+  const [selectedPackPriceId, setSelectedPackPriceId] = useState<string | null>(null);
 
-  const handlePurchase = async (amount: number) => {
-    setSelectedPackAmount(amount);
+  const handleCreateCheckoutSession = async (priceId: string) => {
+    setSelectedPackPriceId(priceId);
     setIsProcessing(true);
-    // Simulate network delay for purchase
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    try {
-      await addVsdLite(amount);
-      onOpenChange(false);
-    } catch (error) {
-      console.error("Error adding VSD Lite:", error);
-      toast({
-        variant: "destructive",
-        title: "Purchase Failed",
-        description: "Could not add VSD Lite to your account. Please try again.",
-      });
-    } finally {
-      setIsProcessing(false);
-      setSelectedPackAmount(null);
+
+    if (!user) {
+        toast({ variant: 'destructive', title: 'Not Signed In', description: 'You must be signed in to make a purchase.' });
+        setIsProcessing(false);
+        return;
     }
+
+    // THIS IS A PLACEHOLDER
+    // In a real application, you would call a server action here:
+    // const { sessionId, url } = await createStripeCheckoutSession(priceId, user.uid);
+    // window.location.href = url;
+    
+    // Simulating the flow for demonstration
+    toast({
+      title: "Redirecting to Checkout...",
+      description: "This is a simulation. In a real app, you would be redirected to Stripe.",
+    });
+
+    // Simulate adding the VSD lite directly after a delay
+    setTimeout(async () => {
+        const pack = vsdLitePacks.find(p => p.priceId === priceId);
+        if (pack && 'addVsdLite' in useAuth()) {
+            await useAuth().addVsdLite(pack.amount);
+            // Also log a simulated revenue event
+            await logRevenueEvent({
+              userId: user.uid,
+              eventType: 'vsd_purchase',
+              amount: pack.amount,
+              details: `Simulated Stripe Purchase: ${pack.priceId}`
+            });
+        }
+        setIsProcessing(false);
+        setSelectedPackPriceId(null);
+        onOpenChange(false);
+    }, 2000);
   };
 
   return (
@@ -57,7 +78,7 @@ export function VsdLitePurchaseModal({ isOpen, onOpenChange }: VsdLitePurchaseMo
             <Coins className="mr-2 h-6 w-6 text-primary" /> Get VSD Lite
           </DialogTitle>
           <DialogDescription>
-            Add VSD Lite to your account to forge Mechas, recruit Pilots, and more. This is a simulated purchase.
+            Add VSD Lite to your account to forge Mechas, recruit Pilots, and more. This is a simulated purchase flow.
           </DialogDescription>
         </DialogHeader>
         
@@ -80,7 +101,7 @@ export function VsdLitePurchaseModal({ isOpen, onOpenChange }: VsdLitePurchaseMo
           <div className="w-full space-y-3">
             {vsdLitePacks.map((pack) => (
               <Card 
-                key={pack.amount} 
+                key={pack.priceId} 
                 className={cn(
                     "w-full bg-muted/30 p-4 rounded-lg border border-primary/20 transition-all hover:border-primary/50 relative overflow-hidden",
                     pack.bestValue && "border-accent/70 ring-2 ring-accent/50"
@@ -107,14 +128,14 @@ export function VsdLitePurchaseModal({ isOpen, onOpenChange }: VsdLitePurchaseMo
                         </div>
                     </div>
                     <Button 
-                        onClick={() => handlePurchase(pack.amount)} 
+                        onClick={() => handleCreateCheckoutSession(pack.priceId)} 
                         disabled={isProcessing} 
                         className="bg-primary hover:bg-primary/90 text-primary-foreground min-w-[120px]"
                     >
-                        {isProcessing && selectedPackAmount === pack.amount ? (
+                        {isProcessing && selectedPackPriceId === pack.priceId ? (
                             <Loader2 className="h-5 w-5 animate-spin" />
                         ) : (
-                           `${pack.price} (Sim.)`
+                           `${pack.price}`
                         )}
                     </Button>
                 </div>
@@ -122,7 +143,7 @@ export function VsdLitePurchaseModal({ isOpen, onOpenChange }: VsdLitePurchaseMo
             ))}
           </div>
           <p className="text-xs text-muted-foreground text-center px-4 pt-2">
-            Note: Transactions are simulated for demonstration purposes. No real payment is processed.
+            Note: In a real app, clicking a price would redirect you to Stripe to complete the purchase.
           </p>
         </div>
 
