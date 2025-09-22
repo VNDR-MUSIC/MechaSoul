@@ -142,9 +142,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setVsdLiteBalance(newProfile.vsdLiteBalance);
         toast({ title: "Welcome!", description: `Your account has been created with ${DEFAULT_VSD_LITE_BALANCE} VSD Lite.` });
       }
-    } catch (error) {
+    } catch (error: any) {
         console.error("Error fetching/creating user profile:", error);
-        setDbError(true); 
+        // The "unavailable" code is a strong indicator of a config problem.
+        if (error.code === 'unavailable' || error.code === 'failed-precondition') {
+          setDbError(true); 
+        }
         setUserProfile(null);
         setVsdLiteBalance(0);
         toast({ 
