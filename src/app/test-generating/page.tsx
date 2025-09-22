@@ -46,17 +46,6 @@ import type {
 const SpeciesEnumOptions = ['Human', 'Alien Humanoid', 'AI Construct'] as const;
 const PilotSexEnumOptions = ['Male', 'Female', 'Non-binary', 'Unspecified'] as const;
 
-const googleVoiceOptions = {
-    "English (US) - Female": ["Jadis", "Keres", "Hesper"],
-    "English (US) - Male": ["Iapetus", "Enceladus", "Hyperion"],
-    "English (US) - Neutral": ["Algenib", "Borealis", "Capella"],
-    "English (GB) - Female": ["Eris", "Elara", "Io"],
-    "English (GB) - Male": ["Callisto", "Europa", "Ganymede"],
-    "English (AU) - Female": ["Amalthea", "Rhea"],
-    "English (AU) - Male": ["Titan", "Triton"],
-};
-
-
 export default function TestGeneratingPage() {
   const [isLoading, startTransition] = useTransition();
   const { toast } = useToast();
@@ -144,7 +133,7 @@ export default function TestGeneratingPage() {
       {/* Test Mecha Voice Lines */}
       <Card>
         <CardHeader>
-          <CardTitle>Test Mecha Weapon SFX Audio</CardTitle>
+          <CardTitle>Test Mecha Weapon SFX Audio (Gemini TTS)</CardTitle>
           <CardDescription>Generates text and audio for a Mecha's weapon sound.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -208,7 +197,7 @@ export default function TestGeneratingPage() {
       {/* Test Pilot Voice Lines */}
       <Card>
         <CardHeader>
-          <CardTitle>Test Pilot Narrative Audio Generation</CardTitle>
+          <CardTitle>Test Pilot Narrative Audio Generation (Gemini TTS)</CardTitle>
           <CardDescription>Generates text and audio for Pilot narrative using Pilot details.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -222,41 +211,6 @@ export default function TestGeneratingPage() {
              {isLoading ? <Loader2 className="animate-spin" /> : "Run Pilot Narrative Test"}
           </Button>
            <p className="text-xs text-muted-foreground">Uses details from "Test Pilot Design" if run previously, or default.</p>
-        </CardContent>
-      </Card>
-
-      {/* Test Google TTS */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Test Google TTS Directly</CardTitle>
-          <CardDescription>Synthesizes audio from text using a specific voice.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <Label htmlFor="ttsTextTest">Text to Synthesize</Label>
-            <Textarea id="ttsTextTest" value={ttsText} onChange={(e) => setTtsText(e.target.value)} />
-          </div>
-          <div>
-            <Label htmlFor="ttsVoiceTest">Google Voice Name</Label>
-            <Select onValueChange={setTtsVoice} defaultValue={ttsVoice}>
-              <SelectTrigger id="ttsVoiceTest">
-                <SelectValue placeholder="Select a voice" />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(googleVoiceOptions).map(([group, voices]) => (
-                  <SelectGroup key={group}>
-                    <SelectLabel>{group}</SelectLabel>
-                    {voices.map(voice => (
-                      <SelectItem key={voice} value={voice}>{voice}</SelectItem>
-                    ))}
-                  </SelectGroup>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <Button onClick={() => handleTest(() => testGoogleTTS({ text: ttsText, voice: ttsVoice || undefined }), "Google TTS")} disabled={isLoading}>
-             {isLoading ? <Loader2 className="animate-spin mr-2" /> : <Volume2 className="mr-2" /> } Test TTS
-          </Button>
         </CardContent>
       </Card>
 
