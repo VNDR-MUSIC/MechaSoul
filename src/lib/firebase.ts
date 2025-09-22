@@ -27,7 +27,6 @@ if (missingConfigKeys.length > 0) {
     'The application will not function correctly with Firebase services until this is resolved.';
   
   console.error(errorMessage);
-  // Throwing an error here can be an option in some setups, but logging is safer for Next.js build processes.
 }
 
 let app: FirebaseApp;
@@ -60,10 +59,7 @@ if (missingConfigKeys.length === 0) {
 }
 
 // --- Emulator Connection ---
-// This block now runs conditionally based on the environment variable.
-// This is the most reliable way to ensure emulators are only used in local dev.
 if (process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
-  // Check for a custom flag to prevent re-connecting during hot reloads
   if (!(globalThis as any)._firebaseEmulatorsConnected) {
     console.log("Connecting to Firebase Emulators...");
 
