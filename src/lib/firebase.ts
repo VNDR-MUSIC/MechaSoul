@@ -1,8 +1,8 @@
 
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, connectAuthEmulator } from 'firebase/auth';
-import { getStorage, connectStorageEmulator } from 'firebase/storage';
-import { getFirestore, enableIndexedDbPersistence, connectFirestoreEmulator, type Firestore } from 'firebase/firestore';
+import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getStorage } from 'firebase/storage';
+import { getFirestore, enableIndexedDbPersistence, type Firestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -57,27 +57,6 @@ if (missingConfigKeys.length === 0) {
 } else {
   console.error("Firestore initialization skipped due to missing Firebase configuration.");
 }
-
-// --- Emulator Connection ---
-if (process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
-  if (!(globalThis as any)._firebaseEmulatorsConnected) {
-    console.log("Connecting to Firebase Emulators...");
-
-    connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
-    console.log("Auth Emulator connected.");
-
-    if (db) {
-      connectFirestoreEmulator(db, 'localhost', 8080);
-      console.log("Firestore Emulator connected.");
-    }
-
-    connectStorageEmulator(storage, 'localhost', 9199);
-    console.log("Storage Emulator connected.");
-    
-    (globalThis as any)._firebaseEmulatorsConnected = true;
-  }
-}
-
 
 // Enable offline persistence only on the client-side
 if (typeof window !== 'undefined' && db) {
