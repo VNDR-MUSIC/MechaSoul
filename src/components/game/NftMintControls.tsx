@@ -275,7 +275,7 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
       )}
       {!isCommonMecha && !mecha.minted && canMint && (
         <p className="text-xs text-muted-foreground mt-2">
-          Minting provides simulated on-chain ownership, enables future trading, and gives a permanent stat increase. {NFT_MINT_COST} VSD Lite required.
+          Minting provides simulated on-chain ownership, enables future trading, and gives a permanent stat increase. {NFT_MINT_COST} <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={12} height={12} className="inline-block h-3 w-3 relative -top-px mx-0.5" data-ai-hint="token currency" /> VSD Lite required.
         </p>
       )}
     </div>

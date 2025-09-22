@@ -19,6 +19,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { purchaseMecha } from '@/lib/marketplace-actions';
 import { mockMarketplaceListings } from '@/lib/mockData';
+import Image from 'next/image';
 
 const VSD_ICON_URL = "https://indiemedia.llc/vsdlogo.jpg";
 const MECHA_ICON_URL = "https://placehold.co/32x32/8E24AA/FFFFFF?text=M";
@@ -158,7 +159,7 @@ export default function OrderPage() {
     <div className="space-y-4">
       <PageTitle 
         title="Mecha Marketplace" 
-        subtitle="Buy and sell minted Mechas. All prices are in VSD Lite."
+        subtitle={<>Buy and sell minted Mechas. All prices are in <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px mx-0.5" data-ai-hint="token currency" /> VSD Lite.</>}
         icon={<Bot size={32} />}
         actions={
             <Button onClick={() => window.location.reload()} variant="outline" size="sm">

@@ -35,7 +35,7 @@ const timelineEvents = [
       { name: "Interactive 'How It Works' Guide", status: "complete", icon: Map },
       { name: "AI Game Master Chatbot", status: "complete", icon: Users },
       { name: "Faction & Corporate Rivalry System", status: "inprogress", icon: Users },
-      { name: "Pilot & Mecha Bond System", status: "planned", icon: Handshake },
+      { name: "Pilot & Mecha Bond System", status: "inprogress", icon: Handshake },
     ],
   },
   {

@@ -4,22 +4,21 @@
 import { useEffect, useState } from 'react';
 import MainLayout from '@/components/layout/MainLayout';
 import { Toaster } from "@/components/ui/toaster";
-import { AuthProvider } from '@/contexts/AuthContext';
+import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { Chatbot } from '@/components/game/Chatbot';
 import { db } from '@/lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 import type { ThemeSettings } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
+import { OnboardingModal } from '@/components/game/OnboardingModal';
 
 const defaultVideoUrl = "https://adilo.bigcommand.com/fc15064d-6ca6-428c-bbf0-053a4cf2e70a.mp4";
 
-export default function AppClientLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+function AppContent({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
   const [theme, setTheme] = useState<ThemeSettings | null>(null);
   const [isLoadingTheme, setIsLoadingTheme] = useState(true);
+  const [showOnboarding, setShowOnboarding] = useState(false);
 
   useEffect(() => {
     if (!db) {
@@ -43,38 +42,69 @@ export default function AppClientLayout({
 
     return () => unsubscribe();
   }, []);
+  
+  useEffect(() => {
+    if (!loading && user) {
+        const hasSeenOnboarding = localStorage.getItem('mechasoul_onboarding_seen');
+        if (!hasSeenOnboarding) {
+            setShowOnboarding(true);
+        }
+    }
+  }, [user, loading]);
+
+  const handleOnboardingComplete = (neverShowAgain: boolean) => {
+      if (neverShowAgain) {
+          localStorage.setItem('mechasoul_onboarding_seen', 'true');
+      }
+      setShowOnboarding(false);
+  };
+
 
   const effectiveVideoUrl = theme?.backgroundVideoUrl || defaultVideoUrl;
 
   return (
+    <>
+      {isLoadingTheme ? (
+        <div className="flex flex-col items-center justify-center min-h-screen bg-background">
+          <Loader2 className="h-16 w-16 animate-spin text-primary" />
+          <p className="mt-4 text-muted-foreground">Loading Visual Core...</p>
+        </div>
+      ) : (
+        <>
+          <video
+            id="background-video"
+            key={effectiveVideoUrl} 
+            autoPlay
+            muted
+            loop
+            playsInline 
+            className="fixed top-0 left-0 w-full h-full object-cover -z-20 transition-opacity duration-1000"
+            src={effectiveVideoUrl}
+          >
+            Your browser does not support the video tag.
+          </video>
+          <div className="fixed inset-0 bg-black/80 -z-10" />
+          <MainLayout className="relative z-0">
+            {children}
+          </MainLayout>
+          <Toaster />
+          <Chatbot chatbotVideoUrl={theme?.chatbotVideoUrl} />
+          {user && <OnboardingModal isOpen={showOnboarding} onOpenChange={setShowOnboarding} onComplete={handleOnboardingComplete} />}
+        </>
+      )}
+    </>
+  );
+}
+
+
+export default function AppClientLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
     <AuthProvider>
-        {isLoadingTheme ? (
-          <div className="flex flex-col items-center justify-center min-h-screen bg-background">
-            <Loader2 className="h-16 w-16 animate-spin text-primary" />
-            <p className="mt-4 text-muted-foreground">Loading Visual Core...</p>
-          </div>
-        ) : (
-          <>
-            <video
-              id="background-video"
-              key={effectiveVideoUrl} 
-              autoPlay
-              muted
-              loop
-              playsInline 
-              className="fixed top-0 left-0 w-full h-full object-cover -z-20 transition-opacity duration-1000"
-              src={effectiveVideoUrl}
-            >
-              Your browser does not support the video tag.
-            </video>
-            <div className="fixed inset-0 bg-black/80 -z-10" />
-            <MainLayout className="relative z-0">
-              {children}
-            </MainLayout>
-            <Toaster />
-            <Chatbot chatbotVideoUrl={theme?.chatbotVideoUrl} />
-          </>
-        )}
+        <AppContent>{children}</AppContent>
     </AuthProvider>
   );
 }
