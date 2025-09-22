@@ -17,11 +17,11 @@ interface VsdLitePurchaseModalProps {
   onOpenChange: (isOpen: boolean) => void;
 }
 
-// In a real application, these would be your actual Stripe Price IDs
+// In a real application, these would be your actual Stripe Price IDs from your Stripe Dashboard
 const vsdLitePacks = [
-  { amount: 100, price: "$0.99", bestValue: false, priceId: 'price_sandbox_100_vsd' },
-  { amount: 550, price: "$4.99", bestValue: true, bonus: "10% More", priceId: 'price_sandbox_550_vsd' },
-  { amount: 1200, price: "$9.99", bestValue: false, bonus: "20% More", priceId: 'price_sandbox_1200_vsd' },
+  { amount: 100, price: "$0.99", bestValue: false, priceId: process.env.NEXT_PUBLIC_STRIPE_PRICE_ID_100 || 'price_sandbox_100_vsd' },
+  { amount: 550, price: "$4.99", bestValue: true, bonus: "10% More", priceId: process.env.NEXT_PUBLIC_STRIPE_PRICE_ID_550 || 'price_sandbox_550_vsd' },
+  { amount: 1200, price: "$9.99", bestValue: false, bonus: "20% More", priceId: process.env.NEXT_PUBLIC_STRIPE_PRICE_ID_1200 || 'price_sandbox_1200_vsd' },
 ];
 
 export function VsdLitePurchaseModal({ isOpen, onOpenChange }: VsdLitePurchaseModalProps) {
@@ -40,34 +40,41 @@ export function VsdLitePurchaseModal({ isOpen, onOpenChange }: VsdLitePurchaseMo
         return;
     }
 
-    // THIS IS A PLACEHOLDER
-    // In a real application, you would call a server action here:
-    // const { sessionId, url } = await createStripeCheckoutSession(priceId, user.uid);
-    // window.location.href = url;
-    
-    // Simulating the flow for demonstration
-    toast({
-      title: "Redirecting to Checkout...",
-      description: "This is a simulation. In a real app, you would be redirected to Stripe.",
-    });
+    try {
+        const response = await fetch('/api/stripe/checkout', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                priceId: priceId,
+                userId: user.uid,
+                userEmail: user.email,
+            }),
+        });
 
-    // Simulate adding the VSD lite directly after a delay
-    setTimeout(async () => {
-        const pack = vsdLitePacks.find(p => p.priceId === priceId);
-        if (pack && 'addVsdLite' in useAuth()) {
-            await useAuth().addVsdLite(pack.amount);
-            // Also log a simulated revenue event
-            await logRevenueEvent({
-              userId: user.uid,
-              eventType: 'vsd_purchase',
-              amount: pack.amount,
-              details: `Simulated Stripe Purchase: ${pack.priceId}`
-            });
+        const { url, error } = await response.json();
+
+        if (error) {
+            throw new Error(error);
         }
+
+        if (url) {
+            // Redirect the user to the Stripe Checkout page
+            window.location.href = url;
+        } else {
+             throw new Error('Could not create a checkout session.');
+        }
+
+    } catch (error: any) {
+        toast({
+            variant: 'destructive',
+            title: 'Checkout Error',
+            description: error.message || 'An unexpected error occurred.',
+        });
         setIsProcessing(false);
         setSelectedPackPriceId(null);
-        onOpenChange(false);
-    }, 2000);
+    }
   };
 
   return (
@@ -78,7 +85,7 @@ export function VsdLitePurchaseModal({ isOpen, onOpenChange }: VsdLitePurchaseMo
             <Coins className="mr-2 h-6 w-6 text-primary" /> Get VSD Lite
           </DialogTitle>
           <DialogDescription>
-            Add VSD Lite to your account to forge Mechas, recruit Pilots, and more. This is a simulated purchase flow.
+            Add VSD Lite to your account to forge Mechas, recruit Pilots, and more.
           </DialogDescription>
         </DialogHeader>
         
@@ -143,7 +150,7 @@ export function VsdLitePurchaseModal({ isOpen, onOpenChange }: VsdLitePurchaseMo
             ))}
           </div>
           <p className="text-xs text-muted-foreground text-center px-4 pt-2">
-            Note: In a real app, clicking a price would redirect you to Stripe to complete the purchase.
+            You will be redirected to Stripe to complete your secure purchase.
           </p>
         </div>
 
