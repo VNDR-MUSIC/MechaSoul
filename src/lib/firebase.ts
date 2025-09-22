@@ -48,7 +48,8 @@ function initializeFirebaseServices() {
   }
   
   // Connect to Emulators in development if not already connected
-  if (process.env.NODE_ENV === 'development' && !(globalThis as any).__firebase_emulators_connected) {
+  // Use a global flag to ensure this only runs once per client-side session.
+  if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined' && !(window as any).__firebase_emulators_connected) {
     console.log('Development mode detected, connecting to Firebase Emulators.');
     
     connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
@@ -62,7 +63,7 @@ function initializeFirebaseServices() {
     connectStorageEmulator(storage, 'localhost', 9199);
     console.log('Connected to Firebase Storage Emulator.');
 
-    (globalThis as any).__firebase_emulators_connected = true;
+    (window as any).__firebase_emulators_connected = true;
   }
   
   return { app, auth, db, storage };
