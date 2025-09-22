@@ -55,10 +55,9 @@ export default function LoginPage() {
       let description = "An unknown error occurred.";
       switch (error.code) {
           case 'auth/user-not-found':
-              description = "No account found with this email. Please sign up first.";
-              break;
           case 'auth/wrong-password':
-              description = "Incorrect password. Please try again.";
+          case 'auth/invalid-credential':
+              description = "Invalid email or password. Please check your credentials or create an account.";
               break;
           case 'auth/email-already-in-use':
               description = "An account already exists with this email address.";
