@@ -26,6 +26,23 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const SuspendedAccountError = ({ email }: { email: string | null }) => (
+    <div className="container mx-auto px-4 py-8 max-w-2xl text-center">
+      <PageTitle 
+        title="Account Suspended"
+        icon={<AlertTriangle size={36} className="text-destructive" />}
+      />
+      <div className="bg-card/80 backdrop-blur-md p-6 rounded-lg border border-destructive/50 space-y-4">
+        <p className="text-lg text-foreground">
+          Access to this account ({email}) has been suspended by an administrator.
+        </p>
+        <p className="text-muted-foreground">
+          If you believe this is a mistake, please contact support.
+        </p>
+      </div>
+    </div>
+);
+
 const MissingConfigError = () => (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
       <PageTitle 
@@ -50,6 +67,9 @@ const MissingConfigError = () => (
                 <li>Click "Create database" and follow the setup steps (starting in "Production mode" is recommended).</li>
             </ul>
           </li>
+           <li>
+            <strong className="text-foreground">Run Firebase Emulators:</strong> If you are developing locally, ensure the Firebase emulators are running. You can start them by running `firebase emulators:start` in your terminal.
+          </li>
         </ol>
         <p className="text-sm text-foreground/80">
           After you've confirmed these steps, please restart the development server.
@@ -65,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [vsdLiteBalance, setVsdLiteBalance] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [dbError, setDbError] = useState(false);
+  const [isSuspended, setIsSuspended] = useState(false);
   const { toast } = useToast();
 
   const fetchOrCreateUserProfile = useCallback(async (currentUser: User) => {
@@ -77,26 +98,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const docSnap = await getDoc(profileDocRef);
       if (docSnap.exists()) {
         const profileData = docSnap.data() as UserProfileData;
-        setUserProfile(profileData);
-        setVsdLiteBalance(profileData.vsdLiteBalance || 0);
+        
+        if (profileData.status === 'suspended') {
+          setIsSuspended(true);
+          setUserProfile(profileData);
+          setVsdLiteBalance(0); // Show 0 balance for suspended users
+          auth.signOut(); // Log them out on the client side
+          return;
+        }
+        setIsSuspended(false);
+        
+        // Sync profile info on login, in case the user changed their Google display name/photo
+        if (currentUser.providerData[0].providerId === 'google.com' && (profileData.displayName !== currentUser.displayName || profileData.photoURL !== currentUser.photoURL)) {
+            await updateDoc(profileDocRef, {
+                displayName: currentUser.displayName,
+                photoURL: currentUser.photoURL,
+                updatedAt: serverTimestamp(),
+            });
+             const updatedProfileData = {...profileData, displayName: currentUser.displayName, photoURL: currentUser.photoURL || null };
+             setUserProfile(updatedProfileData);
+             setVsdLiteBalance(updatedProfileData.vsdLiteBalance || 0);
+        } else {
+            setUserProfile(profileData);
+            setVsdLiteBalance(profileData.vsdLiteBalance || 0);
+        }
       } else {
+        const displayName = currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : `Pilot-${currentUser.uid.slice(0,6)}`);
         const newProfile: UserProfileData = {
           uid: currentUser.uid,
-          displayName: currentUser.displayName,
+          displayName: displayName,
           email: currentUser.email,
+          photoURL: currentUser.photoURL,
           walletAddress: null,
           vsdLiteBalance: DEFAULT_VSD_LITE_BALANCE,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
+          status: 'active',
         };
         await setDoc(profileDocRef, newProfile);
         setUserProfile(newProfile);
+        setIsSuspended(false);
         setVsdLiteBalance(newProfile.vsdLiteBalance);
         toast({ title: "Welcome!", description: `Your account has been created with ${DEFAULT_VSD_LITE_BALANCE} VSD Lite.` });
       }
-    } catch (error) {
+    } catch (error: any) {
         console.error("Error fetching/creating user profile:", error);
-        setDbError(true); // Treat permission/other errors as a DB config problem
+        // The "unavailable" code is a strong indicator of a config problem.
+        if (error.code === 'unavailable' || error.code === 'failed-precondition') {
+          setDbError(true); 
+        }
         setUserProfile(null);
         setVsdLiteBalance(0);
         toast({ 
@@ -109,7 +159,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!db) {
-      console.error("Critical Error: Firestore DB object is null. Check firebase.ts configuration.");
+      if (process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
+        console.error("Critical Error: Firestore DB object is null, but app is configured to use emulators. Ensure emulators are running and firebase.ts is correct.");
+      } else {
+        console.error("Critical Error: Firestore DB object is null. Check Firebase project configuration in your .env file.");
+      }
       setDbError(true);
       setLoading(false);
       return;
@@ -117,10 +171,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setLoading(true);
-      setUser(currentUser);
+      setIsSuspended(false); // Reset suspended state on auth change
       if (currentUser) {
+        setUser(currentUser);
         await fetchOrCreateUserProfile(currentUser);
       } else {
+        setUser(null);
         setUserProfile(null);
         setVsdLiteBalance(0);
       }
@@ -144,7 +200,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const updatedProfileData = updatedDocSnap.data() as UserProfileData;
           setUserProfile(updatedProfileData);
           setVsdLiteBalance(updatedProfileData.vsdLiteBalance || 0);
-          toast({ title: "VSD Lite Added!", description: `${amount} VSD Lite credited. New balance: ${(updatedProfileData.vsdLiteBalance || 0).toLocaleString()}.`, action: <CheckCircle className="text-green-500" /> });
+          toast({ title: "VSD Lite Added!", description: `${amount.toLocaleString()} VSD Lite credited. New balance: ${(updatedProfileData.vsdLiteBalance || 0).toLocaleString()}.`, action: <CheckCircle className="text-green-500" /> });
       }
     } catch (error) {
        console.error("Error adding VSD Lite:", error);
@@ -179,12 +235,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return false;
     }
   };
+  
+  const linkWallet = async (walletAddress: string, signature: string) => {
+    if (!user || !db) {
+      toast({ variant: "destructive", title: "Service Error", description: "Authentication or database service not available."});
+      throw new Error("User not signed in or DB not available.");
+    }
+    setLoading(true);
+    try {
+      const profileDocRef = doc(db, USER_PROFILES_COLLECTION, user.uid);
+      await updateDoc(profileDocRef, {
+        walletAddress: walletAddress,
+        updatedAt: serverTimestamp()
+      });
+      
+      const updatedDocSnap = await getDoc(profileDocRef);
+      if(updatedDocSnap.exists()) {
+        const updatedProfile = updatedDocSnap.data() as UserProfileData;
+        setUserProfile(updatedProfile);
+        toast({ title: "Wallet Linked!", description: `Wallet ${walletAddress.substring(0,6)}...${walletAddress.substring(walletAddress.length-4)} is now associated with your account.`});
+      }
+
+    } catch (error) {
+      console.error("Error linking wallet:", error);
+      toast({ variant: "destructive", title: "Wallet Link Failed", description: (error as Error).message });
+      throw error;
+    } finally {
+        setLoading(false);
+    }
+  };
+
 
   if (dbError) {
     return <MissingConfigError />;
   }
 
-  if (loading) {
+  if (loading && !user) { // Only show full page loader on initial load without a user
     return (
       <div className="flex items-center justify-center min-h-screen bg-background text-foreground">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -193,8 +279,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
   }
 
+  if (isSuspended) {
+      return <SuspendedAccountError email={userProfile?.email || 'N/A'} />;
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, userProfile, vsdLiteBalance, addVsdLite, spendVsdLite, linkWallet: () => Promise.resolve() }}>
+    <AuthContext.Provider value={{ user, loading, userProfile, vsdLiteBalance, addVsdLite, spendVsdLite, linkWallet }}>
       {children}
     </AuthContext.Provider>
   );
