@@ -23,7 +23,7 @@ const MenuCard = ({ href, title, description, icon, className, bgColor }: { href
             "group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-36",
             className
         )}>
-            <div className={cn("absolute inset-0 transition-colors duration-300", bgColor || 'bg-black/50')} />
+            <div className={cn("absolute inset-0 transition-colors duration-300", bgColor || 'bg-gradient-to-br from-zinc-700 to-zinc-800 opacity-80')} />
             <div className="relative flex flex-col justify-end h-full p-4 text-white z-10">
                 <div className="mb-2 text-primary group-hover:text-accent transition-colors duration-300">{icon}</div>
                 <h4 className="font-headline text-lg font-semibold text-primary">{title}</h4>
@@ -85,9 +85,9 @@ export default function Header() {
                   <Image 
                       src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" 
                       alt="VSD Lite" 
-                      width={20} 
-                      height={20} 
-                      className="rounded-full"
+                      width={48} 
+                      height={48}
+                      className="h-7 w-7 rounded-full"
                       data-ai-hint="token currency"
                   />
                   <span className="text-sm font-semibold text-foreground">{vsdLiteBalance.toLocaleString()}</span>
@@ -106,8 +106,8 @@ export default function Header() {
                   <span className="sr-only">Toggle Menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent border-l border-border/50">
-                <div className="absolute inset-0 -z-10 opacity-25">
+              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent border-l border-border/50 backdrop-blur-xl">
+                <div className="absolute inset-0 -z-10 opacity-15">
                     <div className="absolute inset-0 bg-menu-gradient animate-menu-gradient" />
                 </div>
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
@@ -131,9 +131,9 @@ export default function Header() {
                                         <Image 
                                             src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" 
                                             alt="VSD Lite" 
-                                            width={28} 
-                                            height={28} 
-                                            className="rounded-full"
+                                            width={48} 
+                                            height={48} 
+                                            className="h-8 w-8 rounded-full"
                                             data-ai-hint="token currency"
                                         />
                                         <span className="text-lg font-semibold text-foreground">{vsdLiteBalance.toLocaleString()} VSD Lite</span>
