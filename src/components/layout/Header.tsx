@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { VsdLitePurchaseModal } from '@/components/game/VsdLitePurchaseModal';
 import Image from 'next/image';
 import { Separator } from '../ui/separator';
+import { cn } from '@/lib/utils';
 
 const SUPER_ADMINS = ['support@vndrmusic.com'];
 
@@ -99,8 +100,11 @@ export default function Header() {
                   <span className="sr-only">Toggle Menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-[300px] sm:w-[350px] bg-background p-0 flex flex-col">
-                <SheetHeader className="p-6 border-b">
+              <SheetContent side="right" className={cn(
+                "w-[300px] sm:w-[350px] p-0 flex flex-col",
+                "bg-menu-gradient bg-[length:200%_200%] animate-menu-gradient"
+              )}>
+                <SheetHeader className="p-6 border-b border-white/10">
                   <SheetTitle>
                      <Link href="/" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center space-x-2">
                         <MechaSoulLogo className="h-8 w-auto text-primary" />
@@ -116,14 +120,14 @@ export default function Header() {
                                 {gameplayNavItems.map(item => <NavLink key={item.label} {...item} onClick={() => setIsMobileMenuOpen(false)} />)}
                             </div>
                         </div>
-                         <Separator />
+                         <Separator className="bg-white/10" />
                         <div>
                             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">Universe</h3>
                             <div className="flex flex-col space-y-1">
                                 {universeNavItems.map(item => <NavLink key={item.label} {...item} onClick={() => setIsMobileMenuOpen(false)} />)}
                             </div>
                         </div>
-                        <Separator />
+                        <Separator className="bg-white/10" />
                         <div>
                              <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">Account</h3>
                             <div className="flex flex-col space-y-1">
@@ -133,7 +137,7 @@ export default function Header() {
                         
                         {isSuperAdmin && (
                             <>
-                                <Separator />
+                                <Separator className="bg-white/10" />
                                 <div>
                                     <h3 className="text-sm font-semibold text-destructive/80 uppercase tracking-wider mb-2">Admin Area</h3>
                                     <div className="flex flex-col space-y-1">
@@ -154,9 +158,9 @@ export default function Header() {
                         )}
                   </nav>
                 </div>
-                <div className="p-6 border-t">
+                <div className="p-6 border-t border-white/10">
                   {user && (
-                    <div className="flex items-center justify-between mb-4 p-2 rounded-md bg-card/80 border border-border/50">
+                    <div className="flex items-center justify-between mb-4 p-2 rounded-md bg-black/30 border border-border/50">
                         <div className="flex items-center space-x-2">
                             <Image 
                                 src="https://indiemedia.llc/vsdlogo.jpg" 

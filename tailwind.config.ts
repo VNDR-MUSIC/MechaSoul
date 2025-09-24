@@ -72,6 +72,9 @@ export default {
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
       },
+      backgroundImage: {
+        'menu-gradient': 'linear-gradient(-45deg, hsl(var(--background)), hsl(var(--primary)/0.3), hsl(var(--accent)/0.3), hsl(var(--background)))',
+      },
       keyframes: {
         'accordion-down': {
           from: {
@@ -112,7 +115,12 @@ export default {
         'pulse-border-founders': {
           '0%, 100%': { 'box-shadow': '0 0 0px 0px hsl(var(--ring) / 0.6)', 'border-color': 'hsl(var(--ring) / 0.8)' },
           '50%': { 'box-shadow': '0 0 12px 4px hsl(var(--ring) / 0.4)', 'border-color': 'hsl(var(--ring) / 1)' },
-        }
+        },
+        'menu-gradient': {
+          '0%': { backgroundPosition: '0% 50%' },
+          '50%': { backgroundPosition: '100% 50%' },
+          '100%': { backgroundPosition: '0% 50%' },
+        },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
@@ -123,6 +131,7 @@ export default {
         'pulse-ring': 'pulse-ring 2s infinite ease-in-out',
         'pulse-border-rare': 'pulse-border-rare 2.5s infinite ease-in-out',
         'pulse-border-founders': 'pulse-border-founders 2.5s infinite ease-in-out',
+        'menu-gradient': 'menu-gradient 8s ease infinite',
       },
     },
   },
