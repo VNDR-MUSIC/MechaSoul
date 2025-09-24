@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { PageTitle } from '@/components/game/PageTitle';
-import { QrCode, Swords, ShieldAlert, Info, Bot, ShieldCheck, Fingerprint, UserCheck, LogIn, Send, Coins, Loader2, CheckCircle, AlertTriangle, Search, ChevronsUpDown } from 'lucide-react';
+import { QrCode, Swords, ShieldAlert, Info, Bot, ShieldCheck, Fingerprint, UserCheck, LogIn, Send, Coins, Loader2, CheckCircle, AlertTriangle, Search, ChevronsUpDown, History, Trophy } from 'lucide-react';
 import { QRScannerModal } from '@/components/game/QRScannerModal';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -29,6 +29,7 @@ import { logRevenueEvent } from '@/lib/revenue-actions';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
+import Link from 'next/link';
 
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
@@ -168,6 +169,7 @@ export default function BattlePage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [ownedMechas, setOwnedMechas] = useState<Mecha[]>([]);
   const [isComboboxOpen, setIsComboboxOpen] = useState(false);
+  const [lastBattleResult, setLastBattleResult] = useState<BattleRecord | null>(null);
 
   const availableSentinels = useMemo(() => defaultSentinels.map(s => ensureMechaDataIntegrity(s, [])), []);
 
@@ -209,6 +211,7 @@ export default function BattlePage() {
         return false;
     }
     setIsProcessing(true);
+    setLastBattleResult(null);
     setBattleLog(prev => [...prev, `Attempting to load opponent Mecha: '${mechaIdToLoad}'...`]);
 
     const allPilots = await getAllPilotsFromFirestore();
@@ -275,6 +278,7 @@ export default function BattlePage() {
 
   const handleSelectPlayerMecha = async (mechaId: string) => {
     if (!user) return;
+    setLastBattleResult(null);
     const selected = ownedMechas.find(m => m.id === mechaId);
     if (selected) {
         const allPilots = await getAllPilotsFromFirestore();
@@ -301,12 +305,14 @@ export default function BattlePage() {
   const handleChangeMecha = () => {
     setPlayerMecha(null);
     setCanStartBattle(false);
+    setLastBattleResult(null);
     setBattleLog(prev => [...prev, "Player Mecha changed. Please identify your new Mecha."]);
   };
 
   const resetOpponentState = () => {
     setOpponentInfo(null);
     setCanStartBattle(false);
+    setLastBattleResult(null);
     setOpponentMechaIdOrName('');
   };
 
@@ -430,6 +436,7 @@ export default function BattlePage() {
       return;
     }
 
+    setLastBattleResult(null); // Clear previous result
     setBattleLog(prev => [...prev, `--- Battle Start: ${playerMecha.name} (Serial #: ${playerMecha.id}) vs ${opponentInfo.name} (Serial #: ${opponentInfo.serialNumber || 'N/A'}) ---`]);
 
     const playerEffectiveStats = calculateBoostedStats(playerMecha.stats, playerMecha.pilot);
@@ -480,6 +487,8 @@ export default function BattlePage() {
       mechaName: playerMecha.name,
       details: battleDetails
     };
+    
+    setLastBattleResult(record); // Set the result for UI display
 
     // Save replay data for async video generation
     if (db && user) {
@@ -717,8 +726,13 @@ export default function BattlePage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex flex-col sm:flex-row items-start justify-around gap-4 p-4">
-              <div className="flex flex-col items-center text-center w-full sm:w-2/5">
+              <div className="flex flex-col items-center text-center w-full sm:w-2/5 relative">
                 <div className={`h-48 w-full sm:h-64 relative rounded-lg overflow-hidden border-2 ${playerMecha ? 'border-blue-500/50' : 'border-muted'} shadow-lg`}>
+                  {lastBattleResult && lastBattleResult.result === 'Victory' && (
+                      <div className="absolute inset-0 bg-yellow-500/80 z-10 flex items-center justify-center">
+                          <Trophy className="h-20 w-20 text-yellow-200 animate-pulse" />
+                      </div>
+                  )}
                   {playerShouldUsePlaceholder ? (
                     <ImagePlaceholder iconType="mecha" dataAiHint="player mecha" className="w-full h-full" />
                   ) : (
@@ -750,10 +764,27 @@ export default function BattlePage() {
                 )}
               </div>
 
-              <p className="text-4xl font-bold text-primary animate-pulse pt-16 sm:pt-24">VS</p>
+              {lastBattleResult ? (
+                  <div className="flex flex-col items-center justify-center pt-16 sm:pt-24 text-center">
+                    <Trophy className={cn("h-10 w-10 mb-2", lastBattleResult.result === 'Draw' ? 'text-gray-400' : 'text-yellow-400')} />
+                     <p className="text-xl font-bold text-primary animate-pulse">
+                        {lastBattleResult.result === 'Victory' ? `${lastBattleResult.mechaName} Wins!` : lastBattleResult.result === 'Defeat' ? `${lastBattleResult.opponentName} Wins!` : 'Battle is a Draw!'}
+                    </p>
+                    <Button asChild variant="link" size="sm" className="mt-2">
+                        <Link href="/replays"><History className="mr-1 h-3 w-3" /> View Replay Log</Link>
+                    </Button>
+                  </div>
+              ) : (
+                  <p className="text-4xl font-bold text-primary animate-pulse pt-16 sm:pt-24">VS</p>
+              )}
               
-              <div className="flex flex-col items-center text-center w-full sm:w-2/5">
+              <div className="flex flex-col items-center text-center w-full sm:w-2/5 relative">
                  <div className={`h-48 w-full sm:h-64 relative rounded-lg overflow-hidden border-2 ${opponentInfo ? 'border-red-500/50' : 'border-muted'} shadow-lg`}>
+                  {lastBattleResult && lastBattleResult.result === 'Defeat' && (
+                      <div className="absolute inset-0 bg-yellow-500/80 z-10 flex items-center justify-center">
+                          <Trophy className="h-20 w-20 text-yellow-200 animate-pulse" />
+                      </div>
+                  )}
                   {opponentShouldUsePlaceholder ? (
                      <ImagePlaceholder iconType="mecha" dataAiHint="opponent mecha" className="w-full h-full" />
                   ) : (

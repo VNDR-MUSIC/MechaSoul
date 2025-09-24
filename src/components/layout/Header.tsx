@@ -2,7 +2,7 @@
 "use client";
 
 import Link from 'next/link';
-import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map, Briefcase, Theater, Lightbulb, FlaskConical, Award, Wand2, Settings } from 'lucide-react';
+import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map, Briefcase, Theater, Lightbulb, FlaskConical, Award, Wand2, Settings, History } from 'lucide-react';
 import WalletConnectButton from '@/components/game/WalletConnectButton';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
@@ -17,13 +17,23 @@ import { ScrollArea } from '../ui/scroll-area';
 
 const SUPER_ADMINS = ['support@vndrmusic.com'];
 
-const MenuCard = ({ href, title, description, icon, className }: { href: string; title: string; description: string; icon: React.ReactNode; className?: string }) => (
-     <SheetClose asChild>
+const MenuCard = ({ href, title, description, icon, className, imageUrl }: { href: string; title: string; description: string; icon: React.ReactNode; className?: string; imageUrl?: string }) => (
+    <SheetClose asChild>
         <Link href={href} className={cn(
             "group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-36",
-            "bg-menu-card-gradient bg-[length:300%_300%] animate-menu-card-gradient", // Animated gradient background
             className
         )}>
+             {imageUrl ? (
+                <Image
+                    src={imageUrl}
+                    alt={title}
+                    fill
+                    style={{ objectFit: 'cover' }}
+                    className="z-0 opacity-40 group-hover:opacity-60 transition-opacity duration-300"
+                />
+            ) : (
+                 <div className={cn("absolute inset-0 z-0 bg-menu-card-gradient bg-[length:300%_300%] animate-menu-card-gradient")} />
+            )}
             <div className="absolute inset-0 bg-black/60 group-hover:bg-black/70 transition-colors" />
             <div className="relative flex flex-col justify-end h-full p-4 text-white">
                 <div className="mb-2 text-primary group-hover:text-accent transition-colors duration-300">{icon}</div>
@@ -36,30 +46,31 @@ const MenuCard = ({ href, title, description, icon, className }: { href: string;
 
 
 const gameplayNavItems = [
-  { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={24} />, className: 'md:col-span-2' },
-  { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={24} /> },
-  { href: '/my-pilots', title: 'Pilot Roster', description: 'View your recruited pilots.', icon: <UserIcon size={24} /> },
-  { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={24} /> },
-  { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={24} /> },
-  { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, className: 'md:col-span-2' },
+  { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-forge.png' },
+  { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-hangar.png' },
+  { href: '/my-pilots', title: 'Pilot Roster', description: 'View your recruited pilots.', icon: <UserIcon size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-pilots.png' },
+  { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-battle.png' },
+  { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-market.png' },
+  { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-leaderboard.png' },
+  { href: '/replays', title: 'Battle Replays', description: 'Watch past battles.', icon: <History size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-replays.png' },
 ];
 
 const universeNavItems = [
-  { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={24} />, className: 'md:col-span-2' },
-  { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} /> },
-  { href: '/roadmap', title: 'Roadmap', description: 'See our future plans.', icon: <Map size={24} /> },
+  { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-legacy.png' },
+  { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-how.png' },
+  { href: '/roadmap', title: 'Roadmap', description: 'See our future plans.', icon: <Map size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-roadmap.png' },
 ];
 
 const userNavItems = [
-  { href: '/profile', title: 'Profile & Data', description: 'Manage your account.', icon: <UserIcon size={24} /> },
-  { href: '/faq', title: 'FAQ', description: 'Find answers.', icon: <HelpCircle size={24} /> },
-  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} /> },
+  { href: '/profile', title: 'Profile & Data', description: 'Manage your account.', icon: <UserIcon size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-profile.png' },
+  { href: '/faq', title: 'FAQ', description: 'Find answers.', icon: <HelpCircle size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-faq.png' },
+  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-vision.png' },
 ];
 
 const adminNavItems = [
-  { href: '/super-admin', title: 'Super Admin', description: 'Manage users and platform.', icon: <ShieldCheck size={24} /> },
-  { href: '/theme-studio', title: 'Theme Studio', description: 'Customize app visuals.', icon: <Wand2 size={24} /> },
-  { href: '/test-generating', title: 'AI Testbed', description: 'Test generation functions.', icon: <FlaskConical size={24} /> },
+  { href: '/super-admin', title: 'Super Admin', description: 'Manage users and platform.', icon: <ShieldCheck size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-admin.png' },
+  { href: '/theme-studio', title: 'Theme Studio', description: 'Customize app visuals.', icon: <Wand2 size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-theme.png' },
+  { href: '/test-generating', title: 'AI Testbed', description: 'Test generation functions.', icon: <FlaskConical size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-testbed.png' },
 ];
 
 
@@ -148,19 +159,19 @@ export default function Header() {
                           )}
                         <div>
                             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">Gameplay</h3>
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                                 {gameplayNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
                         </div>
                         <div>
                             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">Universe &amp; Lore</h3>
-                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                                 {universeNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
                         </div>
                         <div>
                             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">Account &amp; Info</h3>
-                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                                 {userNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
                         </div>
@@ -168,7 +179,7 @@ export default function Header() {
                         {isSuperAdmin && (
                              <div>
                                 <h3 className="text-sm font-semibold text-destructive/80 uppercase tracking-wider mb-3 px-1">Admin Area</h3>
-                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                                 {adminNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                                 </div>
                             </div>
