@@ -4,7 +4,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
-import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart, BadgePercent, Ban, CheckCircle, Trash, Play, Pause, ShoppingCart, Search } from 'lucide-react';
+import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart, BadgePercent, Ban, CheckCircle, Trash, Play, Pause, ShoppingCart, Search, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -247,6 +247,19 @@ export default function SuperAdminPage() {
         setTargetMechaId(null);
     }
   };
+  
+  const handleCopyEmails = () => {
+    if (!dashboardData || dashboardData.users.length === 0) {
+      toast({ variant: 'destructive', title: 'No Emails to Copy', description: 'There are no users to export.' });
+      return;
+    }
+    const emails = dashboardData.users.map(u => u.email).filter(Boolean).join(', ');
+    navigator.clipboard.writeText(emails).then(() => {
+      toast({ title: 'Emails Copied!', description: `${dashboardData.users.length} user emails copied to clipboard.` });
+    }).catch(err => {
+      toast({ variant: 'destructive', title: 'Copy Failed', description: 'Could not copy emails to clipboard.' });
+    });
+  };
 
 
 
@@ -332,8 +345,15 @@ export default function SuperAdminPage() {
         <div className="lg:col-span-2 space-y-8">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Users /> User Management</CardTitle>
-              <CardDescription>View all registered users and manage their accounts. Click a user to see their transaction history.</CardDescription>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2"><Users /> User Management</CardTitle>
+                  <CardDescription>View all registered users and manage their accounts. Click a user to see their transaction history.</CardDescription>
+                </div>
+                <Button onClick={handleCopyEmails} variant="outline" size="sm">
+                  <Mail className="mr-2 h-4 w-4"/> Copy All Emails
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
               <Accordion type="single" collapsible className="w-full">
@@ -593,6 +613,24 @@ export default function SuperAdminPage() {
                 </CardContent>
             </Card>
 
+             <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2"><UserCircle /> Recent Pilots</CardTitle>
+                    <CardDescription>Last 5 pilots recruited.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                    {dashboardData?.recentPilots.map(pilot => (
+                        <div key={pilot.id} className="flex items-center gap-2 text-sm p-1 rounded-md hover:bg-muted/30">
+                            <Image src={pilot.avatarUrl || '/default-avatar.png'} alt={pilot.name} width={32} height={40} className="rounded-sm object-cover w-8 h-10" data-ai-hint="pilot avatar" />
+                            <div>
+                                <p className="font-medium truncate">{pilot.name}</p>
+                                <p className="text-xs text-muted-foreground">{pilot.species}</p>
+                            </div>
+                        </div>
+                    ))}
+                </CardContent>
+            </Card>
+
             <Card>
                 <CardHeader>
                     <CardTitle>Recent Revenue Events</CardTitle>
@@ -628,4 +666,5 @@ export default function SuperAdminPage() {
     </TooltipProvider>
   );
 }
+
 
