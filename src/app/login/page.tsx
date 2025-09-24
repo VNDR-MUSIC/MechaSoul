@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -138,27 +137,35 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative flex items-center justify-center min-h-[calc(100vh-200px)] px-4 py-12">
-        <div className="absolute inset-0 -z-10 bg-menu-gradient animate-menu-gradient opacity-30">
-            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent"></div>
+    <div className="relative flex items-center justify-center min-h-[calc(100vh-200px)] px-4 py-12 animate-fadeIn">
+      <div className="w-full max-w-sm space-y-8">
+        <div className="text-center animate-slideUp [animation-delay:100ms]">
+          <MechaSoulLogo className="h-24 w-auto mx-auto text-primary animate-pulse-ring" />
+          <h1 className="font-headline text-5xl mt-6 font-bold text-glow-white-extreme">
+            Enter the Forge
+          </h1>
+          <p className="mt-2 text-lg text-muted-foreground">
+            Sign in or create your account to begin.
+          </p>
         </div>
-      <Card className="w-full max-w-sm bg-card/80 backdrop-blur-md border-primary/20 shadow-2xl shadow-primary/30 animate-page-transition">
-        <CardHeader className="text-center p-6 sm:p-8">
-          <MechaSoulLogo className="h-16 sm:h-20 w-auto mx-auto text-primary animate-pulse" />
-          <CardTitle className="font-headline text-3xl sm:text-4xl mt-4">Enter the Forge</CardTitle>
-          <CardDescription className="text-md sm:text-lg text-muted-foreground">Sign in or create your account</CardDescription>
-        </CardHeader>
-        <CardContent className="p-6 sm:p-8 pt-0">
+
+        <div className="p-8 space-y-6 bg-black/40 backdrop-blur-md rounded-xl border border-primary/20 shadow-2xl shadow-primary/30 animate-slideUp [animation-delay:200ms]">
           <Form {...form}>
-            <form className="space-y-4">
-              <FormField
+            <form className="space-y-6">
+               <FormField
                 control={form.control}
                 name="email"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email</FormLabel>
+                  <FormItem className="animate-slideUp [animation-delay:300ms]">
+                    <FormLabel className="text-muted-foreground">Pilot Email</FormLabel>
                     <FormControl>
-                      <Input type="email" placeholder="pilot@mechasoul.io" {...field} disabled={isSubmittingEmail || isSubmittingGoogle} />
+                      <Input 
+                        type="email" 
+                        placeholder="pilot@mechasoul.io" 
+                        {...field} 
+                        disabled={isSubmittingEmail || isSubmittingGoogle} 
+                        className="bg-background/50 border-border/50 focus:border-accent focus:bg-background/70 transition-all"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -168,46 +175,54 @@ export default function LoginPage() {
                 control={form.control}
                 name="password"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Password</FormLabel>
+                  <FormItem className="animate-slideUp [animation-delay:400ms]">
+                    <FormLabel className="text-muted-foreground">Access Code</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} disabled={isSubmittingEmail || isSubmittingGoogle} />
+                      <Input 
+                        type="password" 
+                        placeholder="••••••••" 
+                        {...field} 
+                        disabled={isSubmittingEmail || isSubmittingGoogle} 
+                        className="bg-background/50 border-border/50 focus:border-accent focus:bg-background/70 transition-all"
+                       />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+
+              <div className="flex flex-col space-y-3 pt-4 animate-slideUp [animation-delay:500ms]">
+                <Button onClick={form.handleSubmit(handleEmailSignIn)} className="w-full text-lg py-6 transition-all transform hover:scale-105" disabled={isSubmittingEmail || isSubmittingGoogle}>
+                  {isSubmittingEmail ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <LogIn className="mr-2 h-5 w-5" />}
+                  Sign In
+                </Button>
+                <Button onClick={form.handleSubmit(handleEmailSignUp)} className="w-full" variant="secondary" disabled={isSubmittingEmail || isSubmittingGoogle}>
+                  {isSubmittingEmail ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
+                  Create Account
+                </Button>
+              </div>
             </form>
           </Form>
 
-          <div className="flex flex-col space-y-2 mt-6">
-              <Button onClick={form.handleSubmit(handleEmailSignIn)} className="w-full" disabled={isSubmittingEmail || isSubmittingGoogle}>
-                {isSubmittingEmail ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LogIn className="mr-2 h-4 w-4" />}
-                Sign In
-              </Button>
-              <Button onClick={form.handleSubmit(handleEmailSignUp)} className="w-full" variant="secondary" disabled={isSubmittingEmail || isSubmittingGoogle}>
-                 {isSubmittingEmail ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
-                Create Account
-              </Button>
-          </div>
-          
-          <div className="relative my-6">
+          <div className="relative my-2 animate-slideUp [animation-delay:600ms]">
             <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
+              <span className="w-full border-t border-border/50" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">Or</span>
+              <span className="bg-background/50 px-2 text-muted-foreground backdrop-blur-sm">Or</span>
             </div>
           </div>
+          
+           <div className="animate-slideUp [animation-delay:700ms]">
+            <Button onClick={handleGoogleSignIn} variant="outline" className="w-full text-md py-6 transition-all transform hover:scale-105 hover:bg-white/10" disabled={isSubmittingEmail || isSubmittingGoogle}>
+              {isSubmittingGoogle ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Image src="/google-logo.svg" alt="Google" width={24} height={24} className="mr-3 bg-white rounded-full p-0.5" data-ai-hint="google logo"/>}
+              Sign In with Google
+            </Button>
+          </div>
 
-          <Button onClick={handleGoogleSignIn} variant="outline" className="w-full text-md py-6" disabled={isSubmittingEmail || isSubmittingGoogle}>
-             {isSubmittingGoogle ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Image src="/google-logo.svg" alt="Google" width={24} height={24} className="mr-3 bg-white rounded-full p-0.5" data-ai-hint="google logo"/>}
-             Sign In with Google
-          </Button>
-
-           {authError && <p className="text-sm text-center text-destructive mt-4">{authError}</p>}
-        </CardContent>
-      </Card>
+          {authError && <p className="text-sm text-center text-destructive pt-2 animate-fadeIn">{authError}</p>}
+        </div>
+      </div>
     </div>
   );
 }
