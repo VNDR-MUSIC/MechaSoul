@@ -118,7 +118,7 @@ export default function Header() {
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent border-l border-border/50">
-                <div className="absolute inset-0 -z-10 bg-gradient-to-br from-primary to-accent opacity-15 backdrop-blur-2xl" />
+                <div className="absolute inset-0 -z-10 bg-gradient-to-br from-primary to-accent opacity-20 backdrop-blur-md" />
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
                    <SheetClose asChild>
                     <Link href="/" className="flex items-center space-x-2">
@@ -175,11 +175,10 @@ export default function Header() {
                                             className="absolute inset-0 z-0 bg-cover bg-center transition-transform duration-300 group-hover:scale-105"
                                             aria-label="Web Series"
                                         />
-                                        <div className="absolute inset-0 bg-black/60 z-0"/>
+                                        <div className="absolute inset-0 bg-black/70 z-0"/>
                                         <div className="relative flex flex-col justify-end h-full p-4 text-white z-10">
                                             <div className="mb-2 text-white/90 group-hover:text-white transition-colors duration-300"><Theater size={24} /></div>
-                                            <h4 className="font-headline text-lg font-semibold text-white">Web Series</h4>
-                                            <p className="text-xs text-white/70 group-hover:text-white/90 transition-colors duration-300">Coming Soon</p>
+                                            <p className="text-xs text-white/70 group-hover:text-white/90 transition-colors duration-300">Explore the Animated Series</p>
                                         </div>
                                     </Link>
                                 </SheetClose>
@@ -226,4 +225,3 @@ export default function Header() {
     </>
   );
 }
-
