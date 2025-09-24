@@ -1,22 +1,27 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useTransition } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { History, Loader2, Video, AlertTriangle, PlayCircle, Bot, User } from 'lucide-react';
+import { History, Loader2, Video, AlertTriangle, PlayCircle, Bot, User, Wand2, Coins, Crown } from 'lucide-react';
 import { db } from '@/lib/firebase';
-import { collection, query, orderBy, limit, onSnapshot, type Timestamp } from 'firebase/firestore';
+import { collection, query, orderBy, limit, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import type { BattleReplay } from '@/lib/types';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import Image from 'next/image';
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
+import { createBattleAnimation } from '@/lib/actions';
+import { logRevenueEvent } from '@/lib/revenue-actions';
 
 const BATTLE_REPLAYS_COLLECTION_NAME = 'mechasoulv1p_db_battle_replays';
 const REPLAYS_LIMIT = 50;
+const ANIMATION_COST = 10; // VSD Lite
 
 const toDate = (ts: any): string | null => {
     if (!ts) return null;
@@ -29,6 +34,11 @@ export default function ReplaysPage() {
   const [replays, setReplays] = useState<BattleReplay[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isAnimating, startAnimationTransition] = useTransition();
+  const [animatingReplayId, setAnimatingReplayId] = useState<string | null>(null);
+
+  const { user, vsdLiteBalance, spendVsdLite } = useAuth();
+  const { toast } = useToast();
 
   useEffect(() => {
     if (!db) {
@@ -63,28 +73,120 @@ export default function ReplaysPage() {
     return () => unsubscribe();
   }, []);
 
-  const StatusBadge = ({ status }: { status: BattleReplay['videoGenerationStatus'] }) => {
-    switch (status) {
-      case 'pending': return <Badge variant="outline" className="text-yellow-400 border-yellow-500/50">Pending</Badge>;
-      case 'processing': return <Badge variant="outline" className="text-blue-400 border-blue-500/50 animate-pulse">Processing</Badge>;
-      case 'complete': return <Badge variant="default" className="bg-green-600/80 hover:bg-green-600 text-white">Complete</Badge>;
-      case 'failed': return <Badge variant="destructive">Failed</Badge>;
-      default: return <Badge variant="secondary">Unknown</Badge>;
+  const handleAnimateBattle = async (replay: BattleReplay) => {
+    if (!user) {
+        toast({ variant: "destructive", title: "Authentication Required", description: "You must be logged in to animate a battle." });
+        return;
+    }
+    if (vsdLiteBalance < ANIMATION_COST) {
+        toast({ variant: "destructive", title: "Insufficient Funds", description: `You need ${ANIMATION_COST} VSD Lite to generate an animation.` });
+        return;
+    }
+    if (!replay.playerMechaImageUrl || !replay.opponentMechaImageUrl) {
+        toast({ variant: "destructive", title: "Missing Assets", description: "Cannot animate this battle as one or both Mecha images are missing." });
+        return;
+    }
+    
+    setAnimatingReplayId(replay.replayId);
+    startAnimationTransition(async () => {
+        try {
+            const spent = await spendVsdLite(ANIMATION_COST);
+            if (!spent) {
+                throw new Error("VSD Lite transaction failed.");
+            }
+            
+            await logRevenueEvent({
+                userId: user.uid,
+                eventType: 'battle_animation',
+                amount: ANIMATION_COST,
+                details: `Replay ID: ${replay.replayId}`,
+            });
+            
+            const replayDocRef = doc(db, BATTLE_REPLAYS_COLLECTION_NAME, replay.replayId);
+            await updateDoc(replayDocRef, { videoGenerationStatus: 'processing', videoGenerationRequested: true });
+
+            toast({ title: "Animation Queued", description: "The AI is now generating your battle video. This may take a minute or two." });
+
+            // This is fire-and-forget on the client. A backend trigger would handle the rest.
+            // For this project, we'll call the server action directly.
+            const result = await createBattleAnimation({
+                playerMechaName: replay.playerMechaName,
+                playerMechaImageUrl: replay.playerMechaImageUrl,
+                opponentMechaName: replay.opponentMechaName,
+                opponentMechaImageUrl: replay.opponentMechaImageUrl,
+                battleResult: replay.result,
+            });
+
+            await updateDoc(replayDocRef, { videoUrl: result.videoUrl, videoGenerationStatus: 'complete' });
+            
+        } catch (err) {
+            console.error("Error generating battle animation:", err);
+            toast({ variant: "destructive", title: "Animation Failed", description: (err as Error).message });
+            const replayDocRef = doc(db, BATTLE_REPLAYS_COLLECTION_NAME, replay.replayId);
+            await updateDoc(replayDocRef, { videoGenerationStatus: 'failed' });
+        } finally {
+            setAnimatingReplayId(null);
+        }
+    });
+  };
+
+  const StatusDisplay = ({ replay }: { replay: BattleReplay }) => {
+    if (replay.videoUrl) {
+      return (
+        <Button asChild variant="outline" size="sm">
+          <a href={replay.videoUrl} target="_blank" rel="noopener noreferrer">
+            <PlayCircle className="mr-2 h-4 w-4"/> Watch
+          </a>
+        </Button>
+      );
+    }
+
+    if (isAnimating && animatingReplayId === replay.replayId) {
+        return <Badge variant="outline" className="text-blue-400 border-blue-500/50 animate-pulse"><Loader2 className="mr-1 h-3 w-3 animate-spin" /> Processing</Badge>;
+    }
+
+    switch (replay.videoGenerationStatus) {
+      case 'processing':
+        return <Badge variant="outline" className="text-blue-400 border-blue-500/50 animate-pulse"><Loader2 className="mr-1 h-3 w-3 animate-spin" /> Processing</Badge>;
+      case 'failed':
+        return <Badge variant="destructive">Failed</Badge>;
+      case 'pending':
+      default:
+        return (
+          <Button onClick={() => handleAnimateBattle(replay)} variant="outline" size="sm" className="text-accent border-accent hover:bg-accent/10 hover:text-accent-foreground">
+             <Wand2 className="mr-2 h-4 w-4" /> Animate ({ANIMATION_COST} <Coins className="mx-1 h-3 w-3"/>)
+          </Button>
+        );
     }
   };
+  
+  const WinnerDisplay = ({ replay }: { replay: BattleReplay }) => {
+    if (replay.result === 'Draw') {
+      return <Badge variant="secondary">Draw</Badge>;
+    }
+    const winnerName = replay.result === 'Victory' ? replay.playerMechaName : replay.opponentMechaName;
+    const isPlayerWinner = replay.result === 'Victory';
+    
+    return (
+        <div className="flex items-center gap-1.5 justify-center">
+            <Crown className={`h-4 w-4 ${isPlayerWinner ? 'text-blue-400' : 'text-red-400'}`} />
+            <span className={`font-semibold truncate ${isPlayerWinner ? 'text-blue-300' : 'text-red-300'}`}>{winnerName}</span>
+        </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
       <PageTitle 
         title="Public Battle Replays"
-        subtitle="Review the outcomes of recent battles across the HyperForge arena."
+        subtitle="Review recent battle outcomes. Pay VSD Lite to generate a cinematic AI animation of the fight."
         icon={<History size={36} />}
       />
 
       <Card>
         <CardHeader>
           <CardTitle>Recent Engagements</CardTitle>
-          <CardDescription>This log shows the most recent battles and their generated video replays (when available).</CardDescription>
+          <CardDescription>This log shows the most recent battles. You can generate a video replay for any battle.</CardDescription>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -106,8 +208,8 @@ export default function ReplaysPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Combatants</TableHead>
-                  <TableHead className="text-center">Result</TableHead>
-                  <TableHead className="text-center hidden md:table-cell">Video Status</TableHead>
+                  <TableHead className="text-center">Winner</TableHead>
+                  <TableHead className="text-center hidden md:table-cell">Animation</TableHead>
                   <TableHead className="text-right">Date</TableHead>
                 </TableRow>
               </TableHeader>
@@ -115,37 +217,27 @@ export default function ReplaysPage() {
                 {replays.map(replay => (
                   <TableRow key={replay.replayId}>
                     <TableCell>
-                      <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-2 sm:gap-4">
                         <div className="flex items-center gap-2">
-                           <div className="relative w-10 h-12 rounded-md overflow-hidden border border-blue-500/50">
+                           <div className="relative w-10 h-12 rounded-md overflow-hidden border border-blue-500/50 flex-shrink-0">
                                 {replay.playerMechaImageUrl ? <Image src={replay.playerMechaImageUrl} alt={replay.playerMechaName} fill style={{objectFit:"cover"}} sizes="40px" /> : <ImagePlaceholder iconType="bot" />}
                             </div>
-                           <span className="font-medium text-blue-300">{replay.playerMechaName}</span>
+                           <span className="font-medium text-blue-300 hidden sm:inline truncate max-w-[150px]">{replay.playerMechaName}</span>
                         </div>
-                        <span className="text-muted-foreground font-bold">vs</span>
+                        <span className="text-muted-foreground font-bold text-xs">vs</span>
                          <div className="flex items-center gap-2">
-                           <span className="font-medium text-red-300">{replay.opponentMechaName}</span>
-                           <div className="relative w-10 h-12 rounded-md overflow-hidden border border-red-500/50">
+                           <span className="font-medium text-red-300 hidden sm:inline truncate max-w-[150px]">{replay.opponentMechaName}</span>
+                           <div className="relative w-10 h-12 rounded-md overflow-hidden border border-red-500/50 flex-shrink-0">
                                 {replay.opponentMechaImageUrl ? <Image src={replay.opponentMechaImageUrl} alt={replay.opponentMechaName} fill style={{objectFit:"cover"}} sizes="40px" /> : <ImagePlaceholder iconType="bot" />}
                             </div>
                         </div>
                       </div>
                     </TableCell>
                     <TableCell className="text-center">
-                        <Badge variant={replay.result === 'Victory' ? 'default' : replay.result === 'Defeat' ? 'destructive' : 'secondary'} className={replay.result === 'Victory' ? 'bg-green-600' : ''}>
-                          {replay.result}
-                        </Badge>
+                        <WinnerDisplay replay={replay} />
                     </TableCell>
                      <TableCell className="text-center hidden md:table-cell">
-                        {replay.videoUrl ? (
-                            <Button asChild variant="outline" size="sm">
-                                <a href={replay.videoUrl} target="_blank" rel="noopener noreferrer">
-                                    <PlayCircle className="mr-2 h-4 w-4"/> Watch
-                                </a>
-                            </Button>
-                        ) : (
-                            <StatusBadge status={replay.videoGenerationStatus} />
-                        )}
+                        <StatusDisplay replay={replay} />
                     </TableCell>
                     <TableCell className="text-right text-muted-foreground text-xs">
                         {replay.battleTimestamp ? formatDistanceToNow(parseISO(replay.battleTimestamp as string), { addSuffix: true }) : 'N/A'}
@@ -160,3 +252,4 @@ export default function ReplaysPage() {
     </div>
   );
 }
+

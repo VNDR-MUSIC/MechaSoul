@@ -12,7 +12,7 @@ export const PilotSexEnumSchema = z.enum(['Male', 'Female', 'Non-binary', 'Unspe
 export type StatBoostType = 'Power' | 'Armor' | 'Speed' | 'SyncRate' | 'Luck' | 'None';
 export const StatBoostTypeEnumSchema = z.enum(['Power', 'Armor', 'Speed', 'SyncRate', 'Luck', 'None']);
 
-export type RevenueEventType = 'custom_forge' | 'random_forge' | 'custom_pilot' | 'random_pilot' | 'nft_mint' | 'pick_a_fight' | 'vsd_purchase' | 'scrap_mecha';
+export type RevenueEventType = 'custom_forge' | 'random_forge' | 'custom_pilot' | 'random_pilot' | 'nft_mint' | 'pick_a_fight' | 'vsd_purchase' | 'scrap_mecha' | 'battle_animation';
 
 export type UserAccountStatus = 'active' | 'suspended';
 
@@ -85,10 +85,11 @@ export interface BattleReplay {
     opponentMechaName: string;
     opponentMechaImageUrl?: string | null;
     result: 'Victory' | 'Defeat' | 'Draw';
-    battleTimestamp: FieldValue;
+    battleTimestamp: FieldValue | string;
     videoUrl?: string | null;
     videoGenerationStatus: 'pending' | 'processing' | 'complete' | 'failed';
     userId: string;
+    videoGenerationRequested?: boolean; // To track if payment has been made
 }
 
 export interface MechaStats {
@@ -316,6 +317,20 @@ export const GenerateVideoOutputSchema = z.object({
 });
 export type GenerateVideoOutput = z.infer<typeof GenerateVideoOutputSchema>;
 
+export const BattleAnimationInputSchema = z.object({
+    playerMechaName: z.string(),
+    playerMechaImageUrl: z.string().url(),
+    opponentMechaName: z.string(),
+    opponentMechaImageUrl: z.string().url(),
+    battleResult: z.enum(['Victory', 'Defeat', 'Draw']),
+});
+export type BattleAnimationInput = z.infer<typeof BattleAnimationInputSchema>;
+
+export const BattleAnimationOutputSchema = z.object({
+  videoUrl: z.string().url().describe('Public URL of the generated battle animation in Firebase Storage.'),
+});
+export type BattleAnimationOutput = z.infer<typeof BattleAnimationOutputSchema>;
+
 export const GenerateImageInputSchema = z.object({
   prompt: z.string().describe('A descriptive prompt for the image generation model.'),
 });
@@ -352,3 +367,5 @@ export interface ThemeSettings {
   backgroundVideoUrl: string;
   chatbotVideoUrl: string;
 }
+
+```

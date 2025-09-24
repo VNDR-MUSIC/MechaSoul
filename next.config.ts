@@ -45,6 +45,14 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '2mb', // Default is 1mb, increase for potential media uploads
+      // This is the timeout for server actions. Video generation can be slow.
+      // 120 seconds = 2 minutes. Adjust as needed.
+      serverActionsTimeout: 120,
+    },
+  },
 };
 
 export default nextConfig;

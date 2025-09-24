@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { generateMechaBot } from '@/ai/flows/mecha-soul-bot-design';
@@ -7,6 +8,7 @@ import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-
 import { generateThemeVideo as generateVideoFlow, generateThemeImage as generateImageFlow } from '@/ai/flows/theme-generation-flow';
 import { generateCustomVoiceLines } from '@/ai/flows/custom-voice-lines';
 import { askSymbiFlow } from '@/ai/flows/mecha-soul-chat-flow';
+import { generateBattleAnimation } from '@/ai/flows/battle-animation-flow';
 
 
 import type {
@@ -24,6 +26,8 @@ import type {
     NftAttribute,
     GenerateVideoInput,
     GenerateVideoOutput,
+    BattleAnimationInput,
+    BattleAnimationOutput,
     GenerateImageInput,
     GenerateImageOutput,
     TextToSpeechInput,
@@ -122,6 +126,11 @@ export async function generateThemeImage(input: GenerateImageInput): Promise<Gen
 
 export async function askSymbi(input: AskSymbiInput): Promise<AskSymbiOutput> {
     return askSymbiFlow(input);
+}
+
+export async function createBattleAnimation(input: BattleAnimationInput): Promise<BattleAnimationOutput> {
+    console.log('[ACTION] createBattleAnimation called with:', input);
+    return generateBattleAnimation(input);
 }
 
 
