@@ -267,8 +267,8 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
                         {commonQuestions.map((q) => (
                             <Button 
                                 key={q} 
-                                variant="outline" 
-                                className="w-full justify-start text-left h-auto py-2"
+                                variant="outline"
+                                className="w-full justify-start text-left h-auto py-2 bg-transparent border-border/30 hover:bg-primary/10 hover:border-primary/50"
                                 onClick={() => handlePredefinedQuestionClick(q)}
                                 disabled={isSending}
                             >
