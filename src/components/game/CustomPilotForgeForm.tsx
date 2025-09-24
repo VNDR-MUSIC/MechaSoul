@@ -175,7 +175,12 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
       <CardHeader>
         <CardTitle className="font-headline text-2xl flex items-center"><UserPlus className="mr-2 h-6 w-6 text-accent" />Custom Pilot Design</CardTitle>
         <CardDescription>
-          Provide a detailed profile for the AI to design your unique pilot, including their specialized trait and potential stat boost. Cost: <span className="font-bold text-accent">{CUSTOM_PILOT_COST} VSD Lite</span>.
+          Provide a detailed profile for the AI to design your unique pilot, including their specialized trait and potential stat boost. Cost: 
+          <span className="font-bold text-accent text-lg ml-1 flex items-center gap-1">
+            {CUSTOM_PILOT_COST}
+            <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={20} height={20} className="h-5 w-5 rounded-full" data-ai-hint="token currency"/>
+            VSD Lite
+          </span>.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -261,8 +266,8 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
             ) : (
               <Sparkles className="mr-2 h-6 w-6" />
             )}
-            Design Pilot
-            <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={20} height={20} className="ml-2 h-5 w-5 rounded-full" data-ai-hint="token currency" />
+            Design for {CUSTOM_PILOT_COST}
+            <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="ml-2 h-6 w-6 rounded-full" data-ai-hint="token currency" />
           </Button>
         </form>
       </CardContent>
