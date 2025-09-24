@@ -2,7 +2,7 @@
 "use client";
 
 import Link from 'next/link';
-import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map, Briefcase, Drama, Lightbulb, FlaskConical, Award, Wand2, Settings } from 'lucide-react';
+import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map, Briefcase, Theater, Lightbulb, FlaskConical, Award, Wand2, Settings } from 'lucide-react';
 import WalletConnectButton from '@/components/game/WalletConnectButton';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -43,9 +43,10 @@ const adminNavItems = [
   { href: '/readiness', label: 'Readiness', icon: <Settings className="h-5 w-5" /> },
 ];
 
-const NavLink = ({ href, label, icon }: { href: string; label: string; icon: React.ReactNode }) => (
+const NavLink = ({ href, label, icon, onClick }: { href: string; label: string; icon: React.ReactNode; onClick: () => void; }) => (
     <Link
         href={href}
+        onClick={onClick}
         className="text-lg font-medium transition-colors hover:text-primary flex items-center gap-3 py-2 rounded-md -mx-2 px-2"
     >
         <div className="text-primary">{icon}</div>
@@ -57,6 +58,7 @@ const NavLink = ({ href, label, icon }: { href: string; label: string; icon: Rea
 export default function Header() {
   const { user, vsdLiteBalance } = useAuth();
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
   const isSuperAdmin = user?.email && SUPER_ADMINS.includes(user.email);
 
@@ -90,7 +92,7 @@ export default function Header() {
               <WalletConnectButton />
             </div>
             
-            <Sheet>
+            <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon">
                   <Menu className="h-6 w-6" />
@@ -100,7 +102,7 @@ export default function Header() {
               <SheetContent side="right" className="w-[300px] sm:w-[350px] bg-background p-0 flex flex-col">
                 <SheetHeader className="p-6 border-b">
                   <SheetTitle>
-                     <Link href="/" className="flex items-center space-x-2">
+                     <Link href="/" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center space-x-2">
                         <MechaSoulLogo className="h-8 w-auto text-primary" />
                         <span className="font-headline text-xl font-bold">MechaSoul Forge</span>
                     </Link>
@@ -111,21 +113,21 @@ export default function Header() {
                         <div>
                             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">Gameplay</h3>
                             <div className="flex flex-col space-y-1">
-                                {gameplayNavItems.map(item => <NavLink key={item.label} {...item} />)}
+                                {gameplayNavItems.map(item => <NavLink key={item.label} {...item} onClick={() => setIsMobileMenuOpen(false)} />)}
                             </div>
                         </div>
                          <Separator />
                         <div>
                             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">Universe</h3>
                             <div className="flex flex-col space-y-1">
-                                {universeNavItems.map(item => <NavLink key={item.label} {...item} />)}
+                                {universeNavItems.map(item => <NavLink key={item.label} {...item} onClick={() => setIsMobileMenuOpen(false)} />)}
                             </div>
                         </div>
                         <Separator />
                         <div>
                              <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">Account</h3>
                             <div className="flex flex-col space-y-1">
-                                {userNavItems.map(item => <NavLink key={item.label} {...item} />)}
+                                {userNavItems.map(item => <NavLink key={item.label} {...item} onClick={() => setIsMobileMenuOpen(false)} />)}
                             </div>
                         </div>
                         
@@ -139,6 +141,7 @@ export default function Header() {
                                         <Link
                                             key={item.label}
                                             href={item.href}
+                                            onClick={() => setIsMobileMenuOpen(false)}
                                             className="text-lg font-medium transition-colors hover:text-destructive text-destructive/80 flex items-center gap-3 py-2 rounded-md -mx-2 px-2"
                                         >
                                             <div className="text-destructive/80">{item.icon}</div>
