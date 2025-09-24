@@ -21,7 +21,7 @@ import { mockSentinels as defaultSentinels } from '@/lib/mockData';
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 import { calculateBoostedStats } from '@/lib/utils';
 import { db } from '@/lib/firebase';
-import { collection, doc, getDoc, updateDoc, arrayUnion, serverTimestamp, getDocs, query, where, orderBy, addDoc, type Timestamp } from 'firebase/firestore';
+import { collection, doc, getDoc, updateDoc, arrayUnion, serverTimestamp, getDocs, query, where, orderBy, addDoc, type Timestamp, getDocsFromCache } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { v4 as uuidv4 } from 'uuid';
@@ -112,13 +112,22 @@ const getAllPilotsFromFirestore = async (): Promise<Pilot[]> => {
     return [];
   }
   try {
-    const pilotsSnapshot = await getDocs(collection(db, PILOT_COLLECTION_NAME));
+    const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME));
+    const pilotsSnapshot = await getDocs(pilotsQuery);
     const pilots = pilotsSnapshot.docs.map(doc => ensurePilotDataIntegrity({id: doc.id, ...doc.data()} as Pilot));
     console.log(`[BATTLE_PAGE_LOG] Fetched ${pilots.length} pilots from Firestore.`);
     return pilots;
   } catch (error) {
     console.error("[BATTLE_PAGE_LOG] Error fetching pilots from Firestore:", error);
-    return [];
+    try {
+        const pilotsSnapshot = await getDocsFromCache(query(collection(db, PILOT_COLLECTION_NAME)));
+        const pilots = pilotsSnapshot.docs.map(doc => ensurePilotDataIntegrity({id: doc.id, ...doc.data()} as Pilot));
+        console.log(`[BATTLE_PAGE_LOG] Fetched ${pilots.length} pilots from Firestore CACHE.`);
+        return pilots;
+    } catch (cacheError) {
+        console.error("[BATTLE_PAGE_LOG] Error fetching pilots from Firestore Cache:", cacheError);
+        return [];
+    }
   }
 };
 

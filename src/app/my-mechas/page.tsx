@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, orderBy, type Timestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, orderBy, type Timestamp, getDocsFromCache } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { useToast } from '@/hooks/use-toast';
@@ -142,7 +142,18 @@ export default function MyMechasPage() {
       
       const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid));
         
-      const querySnapshot = await getDocs(mechasQuery);
+      let querySnapshot;
+      try {
+        querySnapshot = await getDocs(mechasQuery);
+      } catch (e) {
+        if (!isOnline) {
+          console.log("Fetching from cache due to being offline.");
+          querySnapshot = await getDocsFromCache(mechasQuery);
+        } else {
+          throw e;
+        }
+      }
+
       if (!isOnline && querySnapshot.metadata.fromCache) {
           console.log("MyMechasPage: Data served from cache while offline.");
       }
@@ -158,11 +169,12 @@ export default function MyMechasPage() {
       setMyMechas(sortedMechas);
     } catch (error) {
       console.error("Error fetching Mechas from Firestore:", error);
+      toast({ variant: 'destructive', title: 'Load Error', description: 'Could not fetch your Mechas hangar.'});
       setMyMechas([]);
     } finally {
       setIsLoading(false);
     }
-  }, [isClient, user, authLoading, isOnline]);
+  }, [isClient, user, authLoading, isOnline, toast]);
 
   useEffect(() => {
     loadMechas();
