@@ -367,5 +367,3 @@ export interface ThemeSettings {
   backgroundVideoUrl: string;
   chatbotVideoUrl: string;
 }
-
-```
