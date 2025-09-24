@@ -1,12 +1,12 @@
 
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
 import { MechaCard } from '@/components/game/MechaCard';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import type { Mecha, Pilot, MechaStats } from '@/lib/types';
-import { Bot, Info, PlusCircle, Loader2, AlertTriangle, Trash2, LogIn } from 'lucide-react';
+import { Bot, Info, PlusCircle, Loader2, AlertTriangle, Trash2, LogIn, Search, ChevronsUpDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -28,9 +28,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toDate } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
+const MECHA_RARITIES: Mecha['rarity'][] = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"];
 
 const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   if (!rarity) return 50;
@@ -112,6 +115,13 @@ export default function MyMechasPage() {
 
   const [mechaToSell, setMechaToSell] = useState<Mecha | null>(null);
   const [isSellModalOpen, setIsSellModalOpen] = useState(false);
+  
+  // States for filtering and sorting
+  const [searchTerm, setSearchTerm] = useState('');
+  const [rarityFilter, setRarityFilter] = useState('All');
+  const [mintedFilter, setMintedFilter] = useState('All');
+  const [sortBy, setSortBy] = useState('createdAt_desc');
+
 
   useEffect(() => {
     setIsClient(true);
@@ -150,14 +160,8 @@ export default function MyMechasPage() {
       }
 
       const fetchedMechas = querySnapshot.docs.map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }, allPilots));
-      
-      const sortedMechas = fetchedMechas.sort((a, b) => {
-        const dateA = a.createdAt ? new Date(a.createdAt as string).getTime() : 0;
-        const dateB = b.createdAt ? new Date(b.createdAt as string).getTime() : 0;
-        return dateB - dateA;
-      });
+      setMyMechas(fetchedMechas);
 
-      setMyMechas(sortedMechas);
     } catch (error) {
       console.error("Error fetching Mechas from Firestore:", error);
       toast({ variant: 'destructive', title: 'Load Error', description: 'Could not fetch your Mechas hangar.'});
@@ -166,6 +170,41 @@ export default function MyMechasPage() {
       setIsLoading(false);
     }
   }, [isClient, user, authLoading, isOnline, toast]);
+  
+  const filteredAndSortedMechas = useMemo(() => {
+    let result = myMechas;
+
+    if (searchTerm) {
+      result = result.filter(m => m.name.toLowerCase().includes(searchTerm.toLowerCase()));
+    }
+    if (rarityFilter !== 'All') {
+      result = result.filter(m => m.rarity === rarityFilter);
+    }
+    if (mintedFilter !== 'All') {
+      result = result.filter(m => !!m.minted === (mintedFilter === 'Minted'));
+    }
+
+    const [sortKey, sortDir] = sortBy.split('_');
+    result.sort((a, b) => {
+      let valA: any, valB: any;
+
+      if (sortKey === 'createdAt') {
+        valA = a.createdAt ? new Date(a.createdAt as string).getTime() : 0;
+        valB = b.createdAt ? new Date(b.createdAt as string).getTime() : 0;
+      } else if (sortKey === 'rarity') {
+        valA = MECHA_RARITIES.indexOf(a.rarity);
+        valB = MECHA_RARITIES.indexOf(b.rarity);
+      } else {
+        valA = (a as any)[sortKey] || 0;
+        valB = (b as any)[sortKey] || 0;
+      }
+
+      return sortDir === 'desc' ? valB - valA : valA - valB;
+    });
+
+    return result;
+  }, [myMechas, searchTerm, rarityFilter, mintedFilter, sortBy]);
+
 
   useEffect(() => {
     if(!authLoading) {
@@ -284,22 +323,59 @@ export default function MyMechasPage() {
           </AlertDescription>
         </Alert>
       )}
+      
+      <div className="flex flex-col md:flex-row gap-4 p-4 rounded-lg bg-card/50 border border-border/50">
+        <div className="relative flex-grow">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
+          <Input placeholder="Search by name..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="w-full pl-10"/>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full md:w-auto">
+          <Select value={rarityFilter} onValueChange={setRarityFilter}>
+            <SelectTrigger><SelectValue placeholder="Filter by Rarity" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All">All Rarities</SelectItem>
+              {MECHA_RARITIES.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={mintedFilter} onValueChange={setMintedFilter}>
+            <SelectTrigger><SelectValue placeholder="Filter by Mint Status" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All">All Statuses</SelectItem>
+              <SelectItem value="Minted">Minted</SelectItem>
+              <SelectItem value="Not Minted">Not Minted</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={sortBy} onValueChange={setSortBy}>
+            <SelectTrigger><SelectValue placeholder="Sort By" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="createdAt_desc">Newest First</SelectItem>
+              <SelectItem value="marketValue_desc">Highest Value</SelectItem>
+              <SelectItem value="marketValue_asc">Lowest Value</SelectItem>
+              <SelectItem value="rarity_desc">Rarest First</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
 
       {isLoading ? (
          <div className="flex justify-center items-center py-20">
             <Loader2 className="h-12 w-12 animate-spin text-primary" />
          </div>
-      ) : myMechas.length === 0 ? (
+      ) : filteredAndSortedMechas.length === 0 ? (
         <Alert variant="default" className="border-accent/30 bg-accent/10">
           <Info className="h-5 w-5 text-accent" />
-          <AlertTitle className="text-accent">Hangar Empty</AlertTitle>
+          <AlertTitle className="text-accent">{myMechas.length === 0 ? 'Hangar Empty' : 'No Mechas Match Filters'}</AlertTitle>
           <AlertDescription>
-            You don't have any Mechas yet. Visit the <Link href="/forge" className="font-semibold underline hover:text-accent-foreground">Mecha Forge</Link> to create your first bot!
+             {myMechas.length === 0 
+              ? <>You don't have any Mechas yet. Visit the <Link href="/forge" className="font-semibold underline hover:text-accent-foreground">Mecha Forge</Link> to create your first bot!</>
+              : "Try adjusting your search or filter criteria to find what you're looking for."
+            }
           </AlertDescription>
         </Alert>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {myMechas.map((mecha) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+          {filteredAndSortedMechas.map((mecha) => (
             <MechaCard
               key={mecha.id}
               mecha={mecha}

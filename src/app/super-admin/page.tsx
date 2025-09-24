@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
 import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart, BadgePercent, Ban, CheckCircle, Trash, Play, Pause, ShoppingCart, Search, Mail, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -139,14 +139,14 @@ export default function SuperAdminPage() {
   }, [pilotSearch, pilotSpeciesFilter, pilotSexFilter]);
 
 
-  const getIdToken = async (): Promise<string> => {
+  const getIdToken = useCallback(async (): Promise<string> => {
     if (!auth.currentUser) {
         throw new Error('Not authenticated.');
     }
-    return auth.currentUser.getIdToken();
-  }
+    return auth.currentUser.getIdToken(true); // Force refresh token
+  }, []);
 
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
@@ -159,21 +159,24 @@ export default function SuperAdminPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [getIdToken]);
 
   useEffect(() => {
-    if (!authLoading && user) {
+    if (authLoading) {
+      return; // Wait until auth state is resolved
+    }
+    if (user) {
       if (user.email && SUPER_ADMINS.includes(user.email)) {
         fetchDashboardData();
       } else {
         setError('You do not have permission to view this page.');
         setIsLoading(false);
       }
-    } else if (!authLoading && !user) {
+    } else {
       setError('Please sign in to access this page.');
       setIsLoading(false);
     }
-  }, [user, authLoading]);
+  }, [user, authLoading, fetchDashboardData]);
 
   const handleAddVsdLite = async (userId: string) => {
     setTargetUserId(userId);
@@ -321,7 +324,7 @@ export default function SuperAdminPage() {
 
 
 
-  if (isLoading) {
+  if (isLoading || authLoading) {
     return (
       <div className="flex justify-center items-center h-64">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -894,4 +897,3 @@ export default function SuperAdminPage() {
     </TooltipProvider>
   );
 }
-
