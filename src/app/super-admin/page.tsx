@@ -41,7 +41,7 @@ import { Dialog, DialogContent as DialogContentPrimitive } from '@/components/ui
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 
 
-const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com']; 
+const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com', 'studiodala@gmail.com']; 
 const ITEMS_PER_PAGE = 10;
 
 export default function SuperAdminPage() {
@@ -49,7 +49,6 @@ export default function SuperAdminPage() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [authChecked, setAuthChecked] = useState(false);
   
   const [dashboardData, setDashboardData] = useState<{
     users: UserProfileData[];
@@ -145,36 +144,39 @@ export default function SuperAdminPage() {
       setDashboardData(data);
     } catch (err: any) {
       console.error("Failed to fetch admin data:", err);
-      setError(err.message || 'You do not have permission to view this page.');
+      setError(err.message || 'An error occurred while fetching dashboard data.');
     } finally {
       setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    // This effect runs whenever the authentication state changes.
+    // It waits until the auth loading is complete before making any decisions.
     if (authLoading) {
-      return; 
+      return; // Do nothing while auth is still loading
     }
-    if (!authChecked) {
-        if (user) {
-            if (user.email && SUPER_ADMINS.includes(user.email)) {
-                user.getIdToken(true).then(token => {
-                    fetchDashboardData(token);
-                }).catch(err => {
-                    setError('Could not verify admin identity.');
-                    setIsLoading(false);
-                });
-            } else {
-                setError('You do not have permission to view this page.');
-                setIsLoading(false);
-            }
-        } else {
-            setError('Please sign in to access this page.');
-            setIsLoading(false);
-        }
-        setAuthChecked(true);
+    
+    if (user) {
+      // User is logged in, check if they are an admin.
+      if (user.email && SUPER_ADMINS.includes(user.email)) {
+        user.getIdToken(true).then(token => {
+          fetchDashboardData(token);
+        }).catch(err => {
+          setError('Could not verify admin identity. Please try refreshing.');
+          setIsLoading(false);
+        });
+      } else {
+        // User is logged in but not an admin.
+        setError('You do not have permission to view this page.');
+        setIsLoading(false);
+      }
+    } else {
+      // No user is logged in.
+      setError('Please sign in to access the admin dashboard.');
+      setIsLoading(false);
     }
-  }, [user, authLoading, authChecked, fetchDashboardData]);
+  }, [user, authLoading, fetchDashboardData]);
 
   const handleAddVsdLite = async (userId: string) => {
     setTargetUserId(userId);
@@ -901,3 +903,5 @@ export default function SuperAdminPage() {
     </TooltipProvider>
   );
 }
+
+    

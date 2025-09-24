@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Wand2, ShieldCheck } from 'lucide-react'; // For Theme Studio and Admin link
 
-const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com']; 
+const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com', 'studiodala@gmail.com']; 
 
 export default function Footer() {
   const [mechaCount, setMechaCount] = useState<number>(0);
@@ -58,7 +58,11 @@ export default function Footer() {
         return;
     }
     const amountToAdd = user.email && SUPER_ADMINS.includes(user.email) ? 1400 : 100;
-    await addVsdLite(amountToAdd);
+    await addVsdLite(amountToAdd, true); // Add silently
+    toast({
+        title: "Creds Added",
+        description: `You have been credited ${amountToAdd} VSD Lite.`,
+    });
   };
 
   const isSuperAdmin = user?.email && SUPER_ADMINS.includes(user.email);
@@ -144,3 +148,5 @@ export default function Footer() {
     </footer>
   );
 }
+
+    

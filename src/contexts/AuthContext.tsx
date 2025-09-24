@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import type { ReactNode } from 'react';
@@ -275,7 +274,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return <MissingConfigError />;
   }
 
-  if (loading && !user) { // Only show full page loader on initial load without a user
+  if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background text-foreground">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -302,3 +301,5 @@ export function useAuth() {
   }
   return context;
 }
+
+    
