@@ -17,21 +17,13 @@ import { ScrollArea } from '../ui/scroll-area';
 
 const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com', 'studiodala@gmail.com']; 
 
-const MenuCard = ({ href, title, description, icon, className, bgColor, bgImage }: { href: string; title: string; description: string; icon: React.ReactNode; className?: string; bgColor?: string; bgImage?: string; }) => (
+const MenuCard = ({ href, title, description, icon, className, bgColor }: { href: string; title: string; description: string; icon: React.ReactNode; className?: string; bgColor?: string; }) => (
     <SheetClose asChild>
         <Link href={href} className={cn(
             "group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-32 md:h-36",
             className
         )}>
-            {bgImage ? (
-                <div 
-                    style={{ backgroundImage: `url(${bgImage})` }} 
-                    className="absolute inset-0 z-0 bg-cover bg-center transition-transform duration-300 group-hover:scale-105"
-                    aria-label={title}
-                />
-            ) : (
-                <div className={cn("absolute inset-0 transition-colors duration-300", bgColor || 'bg-gradient-to-br from-gray-700 to-gray-900 opacity-80 group-hover:opacity-100')} />
-            )}
+            <div className={cn("absolute inset-0 transition-colors duration-300", bgColor || 'bg-gradient-to-br from-gray-700 to-gray-900 opacity-80 group-hover:opacity-100')} />
             <div className="absolute inset-0 bg-black/50 z-0"/>
             <div className="relative flex flex-col justify-end h-full p-4 text-white z-10">
                 <div className="mb-2 text-white/90 group-hover:text-white transition-colors duration-300">{icon}</div>
@@ -56,7 +48,6 @@ const gameplayNavItems = [
 ];
 
 const universeNavItems = [
-  { href: '/web-series', title: 'Web Series', description: 'Coming Soon.', icon: <Theater size={24} />, className: 'md:col-span-2', bgImage: 'https://i.ibb.co/6rW8V0B/ezgif-1-12b339462d.gif' },
   { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, bgColor: 'bg-gradient-to-br from-neutral-600 to-neutral-800' },
   { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={24} />, bgColor: 'bg-gradient-to-br from-stone-600 to-stone-800' },
 ];
@@ -117,8 +108,8 @@ export default function Header() {
                   <span className="sr-only">Toggle Menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent border-l border-border/50 backdrop-blur-2xl">
-                <div className="absolute inset-0 -z-10 bg-gradient-to-br from-primary/20 via-background to-accent/20 opacity-70" />
+              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent border-l border-border/50">
+                <div className="absolute inset-0 -z-10 bg-gradient-to-br from-primary/20 via-background to-accent/20 opacity-70 backdrop-blur-2xl" />
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
                   <SheetClose asChild>
                     <Link href="/" className="flex items-center space-x-2">
@@ -167,6 +158,25 @@ export default function Header() {
                         <div>
                             <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Universe & Lore</h3>
                              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                <div className="md:col-span-2">
+                                  <div className="text-center mb-2">
+                                      <h4 className="font-headline text-lg font-semibold text-white">Web Series</h4>
+                                      <p className="text-xs text-white/70 group-hover:text-white/90 transition-colors duration-300">Coming Soon</p>
+                                  </div>
+                                   <SheetClose asChild>
+                                        <Link href="/web-series" className="group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-32 md:h-36">
+                                            <div 
+                                                style={{ backgroundImage: `url('https://i.ibb.co/6rW8V0B/ezgif-1-12b339462d.gif')` }} 
+                                                className="absolute inset-0 z-0 bg-cover bg-center transition-transform duration-300 group-hover:scale-105"
+                                                aria-label="Web Series"
+                                            />
+                                            <div className="absolute inset-0 bg-black/50 z-0"/>
+                                            <div className="relative flex flex-col justify-end h-full p-4 text-white z-10">
+                                                <div className="mb-2 text-white/90 group-hover:text-white transition-colors duration-300"><Theater size={24} /></div>
+                                            </div>
+                                        </Link>
+                                    </SheetClose>
+                                </div>
                                 {universeNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
                         </div>
