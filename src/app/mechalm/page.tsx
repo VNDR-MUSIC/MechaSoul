@@ -46,41 +46,41 @@ export default function MechaLMPage() {
                 The main menu, accessible via the hamburger icon in the top-right corner, is your gateway to all features of the MechaSoul universe. Here's a breakdown of each section.
             </p>
             <ul>
-                <li><strong>The Forge:</strong> This is the creation hub. Navigate here to spend VSD Lite on generating new Mechas and recruiting new Pilots.</li>
-                <li><strong>Mecha Hangar:</strong> Go here to view your entire collection of Mechas. From this page, you can select any Mecha to view its detailed stats, assign a pilot, or manage it.</li>
-                <li><strong>Pilot Roster:</strong> Similar to the Hangar, this is where you can view all the Pilots you've recruited.</li>
-                <li><strong>Battle Hub:</strong> The arena for all combat. Visit this page to challenge AI Sentinels or other players' Mechas by scanning their QR code or entering their serial number.</li>
-                <li><strong>Marketplace:</strong> The central trading exchange. Here you can browse all publicly listed Mechas for sale and purchase them using your VSD Lite.</li>
-                <li><strong>P2P Trading:</strong> This page is your hub for direct negotiations. You can create new offers to other players, and view or respond to incoming offers you've received.</li>
-                <li><strong>Championship:</strong> View the global leaderboard, see the top players, and check your own ranking based on the total Mecha market value.</li>
-                <li><strong>Auction House:</strong> A planned feature where the rarest, one-of-a-kind assets will be auctioned off to the highest bidder.</li>
-                <li><strong>Battle Replays:</strong> Review the outcomes of recent battles across the platform and spend VSD Lite to generate a cinematic AI animation of any fight.</li>
-                <li><strong>Web Series:</strong> A sneak peek at the upcoming animated series based on the MechaSoul lore.</li>
-                <li><strong>The Legacy:</strong> Delve into the official story and lore of the HyperForge Protocol, the Johnson Brothers, and the world of MechaSoul.</li>
-                <li><strong>How It Works:</strong> A quick-start guide to the core concepts of the game.</li>
-                <li><strong>MechaLM Bible:</strong> You are here! The all-encompassing guide to every feature.</li>
-                <li><strong>Profile &amp; Data:</strong> Manage your account, link your crypto wallet (for future on-chain features), and export/import your hangar data via QR code.</li>
-                <li><strong>FAQ:</strong> Find answers to frequently asked questions about the game and its mechanics.</li>
-                <li><strong>The Vision:</strong> Read about the educational philosophy and long-term vision behind the MechaSoul project.</li>
+                <li><strong><Link href="/forge" className="hover:text-primary underline">The Forge</Link>:</strong> This is the creation hub. Navigate here to spend VSD Lite on generating new Mechas and recruiting new Pilots.</li>
+                <li><strong><Link href="/my-mechas" className="hover:text-primary underline">Mecha Hangar</Link>:</strong> Go here to view your entire collection of Mechas. From this page, you can select any Mecha to view its detailed stats, assign a pilot, or manage it.</li>
+                <li><strong><Link href="/my-pilots" className="hover:text-primary underline">Pilot Roster</Link>:</strong> Similar to the Hangar, this is where you can view all the Pilots you've recruited.</li>
+                <li><strong><Link href="/battle" className="hover:text-primary underline">Battle Hub</Link>:</strong> The arena for all combat. Visit this page to challenge AI Sentinels or other players' Mechas by scanning their QR code or entering their serial number.</li>
+                <li><strong><Link href="/order" className="hover:text-primary underline">Marketplace</Link>:</strong> The central trading exchange. Here you can browse all publicly listed Mechas for sale and purchase them using your VSD Lite.</li>
+                <li><strong><Link href="/trades" className="hover:text-primary underline">P2P Trading</Link>:</strong> This page is your hub for direct negotiations. You can create new offers to other players, and view or respond to incoming offers you've received.</li>
+                <li><strong><Link href="/championship" className="hover:text-primary underline">Championship</Link>:</strong> View the global leaderboard, see the top players, and check your own ranking based on the total Mecha market value.</li>
+                <li><strong><Link href="/auction" className="hover:text-primary underline">Auction House</Link>:</strong> A planned feature where the rarest, one-of-a-kind assets will be auctioned off to the highest bidder.</li>
+                <li><strong><Link href="/replays" className="hover:text-primary underline">Battle Replays</Link>:</strong> Review the outcomes of recent battles across the platform and spend VSD Lite to generate a cinematic AI animation of any fight.</li>
+                <li><strong><Link href="/web-series" className="hover:text-primary underline">Web Series</Link>:</strong> A sneak peek at the upcoming animated series based on the MechaSoul lore.</li>
+                <li><strong><Link href="/legacy" className="hover:text-primary underline">The Legacy</Link>:</strong> Delve into the official story and lore of the HyperForge Protocol, the Johnson Brothers, and the world of MechaSoul.</li>
+                <li><strong><Link href="/how-it-works" className="hover:text-primary underline">How It Works</Link>:</strong> A quick-start guide to the core concepts of the game.</li>
+                <li><strong><Link href="/mechalm" className="hover:text-primary underline">MechaLM Bible</Link>:</strong> You are here! The all-encompassing guide to every feature.</li>
+                <li><strong><Link href="/profile" className="hover:text-primary underline">Profile &amp; Data</Link>:</strong> Manage your account, link your crypto wallet (for future on-chain features), and export/import your hangar data via QR code.</li>
+                <li><strong><Link href="/faq" className="hover:text-primary underline">FAQ</Link>:</strong> Find answers to frequently asked questions about the game and its mechanics.</li>
+                <li><strong><Link href="/hidden-agenda" className="hover:text-primary underline">The Vision</Link>:</strong> Read about the educational philosophy and long-term vision behind the MechaSoul project.</li>
             </ul>
         </GuideSection>
 
         <GuideSection icon={<Sparkles className="h-6 w-6 text-primary" />} title="The Forge & Hangar: Creation & Management">
             <p>
-                The Forge and Hangar are the heart of your operation, where you create and manage your assets.
+                The <Link href="/forge" className="hover:text-primary underline">Forge</Link> and <Link href="/my-mechas" className="hover:text-primary underline">Hangar</Link> are the heart of your operation, where you create and manage your assets.
             </p>
             <ul>
                 <li><strong>Mecha Forge (Random Generation):</strong> For a cost of <strong className="text-foreground">3 VSD Lite</strong>, the AI will generate a Mecha with completely random attributes, appearance, and backstory.</li>
                 <li><strong>Mecha Forge (Custom Design):</strong> For <strong className="text-foreground">7 VSD Lite</strong>, you provide the AI with a detailed text prompt to create a unique, personalized Mecha.</li>
                 <li><strong>Pilot Recruitment (Random):</strong> For a cost of <strong className="text-foreground">1 VSD Lite</strong>, you can recruit a pilot with a randomly generated backstory, trait, and stat boost.</li>
                 <li><strong>Pilot Recruitment (Custom):</strong> For <strong className="text-foreground">3 VSD Lite</strong>, you can describe your ideal ace, and the AI will create a pilot that fits your vision.</li>
-                <li><strong>Assigning Pilots:</strong> From a Mecha's detail page in your Hangar, you can assign any available pilot. This applies their unique stat boost. Pilots have a 24-hour cooldown after being assigned to a *new* Mecha.</li>
+                <li><strong>Assigning Pilots:</strong> From a Mecha's detail page in your <Link href="/my-mechas" className="hover:text-primary underline">Hangar</Link>, you can assign any available pilot. This applies their unique stat boost. Pilots have a 24-hour cooldown after being assigned to a *new* Mecha.</li>
             </ul>
         </GuideSection>
 
         <GuideSection icon={<Gamepad2 className="h-6 w-6 text-primary" />} title="The Battle Hub: Proving Ground">
             <p>
-                The Battle Hub is where you test your Mecha's might and increase its value. Victories provide the biggest boost to Market Value, but even losses grant a small increase.
+                The <Link href="/battle" className="hover:text-primary underline">Battle Hub</Link> is where you test your Mecha's might and increase its value. Victories provide the biggest boost to Market Value, but even losses grant a small increase.
             </p>
              <ul>
                 <li><strong>HyperForge Sentinels:</strong> These are AI-controlled practice bots. Fighting them is a great way to learn the ropes and does <strong className="text-foreground">not</strong> affect your Mecha's Market Value.</li>
@@ -90,7 +90,7 @@ export default function MechaLMPage() {
 
         <GuideSection icon={<Wrench className="h-6 w-6 text-primary" />} title="The Art of the Hangar: Customization & Economic Strategy">
             <p>
-                Simply owning a Mecha is just the first step. True legends of the HyperForge master the art of enhancing and leveraging their assets. Customization is not just about looks—it's about gaining a competitive edge and participating in the game's vibrant economy.
+                Simply owning a Mecha is just the first step. True legends of the HyperForge master the art of enhancing and leveraging their assets. Customization is not just about looks—it's about gaining a competitive edge and participating in the game's vibrant <Link href="/order" className="hover:text-primary underline">economy</Link>.
             </p>
             <h3 className="font-headline text-2xl text-accent !mt-6">Why Customize?</h3>
             <ul>
@@ -102,21 +102,21 @@ export default function MechaLMPage() {
             <h3 className="font-headline text-2xl text-accent !mt-6">Methods of Enhancement</h3>
             <ul>
                 <li>
-                    <strong>Pilot Assignment:</strong> This is your first and most fundamental customization. Each pilot provides a specific stat boost (e.g., +10 Power, +5 Armor). Assigning a pilot whose boost complements your Mecha's strengths (or covers its weaknesses) is a key strategic decision. Manage assignments from your Mecha's detail page.
+                    <strong>Pilot Assignment:</strong> This is your first and most fundamental customization. Each pilot provides a specific stat boost (e.g., +10 Power, +5 Armor). Assigning a pilot whose boost complements your Mecha's strengths (or covers its weaknesses) is a key strategic decision. Manage assignments from your Mecha's detail page in the <Link href="/my-mechas" className="hover:text-primary underline">Hangar</Link>.
                 </li>
                 <li>
                     <strong>NFT Minting (Premium Customization):</strong> This is how you turn a standard Mecha into a premium, blockchain-ready asset. To do this, a Mecha must be 'Rare' tier or higher. The benefits are significant:
                     <ul>
                         <li><strong className="text-foreground">Permanent Stat Boost:</strong> Minting grants a permanent <strong className="text-foreground">+7 to Power and +7 to Armor</strong>.</li>
-                        <li><strong className="text-foreground">Enables Trading:</strong> Only <strong className="text-foreground">MINTED</strong> Mechas can be sold on the public marketplace or traded for high value. It's the key to unlocking your asset's economic potential.</li>
+                        <li><strong className="text-foreground">Enables Trading:</strong> Only <strong className="text-foreground">MINTED</strong> Mechas can be sold on the public <Link href="/order" className="hover:text-primary underline">Marketplace</Link> or traded for high value. It's the key to unlocking your asset's economic potential.</li>
                     </ul>
                 </li>
             </ul>
             <h3 className="font-headline text-2xl text-accent !mt-6">Economic Pathways: Trading & Selling</h3>
             <ul>
-                <li><strong>Public Marketplace:</strong> Once a Mecha is minted, you can list it on the marketplace for any price you choose. This is the primary way to sell your assets to the entire player base.</li>
-                <li><strong>Peer-to-Peer (P2P) Trading:</strong> For any Mecha (minted or not) that is <strong className="text-foreground">not</strong> currently listed for sale, you can make a direct, private offer to its owner via the 'Make an Offer' button. This allows for complex negotiations involving Mechas and VSD Lite. A 7% platform fee applies to the total value of successful P2P trades.</li>
-                <li><strong>Auction House (Coming Soon):</strong> The most exclusive and rare Mechas, including one-of-a-kind "Founder's Legacy" items, will be sold here. This will be a live bidding environment where the highest bidder wins, representing the pinnacle of Mecha acquisition.</li>
+                <li><strong><Link href="/order" className="hover:text-primary underline">Public Marketplace</Link>:</strong> Once a Mecha is minted, you can list it on the marketplace for any price you choose. This is the primary way to sell your assets to the entire player base.</li>
+                <li><strong><Link href="/trades" className="hover:text-primary underline">Peer-to-Peer (P2P) Trading</Link>:</strong> For any Mecha (minted or not) that is <strong className="text-foreground">not</strong> currently listed for sale, you can make a direct, private offer to its owner via the 'Make an Offer' button. This allows for complex negotiations. A 7% platform fee applies to the total value of successful P2P trades.</li>
+                <li><strong><Link href="/auction" className="hover:text-primary underline">Auction House (Coming Soon)</Link>:</strong> The most exclusive and rare Mechas, including one-of-a-kind "Founder's Legacy" items, will be sold here. This will be a live bidding environment where the highest bidder wins, representing the pinnacle of Mecha acquisition.</li>
             </ul>
         </GuideSection>
         
@@ -126,7 +126,7 @@ export default function MechaLMPage() {
             </p>
              <ul>
                 <li><strong>View Profiles:</strong> Scanning a Mecha's QR code (e.g., from another player's screen) will take you directly to its public profile page.</li>
-                <li><strong>Initiate Challenges:</strong> In the Battle Hub, you can use the scanner to load an opponent instantly by scanning their Mecha's QR code, making it easy to challenge friends or rivals.</li>
+                <li><strong>Initiate Challenges:</strong> In the <Link href="/battle" className="hover:text-primary underline">Battle Hub</Link>, you can use the scanner to load an opponent instantly by scanning their Mecha's QR code, making it easy to challenge friends or rivals.</li>
             </ul>
         </GuideSection>
         
@@ -135,8 +135,8 @@ export default function MechaLMPage() {
                Bring your assets to life with unique audio generated by AI. This feature adds a layer of personality and immersion to your collection.
             </p>
              <ul>
-                <li><strong>Pilot Narratives:</strong> From a pilot's detail page, you can generate a unique, first-person narrative monologue. The AI creates a short speech reflecting the pilot's personality and backstory, then synthesizes it into playable audio with a fitting voice.</li>
-                <li><strong>Mecha SFX:</strong> You can generate a custom sound effect for your Mecha's weapon vocalizations, making each one sound as unique as it looks.</li>
+                <li><strong>Pilot Narratives:</strong> From a pilot's detail page in the <Link href="/my-pilots" className="hover:text-primary underline">Roster</Link>, you can generate a unique, first-person narrative monologue. The AI creates a short speech reflecting the pilot's personality and backstory, then synthesizes it into playable audio with a fitting voice.</li>
+                <li><strong>Mecha SFX:</strong> You can generate a custom sound effect for your Mecha's weapon vocalizations from its detail page in the <Link href="/my-mechas" className="hover:text-primary underline">Hangar</Link>, making each one sound as unique as it looks.</li>
             </ul>
         </GuideSection>
 
@@ -145,8 +145,8 @@ export default function MechaLMPage() {
                 This is your training ground for understanding market dynamics.
             </p>
              <ul>
-                <li><strong>Marketplace:</strong> List any of your <strong className="text-foreground">MINTED</strong> Mechas for sale. You set the price in VSD Lite.</li>
-                <li><strong>Peer-to-Peer (P2P) Trading:</strong> For any Mecha <strong className="text-foreground">not</strong> on the marketplace, you can make a direct offer to its owner. Manage your offers on the 'Trades' page. A <strong className="text-foreground">7%</strong> platform fee is applied to the total VSD value of a successful trade.</li>
+                <li><strong><Link href="/order" className="hover:text-primary underline">Marketplace</Link>:</strong> List any of your <strong className="text-foreground">MINTED</strong> Mechas for sale. You set the price in VSD Lite.</li>
+                <li><strong><Link href="/trades" className="hover:text-primary underline">Peer-to-Peer (P2P) Trading</Link>:</strong> For any Mecha <strong className="text-foreground">not</strong> on the marketplace, you can make a direct offer to its owner. Manage your offers on the <Link href="/trades" className="hover:text-primary underline">'Trades'</Link> page. A <strong className="text-foreground">7%</strong> platform fee is applied to the total VSD value of a successful trade.</li>
             </ul>
         </GuideSection>
 
@@ -155,14 +155,14 @@ export default function MechaLMPage() {
                 Minting simulates turning your in-game Mecha into a unique, verifiable digital asset (an NFT). Only Mechas of 'Rare' or higher tier can be minted.
             </p>
              <ul>
-                <li><strong>Benefits:</strong> Minting provides a permanent stat boost (<strong className="text-foreground">+7 Power, +7 Armor</strong>). More importantly, <strong className="text-foreground">only minted Mechas can be sold on the marketplace.</strong></li>
-                <li><strong>The Process:</strong> Minting costs <strong className="text-foreground">2 VSD Lite</strong>. You must have a crypto wallet linked in your profile.</li>
+                <li><strong>Benefits:</strong> Minting provides a permanent stat boost (<strong className="text-foreground">+7 Power, +7 Armor</strong>). More importantly, <strong className="text-foreground">only minted Mechas can be sold on the <Link href="/order" className="hover:text-primary underline">Marketplace</Link>.</strong></li>
+                <li><strong>The Process:</strong> Minting costs <strong className="text-foreground">2 VSD Lite</strong>. You must have a crypto wallet linked in your <Link href="/profile" className="hover:text-primary underline">profile</Link>.</li>
             </ul>
         </GuideSection>
         
         <GuideSection icon={<Coins className="h-6 w-6 text-primary" />} title="Economy: VSD vs. VSD Lite">
             <p>
-                The game uses a dual-token system to provide a safe and educational economic experience.
+                The game uses a dual-token system to provide a safe and educational economic experience. See the <Link href="/faq" className="hover:text-primary underline">FAQ</Link> for more details.
             </p>
              <ul>
                 <li><strong>VSD Lite:</strong> This is the <strong className="text-foreground">in-game, simulated currency</strong>. You earn it and spend it for all activities inside MechaSoul. It has no real-world value.</li>
@@ -172,7 +172,7 @@ export default function MechaLMPage() {
 
         <GuideSection icon={<Trash2 className="h-6 w-6 text-primary" />} title="Scrapping: Asset Liquidation">
             <p>
-               Don't want a Mecha anymore? You can "scrap" it from its detail page. This action is irreversible. 
+               Don't want a Mecha anymore? You can "scrap" it from its detail page in your <Link href="/my-mechas" className="hover:text-primary underline">Hangar</Link>. This action is irreversible. 
             </p>
              <ul>
                 <li><strong>The Return:</strong> When you scrap a Mecha, you instantly receive <strong className="text-foreground">30%</strong> of its current Market Value in VSD Lite.</li>
@@ -192,7 +192,7 @@ export default function MechaLMPage() {
 
         <GuideSection icon={<Trophy className="h-6 w-6 text-primary" />} title="The Championship: Path to Glory">
             <p>
-               The ultimate goal for competitive players. The Championship leaderboard ranks every player based on the total combined Market Value of all Mechas they own.
+               The ultimate goal for competitive players. The <Link href="/championship" className="hover:text-primary underline">Championship leaderboard</Link> ranks every player based on the total combined Market Value of all Mechas they own.
             </p>
              <ul>
                 <li><strong>Climbing the Ranks:</strong> To rise on the leaderboard, you must increase your collection's total value by winning battles or forging rare Mechas.</li>
@@ -204,3 +204,5 @@ export default function MechaLMPage() {
     </div>
   );
 }
+
+    
