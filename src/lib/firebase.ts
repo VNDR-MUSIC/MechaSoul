@@ -29,49 +29,69 @@ if (missingConfigKeys.length > 0) {
   console.error(errorMessage);
 }
 
-// Singleton initialization for Firebase services
-function initializeFirebaseServices() {
-  const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-  const auth = getAuth(app);
-  const storage = getStorage(app);
-  let db: Firestore | null = null;
-  
-  if (missingConfigKeys.length === 0) {
+let app: FirebaseApp;
+let auth: ReturnType<typeof getAuth>;
+let storage: ReturnType<typeof getStorage>;
+let db: Firestore | null;
+
+if (getApps().length === 0) {
+  if (missingConfigKeys.length > 0) {
+    console.error("Firebase initialization skipped due to missing config.");
+    // Assign null or dummy objects to prevent crashes on import
+    app = {} as FirebaseApp;
+    auth = {} as ReturnType<typeof getAuth>;
+    storage = {} as ReturnType<typeof getStorage>;
+    db = null;
+  } else {
+    app = initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    storage = getStorage(app);
     try {
       db = getFirestore(app);
     } catch (e) {
-      console.error("Could not initialize Firestore. This is often due to missing or incorrect Firebase project configuration.", e);
+      console.error("Could not initialize Firestore.", e);
       db = null;
     }
-  } else {
-    console.error("Firestore initialization skipped due to missing Firebase configuration.");
   }
+} else {
+  app = getApp();
+  auth = getAuth(app);
+  storage = getStorage(app);
+  if (db === undefined) { // Check if db is uninitialized
+    try {
+      db = getFirestore(app);
+    } catch (e) {
+      console.error("Could not get Firestore instance.", e);
+      db = null;
+    }
+  }
+}
+
+// Connect to Emulators in development if not already connected
+if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined' && !(window as any).__firebase_emulators_connected) {
+  console.log('Development mode detected, connecting to Firebase Emulators.');
   
-  // Connect to Emulators in development if not already connected
-  // Use a global flag to ensure this only runs once per client-side session.
-  if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined' && !(window as any).__firebase_emulators_connected) {
-    console.log('Development mode detected, connecting to Firebase Emulators.');
-    
+  try {
     connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
     console.log('Connected to Firebase Auth Emulator.');
-
+    
     if (db) {
       connectFirestoreEmulator(db, 'localhost', 8080);
       console.log('Connected to Firebase Firestore Emulator.');
+    } else {
+      console.error('Firestore object is null, cannot connect to Firestore emulator.');
     }
     
     connectStorageEmulator(storage, 'localhost', 9199);
     console.log('Connected to Firebase Storage Emulator.');
 
     (window as any).__firebase_emulators_connected = true;
+  } catch (error) {
+      console.error("Error connecting to Firebase emulators: ", error);
   }
-  
-  return { app, auth, db, storage };
 }
 
-const { app, auth, db, storage } = initializeFirebaseServices();
 const googleProvider = new GoogleAuthProvider();
-
 
 // Enable offline persistence only on the client-side
 if (typeof window !== 'undefined' && db) {
