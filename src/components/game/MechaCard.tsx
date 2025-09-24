@@ -6,7 +6,7 @@ import type { Mecha } from '@/lib/types';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode, Fingerprint, Eye } from 'lucide-react';
+import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode, Fingerprint, Eye, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ImagePlaceholder } from './ImagePlaceholder';
 import Link from 'next/link';
@@ -16,6 +16,7 @@ import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/comp
 interface MechaCardProps {
   mecha: Mecha;
   onViewDetails?: (mecha: Mecha) => void;
+  onScrap?: (mecha: Mecha) => void;
   className?: string;
 }
 
@@ -58,7 +59,7 @@ const MechaClassTooltip = () => (
 );
 
 
-const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps) => {
+const MechaCardComponent = ({ mecha, onViewDetails, onScrap, className }: MechaCardProps) => {
 
   const holographicStyle = "relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent";
   const isRareOrHigher = ['Rare', 'Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"].includes(mecha.rarity);
@@ -103,6 +104,15 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
     }
   };
 
+  const handleScrap = (e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent card click event when scrap icon is clicked
+    e.preventDefault();
+    if (onScrap) {
+      onScrap(mecha);
+    }
+  };
+
+
   return (
      <TooltipProvider>
     <Card
@@ -115,7 +125,8 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
       )}
     >
       <CardHeader className="p-4">
-        <Link href={`/battle?challengeMechaId=${mecha.id}`} title={`Challenge ${mecha.name} in the Battle Hub`} className="aspect-[3/4] relative rounded-md overflow-hidden mb-3 block">
+        <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-3 block">
+          <Link href={`/battle?challengeMechaId=${mecha.id}`} title={`Challenge ${mecha.name} in the Battle Hub`}>
             {shouldUsePlaceholder ? (
               <ImagePlaceholder iconType="mecha" dataAiHint={aiHint} />
             ) : (
@@ -129,6 +140,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
                 data-ai-hint={aiHint}
               />
             )}
+          </Link>
           <Badge
             className={cn(
               "absolute top-2 right-2 text-xs font-bold",
@@ -137,7 +149,24 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
           >
             {mecha.rarity}
           </Badge>
-        </Link>
+          {onScrap && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="absolute top-1 left-1 h-7 w-7 text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10"
+                  onClick={handleScrap}
+                >
+                  <Trash2 size={16} />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Scrap Mecha</p>
+              </TooltipContent>
+            </Tooltip>
+          )}
+        </div>
         <CardTitle className="font-headline text-xl truncate text-primary group-hover:text-accent transition-colors">
           <Link href={`/mechas/${mecha.id}`} onClick={onViewDetails ? handleViewDetails : undefined}>{mecha.name}</Link>
         </CardTitle>

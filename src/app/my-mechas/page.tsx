@@ -6,7 +6,7 @@ import { PageTitle } from '@/components/game/PageTitle';
 import { MechaCard } from '@/components/game/MechaCard';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import type { Mecha, Pilot, MechaStats } from '@/lib/types';
-import { Bot, Info, PlusCircle, Loader2, AlertTriangle } from 'lucide-react';
+import { Bot, Info, PlusCircle, Loader2, AlertTriangle, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -14,6 +14,18 @@ import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, orderBy, type Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
+import { useToast } from '@/hooks/use-toast';
+import { scrapMecha } from '@/lib/marketplace-actions';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -100,6 +112,11 @@ export default function MyMechasPage() {
   const [isLoading, setIsLoading] = useState(true);
   const { user, loading: authLoading } = useAuth();
   const isOnline = useNetworkStatus();
+  const { toast } = useToast();
+
+  const [mechaToScrap, setMechaToScrap] = useState<Mecha | null>(null);
+  const [isScrapConfirmOpen, setIsScrapConfirmOpen] = useState(false);
+  const [isScrapping, setIsScrapping] = useState(false);
 
   useEffect(() => {
     setIsClient(true);
@@ -164,6 +181,41 @@ export default function MyMechasPage() {
       setMyMechas(prevMechas => prevMechas.map(m => m.id === updatedMechaFromSheet.id ? updatedMechaFromSheet : m));
     }
   };
+
+  const handleScrapClick = (mecha: Mecha) => {
+    if (mecha.isListed) {
+        toast({
+            variant: 'destructive',
+            title: 'Action Not Allowed',
+            description: 'You cannot scrap a Mecha that is currently listed on the marketplace.',
+        });
+        return;
+    }
+    setMechaToScrap(mecha);
+    setIsScrapConfirmOpen(true);
+  };
+
+  const handleConfirmScrap = async () => {
+    if (!mechaToScrap || !user) return;
+
+    setIsScrapping(true);
+    try {
+      const result = await scrapMecha(mechaToScrap.id, user.uid);
+      if (result.success) {
+        toast({ title: "Mecha Scrapped!", description: `You received ${result.vsdGained} VSD Lite.`});
+        setMyMechas(prev => prev.filter(m => m.id !== mechaToScrap.id));
+        setIsScrapConfirmOpen(false);
+        setMechaToScrap(null);
+      } else {
+        throw new Error(result.error || "An unknown error occurred.");
+      }
+    } catch (error) {
+      toast({ variant: 'destructive', title: "Scrapping Failed", description: (error as Error).message });
+    } finally {
+      setIsScrapping(false);
+    }
+  };
+
 
   if (!isClient || authLoading) {
     return (
@@ -237,6 +289,7 @@ export default function MyMechasPage() {
               key={mecha.id}
               mecha={mecha}
               onViewDetails={viewMechaDetails}
+              onScrap={() => handleScrapClick(mecha)}
             />
           ))}
         </div>
@@ -249,6 +302,24 @@ export default function MyMechasPage() {
           onOpenChange={handleSheetOpenChange}
         />
       )}
+
+      <AlertDialog open={isScrapConfirmOpen} onOpenChange={setIsScrapConfirmOpen}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure you want to scrap {mechaToScrap?.name}?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This action cannot be undone. This will permanently delete your Mecha. You will receive 30% of its market value (<span className="font-bold text-foreground">{mechaToScrap ? Math.floor(mechaToScrap.marketValue * 0.3) : 0} VSD Lite</span>) in return.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel disabled={isScrapping}>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleConfirmScrap} disabled={isScrapping} className="bg-destructive hover:bg-destructive/90">
+                    {isScrapping ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                    Confirm Scrap
+                </AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
