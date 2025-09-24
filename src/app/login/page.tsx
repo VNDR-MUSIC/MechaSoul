@@ -140,7 +140,7 @@ export default function LoginPage() {
     <div className="relative flex items-center justify-center min-h-[calc(100vh-200px)] px-4 py-12">
         <div className="absolute inset-0 -z-10">
             <Image 
-                src="https://storage.googleapis.com/vsd-public-bucket/login-bg.png"
+                src="https://adilo.bigcommand.com/fc15064d-6ca6-428c-bbf0-053a4cf2e70a.mp4"
                 alt="Mecha Hangar Background"
                 fill
                 style={{ objectFit: 'cover' }}
@@ -219,5 +219,6 @@ export default function LoginPage() {
     </div>
   );
 }
+    
 
     
