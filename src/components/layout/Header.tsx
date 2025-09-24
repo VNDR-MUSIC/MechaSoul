@@ -122,8 +122,11 @@ export default function Header() {
                    </SheetClose>
                 </SheetHeader>
                 <ScrollArea className="flex-grow">
-                  <div className="flex flex-col items-center justify-center p-4 md:p-6 min-h-full">
+                  <div className="p-4 md:p-6">
                       <div className="w-full max-w-4xl mx-auto space-y-8">
+                         <div className="mb-8 md:hidden">
+                            <WalletConnectButton />
+                         </div>
                          {user && (
                             <div className="mb-8">
                                 <div className="flex items-center justify-between p-3 rounded-md bg-black/30 border border-border/50 max-w-sm mx-auto">
@@ -176,11 +179,6 @@ export default function Header() {
                       </div>
                   </div>
                 </ScrollArea>
-                <div className="p-4 border-t border-white/10 mt-auto flex-shrink-0">
-                  <div className="md:hidden">
-                    <WalletConnectButton />
-                  </div>
-                </div>
               </SheetContent>
             </Sheet>
           </div>
@@ -195,5 +193,3 @@ export default function Header() {
     </>
   );
 }
-
-    
