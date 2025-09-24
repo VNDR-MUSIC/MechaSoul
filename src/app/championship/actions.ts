@@ -52,12 +52,16 @@ export async function getLeaderboardData(): Promise<LeaderboardEntry[]> {
     }
     
     // 3. Fetch user profiles for the user IDs found
-    const profilesSnapshot = await adminDb.collection(USER_PROFILES_COLLECTION).where('uid', 'in', userIds).get();
+    const profileRefs = userIds.map(id => adminDb.collection(USER_PROFILES_COLLECTION).doc(id));
+    const profilesSnapshot = await adminDb.getAll(...profileRefs);
+
     const userProfiles: { [key: string]: UserProfileData } = {};
     profilesSnapshot.forEach(doc => {
-      const data = doc.data() as UserProfileData;
-      // Use the 'uid' field from the document data as the key
-      userProfiles[data.uid] = data; 
+      if (doc.exists) {
+        const data = doc.data() as UserProfileData;
+        // The document ID is the UID
+        userProfiles[doc.id] = data;
+      }
     });
 
     // 4. Create leaderboard entries
