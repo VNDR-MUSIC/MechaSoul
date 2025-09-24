@@ -3,7 +3,7 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { BookOpen, Bot, Sparkles, Gamepad2, CandlestickChart, Handshake, ShieldCheck, Trophy, Trash2, Info, UserPlus, QrCode, Volume2, Coins, Gift, Map } from 'lucide-react';
+import { BookOpen, Bot, Sparkles, Gamepad2, CandlestickChart, Handshake, ShieldCheck, Trophy, Trash2, Info, UserPlus, QrCode, Volume2, Coins, Gift, Map, Wrench } from 'lucide-react';
 import Link from 'next/link';
 
 const GuideSection = ({ icon, title, children }: { icon: React.ReactNode, title: string, children: React.ReactNode }) => (
@@ -52,7 +52,7 @@ export default function MechaLMPage() {
                 <li><strong>Battle Hub:</strong> The arena for all combat. Visit this page to challenge AI Sentinels or other players' Mechas by scanning their QR code or entering their serial number.</li>
                 <li><strong>Marketplace:</strong> The central trading exchange. Here you can browse all publicly listed Mechas for sale and purchase them using your VSD Lite.</li>
                 <li><strong>P2P Trading:</strong> This page is your hub for direct negotiations. You can create new offers to other players, and view or respond to incoming offers you've received.</li>
-                <li><strong>Championship:</strong> View the global leaderboard, see the top players, and check your own ranking based on your total Mecha market value.</li>
+                <li><strong>Championship:</strong> View the global leaderboard, see the top players, and check your own ranking based on the total Mecha market value.</li>
                 <li><strong>Auction House:</strong> A planned feature where the rarest, one-of-a-kind assets will be auctioned off to the highest bidder.</li>
                 <li><strong>Battle Replays:</strong> Review the outcomes of recent battles across the platform and spend VSD Lite to generate a cinematic AI animation of any fight.</li>
                 <li><strong>Web Series:</strong> A sneak peek at the upcoming animated series based on the MechaSoul lore.</li>
@@ -85,6 +85,38 @@ export default function MechaLMPage() {
              <ul>
                 <li><strong>HyperForge Sentinels:</strong> These are AI-controlled practice bots. Fighting them is a great way to learn the ropes and does <strong className="text-foreground">not</strong> affect your Mecha's Market Value.</li>
                 <li><strong>Player Mechas:</strong> Challenge any Mecha in the game by loading their Serial # or by scanning their QR code. Every ranked battle increases your Mecha's Market Value (Victory: <strong className="text-foreground">+10</strong>, Draw: <strong className="text-foreground">+5</strong>, Defeat: <strong className="text-foreground">+2</strong>).</li>
+            </ul>
+        </GuideSection>
+
+        <GuideSection icon={<Wrench className="h-6 w-6 text-primary" />} title="The Art of the Hangar: Customization & Economic Strategy">
+            <p>
+                Simply owning a Mecha is just the first step. True legends of the HyperForge master the art of enhancing and leveraging their assets. Customization is not just about looks—it's about gaining a competitive edge and participating in the game's vibrant economy.
+            </p>
+            <h3 className="font-headline text-2xl text-accent !mt-6">Why Customize?</h3>
+            <ul>
+                <li><strong>Gain a Combat Advantage:</strong> A well-piloted, properly enhanced Mecha will outperform a base model every time.</li>
+                <li><strong>Increase Market Value:</strong> Every enhancement and battle record increases a Mecha's intrinsic worth, making it more valuable on the open market.</li>
+                <li><strong>Unlock Economic Potential:</strong> Only premium, 'Minted' Mechas can be sold, turning your hangar into a source of income.</li>
+                <li><strong>Personal Expression:</strong> A fully customized Mecha, from its AI-generated design to its assigned pilot, is a unique expression of your strategic style.</li>
+            </ul>
+            <h3 className="font-headline text-2xl text-accent !mt-6">Methods of Enhancement</h3>
+            <ul>
+                <li>
+                    <strong>Pilot Assignment:</strong> This is your first and most fundamental customization. Each pilot provides a specific stat boost (e.g., +10 Power, +5 Armor). Assigning a pilot whose boost complements your Mecha's strengths (or covers its weaknesses) is a key strategic decision. Manage assignments from your Mecha's detail page.
+                </li>
+                <li>
+                    <strong>NFT Minting (Premium Customization):</strong> This is how you turn a standard Mecha into a premium, blockchain-ready asset. To do this, a Mecha must be 'Rare' tier or higher. The benefits are significant:
+                    <ul>
+                        <li><strong className="text-foreground">Permanent Stat Boost:</strong> Minting grants a permanent <strong className="text-foreground">+7 to Power and +7 to Armor</strong>.</li>
+                        <li><strong className="text-foreground">Enables Trading:</strong> Only <strong className="text-foreground">MINTED</strong> Mechas can be sold on the public marketplace or traded for high value. It's the key to unlocking your asset's economic potential.</li>
+                    </ul>
+                </li>
+            </ul>
+            <h3 className="font-headline text-2xl text-accent !mt-6">Economic Pathways: Trading & Selling</h3>
+            <ul>
+                <li><strong>Public Marketplace:</strong> Once a Mecha is minted, you can list it on the marketplace for any price you choose. This is the primary way to sell your assets to the entire player base.</li>
+                <li><strong>Peer-to-Peer (P2P) Trading:</strong> For any Mecha (minted or not) that is <strong className="text-foreground">not</strong> currently listed for sale, you can make a direct, private offer to its owner via the 'Make an Offer' button. This allows for complex negotiations involving Mechas and VSD Lite. A 7% platform fee applies to the total value of successful P2P trades.</li>
+                <li><strong>Auction House (Coming Soon):</strong> The most exclusive and rare Mechas, including one-of-a-kind "Founder's Legacy" items, will be sold here. This will be a live bidding environment where the highest bidder wins, representing the pinnacle of Mecha acquisition.</li>
             </ul>
         </GuideSection>
         
