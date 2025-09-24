@@ -10,7 +10,7 @@ import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { Badge } from '@/components/ui/badge';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 
 
 interface OrderBookProps {
@@ -39,26 +39,24 @@ export function OrderBook({ listings, assetPairSymbol, onSelectListing, selected
       >
         <TableCell className="p-1.5 font-medium text-green-400">{listing.price.toFixed(2)}</TableCell>
         <TableCell className="p-1.5 flex items-center gap-2 text-foreground/80">
-           <TooltipProvider>
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <div className="w-8 h-8 rounded-md overflow-hidden flex-shrink-0 relative cursor-pointer">
+            <Dialog>
+                <DialogTrigger asChild>
+                    <div className="w-8 h-8 rounded-md overflow-hidden flex-shrink-0 relative cursor-pointer" onClick={(e) => e.stopPropagation()}>
                         {listing.mechaImageUrl ? 
                         <Image src={listing.mechaImageUrl} alt={listing.mechaName} layout="fill" objectFit="cover" data-ai-hint="mecha" /> :
                         <ImagePlaceholder iconType="mecha" className="w-full h-full" data-ai-hint="mecha" />
                         }
                     </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                    <div className="relative w-40 h-52">
+                </DialogTrigger>
+                <DialogContent className="p-0 border-0 max-w-lg bg-transparent">
+                     <div className="relative aspect-[3/4] w-full">
                         {listing.mechaImageUrl ? 
-                        <Image src={listing.mechaImageUrl} alt={listing.mechaName} layout="fill" objectFit="cover" className="rounded-md" data-ai-hint="mecha" /> :
-                        <ImagePlaceholder iconType="mecha" className="w-full h-full" data-ai-hint="mecha" />
+                        <Image src={listing.mechaImageUrl} alt={listing.mechaName} layout="fill" objectFit="cover" className="rounded-lg" data-ai-hint="mecha" /> :
+                        <ImagePlaceholder iconType="mecha" className="w-full h-full rounded-lg" data-ai-hint="mecha" />
                         }
                     </div>
-                </TooltipContent>
-            </Tooltip>
-           </TooltipProvider>
+                </DialogContent>
+            </Dialog>
            <div className="truncate">
              <p className="truncate font-medium">{listing.mechaName}</p>
              <p className="text-muted-foreground text-[0.65rem] truncate">{listing.mechaCoreClass}</p>
