@@ -20,6 +20,9 @@ import { v4 as uuidv4 } from 'uuid';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '../ui/form';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const CUSTOM_FORGE_COST = 7; // VSD Lite
@@ -27,6 +30,10 @@ const CUSTOM_FORGE_COST = 7; // VSD Lite
 const formSchema = z.object({
   designPrompt: z.string().min(10, "Prompt must be at least 10 characters long.").max(500, "Prompt cannot exceed 500 characters."),
   botName: z.string().optional(),
+  formFactor: z.string().default('Any'),
+  primaryWeapon: z.string().default('Any'),
+  secondaryFeature: z.string().default('Any'),
+  aestheticStyle: z.string().default('GITS Style'),
 });
 
 type ForgeFormValues = z.infer<typeof formSchema>;
@@ -87,6 +94,10 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
     defaultValues: {
       designPrompt: '',
       botName: '',
+      formFactor: 'Any',
+      primaryWeapon: 'Any',
+      secondaryFeature: 'Any',
+      aestheticStyle: 'GITS Style'
     },
   });
 
@@ -108,13 +119,20 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
       try {
         const spent = await spendVsdLite(CUSTOM_FORGE_COST);
         if (!spent) {
-          // spendVsdLite already shows a toast for insufficient funds, but this is a backup.
           setError("Failed to process VSD Lite transaction.");
           return;
         }
 
+        const structuredPrompt = `
+          **Core Request:** ${data.designPrompt}
+          **Form Factor:** ${data.formFactor !== 'Any' ? data.formFactor : 'AI choice'}
+          **Primary Weapon:** ${data.primaryWeapon !== 'Any' ? data.primaryWeapon : 'AI choice'}
+          **Secondary Feature:** ${data.secondaryFeature !== 'Any' ? data.secondaryFeature : 'AI choice'}
+          **Aesthetic Style:** ${data.aestheticStyle}
+        `;
+
         const input: GenerateMechaBotInput = {
-          designPrompt: data.designPrompt,
+          designPrompt: structuredPrompt,
           botName: data.botName || undefined
         };
 
@@ -202,54 +220,154 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <div>
-            <Label htmlFor="botName">Mecha Name (Optional)</Label>
-            <Input
-              id="botName"
-              placeholder="e.g., Azure Dragoon, Obsidian Guard"
-              {...form.register('botName')}
-              disabled={isForging || !user}
-            />
-             <p className="text-xs text-muted-foreground mt-1">If left blank, the AI will generate a name.</p>
-          </div>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <div>
+              <Label htmlFor="botName">Mecha Name (Optional)</Label>
+              <Input
+                id="botName"
+                placeholder="e.g., Azure Dragoon, Obsidian Guard"
+                {...form.register('botName')}
+                disabled={isForging || !user}
+              />
+              <p className="text-xs text-muted-foreground mt-1">If left blank, the AI will generate a name.</p>
+            </div>
 
-          <div>
-            <Label htmlFor="designPrompt" className="text-lg font-medium">Design Prompt</Label>
-            <p className="text-sm text-muted-foreground mb-2">
-              Describe your Mecha's appearance, weaponry, unique features, and style (e.g., "A GITS-style heavy assault Mecha, primarily black with red highlights, equipped with a shoulder-mounted railgun and energy shield.").
-            </p>
-            <Textarea
-              id="designPrompt"
-              placeholder="Enter your detailed Mecha design prompt here..."
-              {...form.register('designPrompt')}
-              className="min-h-[120px] text-base"
-              disabled={isForging || !user}
-            />
-            {form.formState.errors.designPrompt && (
-              <p className="text-sm text-destructive mt-1">{form.formState.errors.designPrompt.message}</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="formFactor"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Form Factor</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger><SelectValue placeholder="Select Form" /></SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="Any">Any (AI's Choice)</SelectItem>
+                        <SelectItem value="Humanoid">Humanoid (Bipedal)</SelectItem>
+                        <SelectItem value="Quadruped">Quadruped (Four-legged)</SelectItem>
+                        <SelectItem value="Vehicular">Vehicular (Tank/Car Base)</SelectItem>
+                        <SelectItem value="Avian">Avian (Bird-like/Flying)</SelectItem>
+                        <SelectItem value="Insectoid">Insectoid</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="primaryWeapon"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Primary Weapon System</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                       <FormControl>
+                        <SelectTrigger><SelectValue placeholder="Select Weapon" /></SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="Any">Any (AI's Choice)</SelectItem>
+                        <SelectItem value="Energy Cannon">Energy Cannon</SelectItem>
+                        <SelectItem value="Blade Weapons">Blade Weapons</SelectItem>
+                        <SelectItem value="Missile Pods">Missile Pods</SelectItem>
+                        <SelectItem value="Railgun">Railgun</SelectItem>
+                        <SelectItem value="Explosives">Explosives Expert</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
+            </div>
+
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                    control={form.control}
+                    name="secondaryFeature"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Special Feature</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger><SelectValue placeholder="Select Feature" /></SelectTrigger>
+                          </FormControl>
+                        <SelectContent>
+                            <SelectItem value="Any">Any (AI's Choice)</SelectItem>
+                            <SelectItem value="Energy Shield">Energy Shield</SelectItem>
+                            <SelectItem value="Stealth System">Stealth System</SelectItem>
+                            <SelectItem value="Repair Drones">Repair Drones</SelectItem>
+                            <SelectItem value="Jump Jets">Jump Jets</SelectItem>
+                        </SelectContent>
+                        </Select>
+                    </FormItem>
+                    )}
+                />
+                 <FormField
+                  control={form.control}
+                  name="aestheticStyle"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Aesthetic Style</FormLabel>
+                       <FormControl>
+                        <RadioGroup
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                          className="flex flex-col space-y-1 mt-2"
+                        >
+                          <FormItem className="flex items-center space-x-3 space-y-0">
+                            <FormControl><RadioGroupItem value="GITS Style" /></FormControl>
+                            <FormLabel className="font-normal">GITS / Cyberpunk</FormLabel>
+                          </FormItem>
+                          <FormItem className="flex items-center space-x-3 space-y-0">
+                             <FormControl><RadioGroupItem value="Sleek & Polished" /></FormControl>
+                            <FormLabel className="font-normal">Sleek & Polished</FormLabel>
+                          </FormItem>
+                          <FormItem className="flex items-center space-x-3 space-y-0">
+                            <FormControl><RadioGroupItem value="Rugged & Battle-Worn" /></FormControl>
+                            <FormLabel className="font-normal">Rugged & Battle-Worn</FormLabel>
+                          </FormItem>
+                        </RadioGroup>
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+            </div>
+
+            <div>
+              <Label htmlFor="designPrompt" className="text-lg font-medium">Core Design Prompt</Label>
+              <p className="text-sm text-muted-foreground mb-2">
+                Add your detailed text prompt here. Mention specific visual details, colors, textures, or any unique ideas not covered by the options above.
+              </p>
+              <Textarea
+                id="designPrompt"
+                placeholder="e.g., A Mecha with polished chrome plating, glowing blue energy conduits, and sponsor decals for 'Trident Corp'."
+                {...form.register('designPrompt')}
+                className="min-h-[120px] text-base"
+                disabled={isForging || !user}
+              />
+              <FormMessage>{form.formState.errors.designPrompt?.message}</FormMessage>
+            </div>
+
+            {error && (
+              <div className="flex items-center gap-2 text-sm text-destructive p-3 bg-destructive/10 rounded-md">
+                <AlertTriangle className="h-5 w-5" />
+                <p>{error}</p>
+              </div>
             )}
-          </div>
+            {!user && (
+              <div className="flex items-center gap-2 text-sm text-orange-500 p-3 bg-orange-500/10 rounded-md border border-orange-500/30">
+                <AlertTriangle className="h-5 w-5" />
+                <p>Please sign in to use the Custom Forge.</p>
+              </div>
+            )}
 
-          {error && (
-            <div className="flex items-center gap-2 text-sm text-destructive p-3 bg-destructive/10 rounded-md">
-              <AlertTriangle className="h-5 w-5" />
-              <p>{error}</p>
-            </div>
-          )}
-           {!user && (
-            <div className="flex items-center gap-2 text-sm text-orange-500 p-3 bg-orange-500/10 rounded-md border border-orange-500/30">
-              <AlertTriangle className="h-5 w-5" />
-              <p>Please sign in to use the Custom Forge.</p>
-            </div>
-          )}
-
-          <Button type="submit" className="w-full text-lg py-6 bg-primary hover:bg-primary/90" disabled={isForging || !user}>
-            <Sparkles className="mr-2 h-6 w-6" />
-            {isForging ? 'Forging in Progress...' : 'Forge Mecha'}
-            <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={20} height={20} className="ml-2 h-5 w-5" data-ai-hint="token currency" />
-          </Button>
-        </form>
+            <Button type="submit" className="w-full text-lg py-6 bg-primary hover:bg-primary/90" disabled={isForging || !user}>
+              <Sparkles className="mr-2 h-6 w-6" />
+              {isForging ? 'Forging in Progress...' : 'Forge Mecha'}
+              <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={20} height={20} className="ml-2 h-5 w-5" data-ai-hint="token currency" />
+            </Button>
+          </form>
+        </Form>
       </CardContent>
     </Card>
   );
