@@ -155,7 +155,7 @@ export default function MyMechasPage() {
       }
 
       if (!isOnline && querySnapshot.metadata.fromCache) {
-          console.log("MyMechasPage: Data served from cache while offline.");
+          toast({ title: 'Offline Mode', description: 'Hangar data is being shown from local cache.' });
       }
 
       const fetchedMechas = querySnapshot.docs.map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }, allPilots));
@@ -287,7 +287,7 @@ export default function MyMechasPage() {
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>You are currently offline</AlertTitle>
           <AlertDescription>
-            The data shown might be outdated. Changes will sync automatically when you reconnect.
+            Hangar data may be loaded from a local cache and might be outdated.
           </AlertDescription>
         </Alert>
       )}
