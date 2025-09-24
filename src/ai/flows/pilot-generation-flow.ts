@@ -23,7 +23,7 @@ const pilotPrompt = ai.definePrompt({
     input: { schema: PilotGenerationInputSchema },
     output: { schema: PilotGenerationOutputSchema.omit({ avatarUrl: true }) }, // Avatar URL handled separately
     prompt: `You are a character designer for the game MechaSoul: HyperForge Protocol.
-Create a unique and compelling pilot character based on the following inputs:
+Create a unique and compelling pilot character based on the following inputs. Use these inputs as inspiration to create an original character, not a direct copy of any existing fictional character.
 
 Species Preference: {{{speciesPreference}}}
 Preferred Sex/Gender: {{{sexPreference}}}

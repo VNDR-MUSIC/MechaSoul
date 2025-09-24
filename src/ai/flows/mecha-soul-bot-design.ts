@@ -51,7 +51,7 @@ const mechaBotDesignPrompt = ai.definePrompt({
   input: { schema: GenerateMechaBotInputSchema },
   output: { schema: GenerateMechaBotOutputSchema.omit({ botImage: true, actionVideoUrl: true }) },
   prompt: `You are a master Mecha designer for the game MechaSoul: HyperForge Protocol.
-Given a design prompt and an optional bot name, generate a compelling Mecha profile.
+Given a design prompt and an optional bot name, generate a compelling Mecha profile. While you can take inspiration from existing famous mecha or anime, do not create a direct copy. The final design must be a unique and original creation.
 
 Design Prompt: {{{designPrompt}}}
 {{#if botName}}Suggested Bot Name: {{{botName}}}{{/if}}
