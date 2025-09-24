@@ -70,11 +70,12 @@ export default function MechaLMPage() {
                 The <Link href="/forge" className="hover:text-primary underline">Forge</Link> and <Link href="/my-mechas" className="hover:text-primary underline">Hangar</Link> are the heart of your operation, where you create and manage your assets.
             </p>
             <ul>
-                <li><strong>Mecha Forge (Random Generation):</strong> For a cost of <strong className="text-foreground">3 VSD Lite</strong>, the AI will generate a Mecha with completely random attributes, appearance, and backstory.</li>
+                <li><strong>Mecha Forge (Random Generation):</strong> For a cost of <strong className="text-foreground">3 VSD Lite</strong>, the AI will generate a Mecha with completely random attributes. The rarity is determined by a weighted probability system to ensure higher tiers are excitingly scarce.</li>
                 <li><strong>Mecha Forge (Custom Design):</strong> For <strong className="text-foreground">7 VSD Lite</strong>, you provide the AI with a detailed text prompt to create a unique, personalized Mecha.</li>
                 <li><strong>Pilot Recruitment (Random):</strong> For a cost of <strong className="text-foreground">1 VSD Lite</strong>, you can recruit a pilot with a randomly generated backstory, trait, and stat boost.</li>
                 <li><strong>Pilot Recruitment (Custom):</strong> For <strong className="text-foreground">3 VSD Lite</strong>, you can describe your ideal ace, and the AI will create a pilot that fits your vision.</li>
                 <li><strong>Assigning Pilots:</strong> From a Mecha's detail page in your <Link href="/my-mechas" className="hover:text-primary underline">Hangar</Link>, you can assign any available pilot. This applies their unique stat boost. Pilots have a 24-hour cooldown after being assigned to a *new* Mecha.</li>
+                 <li><strong>Weighted Rarity Logic:</strong> To keep the discovery process exciting, the rarity of randomly generated Mechas is not purely random. It follows a weighted system to make high-tier Mechas feel truly special. The approximate probabilities are: Common (~65%), Rare (~25%), Epic (~8%), and Legendary (~2%). The system determines the rarity *before* generating the Mecha, then instructs the AI to create a design that fits that rarity level.</li>
             </ul>
         </GuideSection>
 
@@ -115,7 +116,7 @@ export default function MechaLMPage() {
             <h3 className="font-headline text-2xl text-accent !mt-6">Economic Pathways: Trading & Selling</h3>
             <ul>
                 <li><strong><Link href="/order" className="hover:text-primary underline">Public Marketplace</Link>:</strong> Once a Mecha is minted, you can list it on the marketplace for any price you choose. This is the primary way to sell your assets to the entire player base.</li>
-                <li><strong><Link href="/trades" className="hover:text-primary underline">Peer-to-Peer (P2P) Trading</Link>:</strong> For any Mecha (minted or not) that is <strong className="text-foreground">not</strong> currently listed for sale, you can make a direct, private offer to its owner via the 'Make an Offer' button. This allows for complex negotiations. A 7% platform fee applies to the total value of successful P2P trades.</li>
+                <li><strong><Link href="/trades" className="hover:text-primary underline">Peer-to-Peer (P2P) Trading</Link>:</strong> For any Mecha (minted or not) that is <strong className="text-foreground">not</strong> currently listed for sale, you can make a direct, private offer to its owner via the 'Make an Offer' button. You can also build complex trades involving multiple Mechas and VSD from the Trades page. A 7% platform fee applies to the total VSD value of successful P2P trades.</li>
                 <li><strong><Link href="/auction" className="hover:text-primary underline">Auction House (Coming Soon)</Link>:</strong> The most exclusive and rare Mechas, including one-of-a-kind "Founder's Legacy" items, will be sold here. This will be a live bidding environment where the highest bidder wins, representing the pinnacle of Mecha acquisition.</li>
             </ul>
         </GuideSection>
@@ -146,7 +147,7 @@ export default function MechaLMPage() {
             </p>
              <ul>
                 <li><strong><Link href="/order" className="hover:text-primary underline">Marketplace</Link>:</strong> List any of your <strong className="text-foreground">MINTED</strong> Mechas for sale. You set the price in VSD Lite.</li>
-                <li><strong><Link href="/trades" className="hover:text-primary underline">Peer-to-Peer (P2P) Trading</Link>:</strong> For any Mecha <strong className="text-foreground">not</strong> on the marketplace, you can make a direct offer to its owner. Manage your offers on the <Link href="/trades" className="hover:text-primary underline">'Trades'</Link> page. A <strong className="text-foreground">7%</strong> platform fee is applied to the total VSD value of a successful trade.</li>
+                <li><strong><Link href="/trades" className="hover:text-primary underline">Peer-to-Peer (P2P) Trading</Link>:</strong> For any Mecha <strong className="text-foreground">not</strong> on the marketplace, you can make a direct offer to its owner. You can build complex trades involving multiple assets and add a personal note. Manage your offers on the <Link href="/trades" className="hover:text-primary underline">'Trades'</Link> page. A <strong className="text-foreground">7%</strong> platform fee is applied to the total VSD value of a successful trade.</li>
             </ul>
         </GuideSection>
 
@@ -204,5 +205,3 @@ export default function MechaLMPage() {
     </div>
   );
 }
-
-    

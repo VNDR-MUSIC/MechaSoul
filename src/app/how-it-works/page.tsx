@@ -1,7 +1,7 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Info, Sparkles, CandlestickChart, Trophy, ShieldCheck, UserPlus, Gamepad2, QrCode, Trash2, Coins, Handshake } from 'lucide-react';
+import { Info, Sparkles, CandlestickChart, Trophy, ShieldCheck, UserPlus, Gamepad2, QrCode, Trash2, Coins, Handshake, Gift } from 'lucide-react';
 import Image from 'next/image';
 
 const howItWorksItems = [
@@ -39,7 +39,7 @@ const howItWorksItems = [
       value: "item-9",
       icon: <Handshake className="text-accent" />,
       title: "Peer-to-Peer (P2P) Trading",
-      content: "Want to acquire a Mecha that isn't listed for sale? You can make a direct P2P offer to the owner. Navigate to a Mecha's detail page and use the 'Make an Offer' button to propose a price. The owner will be notified and can accept, reject, or ignore your offer. Manage all your trades from the 'Trades' page."
+      content: "Want to acquire a Mecha that isn't listed for sale? You can make a direct P2P offer to the owner. Navigate to the 'Trades' page to create a new offer, selecting assets from both your hangar and theirs. The owner will be notified and can accept, reject, or ignore your offer."
   },
   {
     value: "item-7",
@@ -52,6 +52,12 @@ const howItWorksItems = [
     icon: <Trophy className="text-accent" />,
     title: "Championship & Rankings: Rise to Glory",
     content: "The Championship leaderboard ranks players based on the total 'Market Value' of their entire Mecha collection. Increase your Mechas' value through battle to climb the ranks and become a legend of the HyperForge Protocol."
+  },
+   {
+    value: "item-10",
+    icon: <Gift className="text-accent" />,
+    title: "Daily Bounty: Your Chance for a Jackpot",
+    content: "Once per day, you can spend a small amount of VSD Lite to 'Hunt for a Bounty'. Test your luck for a chance to win a significant VSD Lite prize or even a brand new, randomly generated Mecha for your hangar. It's a daily dose of excitement!"
   },
    {
     value: "item-6",

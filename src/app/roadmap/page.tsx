@@ -2,7 +2,7 @@
 "use client";
 
 import { PageTitle } from '@/components/game/PageTitle';
-import { Map, Milestone, FlaskConical, Users, ShieldCheck, Gamepad2, Handshake, Landmark, Rocket, Award, History, Trophy, Gavel, MessageSquare } from 'lucide-react';
+import { Map, Milestone, FlaskConical, Users, ShieldCheck, Gamepad2, Handshake, Landmark, Rocket, Award, History, Trophy, Gavel, MessageSquare, Gift } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { MechaCard } from '@/components/game/MechaCard';
@@ -32,10 +32,10 @@ const timelineEvents = [
     description: "Expanding the universe and community interaction.",
     features: [
       { name: "The HyperForge Legacy Storyline", status: "complete", icon: Award },
-      { name: "Interactive 'How It Works' Guide", status: "complete", icon: Map },
       { name: "AI Game Master Chatbot (Symbi)", status: "complete", icon: Users },
       { name: "Referral & Reward System", status: "complete", icon: Handshake },
       { name: "Peer-to-Peer Trading System", status: "complete", icon: Handshake },
+      { name: "Daily Bounty System", status: "complete", icon: Gift },
       { name: "Pilot & Mecha Bond System", status: "inprogress", icon: Handshake },
     ],
   },
@@ -45,8 +45,8 @@ const timelineEvents = [
     color: "text-purple-400",
     description: "Introducing real-time interaction and deeper economic systems.",
     features: [
+      { name: "Trade Offer Notes/Messaging", status: "complete", icon: MessageSquare },
       { name: "Auction House (Beta)", status: "planned", icon: Gavel },
-      { name: "Peer-to-Peer Messaging", status: "planned", icon: MessageSquare },
       { name: "Live PvP Battle Hub (POC)", status: "planned", icon: Gamepad2 },
       { name: "On-Chain VSD Token Integration", status: "planned", icon: Landmark },
       { name: "Player-Driven Bounties & Missions", status: "planned", icon: Gamepad2 },

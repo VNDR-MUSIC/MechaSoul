@@ -6,7 +6,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { HelpCircle } from 'lucide-react';
+import { HelpCircle, Gift } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -17,7 +17,7 @@ const faqItems = [
   },
   {
     question: "How do I get a Mecha or Pilot?",
-    answer: "You can acquire both Mechas and Pilots through the Forge. There are two primary methods: 1) Random Generation/Recruitment, where you spend a small amount of VSD Lite to receive an asset with randomly generated traits. 2) Custom Design, where you provide a detailed text prompt to an AI, which then designs a unique Mecha or Pilot based on your description for a higher cost."
+    answer: "You can acquire both Mechas and Pilots through the Forge. There are two primary methods: 1) Random Generation/Recruitment, where you spend a small amount of VSD Lite to receive an asset with randomly generated traits based on weighted probabilities. 2) Custom Design, where you provide a detailed text prompt to an AI, which then designs a unique Mecha or Pilot based on your description for a higher cost."
   },
   {
     question: "What's the difference between VSD and VSD Lite?",
@@ -46,9 +46,17 @@ const faqItems = [
             There are two primary ways to trade:
              <ul className="list-disc list-inside space-y-2 mt-2 pl-2">
                 <li><strong className="text-foreground">Public Marketplace:</strong> You can list any of your MINTED Mechas for sale on the marketplace for a price you set. Go to the Mecha's detail page and select 'Sell on Marketplace'.</li>
-                <li><strong className="text-foreground">Peer-to-Peer (P2P) Offers:</strong> For any Mecha that is NOT currently listed on the marketplace, you can make a direct offer to its owner. View the Mecha's details and use the 'Make an Offer' button. You can manage your incoming and outgoing offers on the <Link href="/trades" className="underline hover:text-primary">Trades</Link> page.</li>
+                <li><strong className="text-foreground">Peer-to-Peer (P2P) Offers:</strong> For any Mecha that is NOT currently listed on the marketplace, you can make a direct offer to its owner. Visit the <Link href="/trades" className="hover:text-primary underline">'Trades'</Link> page to create new offers and manage incoming/outgoing proposals.</li>
             </ul>
         </span>
+    )
+  },
+   {
+    question: "What is the Daily Bounty?",
+    answer: (
+      <span>
+        The Daily Bounty is a feature that rewards regular play. Once every 24 hours, you can spend a small amount of VSD Lite to "Hunt for a Bounty." This gives you a chance to win a variety of prizes, including a large sum of VSD Lite or even a brand new, randomly generated Mecha if you're lucky! You can access it from the main menu button in the header.
+      </span>
     )
   },
   {
