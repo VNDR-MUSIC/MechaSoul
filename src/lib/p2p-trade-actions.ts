@@ -1,52 +1,77 @@
-
 'use server';
 
 import { adminDb } from '@/ai/firebase-admin';
-import type { P2PTrade, Mecha, UserProfileData } from './types';
+import type { P2PTrade, Mecha, Pilot, UserProfileData } from './types';
 import { FieldValue } from 'firebase-admin/firestore';
 import { logRevenueEvent } from './revenue-actions';
 
 const P2P_TRADES_COLLECTION = 'mechasoulv1p_db_p2p_trades';
 const MECHA_COLLECTION = 'mechasoulv1p_db_mechas';
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
-const PLATFORM_FEE_PERCENTAGE = 0.05; // 5%
+const PLATFORM_FEE_PERCENTAGE = 0.07; // 7%
 
 export async function createP2PTradeOffer(
   initiatorId: string,
-  mechaId: string,
-  offerAmount: number
+  receiverId: string,
+  offeredVsd: number,
+  offeredMechaIds: string[],
+  requestedVsd: number,
+  requestedMechaIds: string[]
 ): Promise<{ success: boolean; error?: string }> {
   if (!adminDb) throw new Error('Firestore admin not initialized.');
 
-  const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(mechaId);
-  const initiatorProfileRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(initiatorId);
+  // Basic validation
+  if (initiatorId === receiverId) {
+    return { success: false, error: 'You cannot trade with yourself.' };
+  }
+  if (offeredVsd < 0 || requestedVsd < 0) {
+    return { success: false, error: 'VSD amounts cannot be negative.' };
+  }
+  if (offeredVsd === 0 && requestedVsd === 0 && offeredMechaIds.length === 0 && requestedMechaIds.length === 0) {
+      return { success: false, error: 'Cannot create an empty trade offer.' };
+  }
+
 
   try {
-    const mechaDoc = await mechaRef.get();
-    if (!mechaDoc.exists) {
-      return { success: false, error: 'The Mecha you are trying to trade for does not exist.' };
-    }
-    const mechaData = mechaDoc.data() as Mecha;
+    const initiatorProfileRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(initiatorId);
+    const receiverProfileRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(receiverId);
 
-    if (mechaData.userId === initiatorId) {
-      return { success: false, error: 'You cannot make an offer on your own Mecha.' };
-    }
-    if (mechaData.isListed) {
-        return { success: false, error: 'This Mecha is listed on the public marketplace and cannot be traded directly. Please use the marketplace to purchase it.' };
+    const [initiatorDoc, receiverDoc] = await Promise.all([
+        initiatorProfileRef.get(),
+        receiverProfileRef.get()
+    ]);
+    
+    if (!initiatorDoc.exists) return { success: false, error: 'Your user profile could not be found.' };
+    if (!receiverDoc.exists) return { success: false, error: 'The other player\'s profile could not be found.' };
+    
+    const initiatorData = initiatorDoc.data() as UserProfileData;
+    if (initiatorData.vsdLiteBalance < offeredVsd) {
+        return { success: false, error: 'You do not have enough VSD Lite to make this offer.' };
     }
 
-    const initiatorDoc = await initiatorProfileRef.get();
-    if (!initiatorDoc.exists || (initiatorDoc.data() as UserProfileData).vsdLiteBalance < offerAmount) {
-      return { success: false, error: 'Insufficient VSD Lite balance to make this offer.' };
-    }
+    const fetchMechaDetails = async (mechaIds: string[], expectedOwnerId: string) => {
+        if (mechaIds.length === 0) return [];
+        const mechaRefs = mechaIds.map(id => adminDb.collection(MECHA_COLLECTION).doc(id));
+        const mechaDocs = await adminDb.getAll(...mechaRefs);
+        return mechaDocs.map(doc => {
+            if (!doc.exists) throw new Error(`Mecha with ID ${doc.id} not found.`);
+            const mecha = doc.data() as Mecha;
+            if (mecha.userId !== expectedOwnerId) throw new Error(`Mecha ${mecha.name} is not owned by the correct player.`);
+            if (mecha.isListed) throw new Error(`Mecha ${mecha.name} is listed on the marketplace and cannot be traded directly.`);
+            return { id: doc.id, name: mecha.name, imageUrl: mecha.imageUrl, rarity: mecha.rarity, coreClass: mecha.coreClass };
+        });
+    };
+
+    const offeredMechas = await fetchMechaDetails(offeredMechaIds, initiatorId);
+    const requestedMechas = await fetchMechaDetails(requestedMechaIds, receiverId);
 
     const newTrade: Omit<P2PTrade, 'id' | 'createdAt'> = {
-      mechaId: mechaId,
-      mechaName: mechaData.name,
-      mechaImageUrl: mechaData.imageUrl,
-      initiatorId: initiatorId,
-      sellerId: mechaData.userId!,
-      offerAmount: offerAmount,
+      initiatorId,
+      receiverId,
+      offeredVsd,
+      offeredMechas,
+      requestedVsd,
+      requestedMechas,
       status: 'pending',
     };
 
@@ -67,7 +92,7 @@ export async function getTradesForUser(userId: string): Promise<P2PTrade[]> {
     if (!adminDb) throw new Error('Firestore admin not initialized.');
 
     const initiatedTradesQuery = adminDb.collection(P2P_TRADES_COLLECTION).where('initiatorId', '==', userId);
-    const receivedTradesQuery = adminDb.collection(P2P_TRADES_COLLECTION).where('sellerId', '==', userId);
+    const receivedTradesQuery = adminDb.collection(P2P_TRADES_COLLECTION).where('receiverId', '==', userId);
     
     const [initiatedSnapshot, receivedSnapshot] = await Promise.all([
         initiatedTradesQuery.get(),
@@ -76,17 +101,24 @@ export async function getTradesForUser(userId: string): Promise<P2PTrade[]> {
     
     const tradesMap = new Map<string, P2PTrade>();
     
-    initiatedSnapshot.forEach(doc => {
-        tradesMap.set(doc.id, { id: doc.id, ...doc.data() } as P2PTrade);
-    });
+    const processSnapshot = (snapshot: FirebaseFirestore.QuerySnapshot) => {
+        snapshot.forEach(doc => {
+            const data = doc.data();
+            tradesMap.set(doc.id, {
+                 id: doc.id,
+                 ...data,
+                 // Ensure nested arrays exist
+                 offeredMechas: data.offeredMechas || [],
+                 requestedMechas: data.requestedMechas || [],
+            } as P2PTrade);
+        });
+    };
 
-    receivedSnapshot.forEach(doc => {
-        tradesMap.set(doc.id, { id: doc.id, ...doc.data() } as P2PTrade);
-    });
+    processSnapshot(initiatedSnapshot);
+    processSnapshot(receivedSnapshot);
     
     const trades = Array.from(tradesMap.values());
     
-    // Sort by creation date, newest first
     trades.sort((a, b) => {
         const dateA = (a.createdAt as unknown as FirebaseFirestore.Timestamp)?.toDate() || new Date(0);
         const dateB = (b.createdAt as unknown as FirebaseFirestore.Timestamp)?.toDate() || new Date(0);
@@ -97,7 +129,7 @@ export async function getTradesForUser(userId: string): Promise<P2PTrade[]> {
 }
 
 
-export async function acceptP2PTrade(tradeId: string, sellerId: string): Promise<{ success: boolean, error?: string }> {
+export async function acceptP2PTrade(tradeId: string, acceptingUserId: string): Promise<{ success: boolean, error?: string }> {
     if (!adminDb) throw new Error("Firestore not initialized");
 
     const tradeRef = adminDb.collection(P2P_TRADES_COLLECTION).doc(tradeId);
@@ -108,63 +140,77 @@ export async function acceptP2PTrade(tradeId: string, sellerId: string): Promise
             if (!tradeDoc.exists) throw new Error("Trade offer no longer exists.");
 
             const tradeData = tradeDoc.data() as P2PTrade;
-            if (tradeData.sellerId !== sellerId) throw new Error("You are not authorized to accept this trade.");
+            if (tradeData.receiverId !== acceptingUserId) throw new Error("You are not authorized to accept this trade.");
             if (tradeData.status !== 'pending') throw new Error(`This trade is already ${tradeData.status}.`);
 
-            const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(tradeData.mechaId);
             const initiatorProfileRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(tradeData.initiatorId);
-            const sellerProfileRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(tradeData.sellerId);
+            const receiverProfileRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(tradeData.receiverId);
 
-            const [mechaDoc, initiatorDoc, sellerDoc] = await Promise.all([
-                transaction.get(mechaRef),
+            const [initiatorDoc, receiverDoc] = await Promise.all([
                 transaction.get(initiatorProfileRef),
-                transaction.get(sellerProfileRef)
+                transaction.get(receiverProfileRef)
             ]);
 
-            if (!mechaDoc.exists || mechaDoc.data()?.userId !== sellerId) throw new Error("Mecha is no longer available or ownership has changed.");
-            if (!initiatorDoc.exists || (initiatorDoc.data()?.vsdLiteBalance || 0) < tradeData.offerAmount) throw new Error("Buyer has insufficient funds.");
-            if (!sellerDoc.exists) throw new Error("Seller profile not found.");
-            
-            // Calculate fees and net amounts
-            const platformFee = Math.floor(tradeData.offerAmount * PLATFORM_FEE_PERCENTAGE);
-            const sellerProceeds = tradeData.offerAmount - platformFee;
+            const initiatorData = initiatorDoc.data() as UserProfileData;
+            const receiverData = receiverDoc.data() as UserProfileData;
 
-            // Perform the exchange
-            transaction.update(initiatorProfileRef, { vsdLiteBalance: FieldValue.increment(-tradeData.offerAmount) });
-            transaction.update(sellerProfileRef, { vsdLiteBalance: FieldValue.increment(sellerProceeds) });
-            transaction.update(mechaRef, { userId: tradeData.initiatorId, isListed: false });
+            if (!initiatorDoc.exists || !receiverDoc.exists) throw new Error("One or both user profiles could not be found.");
+            
+            // Verify balances
+            if ((initiatorData.vsdLiteBalance || 0) < tradeData.offeredVsd) throw new Error("Initiator has insufficient funds.");
+            if ((receiverData.vsdLiteBalance || 0) < tradeData.requestedVsd) throw new Error("You have insufficient funds to complete this trade.");
+            
+            // Verify Mecha ownership
+            const verifyOwnership = async (mechaSummaries: P2PTrade['offeredMechas'], expectedOwnerId: string) => {
+                for (const mecha of mechaSummaries) {
+                    const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(mecha.id);
+                    const mechaDoc = await transaction.get(mechaRef);
+                    if (!mechaDoc.exists || mechaDoc.data()?.userId !== expectedOwnerId) {
+                        throw new Error(`Mecha '${mecha.name}' is no longer owned by the correct user.`);
+                    }
+                     if (mechaDoc.data()?.isListed) {
+                        throw new Error(`Mecha '${mecha.name}' is listed on the marketplace and cannot be traded.`);
+                    }
+                }
+            };
+            await verifyOwnership(tradeData.offeredMechas, tradeData.initiatorId);
+            await verifyOwnership(tradeData.requestedMechas, tradeData.receiverId);
+
+
+            // --- Perform the exchange ---
+            
+            const totalVsdExchanged = tradeData.offeredVsd + tradeData.requestedVsd;
+            const platformFee = Math.floor(totalVsdExchanged * PLATFORM_FEE_PERCENTAGE);
+            
+            // VSD transfers
+            transaction.update(initiatorProfileRef, { vsdLiteBalance: FieldValue.increment(tradeData.requestedVsd - tradeData.offeredVsd) });
+            transaction.update(receiverProfileRef, { vsdLiteBalance: FieldValue.increment(tradeData.offeredVsd - tradeData.requestedVsd - platformFee) });
+
+            // Mecha transfers
+            for (const mecha of tradeData.offeredMechas) {
+                transaction.update(adminDb.collection(MECHA_COLLECTION).doc(mecha.id), { userId: tradeData.receiverId });
+            }
+            for (const mecha of tradeData.requestedMechas) {
+                transaction.update(adminDb.collection(MECHA_COLLECTION).doc(mecha.id), { userId: tradeData.initiatorId });
+            }
+            
+            // Finalize trade
             transaction.update(tradeRef, { status: 'completed' });
         });
-
-        // Log revenue events AFTER the transaction succeeds
+        
+        // Log revenue event after successful transaction
         const tradeData = (await tradeRef.get()).data() as P2PTrade;
-        const platformFee = Math.floor(tradeData.offerAmount * PLATFORM_FEE_PERCENTAGE);
-        const sellerProceeds = tradeData.offerAmount - platformFee;
-
-        // Log platform fee (as a positive value for tracking)
-        await logRevenueEvent({
-            userId: 'platform', // Or a dedicated platform UID
-            eventType: 'trade_fee',
-            amount: platformFee,
-            details: `5% fee from P2P trade of Mecha '${tradeData.mechaName}' (ID: ${tradeData.mechaId})`,
-        });
-
-        // Log buyer's expense
-        await logRevenueEvent({
-            userId: tradeData.initiatorId,
-            eventType: 'p2p_trade_purchase',
-            amount: tradeData.offerAmount,
-            details: `Purchased Mecha '${tradeData.mechaName}' from seller ${tradeData.sellerId.substring(0,6)}`,
-        });
-
-        // Log seller's income
-        await logRevenueEvent({
-            userId: tradeData.sellerId,
-            eventType: 'p2p_trade_sale',
-            amount: sellerProceeds,
-            details: `Sold Mecha '${tradeData.mechaName}' to buyer ${tradeData.initiatorId.substring(0,6)}`,
-        });
-
+        const totalVsdExchanged = tradeData.offeredVsd + tradeData.requestedVsd;
+        if (totalVsdExchanged > 0) {
+            const platformFee = Math.floor(totalVsdExchanged * PLATFORM_FEE_PERCENTAGE);
+            await logRevenueEvent({
+                userId: 'platform',
+                eventType: 'trade_fee',
+                amount: platformFee,
+                details: `7% tx fee from P2P trade ID: ${tradeId}`,
+            });
+        }
+        
         return { success: true };
     } catch (error) {
         console.error("Error accepting P2P trade:", error);
@@ -172,7 +218,7 @@ export async function acceptP2PTrade(tradeId: string, sellerId: string): Promise
     }
 }
 
-export async function rejectP2PTrade(tradeId: string, sellerId: string): Promise<{ success: boolean, error?: string }> {
+export async function rejectP2PTrade(tradeId: string, rejectingUserId: string): Promise<{ success: boolean, error?: string }> {
     if (!adminDb) throw new Error("Firestore not initialized");
 
     const tradeRef = adminDb.collection(P2P_TRADES_COLLECTION).doc(tradeId);
@@ -182,7 +228,7 @@ export async function rejectP2PTrade(tradeId: string, sellerId: string): Promise
         if (!tradeDoc.exists) throw new Error("Trade offer no longer exists.");
         const tradeData = tradeDoc.data() as P2PTrade;
 
-        if (tradeData.sellerId !== sellerId) throw new Error("You are not authorized to reject this trade.");
+        if (tradeData.receiverId !== rejectingUserId) throw new Error("You are not authorized to reject this trade.");
         if (tradeData.status !== 'pending') throw new Error(`This trade is already ${tradeData.status}.`);
         
         await tradeRef.update({ status: 'rejected' });

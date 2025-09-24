@@ -1,4 +1,3 @@
-
 import type { Timestamp, FieldValue } from 'firebase/firestore';
 import { z } from 'zod';
 
@@ -197,12 +196,12 @@ export interface MarketplaceListing {
 
 export interface P2PTrade {
   id: string;
-  mechaId: string;
-  mechaName: string;
-  mechaImageUrl?: string | null;
   initiatorId: string;
-  sellerId: string;
-  offerAmount: number;
+  receiverId: string;
+  offeredVsd: number;
+  offeredMechas: { id: string, name: string, imageUrl?: string | null, rarity: Mecha['rarity'], coreClass: string }[];
+  requestedVsd: number;
+  requestedMechas: { id: string, name: string, imageUrl?: string | null, rarity: Mecha['rarity'], coreClass: string }[];
   status: 'pending' | 'completed' | 'rejected' | 'cancelled';
   createdAt: Timestamp | FieldValue | string;
 }
