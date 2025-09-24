@@ -32,7 +32,7 @@ const MenuCard = ({ href, title, description, icon, className, imageUrl, gradien
                     className="z-0 opacity-40 group-hover:opacity-60 transition-opacity duration-300"
                 />
             ) : (
-                 <div className={cn("absolute inset-0 z-0 bg-menu-card-gradient bg-[length:300%_300%] animate-menu-card-gradient", gradient)} />
+                 <div className={cn("absolute inset-0 z-0 bg-gradient-to-br bg-[length:300%_300%]", gradient)} />
             )}
             <div className="absolute inset-0 bg-black/60 group-hover:bg-black/70 transition-colors" />
             <div className="relative flex flex-col justify-end h-full p-4 text-white">

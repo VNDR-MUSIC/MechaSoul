@@ -11,6 +11,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import type { ThemeSettings } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
 import { OnboardingModal } from '@/components/game/OnboardingModal';
+import { WebSeriesTeaserModal } from '@/components/game/WebSeriesTeaserModal';
 
 const defaultVideoUrl = "https://adilo.bigcommand.com/fc15064d-6ca6-428c-bbf0-053a4cf2e70a.mp4";
 
@@ -19,6 +20,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<ThemeSettings | null>(null);
   const [isLoadingTheme, setIsLoadingTheme] = useState(true);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showWebSeriesTeaser, setShowWebSeriesTeaser] = useState(false);
 
   useEffect(() => {
     if (!db) {
@@ -52,11 +54,30 @@ function AppContent({ children }: { children: React.ReactNode }) {
     }
   }, [user, loading]);
 
+  useEffect(() => {
+    const hasSeenTeaser = localStorage.getItem('mechasoul_webseries_teaser_seen');
+    if (hasSeenTeaser !== 'true') {
+        const timer = setTimeout(() => {
+            setShowWebSeriesTeaser(true);
+        }, 20000); // 20 seconds
+
+        return () => clearTimeout(timer);
+    }
+  }, []);
+
+
   const handleOnboardingComplete = (neverShowAgain: boolean) => {
       if (neverShowAgain) {
           localStorage.setItem('mechasoul_onboarding_seen', 'true');
       }
       setShowOnboarding(false);
+  };
+  
+  const handleTeaserClose = (neverShowAgain: boolean) => {
+      if (neverShowAgain) {
+          localStorage.setItem('mechasoul_webseries_teaser_seen', 'true');
+      }
+      setShowWebSeriesTeaser(false);
   };
 
 
@@ -90,6 +111,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
           <Toaster />
           <Chatbot chatbotVideoUrl={theme?.chatbotVideoUrl} />
           {user && <OnboardingModal isOpen={showOnboarding} onOpenChange={setShowOnboarding} onComplete={handleOnboardingComplete} />}
+          <WebSeriesTeaserModal isOpen={showWebSeriesTeaser} onOpenChange={setShowWebSeriesTeaser} onNeverShowAgain={handleTeaserClose} />
         </>
       )}
     </>

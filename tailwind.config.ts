@@ -75,7 +75,6 @@ export default {
       },
       backgroundImage: {
         'menu-gradient': 'linear-gradient(-45deg, hsl(var(--background)), hsl(var(--primary)/0.15), hsl(var(--accent)/0.15), hsl(var(--background)))',
-        'menu-card-gradient': 'linear-gradient(135deg, var(--tw-gradient-stops))',
       },
       textShadow: {
         'glow-white': '0 0 10px rgba(255, 255, 255, 0.7), 0 0 20px rgba(255, 255, 255, 0.5)',
@@ -143,7 +142,7 @@ export default {
   },
   plugins: [
     require('tailwindcss-animate'),
-    function ({ addUtilities }: { addUtilities: any }) {
+    function ({ addUtilities, theme }: { addUtilities: any, theme: any }) {
       const newUtilities = {
         '.text-glow-white': {
           textShadow: '0 0 10px rgba(255, 255, 255, 0.7), 0 0 20px rgba(255, 255, 255, 0.5)',
@@ -151,8 +150,14 @@ export default {
         '.text-glow-white-extreme': {
           textShadow: '0 0 12px rgba(255, 255, 255, 0.9), 0 0 24px rgba(255, 255, 255, 0.7)',
         },
+      };
+
+      const gradients = theme('backgroundImage');
+      if (gradients && gradients['menu-card-gradient']) {
+          delete gradients['menu-card-gradient'];
       }
-      addUtilities(newUtilities, ['responsive', 'hover'])
+      
+      addUtilities(newUtilities, ['responsive', 'hover']);
     },
   ],
 } satisfies Config;
