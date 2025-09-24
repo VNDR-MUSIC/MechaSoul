@@ -26,8 +26,8 @@ const MenuCard = ({ href, title, description, icon, className, bgColor }: { href
             <div className={cn("absolute inset-0 transition-colors duration-300", bgColor || 'bg-black/50')} />
             <div className="relative flex flex-col justify-end h-full p-4 text-white z-10">
                 <div className="mb-2 text-primary group-hover:text-accent transition-colors duration-300">{icon}</div>
-                <h4 className="font-headline text-lg font-semibold">{title}</h4>
-                <p className="text-xs text-white/70 group-hover:text-white/90 transition-colors duration-300">{description}</p>
+                <h4 className="font-headline text-lg font-semibold text-primary">{title}</h4>
+                <p className="text-xs text-accent group-hover:text-white/90 transition-colors duration-300">{description}</p>
             </div>
         </Link>
     </SheetClose>
@@ -107,7 +107,9 @@ export default function Header() {
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent backdrop-blur-xl border-l border-border/50">
-                 <div className="absolute inset-0 bg-gradient-to-br from-primary to-accent opacity-30 -z-10" />
+                <div className="absolute inset-0 -z-10">
+                    <div className="absolute inset-0 bg-gradient-to-br from-primary to-accent opacity-30" />
+                </div>
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
                   <SheetTitle>
                      <Link href="/" className="flex items-center space-x-2">
