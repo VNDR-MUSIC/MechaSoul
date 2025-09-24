@@ -1,7 +1,7 @@
 
-
 'use server';
 
+import '@/ai/firebase-admin'; // Ensure Firebase Admin is initialized
 import { adminDb } from '@/ai/firebase-admin';
 import type { MarketplaceListing, Mecha } from './types';
 import { logRevenueEvent } from './revenue-actions';
