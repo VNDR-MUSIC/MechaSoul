@@ -109,7 +109,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
           <div className="fixed inset-0 bg-black/80 -z-10" />
           <MainLayout className="relative z-0">
              {/* Apply the page transition animation here using the pathname as a key */}
-            <div key={pathname} className="animate-glitch">
+            <div key={pathname} className="animate-page-transition">
               {children}
             </div>
           </MainLayout>

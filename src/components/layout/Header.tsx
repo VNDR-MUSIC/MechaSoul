@@ -17,24 +17,14 @@ import { ScrollArea } from '../ui/scroll-area';
 
 const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com'];
 
-const MenuCard = ({ href, title, description, icon, className, imageUrl }: { href: string; title: string; description: string; icon: React.ReactNode; className?: string; imageUrl?: string }) => (
+const MenuCard = ({ href, title, description, icon, className }: { href: string; title: string; description: string; icon: React.ReactNode; className?: string; }) => (
     <SheetClose asChild>
         <Link href={href} className={cn(
             "group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-36 bg-metallic-silver",
             className
         )}>
-             <div className="absolute inset-0 z-0 bg-black/50" />
-             {imageUrl && (
-                <Image
-                    src={imageUrl}
-                    alt={title}
-                    fill
-                    style={{ objectFit: 'cover' }}
-                    className="z-10 opacity-20 group-hover:opacity-30 transition-opacity duration-300"
-                />
-            )}
-            <div className="absolute inset-0 bg-black/60 group-hover:bg-black/70 transition-colors z-20" />
-            <div className="relative flex flex-col justify-end h-full p-4 text-white z-30">
+            <div className="absolute inset-0 z-10 bg-black/70 group-hover:bg-black/80 transition-colors" />
+            <div className="relative flex flex-col justify-end h-full p-4 text-white z-20">
                 <div className="mb-2 text-primary group-hover:text-accent transition-colors duration-300">{icon}</div>
                 <h4 className="font-headline text-lg font-semibold">{title}</h4>
                 <p className="text-xs text-white/70 group-hover:text-white/90 transition-colors duration-300">{description}</p>
@@ -44,31 +34,31 @@ const MenuCard = ({ href, title, description, icon, className, imageUrl }: { hre
 );
 
 const gameplayNavItems = [
-  { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-forge.png' },
-  { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-hangar.png' },
-  { href: '/my-pilots', title: 'Pilot Roster', description: 'View your recruited pilots.', icon: <UserIcon size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-pilots.png' },
-  { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-battle.png' },
-  { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-market.png' },
-  { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-leaderboard.png' },
-  { href: '/replays', title: 'Battle Replays', description: 'Watch past battles.', icon: <History size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-replays.png' },
+  { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={24} /> },
+  { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={24} />, className: 'md:col-span-2' },
+  { href: '/my-pilots', title: 'Pilot Roster', description: 'View your recruited pilots.', icon: <UserIcon size={24} /> },
+  { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={24} /> },
+  { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={24} /> },
+  { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, className: 'md:col-span-2' },
+  { href: '/replays', title: 'Battle Replays', description: 'Watch past battles.', icon: <History size={24} /> },
 ];
 
 const universeNavItems = [
-  { href: '/web-series', title: 'Web Series', description: 'Coming Soon.', icon: <Theater size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-webseries.png' },
-  { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-how.png' },
-  { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-legacy.png' },
+  { href: '/web-series', title: 'Web Series', description: 'Coming Soon.', icon: <Theater size={24} /> },
+  { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, className: 'md:col-span-2' },
+  { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={24} /> },
 ];
 
 const userNavItems = [
-  { href: '/profile', title: 'Profile & Data', description: 'Manage your account.', icon: <UserIcon size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-profile.png' },
-  { href: '/faq', title: 'FAQ', description: 'Find answers.', icon: <HelpCircle size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-faq.png' },
-  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-vision.png' },
+  { href: '/profile', title: 'Profile & Data', description: 'Manage your account.', icon: <UserIcon size={24} /> },
+  { href: '/faq', title: 'FAQ', description: 'Find answers.', icon: <HelpCircle size={24} /> },
+  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} />, className: 'md:col-span-2' },
 ];
 
 const adminNavItems = [
-  { href: '/super-admin', title: 'Super Admin', description: 'Manage users and platform.', icon: <ShieldCheck size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-admin.png' },
-  { href: '/theme-studio', title: 'Theme Studio', description: 'Customize app visuals.', icon: <Wand2 size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-theme.png' },
-  { href: '/test-generating', title: 'AI Testbed', description: 'Test generation functions.', icon: <FlaskConical size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-testbed.png' },
+  { href: '/super-admin', title: 'Super Admin', description: 'Manage users and platform.', icon: <ShieldCheck size={24} /> },
+  { href: '/theme-studio', title: 'Theme Studio', description: 'Customize app visuals.', icon: <Wand2 size={24} /> },
+  { href: '/test-generating', title: 'AI Testbed', description: 'Test generation functions.', icon: <FlaskConical size={24} />, className: 'md:col-span-2' },
 ];
 
 
@@ -160,13 +150,13 @@ export default function Header() {
                             </div>
                         </div>
                         <div>
-                            <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Universe &amp; Lore</h3>
+                            <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Universe & Lore</h3>
                              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                                 {universeNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
                         </div>
                         <div>
-                            <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Account &amp; Info</h3>
+                            <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Account & Info</h3>
                              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                                 {userNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
