@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -17,7 +16,6 @@ import Image from 'next/image';
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotCard } from '@/components/game/PilotCard';
 import { formatDistanceToNow, parseISO } from 'date-fns';
-import { auth } from '@/lib/firebase'; // Correctly import the central auth instance
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import {
@@ -138,19 +136,10 @@ export default function SuperAdminPage() {
     setPilotCurrentPage(1);
   }, [pilotSearch, pilotSpeciesFilter, pilotSexFilter]);
 
-
-  const getIdToken = useCallback(async (): Promise<string> => {
-    if (!auth.currentUser) {
-        throw new Error('Not authenticated.');
-    }
-    return auth.currentUser.getIdToken(true); // Force refresh token
-  }, []);
-
-  const fetchDashboardData = useCallback(async () => {
+  const fetchDashboardData = useCallback(async (idToken: string) => {
     setIsLoading(true);
     setError(null);
     try {
-      const idToken = await getIdToken();
       const data = await getAdminDashboardData(idToken);
       setDashboardData(data);
     } catch (err: any) {
@@ -159,7 +148,7 @@ export default function SuperAdminPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [getIdToken]);
+  }, []);
 
   useEffect(() => {
     if (authLoading) {
@@ -167,7 +156,12 @@ export default function SuperAdminPage() {
     }
     if (user) {
       if (user.email && SUPER_ADMINS.includes(user.email)) {
-        fetchDashboardData();
+        user.getIdToken(true).then(token => {
+            fetchDashboardData(token);
+        }).catch(err => {
+            setError('Could not verify admin identity.');
+            setIsLoading(false);
+        })
       } else {
         setError('You do not have permission to view this page.');
         setIsLoading(false);
@@ -182,14 +176,15 @@ export default function SuperAdminPage() {
     setTargetUserId(userId);
     setIsSubmittingVsd(true);
     try {
-      const idToken = await getIdToken();
+      if (!user) throw new Error("Not authenticated");
+      const idToken = await user.getIdToken(true);
       const result = await addVsdLiteToUser(idToken, userId, vsdAmount);
       if (result.success) {
         toast({
           title: 'VSD Lite Added',
           description: `Successfully added ${vsdAmount} VSD Lite. New balance: ${result.newBalance}`,
         });
-        fetchDashboardData();
+        if (user) fetchDashboardData(await user.getIdToken(true));
       } else {
         throw new Error(result.message || 'Failed to add VSD Lite.');
       }
@@ -210,14 +205,15 @@ export default function SuperAdminPage() {
     setTargetUserId(userId);
     setIsTogglingStatus(true);
     try {
-        const idToken = await getIdToken();
+        if (!user) throw new Error("Not authenticated");
+        const idToken = await user.getIdToken(true);
         const result = await toggleUserAccountStatus(idToken, userId, newStatus);
         if (result.success) {
             toast({
                 title: 'User Status Updated',
                 description: `User account has been ${newStatus}.`,
             });
-            fetchDashboardData();
+            if (user) fetchDashboardData(await user.getIdToken(true));
         } else {
             throw new Error(result.message || `Failed to update status.`);
         }
@@ -233,11 +229,12 @@ export default function SuperAdminPage() {
       setTargetListingId(listing.listingId);
       setIsTogglingListing(true);
       try {
-        const idToken = await getIdToken();
+        if (!user) throw new Error("Not authenticated");
+        const idToken = await user.getIdToken(true);
         const result = await toggleMarketplaceListingStatus(idToken, listing.listingId, listing.status as MarketplaceListingStatus);
         if (result.success) {
             toast({ title: 'Listing Status Updated', description: `Listing for ${listing.mechaName} has been updated.` });
-            fetchDashboardData();
+            if (user) fetchDashboardData(await user.getIdToken(true));
         } else {
             throw new Error(result.message || 'Failed to update listing status.');
         }
@@ -253,11 +250,12 @@ export default function SuperAdminPage() {
       setTargetListingId(listing.listingId);
       setIsDeletingListing(true);
        try {
-        const idToken = await getIdToken();
+        if (!user) throw new Error("Not authenticated");
+        const idToken = await user.getIdToken(true);
         const result = await deleteMarketplaceListing(idToken, listing.listingId);
         if (result.success) {
             toast({ title: 'Listing Deleted', description: `Listing for ${listing.mechaName} has been permanently removed.` });
-            fetchDashboardData();
+            if (user) fetchDashboardData(await user.getIdToken(true));
         } else {
             throw new Error(result.message || 'Failed to delete listing.');
         }
@@ -273,11 +271,12 @@ export default function SuperAdminPage() {
     setTargetMechaId(mecha.id);
     setIsTogglingMecha(true);
     try {
-        const idToken = await getIdToken();
+        if (!user) throw new Error("Not authenticated");
+        const idToken = await user.getIdToken(true);
         const result = await toggleMechaStatus(idToken, mecha.id, mecha.status);
         if (result.success) {
             toast({ title: 'Mecha Status Updated', description: `Status for ${mecha.name} has been updated.` });
-            fetchDashboardData();
+            if (user) fetchDashboardData(await user.getIdToken(true));
         } else {
             throw new Error(result.message || 'Failed to update Mecha status.');
         }
@@ -293,11 +292,12 @@ export default function SuperAdminPage() {
     setTargetMechaId(mecha.id);
     setIsDeletingMecha(true);
     try {
-        const idToken = await getIdToken();
+        if (!user) throw new Error("Not authenticated");
+        const idToken = await user.getIdToken(true);
         const result = await deleteMecha(idToken, mecha.id);
         if (result.success) {
             toast({ title: 'Mecha Deleted', description: `${mecha.name} has been permanently deleted.` });
-            fetchDashboardData();
+            if (user) fetchDashboardData(await user.getIdToken(true));
         } else {
             throw new Error(result.message || 'Failed to delete Mecha.');
         }
@@ -355,7 +355,7 @@ export default function SuperAdminPage() {
         title="Super Admin Dashboard"
         subtitle="Manage users, platform activity, and administrative access."
         icon={<ShieldCheck size={36} />}
-        actions={<Button onClick={fetchDashboardData} variant="outline" disabled={isLoading}><RefreshCw className="mr-2 h-4 w-4"/> Refresh Data</Button>}
+        actions={<Button onClick={async () => { if(user) fetchDashboardData(await user.getIdToken(true)) }} variant="outline" disabled={isLoading}><RefreshCw className="mr-2 h-4 w-4"/> Refresh Data</Button>}
       />
 
        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
