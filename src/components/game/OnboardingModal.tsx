@@ -36,13 +36,13 @@ const onboardingSteps = [
   },
   {
     icon: <Gamepad2 className="h-10 w-10 text-primary" />,
-    title: "Step 3: The Battle Hub",
-    description: "Increase your Mecha's Market Value by fighting in the Battle Hub. Every battle, win or lose, adds value. Challenge AI Sentinels or other players' Mechas via their QR codes.",
+    title: "Step 3: The Battle Hub & Market Value",
+    description: "Increase your Mecha's Market Value by fighting in the Battle Hub. Every battle, win or lose, adds value. This value is key to your rank and for trading.",
   },
   {
     icon: <CandlestickChart className="h-10 w-10 text-primary" />,
     title: "Step 4: The Marketplace",
-    description: "Ready to trade? First, mint your 'Rare' or higher tier Mechas as simulated NFTs to get a stat boost. Then, list them on the Marketplace or buy powerful new units from other players.",
+    description: "Ready to trade? First, mint your 'Rare' or higher tier Mechas to get a stat boost and make them sellable. Then, list them on the Marketplace or buy powerful new units from other players.",
   },
   {
     icon: <Trophy className="h-10 w-10 text-primary" />,
