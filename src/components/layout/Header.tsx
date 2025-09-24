@@ -123,6 +123,26 @@ export default function Header() {
                       <Button variant="ghost" size="icon"><Menu className="h-6 w-6" /></Button>
                    </SheetClose>
                 </SheetHeader>
+                 {user && (
+                    <div className="p-4 border-b border-white/10 flex-shrink-0">
+                        <div className="flex items-center justify-between p-2 rounded-md bg-black/30 border border-border/50">
+                            <div className="flex items-center space-x-2">
+                                <Image 
+                                    src="https://indiemedia.llc/vsdlogo.jpg" 
+                                    alt="VSD Lite" 
+                                    width={24} 
+                                    height={24} 
+                                    className="rounded-full"
+                                    data-ai-hint="token currency"
+                                />
+                                <span className="text-md font-semibold text-foreground">{vsdLiteBalance.toLocaleString()} VSD Lite</span>
+                            </div>
+                            <Button variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10" onClick={() => setIsPurchaseModalOpen(true)}>
+                              Get More
+                            </Button>
+                        </div>
+                    </div>
+                  )}
                 <ScrollArea className="flex-grow">
                   <div className="flex flex-col items-center justify-center p-4 md:p-6 min-h-full">
                       <div className="w-full max-w-7xl mx-auto space-y-8">
@@ -157,24 +177,6 @@ export default function Header() {
                   </div>
                 </ScrollArea>
                 <div className="p-4 border-t border-white/10 mt-auto flex-shrink-0">
-                  {user && (
-                    <div className="flex items-center justify-between mb-4 p-2 rounded-md bg-black/30 border border-border/50">
-                        <div className="flex items-center space-x-2">
-                            <Image 
-                                src="https://indiemedia.llc/vsdlogo.jpg" 
-                                alt="VSD Lite" 
-                                width={24} 
-                                height={24} 
-                                className="rounded-full"
-                                data-ai-hint="token currency"
-                            />
-                            <span className="text-md font-semibold text-foreground">{vsdLiteBalance.toLocaleString()} VSD Lite</span>
-                        </div>
-                        <Button variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10" onClick={() => setIsPurchaseModalOpen(true)}>
-                          Get More
-                        </Button>
-                    </div>
-                  )}
                   <div className="md:hidden">
                     <WalletConnectButton />
                   </div>
