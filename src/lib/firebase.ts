@@ -34,55 +34,63 @@ let auth: ReturnType<typeof getAuth>;
 let storage: ReturnType<typeof getStorage>;
 let db: Firestore | null;
 
-if (getApps().length === 0) {
-  if (missingConfigKeys.length > 0) {
-    console.error("Firebase initialization skipped due to missing config.");
-    // Assign null or dummy objects to prevent crashes on import
-    app = {} as FirebaseApp;
-    auth = {} as ReturnType<typeof getAuth>;
-    storage = {} as ReturnType<typeof getStorage>;
-    db = null;
+if (typeof window !== 'undefined') {
+  if (getApps().length === 0) {
+    if (missingConfigKeys.length > 0) {
+      console.error("Firebase initialization skipped due to missing config.");
+      app = {} as FirebaseApp;
+      auth = {} as ReturnType<typeof getAuth>;
+      storage = {} as ReturnType<typeof getStorage>;
+      db = null;
+    } else {
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      storage = getStorage(app);
+      try {
+        db = getFirestore(app);
+        enableIndexedDbPersistence(db).catch((err) => {
+          if (err.code === 'failed-precondition') {
+            console.warn('Firestore Persistence failed: Multiple tabs open.');
+          } else if (err.code === 'unimplemented') {
+            console.warn('Firestore Persistence failed: Browser does not support persistence.');
+          }
+        });
+      } catch (e) {
+        console.error("Could not initialize Firestore.", e);
+        db = null;
+      }
+    }
   } else {
-    app = initializeApp(firebaseConfig);
+    app = getApp();
     auth = getAuth(app);
     storage = getStorage(app);
-    try {
-      db = getFirestore(app);
-    } catch (e) {
-      console.error("Could not initialize Firestore.", e);
-      db = null;
-    }
+    db = getFirestore(app);
   }
 } else {
-  app = getApp();
+  // Server-side initialization
+  app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
   auth = getAuth(app);
   storage = getStorage(app);
-  if (db === undefined) { // Check if db is uninitialized
-    try {
-      db = getFirestore(app);
-    } catch (e) {
-      console.error("Could not get Firestore instance.", e);
-      db = null;
-    }
-  }
+  db = getFirestore(app);
 }
 
+
 // Connect to Emulators in development if not already connected
-if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined' && !(window as any).__firebase_emulators_connected) {
+if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development' && !(window as any).__firebase_emulators_connected) {
   console.log('Development mode detected, connecting to Firebase Emulators.');
   
   try {
-    connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
+    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
     console.log('Connected to Firebase Auth Emulator.');
     
     if (db) {
-      connectFirestoreEmulator(db, 'localhost', 8080);
+      connectFirestoreEmulator(db, '127.0.0.1', 8080);
       console.log('Connected to Firebase Firestore Emulator.');
     } else {
       console.error('Firestore object is null, cannot connect to Firestore emulator.');
     }
     
-    connectStorageEmulator(storage, 'localhost', 9199);
+    connectStorageEmulator(storage, '127.0.0.1', 9199);
     console.log('Connected to Firebase Storage Emulator.');
 
     (window as any).__firebase_emulators_connected = true;
@@ -92,17 +100,5 @@ if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined' && !
 }
 
 const googleProvider = new GoogleAuthProvider();
-
-// Enable offline persistence only on the client-side
-if (typeof window !== 'undefined' && db) {
-  enableIndexedDbPersistence(db).catch((err) => {
-    if (err.code === 'failed-precondition') {
-      console.warn('Firestore Persistence failed: Multiple tabs open. Offline persistence can only be enabled in one tab at a time.');
-    } else if (err.code === 'unimplemented') {
-      console.warn('Firestore Persistence failed: The current browser does not support all of the features required to enable persistence.');
-    }
-  });
-}
-
 
 export { app, auth, storage, googleProvider, db };
