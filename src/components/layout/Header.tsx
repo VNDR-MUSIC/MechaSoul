@@ -57,6 +57,7 @@ const gameplayNavItems = [
 
 const universeNavItems = [
   { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-legacy.png' },
+  { href: '/web-series', title: 'Web Series', description: 'Coming Soon.', icon: <Theater size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-webseries.png' },
   { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-how.png' },
   { href: '/roadmap', title: 'Roadmap', description: 'See our future plans.', icon: <Map size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-roadmap.png' },
 ];
