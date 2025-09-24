@@ -70,7 +70,7 @@ export default function Footer() {
             <p className="text-sm leading-loose text-muted-foreground">
             Built by{' '}
             <a
-                href="https://img.gg" 
+                href="https://indiemedia.llc" 
                 target="_blank"
                 rel="noreferrer"
                 className="font-medium underline underline-offset-4 hover:text-primary"
