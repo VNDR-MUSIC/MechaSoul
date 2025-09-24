@@ -1,7 +1,7 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Info, Sparkles, CandlestickChart, Trophy, ShieldCheck, UserPlus, Bot as BotIcon, Gamepad2, QrCode } from 'lucide-react';
+import { Info, Sparkles, CandlestickChart, Trophy, ShieldCheck, UserPlus, Bot as BotIcon, Gamepad2, QrCode, Trash2 } from 'lucide-react';
 import Image from 'next/image'; 
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 
@@ -83,16 +83,15 @@ export default function HowItWorksPage() {
 
         <Card className="bg-card/80 backdrop-blur-md">
           <CardHeader>
-            <CardTitle className="font-headline text-2xl flex items-center gap-2"><CandlestickChart className="text-accent" />Trading Terminal: Master the Market</CardTitle>
+            <CardTitle className="font-headline text-2xl flex items-center gap-2"><CandlestickChart className="text-accent" />The Marketplace: Master the Economy</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
-            <p>The Trading Terminal (Marketplace Page) is a simulated exchange environment where you can engage with the MechaSoul economy by buying and selling minted Mechas.</p>
+            <p>The Marketplace is a live exchange where you can engage with the MechaSoul economy by buying and selling minted Mechas with other players.</p>
             <ul className="list-disc list-inside space-y-2 pl-4">
               <li><strong>Buy Mechas:</strong> Browse active listings from other players and purchase their minted Mechas using your VSD Lite balance.</li>
-              <li><strong>Sell Mechas:</strong> List your own minted Mechas for sale. Set your price and put your creation on the market for others to acquire.</li>
-              <li><strong>Live Listings:</strong> The marketplace is updated in real-time, showing the latest Mechas available for purchase.</li>
+              <li><strong>Sell Mechas:</strong> List your own minted Mechas for sale. Set your price in VSD Lite and put your creation on the market for others to acquire.</li>
+              <li><strong>Live Listings:</strong> The marketplace is updated in real-time, showing the latest Mechas available for purchase from the community.</li>
             </ul>
-            <p className="mt-2">This feature lays the groundwork for a future where players could trade valuable in-game assets and resources.</p>
           </CardContent>
         </Card>
         
@@ -107,7 +106,7 @@ export default function HowItWorksPage() {
                     <ul className="list-disc list-inside space-y-2 pl-4">
                     <li><strong>Live Leaderboard:</strong> Track your progress based on the total Market Value of your Mecha collection.</li>
                     <li><strong>Tiered System:</strong> Battle to increase your Mechas' value and climb through ranks from Bronze to the coveted Oni Class.</li>
-                    <li><strong>Earn Points:</strong> A Mecha's market value increases with each battle, win or lose. Victories provide the largest boost.</li>
+                    <li><strong>Earn Value:</strong> A Mecha's market value increases with each battle. Victories provide the largest boost, but even defeats grant experience and value.</li>
                     <li><strong>Forge Champion:</strong> The ultimate accolade. Periodically, the top player is crowned Forge Champion, receiving exclusive rewards.</li>
                     </ul>
                 </div>
@@ -115,20 +114,35 @@ export default function HowItWorksPage() {
             </div>
           </CardContent>
         </Card>
+        
+        <Card className="bg-card/80 backdrop-blur-md">
+          <CardHeader>
+            <CardTitle className="font-headline text-2xl flex items-center gap-2"><Trash2 className="text-accent" />Asset Management: Scrapping</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 text-muted-foreground">
+            <p>Not every Mecha is a masterpiece. The Scrapping feature allows you to recycle unwanted Mechas, freeing up hangar space and recovering a portion of their value.</p>
+            <ul className="list-disc list-inside space-y-2 pl-4">
+              <li><strong>Recycle Assets:</strong> Permanently delete a Mecha from your collection.</li>
+              <li><strong>Recover VSD:</strong> Instantly receive 30% of the Mecha's current market value back in VSD Lite.</li>
+              <li><strong>Strategic Choice:</strong> Use scrapping to fund new forging attempts or to purchase a powerful Mecha from the marketplace.</li>
+            </ul>
+             <p className="mt-2 text-sm text-yellow-400/80">Note: Mechas currently listed on the marketplace cannot be scrapped.</p>
+          </CardContent>
+        </Card>
 
         <Card className="bg-card/80 backdrop-blur-md">
           <CardHeader>
-            <CardTitle className="font-headline text-2xl flex items-center gap-2"><ShieldCheck className="text-accent" />NFT Minting: True Ownership & Power</CardTitle>
+            <CardTitle className="font-headline text-2xl flex items-center gap-2"><ShieldCheck className="text-accent" />Conceptual NFTs: Ownership & Power</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
-            <p>Take your Mecha ownership to the next level by minting it as an NFT (Non-Fungible Token). This transforms your in-game creation into a unique, verifiable digital asset (on a simulated blockchain).</p>
+            <p>To demonstrate the principles of true digital ownership, you can "mint" your Mechas. This process simulates creating a unique, verifiable digital asset (an NFT) on a blockchain, providing powerful in-game benefits.</p>
             <ul className="list-disc list-inside space-y-2 pl-4">
-              <li><strong>Proof of Ownership:</strong> The NFT serves as undeniable proof that you own that specific Mecha.</li>
-              <li><strong>Enables Trading:</strong> Only minted Mechas can be listed on the public marketplace for other players to buy.</li>
-              <li><strong>Stat Boost:</strong> Minting your Mecha grants it a permanent slight increase in its base stats (Power and Armor), making it more formidable.</li>
+              <li><strong>Verifiable Ownership:</strong> The NFT acts as undeniable proof that you own that specific Mecha within the game's ecosystem.</li>
+              <li><strong>Enables Trading:</strong> Only minted Mechas can be listed on the public marketplace for other players to buy and sell.</li>
+              <li><strong>Permanent Stat Boost:</strong> Minting your Mecha grants it a permanent increase to its base Power and Armor stats, making it more formidable.</li>
               <li><strong>VSD Lite Cost:</strong> This process requires a small amount of VSD Lite, adding a strategic layer to your collection management.</li>
             </ul>
-            <p className="mt-2">Minting is optional but offers significant advantages for dedicated collectors and competitive players.</p>
+            <p className="mt-2">While this is a simulation and no real cryptocurrency is used, it perfectly models the utility and benefits that NFTs can bring to a gaming economy.</p>
           </CardContent>
         </Card>
       </section>

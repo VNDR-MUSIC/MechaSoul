@@ -115,7 +115,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
       )}
     >
       <CardHeader className="p-4">
-        <Link href={`/mechas/${mecha.id}`} className="aspect-[3/4] relative rounded-md overflow-hidden mb-3 block" onClick={onViewDetails ? handleViewDetails : undefined}>
+        <Link href={`/battle?challengeMechaId=${mecha.id}`} title={`Challenge ${mecha.name} in the Battle Hub`} className="aspect-[3/4] relative rounded-md overflow-hidden mb-3 block">
             {shouldUsePlaceholder ? (
               <ImagePlaceholder iconType="mecha" dataAiHint={aiHint} />
             ) : (

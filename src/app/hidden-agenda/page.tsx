@@ -1,7 +1,7 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Lightbulb, Brain, TrendingUp, Puzzle, ShieldCheck, Users } from 'lucide-react'; // Removed BookOpen as it's handled by ImagePlaceholder now
+import { Lightbulb, Brain, TrendingUp, Puzzle, ShieldCheck, Users } from 'lucide-react'; // Removed BookOpen as it's handled by ImagePlaceholder
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 
 export default function HiddenAgendaPage() {
@@ -22,7 +22,7 @@ export default function HiddenAgendaPage() {
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
-              MechaSoul: HyperForge Protocol is, at its heart, a captivating game. You forge Mechas, strategize with Pilots, and engage in thrilling (simulated) battles. But have you ever wondered if there's more beneath the surface?
+              MechaSoul: HyperForge Protocol is, at its heart, a captivating game. You forge Mechas, strategize with Pilots, and engage in thrilling battles. But have you ever wondered if there's more beneath the surface?
             </p>
             <p>
               Consider the global phenomenon of games like Pokémon. They've captured the imaginations of millions through addictive mechanics: collection, customization, progression, and strategic combat. These elements create deep engagement and a desire to master complex systems. MechaSoul consciously taps into these very same human drivers. Our Mecha Forge, Pilot Hangar, and the thrill of discovering rare attributes are designed to resonate with that innate desire to collect, nurture, and compete.
@@ -41,20 +41,20 @@ export default function HiddenAgendaPage() {
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
-              While you're immersed in designing the perfect Mecha or strategizing your next trade on our (simulated) Trading Terminal, you're also interacting with fundamental concepts from finance and technology. This is the "hidden curriculum" of MechaSoul.
+              While you're immersed in designing the perfect Mecha or strategizing your next trade on our Marketplace, you're also interacting with fundamental concepts from finance and technology. This is the "hidden curriculum" of MechaSoul.
             </p>
             <ul className="list-disc list-inside space-y-2 pl-4">
               <li>
                 <strong>AI-Powered Creation:</strong> The Forge utilizes generative AI, giving you hands-on experience with cutting-edge technology that is rapidly shaping our world. You learn to craft prompts and witness AI bring your visions to life.
               </li>
               <li>
-                <strong>Market Dynamics:</strong> Our Trading Terminal, though currently using mock data, introduces concepts like order books, price fluctuations, and asset pairs (MECHA/VSD, SOUL/VSD). It’s a sandboxed environment to understand basic economic principles.
+                <strong>Market Dynamics:</strong> Our Marketplace for Mechas introduces concepts like asset valuation, supply and demand, and listing strategies. It’s a sandboxed environment to understand basic economic principles.
               </li>
               <li>
-                <strong>Digital Ownership & Scarcity:</strong> The concept of Mecha rarities, unique IDs, and optional NFT minting (for stat boosts and potential future trading) gently introduces ideas of digital scarcity, provenance, and true ownership in the digital realm.
+                <strong>Digital Ownership & Scarcity:</strong> The concept of Mecha rarities, unique IDs, and "minting" them for stat boosts and trade-eligibility gently introduces ideas of digital scarcity, provenance, and true ownership in the digital realm.
               </li>
               <li>
-                <strong>Tokenomics (VSD):</strong> The use of VSD (Virtual System Dollar) as an in-game currency for forging, minting, and trading subtly familiarizes players with the utility of digital tokens within an ecosystem.
+                <strong>Tokenomics (VSD Lite):</strong> The use of VSD Lite as an in-game currency for forging, minting, and trading subtly familiarizes players with the utility of digital tokens within an ecosystem.
               </li>
             </ul>
             <p>
@@ -102,7 +102,7 @@ export default function HiddenAgendaPage() {
                 <strong>Decentralization (Conceptual):</strong> While our current game is centralized, the philosophy behind VSD draws from decentralized systems. The idea is to foster a community-driven economy where value can be created and exchanged with greater autonomy.
               </li>
               <li>
-                <strong>Transparency:</strong> Inspired by blockchain, interactions involving VSD (like forging costs or simulated trades) aim for clarity. This builds trust and helps users understand the economic flows within the game.
+                <strong>Transparency:</strong> Inspired by blockchain, interactions involving VSD (like forging costs or marketplace trades) aim for clarity. This builds trust and helps users understand the economic flows within the game.
               </li>
               <li>
                 <strong>Making a Real Difference (Aspirational):</strong> A healthy, transparent in-game economy, powered by a token like VSD, has the potential to grow beyond the game itself. Imagine a future where VSD could fund community projects, reward creative contributions, or even bridge into real-world value, empowering its users to make a tangible impact.

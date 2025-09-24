@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import type { Mecha, BattleRecord, Pilot } from '@/lib/types';
