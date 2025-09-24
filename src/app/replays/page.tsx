@@ -153,8 +153,10 @@ export default function ReplaysPage() {
       case 'pending':
       default:
         return (
-          <Button onClick={() => handleAnimateBattle(replay)} variant="outline" size="sm" className="text-accent border-accent hover:bg-accent/10 hover:text-accent-foreground">
-             <Wand2 className="mr-2 h-4 w-4" /> Animate ({ANIMATION_COST} <Coins className="mx-1 h-3 w-3"/>)
+          <Button onClick={() => handleAnimateBattle(replay)} variant="outline" size="sm" className="text-white border-white/50 hover:bg-white/10 hover:text-white">
+             <Wand2 className="mr-2 h-4 w-4" /> Animate ({ANIMATION_COST}
+             <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="inline-block h-4 w-4 relative -top-px mx-1" data-ai-hint="token currency"/>
+             )
           </Button>
         );
     }
