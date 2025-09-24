@@ -10,6 +10,7 @@ import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 
 
 interface OrderBookProps {
@@ -38,12 +39,26 @@ export function OrderBook({ listings, assetPairSymbol, onSelectListing, selected
       >
         <TableCell className="p-1.5 font-medium text-green-400">{listing.price.toFixed(2)}</TableCell>
         <TableCell className="p-1.5 flex items-center gap-2 text-foreground/80">
-           <div className="w-8 h-8 rounded-md overflow-hidden flex-shrink-0 relative">
-             {listing.mechaImageUrl ? 
-               <Image src={listing.mechaImageUrl} alt={listing.mechaName} layout="fill" objectFit="cover" data-ai-hint="mecha" /> :
-               <ImagePlaceholder iconType="mecha" className="w-full h-full" data-ai-hint="mecha" />
-             }
-           </div>
+           <TooltipProvider>
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <div className="w-8 h-8 rounded-md overflow-hidden flex-shrink-0 relative cursor-pointer">
+                        {listing.mechaImageUrl ? 
+                        <Image src={listing.mechaImageUrl} alt={listing.mechaName} layout="fill" objectFit="cover" data-ai-hint="mecha" /> :
+                        <ImagePlaceholder iconType="mecha" className="w-full h-full" data-ai-hint="mecha" />
+                        }
+                    </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <div className="relative w-40 h-52">
+                        {listing.mechaImageUrl ? 
+                        <Image src={listing.mechaImageUrl} alt={listing.mechaName} layout="fill" objectFit="cover" className="rounded-md" data-ai-hint="mecha" /> :
+                        <ImagePlaceholder iconType="mecha" className="w-full h-full" data-ai-hint="mecha" />
+                        }
+                    </div>
+                </TooltipContent>
+            </Tooltip>
+           </TooltipProvider>
            <div className="truncate">
              <p className="truncate font-medium">{listing.mechaName}</p>
              <p className="text-muted-foreground text-[0.65rem] truncate">{listing.mechaCoreClass}</p>
