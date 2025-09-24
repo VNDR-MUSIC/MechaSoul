@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import type { MarketplaceListing } from '@/lib/types';
@@ -12,6 +13,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import Link from 'next/link';
+import { ShieldCheck } from 'lucide-react';
 
 
 interface OrderBookProps {
@@ -66,7 +68,17 @@ export function OrderBook({ listings, assetPairSymbol, onSelectListing, selected
               {isPlatformOwned && <Badge variant="secondary" className="text-[0.6rem] h-auto p-0.5 px-1.5 mt-0.5">Platform</Badge>}
            </div>
         </TableCell>
-        <TableCell className="p-1.5 text-right text-foreground/80 hidden sm:table-cell">{listing.mechaRarity}</TableCell>
+        <TableCell className="p-1.5 text-right text-foreground/80 hidden sm:table-cell">
+            {listing.minted ? (
+                <Badge variant="outline" className="text-green-400 border-green-500/50 text-[0.65rem] h-auto p-0.5 px-1.5">
+                    <ShieldCheck size={10} className="mr-1"/> Minted NFT
+                </Badge>
+            ) : (
+                <Badge variant="secondary" className="text-[0.65rem] h-auto p-0.5 px-1.5">
+                    Standard
+                </Badge>
+            )}
+        </TableCell>
       </TableRow>
     );
   };
@@ -82,7 +94,7 @@ export function OrderBook({ listings, assetPairSymbol, onSelectListing, selected
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="p-1.5 h-8 font-normal text-muted-foreground w-1/4">Price ({quoteAsset})</TableHead>
                   <TableHead className="p-1.5 h-8 font-normal text-muted-foreground w-1/2">Mecha</TableHead>
-                  <TableHead className="p-1.5 h-8 font-normal text-muted-foreground text-right hidden sm:table-cell w-1/4">Rarity</TableHead>
+                  <TableHead className="p-1.5 h-8 font-normal text-muted-foreground text-right hidden sm:table-cell w-1/4">Type</TableHead>
                 </TableRow>
               </TableHeader>
             </Table>

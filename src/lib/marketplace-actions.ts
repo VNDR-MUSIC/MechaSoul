@@ -36,9 +36,6 @@ export async function listMechaForSale(
     if (mechaData.userId !== sellerUid) {
       return { success: false, error: 'You do not own this Mecha.' };
     }
-    if (!mechaData.minted) {
-      return { success: false, error: 'Only minted Mechas can be sold.' };
-    }
      if (mechaData.isListed) {
       return { success: false, error: 'This Mecha is already listed for sale.' };
     }
@@ -54,7 +51,8 @@ export async function listMechaForSale(
         mechaName: mechaData.name,
         mechaImageUrl: mechaData.imageUrl,
         mechaRarity: mechaData.rarity,
-        mechaCoreClass: mechaData.coreClass
+        mechaCoreClass: mechaData.coreClass,
+        minted: mechaData.minted || false,
     };
 
     const batch = adminDb.batch();

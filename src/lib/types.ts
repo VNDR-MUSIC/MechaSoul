@@ -1,4 +1,5 @@
 
+
 import type { Timestamp, FieldValue } from 'firebase/firestore';
 import { z } from 'zod';
 
@@ -186,6 +187,7 @@ export interface MarketplaceListing {
     mechaImageUrl?: string | null;
     mechaRarity: Mecha['rarity'];
     mechaCoreClass: string;
+    minted: boolean;
 }
 
 

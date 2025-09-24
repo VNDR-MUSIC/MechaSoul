@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import type { Mecha, BattleRecord, Pilot } from '@/lib/types';
@@ -314,7 +315,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
               <Cpu size={18} /> {currentMecha.coreClass}
             </SheetDescription>
              <div className="text-sm text-accent font-semibold flex items-center gap-1 pt-1">
-                <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px" data-ai-hint="token currency"/> Market Value: {currentMecha.marketValue} VSD Lite
+                <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="inline-block h-6 w-6 relative -top-px" data-ai-hint="token currency"/> Market Value: {currentMecha.marketValue} VSD Lite
             </div>
           </SheetHeader>
 
@@ -445,7 +446,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                         </Alert>
                     ) : (
                         <div className="space-y-2">
-                             <Button onClick={() => setIsSellModalOpen(true)} className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:opacity-90 shadow-lg" disabled={!currentMecha.minted}>
+                             <Button onClick={() => setIsSellModalOpen(true)} className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:opacity-90 shadow-lg">
                                 <DollarSign className="mr-2 h-4 w-4" /> Sell on Marketplace
                              </Button>
                              <AlertDialog>
@@ -472,7 +473,6 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                              </AlertDialog>
                         </div>
                     )}
-                    {!currentMecha.minted && <p className="text-xs text-muted-foreground mt-1 text-center">Only minted Mechas can be sold.</p>}
                  </div>
             )}
 
