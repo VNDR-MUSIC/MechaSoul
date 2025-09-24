@@ -218,7 +218,7 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
             <Dices className="mr-2 h-6 w-6" />
           )}
           Forge Random Mecha
-          <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={24} height={24} className="ml-2 h-6 w-6 rounded-full border border-white/50" data-ai-hint="token currency" />
+          <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="ml-2 h-6 w-6 rounded-full border border-white/50" data-ai-hint="token currency" />
         </Button>
       </CardContent>
     </Card>

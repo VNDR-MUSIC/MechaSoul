@@ -107,7 +107,7 @@ export default function Footer() {
                 className="flex items-center gap-1.5 font-semibold text-primary hover:text-accent transition-colors"
              >
                 <Image 
-                    src="https://indiemedia.llc/vsdlogo.jpg" 
+                    src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" 
                     alt="VSD Network Logo" 
                     width={24} 
                     height={24} 

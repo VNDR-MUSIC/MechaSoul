@@ -86,7 +86,7 @@ export function SellMechaModal({ isOpen, onOpenChange, mecha, onListingUpdate }:
                 min="1"
               />
               <div className="absolute inset-y-0 left-0 pl-2 flex items-center pointer-events-none">
-                 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={20} height={20} className="h-5 w-5 rounded-full" data-ai-hint="currency token" />
+                 <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={20} height={20} className="h-5 w-5 rounded-full" data-ai-hint="currency token" />
               </div>
             </div>
              <p className="text-xs text-muted-foreground mt-1">

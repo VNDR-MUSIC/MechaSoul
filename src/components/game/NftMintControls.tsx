@@ -250,7 +250,7 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
               <AlertDialogHeader>
                 <AlertDialogTitle>Confirm NFT Minting (Simulated)</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Minting {mecha.name} as an NFT will simulate recording it on the Polygon blockchain, apply a stat boost (e.g., +7 Power, +7 Armor), and assign blockchain identifiers. This action costs <span className="font-bold text-accent">{NFT_MINT_COST} <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Lite" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency"/>VSD Lite</span>. This is a simulation and no real tokens will be transferred on a live blockchain. Are you sure?
+                  Minting {mecha.name} as an NFT will simulate recording it on the Polygon blockchain, apply a stat boost (e.g., +7 Power, +7 Armor), and assign blockchain identifiers. This action costs <span className="font-bold text-accent">{NFT_MINT_COST} <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Lite" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency"/>VSD Lite</span>. This is a simulation and no real tokens will be transferred on a live blockchain. Are you sure?
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -275,7 +275,7 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
       )}
       {!isCommonMecha && !mecha.minted && canMint && (
         <p className="text-xs text-muted-foreground mt-2">
-          Minting provides simulated on-chain ownership, enables future trading, and gives a permanent stat increase. {NFT_MINT_COST} <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={12} height={12} className="inline-block h-3 w-3 relative -top-px mx-0.5" data-ai-hint="token currency" /> VSD Lite required.
+          Minting provides simulated on-chain ownership, enables future trading, and gives a permanent stat increase. {NFT_MINT_COST} <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={12} height={12} className="inline-block h-3 w-3 relative -top-px mx-0.5" data-ai-hint="token currency" /> VSD Lite required.
         </p>
       )}
     </div>

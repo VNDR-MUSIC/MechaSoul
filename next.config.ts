@@ -29,15 +29,15 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'indiemedia.llc',
-      },
-      {
-        protocol: 'https',
         hostname: 'adilo.bigcommand.com',
       },
       {
         protocol: 'https' ,
         hostname: 'lh3.googleusercontent.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'i.ibb.co',
       },
     ],
   },

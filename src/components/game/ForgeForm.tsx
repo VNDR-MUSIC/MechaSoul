@@ -364,7 +364,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
             <Button type="submit" className="w-full text-lg py-6 bg-primary hover:bg-primary/90" disabled={isForging || !user}>
               <Sparkles className="mr-2 h-6 w-6" />
               {isForging ? 'Forging in Progress...' : 'Forge Mecha'}
-              <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={20} height={20} className="ml-2 h-5 w-5" data-ai-hint="token currency" />
+              <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={20} height={20} className="ml-2 h-5 w-5" data-ai-hint="token currency" />
             </Button>
           </form>
         </Form>

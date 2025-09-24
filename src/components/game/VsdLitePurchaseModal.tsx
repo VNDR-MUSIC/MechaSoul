@@ -94,7 +94,7 @@ export function VsdLitePurchaseModal({ isOpen, onOpenChange }: VsdLitePurchaseMo
             <p className="text-lg text-muted-foreground">Current Balance</p>
             <p className="font-semibold text-2xl text-primary mt-1 flex items-center justify-center">
                 <Image 
-                    src="https://indiemedia.llc/vsdlogo.jpg" 
+                    src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" 
                     alt="VSD Lite" 
                     width={24} 
                     height={24} 
@@ -122,7 +122,7 @@ export function VsdLitePurchaseModal({ isOpen, onOpenChange }: VsdLitePurchaseMo
                 <div className="flex items-center justify-between">
                     <div className="flex items-center">
                         <Image 
-                            src="https://indiemedia.llc/vsdlogo.jpg" 
+                            src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" 
                             alt="VSD Lite pack" 
                             width={40} 
                             height={40} 

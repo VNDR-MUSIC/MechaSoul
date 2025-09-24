@@ -23,7 +23,7 @@ export default function HowItWorksPage() {
             <div className="grid md:grid-cols-2 gap-6 items-center">
               <div>
                 <p className="mb-2">The Mecha Forge is where your journey begins. Here, you can bring powerful Mecha Soul Bots to life through two distinct methods, both utilizing VSD Lite, our primary in-game currency.</p>
-                <h3 className="font-semibold text-lg text-foreground mb-2">1. Random Generation (Cost: 3 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" /> VSD Lite)</h3>
+                <h3 className="font-semibold text-lg text-foreground mb-2">1. Random Generation (Cost: 3 <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" /> VSD Lite)</h3>
                 <p className="mb-4">Feeling lucky? Let the HyperForge decide your fate! For a modest sum, you can summon a Mecha with completely randomized attributes. This includes:</p>
                 <ul className="list-disc list-inside space-y-1 pl-4 mb-4">
                   <li><strong>Unique Name & ID:</strong> Each Mecha is an individual entity.</li>
@@ -32,7 +32,7 @@ export default function HowItWorksPage() {
                   <li><strong>AI-Generated Design:</strong> A unique visual appearance in our signature GITS Japanese animation style.</li>
                   <li><strong>Base Stats:</strong> Power, Armor, Speed, SyncRate, and Luck.</li>
                 </ul>
-                <h3 className="font-semibold text-lg text-foreground mb-2">2. Custom Forge (Cost: 7 <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" /> VSD Lite)</h3>
+                <h3 className="font-semibold text-lg text-foreground mb-2">2. Custom Forge (Cost: 7 <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px ml-0.5 mr-0.5" data-ai-hint="token currency" /> VSD Lite)</h3>
                 <p>For those with a specific vision, the Custom Forge allows you to guide the AI. Provide a detailed text prompt describing your desired Mecha. The AI will interpret your prompt to generate a bespoke Mecha design and description.</p>
               </div>
               <ImagePlaceholder iconType="bot" dataAiHint="forge creation" aspectRatio="aspect-video" />

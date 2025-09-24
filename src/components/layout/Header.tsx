@@ -94,7 +94,7 @@ export default function Header() {
               {user && (
                 <div className="flex items-center space-x-2 p-2 rounded-md bg-card/50 border border-border/30">
                   <Image 
-                      src="https://indiemedia.llc/vsdlogo.jpg" 
+                      src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" 
                       alt="VSD Lite" 
                       width={20} 
                       height={20} 
@@ -140,7 +140,7 @@ export default function Header() {
                                 <div className="flex items-center justify-between p-3 rounded-md bg-black/30 border border-border/50 max-w-sm mx-auto">
                                     <div className="flex items-center space-x-3">
                                         <Image 
-                                            src="https://indiemedia.llc/vsdlogo.jpg" 
+                                            src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" 
                                             alt="VSD Lite" 
                                             width={28} 
                                             height={28} 
