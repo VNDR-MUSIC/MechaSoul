@@ -96,9 +96,12 @@ const pilotGenerationFlow = ai.defineFlow(
         if (adminStorage) {
             console.log(`[PILOT IMAGE GEN - AI FLOW] adminStorage is available. Attempting Firebase Storage upload for ${pilotName}.`);
             try {
-                const mimeType = imageDataUri.substring(imageDataUri.indexOf(':') + 1, imageDataUri.indexOf(';'));
-                const fileExtension = mimeType.split('/')[1] || 'png';
-                const base64Data = imageDataUri.substring(imageDataUri.indexOf(',') + 1);
+                const matches = imageDataUri.match(/^data:(image\/(.+));base64,(.*)$/);
+                if (!matches || matches.length !== 4) {
+                    throw new Error("Could not parse image data URI.");
+                }
+                const [, mimeType, fileExtension, base64Data] = matches;
+                
                 const buffer = Buffer.from(base64Data, 'base64');
                 const pilotIdForFilename = textOutput.name.replace(/\s+/g, '_') || `pilot_${Date.now()}`;
                 const uniqueFilenamePart = uuidv4();
