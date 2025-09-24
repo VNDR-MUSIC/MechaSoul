@@ -80,7 +80,7 @@ const PilotCardComponent = ({ pilot, assignedMecha, onViewDetails, className }: 
       </CardContent>
       <CardFooter className="p-3 pt-1 flex flex-col items-start gap-2">
         {assignedMecha && (
-          <div className="w-full p-2 rounded-md bg-muted/50 border border-border/50 text-xs">
+          <div className="w-full p-2 rounded-md bg-primary/10 border border-primary/30 text-xs">
               <div className="flex items-center gap-2">
                 <div className="relative h-8 w-8 rounded-sm overflow-hidden flex-shrink-0 border">
                     {assignedMechaPlaceholder ? (
