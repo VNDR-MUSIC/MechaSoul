@@ -11,7 +11,7 @@ import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { TopLeaderboardCard } from '@/components/game/TopLeaderboardCard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { Sparkles, Gamepad2, Trophy, ShieldCheck, CandlestickChart, Users, Bot, UserCircle, Loader2, PlayCircle, Info, FileText } from 'lucide-react';
+import { Sparkles, Gamepad2, Trophy, ShieldCheck, CandlestickChart, Users, Bot, UserCircle, Loader2, PlayCircle, Info, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 import { db } from '@/lib/firebase';
@@ -97,8 +97,8 @@ const ensurePilotDataIntegrity = (pilotData: any): Pilot => {
     backstory: pilot.backstory || "A skilled operative.",
     pronouns: pilot.pronouns || undefined,
     voiceLines: pilot.voiceLines || undefined,
-    createdAt: toDate(pilot.createdAt),
-    updatedAt: toDate(pilot.updatedAt),
+    createdAt: toDate(pilotData.createdAt),
+    updatedAt: toDate(pilotData.updatedAt),
   };
 };
 
@@ -256,7 +256,7 @@ export default function HomePage() {
       
       <section className="w-full max-w-7xl mx-auto pt-12 animate-slideUp animation-delay-450">
         <h3 className="font-headline text-3xl md:text-4xl font-semibold mb-12 flex items-center justify-center">
-          <Bot className="mr-3 h-8 w-8 text-primary" /> Latest from the Global Forge
+          <Bot className="mr-3 h-8 w-8 text-glow-white-extreme" /> Latest from the Global Forge
         </h3>
         {isLoadingShowcase ? (
           <div className="text-center py-10">
@@ -299,7 +299,7 @@ export default function HomePage() {
           <Card className="bg-card/70 backdrop-blur-md">
               <CardHeader>
                   <CardTitle className="font-headline text-2xl flex items-center justify-center">
-                      <Bot className="mr-3 h-8 w-8 text-primary" /> The Forge is Quiet
+                      <Bot className="mr-3 h-8 w-8 text-glow-white-extreme" /> The Forge is Quiet
                   </CardTitle>
               </CardHeader>
               <CardContent className="text-center">

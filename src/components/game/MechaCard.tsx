@@ -176,7 +176,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, className }
             </Tooltip>
           )}
         </div>
-        <CardTitle className="font-headline text-xl truncate text-primary group-hover:text-accent transition-colors">
+        <CardTitle className="font-headline text-xl truncate text-glow-white-extreme group-hover:text-accent transition-colors">
           <Link href={`/mechas/${mecha.id}`} onClick={onViewDetails ? handleViewDetails : undefined}>{mecha.name}</Link>
         </CardTitle>
         <Tooltip>
