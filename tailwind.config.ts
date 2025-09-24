@@ -106,7 +106,7 @@ export default {
           '50%': { 'ring-width': '10px', 'ring-opacity': '0.3' },
         },
         'pulse-border-rare': {
-          '0%': { 'box-shadow': '0 0 0px 0px hsl(var(--primary) / 0.5)', 'border-color': 'hsl(var(--primary) / 0.7)' },
+          '0%, 100%': { 'box-shadow': '0 0 0px 0px hsl(var(--primary) / 0.5)', 'border-color': 'hsl(var(--primary) / 0.7)' },
           '50%': { 'box-shadow': '0 0 8px 3px hsl(var(--primary) / 0.3)', 'border-color': 'hsl(var(--primary) / 1)' },
         },
         'pulse-border-founders': {

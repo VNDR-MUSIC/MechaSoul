@@ -33,11 +33,11 @@ Generate the following details:
 1.  Name: Create a fitting name. If a suggestion is provided, use it as strong inspiration.
 2.  Species: Adhere to the species preference. If "Any", choose one from Human, Alien Humanoid, or AI Construct that fits the character concept.
 3.  Sex/Gender: Determine the pilot's sex or gender (Male, Female, Non-binary). If a preference is provided (and not 'Any'), adhere to it. If not applicable (e.g., for some AI constructs if they don't have one) or ambiguous, use 'Unspecified'.
-4.  Backstory: A concise and engaging backstory (50-80 words).
+4.  Backstory: A concise and engaging backstory (50-80 words) that logically leads to their specialization.
 5.  Pronouns: Appropriate pronouns for the character (e.g., She/Her, He/Him, They/Them, It/Its for AI Constructs if fitting). Ensure pronouns are consistent with the determined Sex/Gender if applicable.
-6.  Pilot Trait: A key personality trait or combat specialization (e.g., "Calm Strategist", "Reckless Daredevil", "Cybernetic Savant who excels at boosting Mecha Armor", "Hotshot Ace that slightly enhances Mecha Speed"). This trait should be descriptive and subtly hint at a potential stat boost.
-7.  Boost Type: Based on the Pilot Trait, determine if this pilot provides a specific stat boost to their Mecha. Choose from: Power, Armor, Speed, SyncRate, Luck. If no specific stat is boosted, use 'None'.
-8.  Boost Amount: If a Boost Type other than 'None' is selected, specify a numerical boost amount (integer, 0-20, typically 5, 10, or 15 for balance). If Boost Type is 'None', this should be 0 or omitted. Example: A "Power Specialist" trait might give a Boost Type of "Power" and a Boost Amount of 10.
+6.  **Pilot Trait:** A key personality trait or combat specialization (e.g., "Calm Strategist," "Reckless Daredevil," "Cybernetic Savant," "Hotshot Ace"). This trait must logically connect to the stat boost below.
+7.  **Boost Type:** Based on the Pilot Trait and description, determine if this pilot provides a specific stat boost. Choose ONE from: Power, Armor, Speed, SyncRate, Luck. For example, a "Cybernetic Savant" should boost 'SyncRate'. A "Heavy Weapons Expert" should boost 'Power'. An "Evasive Ace" should boost 'Speed'. A "Battle-Hardened Veteran" should boost 'Armor'. A "Gambler" should boost 'Luck'. If no specific stat is logically boosted, use 'None'.
+8.  **Boost Amount:** If a Boost Type other than 'None' is selected, specify a numerical boost amount (integer, 5-20, typically 5, 10, or 15 for balance). If Boost Type is 'None', this must be 0. The amount should reflect the trait's intensity. A "slight" enhancement might be 5, while an "expert" might be 15.
 
 The visual style should be consistent with a "Ghost in the Shell" (GITS) Japanese animation aesthetic – detailed, somewhat gritty, and futuristic.
 Make the pilot distinct and memorable. If Alien Humanoid, describe unique visual features. If AI Construct, describe its physical form or digital essence.

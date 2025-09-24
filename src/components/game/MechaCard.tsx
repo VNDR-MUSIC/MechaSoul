@@ -147,9 +147,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, className }: MechaCardProps)
               <Fingerprint size={11} />{mecha.id}
             </p>
           </TooltipTrigger>
-          <TooltipContent>
-            <p>Unique Serial Number</p>
-          </TooltipContent>
+          <TooltipContent><p>Unique Serial Number</p></TooltipContent>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
