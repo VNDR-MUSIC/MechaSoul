@@ -49,6 +49,7 @@ export default function SuperAdminPage() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   
   const [dashboardData, setDashboardData] = useState<{
     users: UserProfileData[];
@@ -152,25 +153,28 @@ export default function SuperAdminPage() {
 
   useEffect(() => {
     if (authLoading) {
-      return; // Wait until auth state is resolved
+      return; 
     }
-    if (user) {
-      if (user.email && SUPER_ADMINS.includes(user.email)) {
-        user.getIdToken(true).then(token => {
-            fetchDashboardData(token);
-        }).catch(err => {
-            setError('Could not verify admin identity.');
+    if (!authChecked) {
+        if (user) {
+            if (user.email && SUPER_ADMINS.includes(user.email)) {
+                user.getIdToken(true).then(token => {
+                    fetchDashboardData(token);
+                }).catch(err => {
+                    setError('Could not verify admin identity.');
+                    setIsLoading(false);
+                });
+            } else {
+                setError('You do not have permission to view this page.');
+                setIsLoading(false);
+            }
+        } else {
+            setError('Please sign in to access this page.');
             setIsLoading(false);
-        })
-      } else {
-        setError('You do not have permission to view this page.');
-        setIsLoading(false);
-      }
-    } else {
-      setError('Please sign in to access this page.');
-      setIsLoading(false);
+        }
+        setAuthChecked(true);
     }
-  }, [user, authLoading, fetchDashboardData]);
+  }, [user, authLoading, authChecked, fetchDashboardData]);
 
   const handleAddVsdLite = async (userId: string) => {
     setTargetUserId(userId);
@@ -324,7 +328,7 @@ export default function SuperAdminPage() {
 
 
 
-  if (isLoading || authLoading) {
+  if (authLoading || isLoading) {
     return (
       <div className="flex justify-center items-center h-64">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
