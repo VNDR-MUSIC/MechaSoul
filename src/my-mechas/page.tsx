@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
@@ -26,6 +27,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { toDate } from '@/lib/utils';
+
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -66,13 +69,6 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
     }
   }
 
-  const toDate = (ts: any): string | null => {
-    if (!ts) return null;
-    if (ts.toDate) return ts.toDate().toISOString();
-    if (ts._seconds) return new Date(ts._seconds * 1000).toISOString();
-    return ts;
-  };
-
   return {
     ...mecha,
     qrCodeUrl: mecha.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mecha.id}`,
@@ -90,12 +86,9 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
 };
 
 const getAllUserPilotsFromFirestore = async (userId?: string | null): Promise<Pilot[]> => {
-  if (!db) return [];
+  if (!db || !userId) return [];
   try {
-    const pilotsQuery = userId 
-      ? query(collection(db, PILOT_COLLECTION_NAME), where("userId", "==", userId))
-      : query(collection(db, PILOT_COLLECTION_NAME));
-      
+    const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), where("userId", "==", userId));
     const querySnapshot = await getDocs(pilotsQuery);
     return querySnapshot.docs.map(doc => ensurePilotDataIntegrity({ id: doc.id, ...doc.data() } as Pilot));
   } catch (error) {
@@ -176,8 +169,10 @@ export default function MyMechasPage() {
   }, [isClient, user, authLoading, isOnline, toast]);
 
   useEffect(() => {
-    loadMechas();
-  }, [loadMechas]);
+    if(!authLoading) {
+      loadMechas();
+    }
+  }, [loadMechas, authLoading]);
 
   const viewMechaDetails = (mecha: Mecha) => {
     setSelectedMecha(mecha);
@@ -286,7 +281,7 @@ export default function MyMechasPage() {
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>You are currently offline</AlertTitle>
           <AlertDescription>
-            The data shown might be outdated. Changes will sync automatically when you reconnect.
+            Hangar data may be loaded from a local cache and might be outdated.
           </AlertDescription>
         </Alert>
       )}

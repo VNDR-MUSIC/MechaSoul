@@ -6,7 +6,7 @@ import { PageTitle } from '@/components/game/PageTitle';
 import { PilotCard } from '@/components/game/PilotCard';
 import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
 import type { Pilot, Mecha } from '@/lib/types';
-import { User, Info, PlusCircle, Loader2, AlertTriangle } from 'lucide-react';
+import { User, Info, PlusCircle, Loader2, AlertTriangle, LogIn } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -14,18 +14,13 @@ import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, orderBy, type Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
+import { toDate } from '@/lib/utils';
 
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 
 const ensurePilotDataIntegrity = (pilotData: any): Pilot => {
   const pilot = { ...pilotData } as Pilot;
-  const toDate = (ts: any): string | null => {
-    if (!ts) return null;
-    if (ts.toDate) return ts.toDate().toISOString();
-    if (ts._seconds) return new Date(ts._seconds * 1000).toISOString();
-    return ts;
-  };
 
   return {
     ...pilot,
@@ -36,7 +31,7 @@ const ensurePilotDataIntegrity = (pilotData: any): Pilot => {
     boostType: pilot.boostType || 'None',
     boostAmount: pilot.boostAmount || 0,
     assignedMechaId: pilot.assignedMechaId || null,
-    lastPilotedTimestamp: pilot.lastPilotedTimestamp || null,
+    lastPilotedTimestamp: toDate(pilot.lastPilotedTimestamp),
     lastPilotedMechaId: pilot.lastPilotedMechaId || null,
     createdAt: toDate(pilot.createdAt),
     updatedAt: toDate(pilot.updatedAt),
@@ -113,8 +108,10 @@ export default function MyPilotsPage() {
   }, [isClient, user, authLoading, isOnline]);
 
   useEffect(() => {
-    loadRosterAndMechas();
-  }, [loadRosterAndMechas]);
+    if(!authLoading) {
+        loadRosterAndMechas();
+    }
+  }, [loadRosterAndMechas, authLoading]);
 
   const viewPilotDetails = (pilot: Pilot) => {
     setSelectedPilot(pilot);
@@ -148,7 +145,7 @@ export default function MyPilotsPage() {
                 icon={<User size={36} />}
             />
             <Alert variant="default" className="border-accent/30 bg-accent/10">
-                <Info className="h-5 w-5 text-accent" />
+                <LogIn className="h-5 w-5 text-accent" />
                 <AlertTitle className="text-accent">Sign In Required</AlertTitle>
                 <AlertDescription>
                 Please sign in to view and manage your recruited Pilots.

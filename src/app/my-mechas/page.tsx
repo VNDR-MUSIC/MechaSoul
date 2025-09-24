@@ -6,7 +6,7 @@ import { PageTitle } from '@/components/game/PageTitle';
 import { MechaCard } from '@/components/game/MechaCard';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import type { Mecha, Pilot, MechaStats } from '@/lib/types';
-import { Bot, Info, PlusCircle, Loader2, AlertTriangle, Trash2 } from 'lucide-react';
+import { Bot, Info, PlusCircle, Loader2, AlertTriangle, Trash2, LogIn } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -27,6 +27,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { toDate } from '@/lib/utils';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -67,18 +68,11 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
     }
   }
 
-  const toDate = (ts: any): string | null => {
-    if (!ts) return null;
-    if (ts.toDate) return ts.toDate().toISOString();
-    if (ts._seconds) return new Date(ts._seconds * 1000).toISOString();
-    return ts;
-  };
-
   return {
     ...mecha,
     qrCodeUrl: mecha.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mecha.id}`,
     pilot: resolvedPilot,
-    pilotId: resolvedPilot ? resolvedPilot.id : null,
+    pilotId: resolvedPilot ? resolvedPilot.id : mecha.pilotId || null,
     backstory: mecha.backstory || "No detailed backstory available.",
     designPhilosophy: mecha.designPhilosophy || "Standard HyperForge construction.",
     battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
@@ -91,12 +85,9 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
 };
 
 const getAllUserPilotsFromFirestore = async (userId?: string | null): Promise<Pilot[]> => {
-  if (!db) return [];
+  if (!db || !userId) return [];
   try {
-    const pilotsQuery = userId 
-      ? query(collection(db, PILOT_COLLECTION_NAME), where("userId", "==", userId))
-      : query(collection(db, PILOT_COLLECTION_NAME));
-      
+    const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), where("userId", "==", userId));
     const querySnapshot = await getDocs(pilotsQuery);
     return querySnapshot.docs.map(doc => ensurePilotDataIntegrity({ id: doc.id, ...doc.data() } as Pilot));
   } catch (error) {
@@ -177,8 +168,10 @@ export default function MyMechasPage() {
   }, [isClient, user, authLoading, isOnline, toast]);
 
   useEffect(() => {
-    loadMechas();
-  }, [loadMechas]);
+    if(!authLoading) {
+      loadMechas();
+    }
+  }, [loadMechas, authLoading]);
 
   const viewMechaDetails = (mecha: Mecha) => {
     setSelectedMecha(mecha);
@@ -257,7 +250,7 @@ export default function MyMechasPage() {
                 icon={<Bot size={36} />}
             />
             <Alert variant="default" className="border-accent/30 bg-accent/10">
-                <Info className="h-5 w-5 text-accent" />
+                <LogIn className="h-5 w-5 text-accent" />
                 <AlertTitle className="text-accent">Sign In Required</AlertTitle>
                 <AlertDescription>
                 Please sign in to view and manage your Mechas. Your creations are saved to your account.
