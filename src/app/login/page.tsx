@@ -139,15 +139,6 @@ export default function LoginPage() {
   return (
     <div className="relative flex items-center justify-center min-h-[calc(100vh-200px)] px-4 py-12">
         <div className="absolute inset-0 -z-10">
-            <Image 
-                src="https://adilo.bigcommand.com/fc15064d-6ca6-428c-bbf0-053a4cf2e70a.mp4"
-                alt="Mecha Hangar Background"
-                fill
-                style={{ objectFit: 'cover' }}
-                className="opacity-20"
-                data-ai-hint="hangar mecha"
-                priority
-            />
             <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent"></div>
         </div>
       <Card className="w-full max-w-sm bg-card/80 backdrop-blur-md border-primary/20 shadow-2xl shadow-primary/30 animate-page-transition">
@@ -219,6 +210,8 @@ export default function LoginPage() {
     </div>
   );
 }
+    
+
     
 
     
