@@ -1,10 +1,82 @@
+
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow read, write to all documents for local testing.
-    // WARNING: This is insecure and should not be used in production.
+    // Lock down by default
     match /{document=**} {
-      allow read, write: if true;
+      allow read, write: if false;
+    }
+
+    // Allow users to manage their own profiles
+    match /mechasoulv1p_db_user_profiles/{userId} {
+      allow read: if true; // Allow public read of profiles for leaderboards, etc.
+      allow create: if request.auth.uid == userId;
+      allow update: if request.auth.uid == userId;
+    }
+
+    // Rules for Mechas
+    match /mechasoulv1p_db_mechas/{mechaId} {
+      // Anyone can read a mecha's public data
+      allow read: if true;
+      // Only the owner can create or update their mecha
+      allow create, update: if request.auth.uid == request.resource.data.userId;
+      // Owner can delete (scrap)
+      allow delete: if request.auth.uid == resource.data.userId;
+    }
+
+    // Rules for Pilots
+    match /mechasoulv1p_db_pilots/{pilotId} {
+       allow read: if true;
+       allow create, update: if request.auth.uid == request.resource.data.userId;
+       allow delete: if request.auth.uid == resource.data.userId;
+    }
+    
+    // Rules for Marketplace Listings
+    match /mechasoulv1p_db_marketplace_listings/{listingId} {
+      // Anyone can see listings
+      allow read: if true;
+      // Only the owner of the mecha can create a listing
+      allow create: if request.auth.uid == request.resource.data.sellerUid;
+      // The owner can cancel/update, and an admin could suspend.
+      allow update: if request.auth.uid == resource.data.sellerUid || get(/databases/$(database)/documents/mechasoulv1p_db_user_profiles/$(request.auth.uid)).data.isAdmin == true;
+      // Only owner can delete listing
+      allow delete: if request.auth.uid == resource.data.sellerUid;
+    }
+    
+    // Rules for P2P Trades
+    match /mechasoulv1p_db_p2p_trades/{tradeId} {
+        // Initiator and Seller can read their own trades.
+        allow read: if request.auth.uid == resource.data.initiatorId || request.auth.uid == resource.data.sellerId;
+        // Only an authenticated user can create a trade offer
+        allow create: if request.auth.uid != null && request.auth.uid == request.resource.data.initiatorId;
+        // Seller can accept/reject (update), initiator can cancel (update)
+        allow update: if (request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.initiatorId);
+    }
+    
+    // Rules for Revenue Events (Admin write only)
+    match /mechasoulv1p_db_revenue_events/{eventId} {
+      allow read, write: if false; // Should only be written from a secure backend
+    }
+    
+    // Rules for Theme Settings (Admin only)
+    match /mechasoulv1p_db_theme_settings/{docId} {
+        allow read: if true; // Everyone can read the theme
+        allow write: if get(/databases/$(database)/documents/mechasoulv1p_db_user_profiles/$(request.auth.uid)).data.isAdmin == true;
+    }
+
+    // Rules for Chat Sessions
+    match /mechasoul_chat_sessions/{sessionId} {
+      // A user or guest can read/write to their own session document
+      // This is okay since we don't store sensitive info on the session doc itself, just in the subcollection.
+      allow read, write: if request.auth.uid == sessionId || (request.auth == null && request.resource.data.sessionId == sessionId);
+
+      match /messages/{messageId} {
+        // A user/guest can read messages from their own session.
+        allow read: if request.auth.uid == sessionId || (request.auth == null && resource.data.sessionId == sessionId);
+        // A user/guest can create messages in their own session.
+        allow create: if request.auth.uid == sessionId || (request.auth == null && request.resource.data.sessionId == sessionId);
+      }
     }
   }
 }
