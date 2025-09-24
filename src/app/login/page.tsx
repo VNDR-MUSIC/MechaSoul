@@ -55,9 +55,11 @@ export default function LoginPage() {
       let description = "An unknown error occurred.";
       switch (error.code) {
           case 'auth/user-not-found':
+              description = "No account found with this email. Please create an account.";
+              break;
           case 'auth/wrong-password':
           case 'auth/invalid-credential':
-              description = "Invalid email or password. Please check your credentials or create an account.";
+              description = "Incorrect password. Please try again.";
               break;
           case 'auth/email-already-in-use':
               description = "An account already exists with this email address.";
@@ -147,7 +149,7 @@ export default function LoginPage() {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent"></div>
         </div>
-      <Card className="w-full max-w-sm bg-card/80 backdrop-blur-md border-primary/20 shadow-2xl shadow-primary/30 animate-fadeIn">
+      <Card className="w-full max-w-sm bg-card/80 backdrop-blur-md border-primary/20 shadow-2xl shadow-primary/30 animate-page-transition">
         <CardHeader className="text-center p-6 sm:p-8">
           <MechaSoulLogo className="h-16 sm:h-20 w-auto mx-auto text-primary animate-pulse" />
           <CardTitle className="font-headline text-3xl sm:text-4xl mt-4">Enter the Forge</CardTitle>
