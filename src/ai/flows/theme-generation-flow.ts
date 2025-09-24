@@ -121,7 +121,7 @@ const generateImageFlow = ai.defineFlow(
     console.log('[THEME IMAGE] Starting image generation with prompt:', input.prompt);
 
     const { media } = await ai.generate({
-      model: 'googleai/gemini-2.0-flash-preview-image-generation',
+      model: 'googleai/gemini-2.5-flash-image-preview',
       prompt: input.prompt,
       config: {
         responseModalities: ['TEXT', 'IMAGE'],
@@ -164,3 +164,5 @@ export async function generateThemeVideo(input: GenerateVideoInput): Promise<Gen
 export async function generateThemeImage(input: GenerateImageInput): Promise<GenerateImageOutput> {
   return generateImageFlow(input);
 }
+
+    
