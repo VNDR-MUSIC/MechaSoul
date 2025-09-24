@@ -32,7 +32,7 @@ const MenuCard = ({ href, title, description, icon, className, imageUrl, gradien
                     className="z-0 opacity-40 group-hover:opacity-60 transition-opacity duration-300"
                 />
             ) : (
-                 <div className={cn("absolute inset-0 z-0 animate-menu-gradient bg-[length:200%_200%]", gradient)} />
+                 <div className={cn("absolute inset-0 z-0 bg-gradient-to-br", gradient)} />
             )}
             <div className="absolute inset-0 bg-black/60 group-hover:bg-black/70 transition-colors" />
             <div className="relative flex flex-col justify-end h-full p-4 text-white">
@@ -46,31 +46,32 @@ const MenuCard = ({ href, title, description, icon, className, imageUrl, gradien
 
 
 const gameplayNavItems = [
-  { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-forge.png', gradient: 'from-blue-500/30 via-purple-600/30 to-blue-500/30' },
-  { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-hangar.png', gradient: 'from-cyan-500/30 via-blue-600/30 to-cyan-500/30' },
-  { href: '/my-pilots', title: 'Pilot Roster', description: 'View your recruited pilots.', icon: <UserIcon size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-pilots.png', gradient: 'from-teal-500/30 via-cyan-600/30 to-teal-500/30' },
-  { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-battle.png', gradient: 'from-red-500/30 via-orange-600/30 to-red-500/30' },
-  { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-market.png', gradient: 'from-green-500/30 via-teal-600/30 to-green-500/30' },
-  { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-leaderboard.png', gradient: 'from-amber-500/30 via-yellow-600/30 to-amber-500/30' },
-  { href: '/replays', title: 'Battle Replays', description: 'Watch past battles.', icon: <History size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-replays.png', gradient: 'from-indigo-500/30 via-violet-600/30 to-indigo-500/30' },
+  { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-forge.png', gradient: 'from-blue-900/80 via-purple-900/80 to-blue-900/80' },
+  { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-hangar.png', gradient: 'from-cyan-900/80 via-blue-900/80 to-cyan-900/80' },
+  { href: '/my-pilots', title: 'Pilot Roster', description: 'View your recruited pilots.', icon: <UserIcon size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-pilots.png', gradient: 'from-teal-900/80 via-cyan-900/80 to-teal-900/80' },
+  { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-battle.png', gradient: 'from-red-900/80 via-orange-900/80 to-red-900/80' },
+  { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-market.png', gradient: 'from-green-900/80 via-teal-900/80 to-green-900/80' },
+  { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-leaderboard.png', gradient: 'from-amber-900/80 via-yellow-900/80 to-amber-900/80' },
+  { href: '/replays', title: 'Battle Replays', description: 'Watch past battles.', icon: <History size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-replays.png', gradient: 'from-indigo-900/80 via-violet-900/80 to-indigo-900/80' },
 ];
 
 const universeNavItems = [
-  { href: '/web-series', title: 'Web Series', description: 'Coming Soon.', icon: <Theater size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-webseries.png', gradient: 'from-rose-500/30 via-pink-600/30 to-rose-500/30' },
-  { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-how.png', gradient: 'from-sky-500/30 via-blue-600/30 to-sky-500/30' },
-  { href: '/roadmap', title: 'Roadmap', description: 'See our future plans.', icon: <Map size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-roadmap.png', gradient: 'from-lime-500/30 via-green-600/30 to-lime-500/30' },
+  { href: '/web-series', title: 'Web Series', description: 'Coming Soon.', icon: <Theater size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-webseries.png', gradient: 'from-rose-900/80 via-pink-900/80 to-rose-900/80' },
+  { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-how.png', gradient: 'from-sky-900/80 via-blue-900/80 to-sky-900/80' },
+  { href: '/roadmap', title: 'Roadmap', description: 'See our future plans.', icon: <Map size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-roadmap.png', gradient: 'from-lime-900/80 via-green-900/80 to-lime-900/80' },
+  { href: '/legacy', title: 'The Legacy', description: 'Discover the tournament\'s story.', icon: <Award size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-legacy.png', gradient: 'from-yellow-800/80 via-amber-900/80 to-yellow-800/80' },
 ];
 
 const userNavItems = [
-  { href: '/profile', title: 'Profile & Data', description: 'Manage your account.', icon: <UserIcon size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-profile.png', gradient: 'from-gray-500/30 via-slate-600/30 to-gray-500/30' },
-  { href: '/faq', title: 'FAQ', description: 'Find answers.', icon: <HelpCircle size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-faq.png', gradient: 'from-emerald-500/30 via-teal-600/30 to-emerald-500/30' },
-  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-vision.png', gradient: 'from-purple-500/30 via-violet-600/30 to-purple-500/30' },
+  { href: '/profile', title: 'Profile & Data', description: 'Manage your account.', icon: <UserIcon size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-profile.png', gradient: 'from-gray-800/80 via-slate-900/80 to-gray-800/80' },
+  { href: '/faq', title: 'FAQ', description: 'Find answers.', icon: <HelpCircle size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-faq.png', gradient: 'from-emerald-900/80 via-teal-900/80 to-emerald-900/80' },
+  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-vision.png', gradient: 'from-purple-900/80 via-violet-900/80 to-purple-900/80' },
 ];
 
 const adminNavItems = [
-  { href: '/super-admin', title: 'Super Admin', description: 'Manage users and platform.', icon: <ShieldCheck size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-admin.png', gradient: 'from-red-600/30 via-red-700/30 to-red-600/30' },
-  { href: '/theme-studio', title: 'Theme Studio', description: 'Customize app visuals.', icon: <Wand2 size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-theme.png', gradient: 'from-fuchsia-500/30 via-pink-600/30 to-fuchsia-500/30' },
-  { href: '/test-generating', title: 'AI Testbed', description: 'Test generation functions.', icon: <FlaskConical size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-testbed.png', gradient: 'from-orange-500/30 via-amber-600/30 to-orange-500/30' },
+  { href: '/super-admin', title: 'Super Admin', description: 'Manage users and platform.', icon: <ShieldCheck size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-admin.png', gradient: 'from-red-900/80 via-red-800/80 to-red-900/80' },
+  { href: '/theme-studio', title: 'Theme Studio', description: 'Customize app visuals.', icon: <Wand2 size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-theme.png', gradient: 'from-fuchsia-900/80 via-pink-900/80 to-fuchsia-900/80' },
+  { href: '/test-generating', title: 'AI Testbed', description: 'Test generation functions.', icon: <FlaskConical size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-testbed.png', gradient: 'from-orange-900/80 via-amber-900/80 to-orange-900/80' },
 ];
 
 
@@ -117,10 +118,7 @@ export default function Header() {
                   <span className="sr-only">Toggle Menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className={cn(
-                "w-full h-full p-0 flex flex-col",
-                "bg-menu-gradient"
-              )}>
+              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-background/95 backdrop-blur-lg">
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
                   <SheetTitle>
                      <Link href="/" className="flex items-center space-x-2">
@@ -166,7 +164,7 @@ export default function Header() {
                         <div>
                             <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Universe &amp; Lore</h3>
                              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                {universeNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+                                {universeNavItems.filter(item => item.href !== '/legacy').map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
                         </div>
                         <div>
