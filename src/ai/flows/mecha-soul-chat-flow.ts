@@ -11,7 +11,7 @@ import { z } from 'genkit';
 import type { ChatMessage } from '@/lib/types';
 
 const SymbiChatInputSchema = z.object({
-  userId: z.string().describe('The unique ID of the user asking the question.'),
+  userId: z.string().describe('The unique ID of the user or guest session asking the question.'),
   message: z.string().describe('The latest message from the user.'),
   history: z.array(z.object({
       role: z.enum(['user', 'model']),

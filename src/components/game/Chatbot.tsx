@@ -25,6 +25,8 @@ const defaultChatbotVideoUrl = "https://adilo.bigcommand.com/a72bb922-ffa8-44d9-
 const CHAT_SESSIONS_COLLECTION = 'chatMessages';
 const MESSAGES_SUBCOLLECTION = 'messages';
 const MESSAGES_LIMIT = 50;
+const GUEST_SESSION_ID_KEY = 'mechasoul_guest_session_id';
+
 
 export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -36,6 +38,8 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const chatVideoRef = useRef<HTMLVideoElement>(null);
   const { user } = useAuth();
+  const [sessionId, setSessionId] = useState<string | null>(null);
+
 
   const effectiveVideoUrl = chatbotVideoUrl || defaultChatbotVideoUrl;
 
@@ -50,13 +54,26 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
   }, [isOpen]);
   
    useEffect(() => {
-    if (!db || !isOpen || !user) {
-        setMessages([]); // Clear messages if user logs out while open
+    if (user) {
+      setSessionId(user.uid);
+    } else {
+      let guestId = localStorage.getItem(GUEST_SESSION_ID_KEY);
+      if (!guestId) {
+        guestId = `guest_${uuidv4()}`;
+        localStorage.setItem(GUEST_SESSION_ID_KEY, guestId);
+      }
+      setSessionId(guestId);
+    }
+  }, [user]);
+  
+   useEffect(() => {
+    if (!db || !isOpen || !sessionId) {
+        setMessages([]); 
         return;
     };
 
     const messagesQuery = query(
-      collection(db, CHAT_SESSIONS_COLLECTION, user.uid, MESSAGES_SUBCOLLECTION),
+      collection(db, CHAT_SESSIONS_COLLECTION, sessionId, MESSAGES_SUBCOLLECTION),
       orderBy("createdAt", "asc"),
       limit(MESSAGES_LIMIT)
     );
@@ -81,11 +98,11 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
     });
 
     return () => unsubscribe();
-  }, [isOpen, user, toast]);
+  }, [isOpen, sessionId, toast]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || isSending || !user) return;
+    if (!input.trim() || isSending || !sessionId) return;
 
     const userMessage: ChatMessage = {
       id: uuidv4(),
@@ -101,7 +118,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
     
     startSendingTransition(async () => {
         try {
-            const userMessageRef = collection(db, CHAT_SESSIONS_COLLECTION, user.uid, MESSAGES_SUBCOLLECTION);
+            const userMessageRef = collection(db, CHAT_SESSIONS_COLLECTION, sessionId, MESSAGES_SUBCOLLECTION);
             await addDoc(userMessageRef, {
                 role: 'user',
                 content: currentInput,
@@ -110,12 +127,12 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
 
             // Get AI response
             const aiResponse = await askSymbi({
-                userId: user.uid,
+                userId: sessionId, // Use session ID for both users and guests
                 message: currentInput,
                 history: [...messages, userMessage] // send history for context
             });
 
-            const aiMessageRef = collection(db, CHAT_SESSIONS_COLLECTION, user.uid, MESSAGES_SUBCOLLECTION);
+            const aiMessageRef = collection(db, CHAT_SESSIONS_COLLECTION, sessionId, MESSAGES_SUBCOLLECTION);
             await addDoc(aiMessageRef, {
                 role: 'model',
                 content: aiResponse.response,
@@ -214,9 +231,12 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
                     </div>
                   </div>
                   
-                  {isCurrentUser && user && (
-                     <div className="flex-shrink-0 w-8">
-                           <Image src={user.photoURL || `https://i.pravatar.cc/32?u=${user.uid}`} alt={user.displayName || 'User'} width={32} height={32} className="rounded-full" />
+                  {isCurrentUser && (
+                     <div className="flex-shrink-0 w-8 h-8 rounded-full bg-muted/50 flex items-center justify-center border border-border">
+                        {user?.photoURL ? 
+                           <Image src={user.photoURL} alt={user.displayName || 'User'} width={32} height={32} className="rounded-full" /> : 
+                           <User className="h-5 w-5 text-muted-foreground" />
+                        }
                      </div>
                   )}
 
@@ -241,10 +261,10 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
             <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={user ? "Ask Symbi anything..." : "Please sign in to chat"}
+              placeholder={"Ask Symbi anything..."}
               className="flex-grow resize-none min-h-0 bg-background/70"
               rows={1}
-              disabled={isSending || !user}
+              disabled={isSending || !sessionId}
               onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
@@ -252,7 +272,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
                   }
               }}
             />
-            <Button type="submit" size="icon" disabled={isSending || !input.trim() || !user}>
+            <Button type="submit" size="icon" disabled={isSending || !input.trim() || !sessionId}>
               <Send className="h-4 w-4" />
             </Button>
           </form>
