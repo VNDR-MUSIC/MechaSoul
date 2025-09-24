@@ -1,3 +1,4 @@
+
 import type { Timestamp, FieldValue } from 'firebase/firestore';
 import { z } from 'zod';
 
@@ -194,16 +195,30 @@ export interface MarketplaceListing {
     minted: boolean;
 }
 
+export type P2PTradeStatus = 'pending' | 'completed' | 'rejected' | 'cancelled' | 'suspended';
+
+export type P2PAsset = Pick<Mecha, 'id' | 'name' | 'imageUrl' | 'rarity' | 'coreClass'>;
+
+
 export interface P2PTrade {
   id: string;
   initiatorId: string;
   receiverId: string;
   offeredVsd: number;
-  offeredMechas: { id: string, name: string, imageUrl?: string | null, rarity: Mecha['rarity'], coreClass: string }[];
+  offeredMechas: P2PAsset[];
   requestedVsd: number;
-  requestedMechas: { id: string, name: string, imageUrl?: string | null, rarity: Mecha['rarity'], coreClass: string }[];
-  status: 'pending' | 'completed' | 'rejected' | 'cancelled';
+  requestedMechas: P2PAsset[];
+  status: P2PTradeStatus;
   createdAt: Timestamp | FieldValue | string;
+  // Add user info for display
+  initiatorInfo?: {
+    displayName: string | null;
+    photoURL: string | null;
+  },
+  receiverInfo?: {
+    displayName: string | null;
+    photoURL: string | null;
+  }
 }
 
 
