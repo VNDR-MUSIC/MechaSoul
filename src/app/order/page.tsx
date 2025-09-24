@@ -9,6 +9,7 @@ import { OrderForm } from '@/components/exchange/OrderForm';
 import { OrderBook } from '@/components/exchange/OrderBook';
 import { TradeHistory } from '@/components/exchange/TradeHistory';
 import { OpenOrdersTable } from '@/components/exchange/OpenOrdersTable';
+import { Balances } from '@/components/exchange/Balances';
 import type { AssetPair, OrderBookEntry, TradeEntry, OpenOrderEntry, AssetBalance, Mecha, MarketplaceListing } from '@/lib/types';
 import { CandlestickChart, RefreshCw, Bot, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
