@@ -143,7 +143,7 @@ export async function scrapMecha(
     const userProfileRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(sellerUid);
 
     try {
-        return await adminDb.runTransaction(async (transaction) => {
+        const vsdGained = await adminDb.runTransaction(async (transaction) => {
             const mechaDoc = await transaction.get(mechaRef);
             if (!mechaDoc.exists) throw new Error('Mecha not found.');
             
@@ -151,23 +151,26 @@ export async function scrapMecha(
             if (mechaData.userId !== sellerUid) throw new Error('User does not own this mecha.');
             if (mechaData.isListed) throw new Error('Cannot scrap a mecha that is listed for sale.');
 
-            const vsdGained = Math.floor(mechaData.marketValue * 0.3);
+            const calculatedVsdGained = Math.floor(mechaData.marketValue * 0.3);
 
             transaction.delete(mechaRef);
             transaction.update(userProfileRef, {
-                vsdLiteBalance: adminDb.FieldValue.increment(vsdGained)
-            });
-
-            // Log event without awaiting inside transaction
-            logRevenueEvent({
-                userId: sellerUid,
-                eventType: 'scrap_mecha',
-                amount: vsdGained,
-                details: `Scrapped Mecha: ${mechaData.name} (${mechaId})`,
+                vsdLiteBalance: adminDb.FieldValue.increment(calculatedVsdGained)
             });
             
-            return { success: true, vsdGained };
+            return calculatedVsdGained;
         });
+
+        // Log the revenue event *after* the transaction successfully commits.
+        await logRevenueEvent({
+            userId: sellerUid,
+            eventType: 'scrap_mecha',
+            // This is a "negative revenue" event from the system's perspective, but we log the positive gain for the user.
+            amount: vsdGained,
+            details: `Scrapped Mecha ID: ${mechaId}`,
+        });
+
+        return { success: true, vsdGained };
     } catch (error) {
         console.error("Error scrapping mecha:", error);
         return { success: false, error: (error as Error).message };
