@@ -82,4 +82,3 @@ export async function updateMechaVisibility(
     return { success: false, error: (error as Error).message };
   }
 }
-
