@@ -53,7 +53,7 @@ export default function Footer() {
         toast({
             variant: "destructive",
             title: "Sign In Required",
-            description: "You must be signed in to receive VSD Lite.",
+            description: "You must be signed in as an admin to receive VSD Lite.",
         });
         return;
     }
@@ -103,7 +103,7 @@ export default function Footer() {
         
         <div className="flex flex-col items-center md:items-end text-center md:text-right order-1 md:order-2">
            <div className="flex items-center gap-2 mb-1">
-             <p className="text-sm text-muted-foreground">Powered by:</p>
+             <p className="text-sm text-muted-foreground">Powered by the</p>
              <a
                 href="https://indiemedia.llc/tokenpurchase"
                 target="_blank"
@@ -123,14 +123,14 @@ export default function Footer() {
            </div>
            <div className="flex items-center gap-2">
             <p className="text-xs text-muted-foreground">
-                    Learn about our{' '}
+                    This game uses VSD Lite for simulated trading. Learn about our official token{' '}
                     <a
                         href="https://indiemedia.llc/vsd"
                         target="_blank"
                         rel="noreferrer"
                         className="font-medium underline underline-offset-4 hover:text-primary"
                     >
-                        Tokenomics
+                        here
                     </a>.
                 </p>
                 {isSuperAdmin && (

@@ -19,16 +19,20 @@ const faqItems = [
     answer: "You can acquire both Mechas and Pilots through the Forge. There are two primary methods: 1) Random Generation/Recruitment, where you spend a small amount of VSD Lite to receive an asset with randomly generated traits. 2) Custom Design, where you provide a detailed text prompt to an AI, which then designs a unique Mecha or Pilot based on your description for a higher cost."
   },
   {
-    question: "What are VSD Tokens?",
+    question: "What's the difference between VSD and VSD Lite?",
     answer: (
-      <span>
-        VSD (Virtual System Dollar) Lite tokens are the primary in-game currency in MechaSoul. They are used for all economic actions such as forging Mechas, recruiting Pilots, minting Mechas, and buying/selling on the marketplace. You can see the VSD token icon <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={48} height={48} className="inline-block h-6 w-6 relative -top-px mx-0.5" data-ai-hint="token currency" /> next to costs. You start with a balance and can earn more through the game or via the 'Get VSD Lite' option in the main menu.
-      </span>
+        <span>
+            This is a key part of the game's educational design!
+            <ul className="list-disc list-inside space-y-2 mt-2 pl-2">
+                <li><strong className="text-foreground">VSD Lite</strong> is the <strong className="text-accent">in-game, simulated currency</strong>. You earn it, spend it, and trade with it for all activities inside MechaSoul. It has no real-world value and exists safely within our game's ecosystem. Think of it as your training ground for digital economies.</li>
+                <li><strong className="text-foreground">VSD (Virtual System Dollar)</strong> is the <strong className="text-primary">official, real-world ERC-20 token</strong> of the IMG/VSD Network. While VSD Lite helps you learn the concepts, VSD is a real cryptocurrency that can be traded on public exchanges. Our roadmap includes future integration with the real VSD token.</li>
+            </ul>
+        </span>
     )
   },
   {
     question: "What is 'Minting' and why would I do it?",
-    answer: "Minting is the process of paying a small VSD Lite fee to upgrade your Mecha, simulating its creation as a unique digital asset (like an NFT). While any Mecha can be traded on the in-game Marketplace, minting provides several key benefits: 1) Stat Boost: Minting your Mecha grants it a permanent increase in its Power and Armor stats, making it more formidable in battle. 2) Premium Status: Minted Mechas are visually marked as premium 'NFT' assets on the marketplace, signaling their enhanced value and rarity. 3) Scarcity: Common-tier mechas cannot be minted, making minted mechas inherently more valuable."
+    answer: "Minting is the process of paying a small VSD Lite fee to upgrade your Mecha, simulating its creation as a unique digital asset (like an NFT). Both minted ('NFT') and standard ('unminted') Mechas can be traded on the in-game Marketplace. However, minting provides several key benefits: 1) Stat Boost: Minting your Mecha grants it a permanent increase in its Power and Armor stats. 2) Premium Status: Minted Mechas are visually marked as premium 'NFT' assets, signaling their enhanced value. 3) Scarcity & Future-Proofing: Only minted Mechas will be eligible for trading on future, real-world marketplaces that use the official VSD token."
   },
   {
     question: "How does the Championship system work?",
@@ -36,7 +40,7 @@ const faqItems = [
   },
   {
     question: "How do I trade my Mechas?",
-    answer: "You can list any Mecha you own for sale. Go to that Mecha's detail page (from 'My Mechas') and choose to 'Sell on Marketplace'. Set your price in VSD Lite, and other players will be able to purchase it. You can also browse the Marketplace to buy powerful Mechas from other users to add to your own collection."
+    answer: "You can list any Mecha you own for sale, whether it's minted or not. Go to that Mecha's detail page (from 'My Mechas') and choose to 'Sell on Marketplace'. Set your price in VSD Lite, and other players will be able to purchase it. You can also browse the Marketplace to buy powerful Mechas from other users."
   },
   {
     question: "What is the 'Ghost in the Shell' (GITS) style you mention?",

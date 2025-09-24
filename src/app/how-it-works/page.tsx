@@ -1,7 +1,7 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Info, Sparkles, CandlestickChart, Trophy, ShieldCheck, UserPlus, Gamepad2, QrCode, Trash2 } from 'lucide-react';
+import { Info, Sparkles, CandlestickChart, Trophy, ShieldCheck, UserPlus, Gamepad2, QrCode, Trash2, Coins } from 'lucide-react';
 import Image from 'next/image';
 
 const howItWorksItems = [
@@ -9,7 +9,13 @@ const howItWorksItems = [
     value: "item-1",
     icon: <Sparkles className="text-accent" />,
     title: "The Mecha Forge: Creation Hub",
-    content: "The Mecha Forge is where your journey begins. Here, you can bring powerful Mecha Soul Bots and their Pilots to life. Use your VSD Lite, our in-game currency, to choose between Random Generation for a surprise or Custom Design to guide the AI with a detailed text prompt."
+    content: "The Mecha Forge is where your journey begins. Here, you can bring powerful Mecha Soul Bots and their Pilots to life. Use your VSD Lite to choose between Random Generation for a surprise or Custom Design to guide the AI with a detailed text prompt."
+  },
+  {
+    value: "item-8",
+    icon: <Coins className="text-accent" />,
+    title: "VSD Lite: The In-Game Economy",
+    content: "The entire game economy runs on VSD Lite. This is a simulated, in-game currency that you earn and spend. It allows you to safely learn the principles of a token economy without any real-world risk. It's your training ground for understanding how a real on-chain token, like the official VSD, will function in the broader ecosystem."
   },
   {
     value: "item-2",
@@ -27,7 +33,13 @@ const howItWorksItems = [
     value: "item-4",
     icon: <CandlestickChart className="text-accent" />,
     title: "The Marketplace: Master the Economy",
-    content: "The Marketplace is a live exchange where you can buy and sell Mechas. Any Mecha you own can be listed for sale. Set your price in VSD Lite and put your creation on the market, or browse listings to find your next champion. Note that only minted, 'NFT' Mechas can be traded on future external marketplaces."
+    content: "The Marketplace is a live exchange where you can buy and sell Mechas. Any Mecha you own, whether it's a standard unit or a minted NFT, can be listed for sale. Set your price in VSD Lite and put your creation on the market, or browse listings to find your next champion."
+  },
+  {
+    value: "item-7",
+    icon: <ShieldCheck className="text-accent" />,
+    title: "Minting for Premium Status (NFTs)",
+    content: "To gain an edge and signify true ownership, you can 'mint' your Mechas of Rare or higher tier. This process simulates creating a unique, verifiable digital asset (an NFT). Minting grants a permanent boost to the Mecha's Power and Armor stats and marks it as a premium asset on the marketplace, increasing its desirability and value. Only minted Mechas will be eligible for future trading on real-world marketplaces."
   },
   {
     value: "item-5",
@@ -40,12 +52,6 @@ const howItWorksItems = [
     icon: <Trash2 className="text-accent" />,
     title: "Asset Management: Scrapping",
     content: "The Scrapping feature allows you to recycle unwanted Mechas. This permanently removes the Mecha from your collection and instantly credits your account with 30% of its current market value in VSD Lite, giving you funds for new forging attempts or marketplace purchases."
-  },
-  {
-    value: "item-7",
-    icon: <ShieldCheck className="text-accent" />,
-    title: "Conceptual NFTs: Ownership & Power",
-    content: "To demonstrate the principles of true digital ownership, you can 'mint' your Mechas of Rare or higher tier. This process simulates creating a unique, verifiable digital asset (an NFT), which grants a permanent boost to the Mecha's Power and Armor stats and signifies it as a premium asset on the marketplace."
   },
 ];
 

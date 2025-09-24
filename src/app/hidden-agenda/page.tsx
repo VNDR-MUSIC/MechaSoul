@@ -78,8 +78,8 @@ export default function HiddenAgendaPage() {
                         Listing your Mecha for sale or browsing for a new one feels like a game. But you're actually engaging with core financial concepts:
                       </p>
                        <ul className="list-disc list-inside space-y-2 pl-2">
-                          <li><strong className="text-foreground">Asset Valuation:</strong> What makes one Mecha more valuable than another? You learn to assess rarity, stats, and history.</li>
-                          <li><strong className="text-foreground">Supply & Demand:</strong> You see how the availability of certain Mechas affects their price.</li>
+                          <li><strong className="text-foreground">Asset Valuation:</strong> What makes a standard Mecha different from a premium, minted 'NFT' Mecha? You learn to assess rarity, stats, and the value of digital scarcity.</li>
+                          <li><strong className="text-foreground">Supply & Demand:</strong> You see how the availability of certain Mecha types or rarities affects their price on the open market.</li>
                           <li><strong className="text-foreground">Risk & Reward:</strong> Do you sell now for a quick profit or hold for a potentially higher value later?</li>
                         </ul>
                     </div>
@@ -97,9 +97,8 @@ export default function HiddenAgendaPage() {
                             When you "mint" a Mecha or use VSD Lite tokens, you're interacting with the fundamental ideas behind cryptocurrency and NFTs, but in a safe, simulated environment.
                         </p>
                         <ul className="list-disc list-inside space-y-2 pl-2">
+                            <li><strong className="text-foreground">Tokenomics 101:</strong> You use <strong className="text-accent">VSD Lite</strong> as a utility token to perform actions, understanding how a digital currency powers an ecosystem. This is a sandbox for understanding how a real on-chain token, like the official <strong className="text-primary">VSD</strong>, works.</li>
                             <li><strong className="text-foreground">Digital Scarcity & Premium Assets:</strong> You learn that minting makes an asset a premium 'NFT' version with better stats, differentiating it from standard units and making it more valuable.</li>
-                            <li><strong className="text-foreground">Tokenomics:</strong> You use VSD Lite as a utility token to perform actions, understanding how a digital currency can power an ecosystem.</li>
-                             <li><strong className="text-foreground">Wallet Interaction:</strong> Linking a wallet (like MetaMask) demystifies the process, making you comfortable with the bridge between the game and "on-chain" concepts.</li>
                         </ul>
                     </div>
                     <ImagePlaceholder iconType="qr-code" dataAiHint="digital asset" aspectRatio="aspect-video" className="rounded-lg shadow-md" />
