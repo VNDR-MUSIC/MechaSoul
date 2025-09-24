@@ -8,6 +8,7 @@ import { PriceChartPlaceholder } from '@/components/exchange/PriceChartPlacehold
 import { OrderForm } from '@/components/exchange/OrderForm';
 import { OrderBook } from '@/components/exchange/OrderBook';
 import { TradeHistory } from '@/components/exchange/TradeHistory';
+import { OpenOrdersTable } from '@/components/exchange/OpenOrdersTable';
 import type { AssetPair, OrderBookEntry, TradeEntry, OpenOrderEntry, AssetBalance, Mecha, MarketplaceListing } from '@/lib/types';
 import { CandlestickChart, RefreshCw, Bot, Search, PlusCircle, HelpCircle, Info, LogIn, Handshake, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
