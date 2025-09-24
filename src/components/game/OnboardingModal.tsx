@@ -82,7 +82,7 @@ export function OnboardingModal({ isOpen, onOpenChange, onComplete }: Onboarding
         }
         onOpenChange(open);
     }}>
-      <DialogContent className="sm:max-w-xl bg-card text-card-foreground p-0">
+      <DialogContent className="sm:max-w-xl bg-card text-card-foreground p-0 bg-gradient-to-br from-background via-card to-background">
         <DialogHeader className="p-6 pb-4 text-center">
           <DialogTitle className="font-headline text-3xl">
             Welcome, {user?.displayName || 'Pilot'}!
