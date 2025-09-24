@@ -22,7 +22,7 @@ interface ChatbotProps {
 }
 
 const defaultChatbotVideoUrl = "https://adilo.bigcommand.com/a72bb922-ffa8-44d9-9d44-6ca122d078fc.mp4";
-const CHAT_SESSIONS_COLLECTION = 'chatMessages';
+const CHAT_SESSIONS_COLLECTION = 'mechasoul_chat_sessions';
 const MESSAGES_SUBCOLLECTION = 'messages';
 const MESSAGES_LIMIT = 50;
 const GUEST_SESSION_ID_KEY = 'mechasoul_guest_session_id';
@@ -202,7 +202,15 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
         />
 
         <header className="flex items-center justify-between p-4 border-b bg-black/30">
-          <h3 className="font-headline text-lg flex items-center gap-2"><MessageSquare className="text-primary" /> Symbi Chat</h3>
+          <div className="flex items-center gap-3">
+             <div className="flex-shrink-0 w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center border-2 border-primary/50">
+                <Bot className="h-6 w-6 text-primary" />
+            </div>
+            <div>
+              <h3 className="font-headline text-lg text-primary">Symbi</h3>
+              <p className="text-xs text-muted-foreground -mt-1">HyperForge Support</p>
+            </div>
+          </div>
           <Button variant="ghost" size="icon" onClick={handleToggle}><X className="h-4 w-4" /></Button>
         </header>
 

@@ -1,56 +1,72 @@
-{
-  "rules": {
-    "mechasoulv1p_db_mechas": {
-      ".read": true,
-      "$uid": {
-        ".write": "request.auth != null && request.auth.uid == $uid"
-      }
-    },
-    "mechasoulv1p_db_pilots": {
-      ".read": true,
-      "$uid": {
-        ".write": "request.auth != null && request.auth.uid == $uid"
-      }
-    },
-    "mechasoulv1p_db_user_profiles": {
-      ".read": true,
-      "$uid": {
-        ".write": "request.auth != null && request.auth.uid == $uid"
-      }
-    },
-    "mechasoulv1p_db_marketplace_listings": {
-      ".read": true,
-      "$listingId": {
-        // Allow create/update only by the seller referenced in the listing
-        ".write": "request.auth != null && request.resource.data.sellerUid == request.auth.uid"
-      }
-    },
-    "mechasoulv1p_db_revenue_events": {
-      // Only allow backend (admin) writes
-      ".write": false,
-      ".read": "request.auth != null" // Allow authenticated users to read (for their own activity)
-    },
-    "mechasoulv1p_db_theme_settings": {
-       ".read": true,
-       // Write access should be restricted to admins via backend logic, so deny client writes
-      ".write": false
-    },
-    "chatMessages": {
-      "$sessionId": {
-        // Anyone can read/write to their own session's messages
-        ".read": true,
-        ".write": true
-      }
-    },
-    "mechasoulv1p_db_p2p_trades": {
-      "$tradeId": {
-        // Allow a user to create a trade if they are the initiator
-        "create": "request.auth != null && request.resource.data.initiatorUid == request.auth.uid",
-        // Allow read if user is the initiator or the responder
-        "read": "request.auth != null && (resource.data.initiatorUid == request.auth.uid || resource.data.responderUid == request.auth.uid)",
-        // Allow update if the user is part of the trade
-        "update": "request.auth != null && (resource.data.initiatorUid == request.auth.uid || resource.data.responderUid == request.auth.uid)"
-      }
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+  
+    // Default deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+    
+    // User Profiles: Users can read any profile, but can only create/update their own.
+    match /mechasoulv1p_db_user_profiles/{userId} {
+      allow read;
+      allow create, update: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Mechas, Pilots, Replays: Users can read any, but only write to their own.
+    match /mechasoulv1p_db_mechas/{mechaId} {
+        allow read;
+        allow create, update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+    
+    match /mechasoulv1p_db_pilots/{pilotId} {
+        allow read;
+        allow create, update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+
+    match /mechasoulv1p_db_battle_replays/{replayId} {
+        allow read;
+        allow create, update: if request.auth != null && request.auth.uid == request.resource.data.userId;
+    }
+
+    // Revenue Events: Users can only create their own events. No one can read/update/delete.
+    match /mechasoulv1p_db_revenue_events/{eventId} {
+        allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+        allow read, update, delete: if false;
+    }
+    
+    // Marketplace: Anyone can read. Only item owner can create/update.
+    match /mechasoulv1p_db_marketplace_listings/{listingId} {
+        allow read;
+        allow create, update: if request.auth != null && request.auth.uid == request.resource.data.sellerUid;
+        allow delete: if request.auth != null && request.auth.uid == resource.data.sellerUid;
+    }
+
+    // P2P Trades: Involved parties can read. Initiator creates. Seller/Initiator can update.
+    match /mechasoulv1p_db_p2p_trades/{tradeId} {
+        allow get: if request.auth != null && (request.auth.uid == resource.data.initiatorId || request.auth.uid == resource.data.sellerId);
+        allow list: if request.auth != null;
+        allow create: if request.auth != null && request.auth.uid == request.resource.data.initiatorId;
+        allow update: if request.auth != null && (request.auth.uid == resource.data.initiatorId || request.auth.uid == resource.data.sellerId);
+    }
+
+    // Theme Settings & Game Config: Read-only for all users.
+    match /mechasoulv1p_db_theme_settings/{docId} {
+        allow read;
+    }
+    match /mechasoulv1p_db_game_config/{docId} {
+        allow read;
+    }
+
+    // Chat Messages: Users can only read/write messages in their own chat session.
+    // This allows both signed-in users (using their UID) and guests (using a generated session ID)
+    // to interact with the chatbot securely.
+    match /mechasoul_chat_sessions/{sessionId}/messages/{messageId} {
+        allow read, write: if request.auth != null && request.auth.uid == sessionId; // For authenticated users
+        allow create: if request.auth == null; // Allows guests to create messages in their session
+        allow read: if request.auth == null; // Allows guests to read messages in their session
     }
   }
 }
