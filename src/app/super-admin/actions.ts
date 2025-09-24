@@ -7,7 +7,7 @@ import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus } f
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { Timestamp } from 'firebase-admin/firestore';
 
-const SUPER_ADMINS = ['support@vndrmusic.com']; 
+const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com']; 
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';

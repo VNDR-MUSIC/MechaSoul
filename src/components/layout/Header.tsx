@@ -15,7 +15,7 @@ import { Separator } from '../ui/separator';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 
-const SUPER_ADMINS = ['support@vndrmusic.com'];
+const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com'];
 
 const MenuCard = ({ href, title, description, icon, className, imageUrl }: { href: string; title: string; description: string; icon: React.ReactNode; className?: string; imageUrl?: string }) => (
     <SheetClose asChild>
@@ -207,5 +207,3 @@ export default function Header() {
     </>
   );
 }
-
-    

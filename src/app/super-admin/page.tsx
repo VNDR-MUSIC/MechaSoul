@@ -38,7 +38,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-const SUPER_ADMINS = ['support@vndrmusic.com']; 
+const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com']; 
 
 export default function SuperAdminPage() {
   const { user, loading: authLoading } = useAuth();
