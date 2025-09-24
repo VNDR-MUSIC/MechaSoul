@@ -473,13 +473,14 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
 
              <div>
               <h4 className="font-semibold text-lg mb-3 text-foreground">Media Profile</h4>
-              {currentMecha.actionVideoUrl && (
+              {currentMecha.actionVideoUrl ? (
                 <div className="space-y-2">
                     <video key={currentMecha.actionVideoUrl} src={currentMecha.actionVideoUrl} autoPlay loop muted playsInline className="w-full rounded-md aspect-video bg-muted object-cover" />
                     <p className="text-xs text-muted-foreground text-center">Action video generated.</p>
                 </div>
+              ) : (
+                 <p className="text-xs text-center text-muted-foreground mt-1">No action video available for this Mecha.</p>
               )}
-              {!isOwner && <p className="text-xs text-center text-muted-foreground mt-1">Only the owner can generate media.</p>}
             </div>
 
             <Separator />

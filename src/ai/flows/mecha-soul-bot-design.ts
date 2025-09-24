@@ -7,10 +7,39 @@
  */
 
 import {ai} from '@/ai/genkit';
+import {googleAI} from '@genkit-ai/googleai';
 import {z} from 'genkit';
 import {adminStorage} from '@/ai/firebase-admin';
 import { v4 as uuidv4 } from 'uuid';
 import { type GenerateMechaBotInput, type GenerateMechaBotOutput, GenerateMechaBotInputSchema, GenerateMechaBotOutputSchema } from '@/lib/types';
+
+
+// Helper function to upload video from Google's signed URL to Firebase
+async function uploadVideoToFirebase(signedUrl: string, destinationPath: string): Promise<string> {
+    if (!adminStorage) {
+        throw new Error("Firebase Admin Storage is not configured.");
+    }
+    const nodeFetch = (await import('node-fetch')).default;
+    const downloadResponse = await nodeFetch(signedUrl);
+    if (!downloadResponse.ok || !downloadResponse.body) {
+        throw new Error(`Failed to download video from signed URL. Status: ${downloadResponse.status}`);
+    }
+    const bucket = adminStorage.bucket();
+    const file = bucket.file(destinationPath);
+    const writeStream = file.createWriteStream({ metadata: { contentType: 'video/mp4' } });
+    return new Promise((resolve, reject) => {
+        downloadResponse.body!.pipe(writeStream)
+            .on('finish', async () => {
+                try {
+                    await file.makePublic();
+                    resolve(file.publicUrl());
+                } catch (e) {
+                    reject(new Error(`Failed to make video public: ${(e as Error).message}`));
+                }
+            })
+            .on('error', (e) => reject(new Error(`Firebase Storage upload failed: ${(e as Error).message}`)));
+    });
+}
 
 
 export async function generateMechaBot(input: GenerateMechaBotInput): Promise<GenerateMechaBotOutput> {
@@ -20,7 +49,7 @@ export async function generateMechaBot(input: GenerateMechaBotInput): Promise<Ge
 const mechaBotDesignPrompt = ai.definePrompt({
   name: 'mechaBotDesignPrompt',
   input: { schema: GenerateMechaBotInputSchema },
-  output: { schema: GenerateMechaBotOutputSchema.omit({ botImage: true }) },
+  output: { schema: GenerateMechaBotOutputSchema.omit({ botImage: true, actionVideoUrl: true }) },
   prompt: `You are a master Mecha designer for the game MechaSoul: HyperForge Protocol.
 Given a design prompt and an optional bot name, generate a compelling Mecha profile.
 
@@ -72,80 +101,106 @@ const mechaBotDesignFlow = ai.defineFlow(
     const actualBotName = textOutput.botName || actualBotNameBase;
     console.log(`[MECHA GEN - AI FLOW] Generated text details for: ${actualBotName}`);
 
-    // 2. Generate Mecha Image
+    // Determine rarity to decide if we should generate a video
+    const rarity = textOutput.description.toLowerCase().includes('oni') ? 'Oni' : 'Common'; // Simplified for example
+
     let botImage: string | null = null;
-    const imagePromptText = `An ultra-detailed, photorealistic, 8K resolution digital illustration of a Mecha named '${actualBotName}'. Key characteristics: "${textOutput.description}". Emphasize realistic metallic sheen, intricate mechanical details, and cinematic lighting. Style: Ghost in the Shell (GITS) Japanese animation aesthetic, cyberpunk, visually striking. Vertical portrait.`;
+    let actionVideoUrl: string | null = null;
+
+    if (rarity === 'Oni') {
+        // Generate a video for Oni rarity
+        const videoPromptText = `A cinematic, ultra-detailed, 8K resolution video of a Mecha named '${actualBotName}'. Key characteristics: "${textOutput.description}". Emphasize realistic metallic sheen, intricate mechanical details, and cinematic lighting. Style: Ghost in the Shell (GITS) Japanese animation aesthetic, cyberpunk, visually striking.`;
+        try {
+            console.log(`[MECHA VIDEO GEN - AI FLOW] Calling Veo for video generation for Oni Mecha: ${actualBotName}`);
+            let { operation } = await ai.generate({
+                model: googleAI.model('veo-2.0-generate-001'),
+                prompt: videoPromptText,
+                config: { durationSeconds: 5, aspectRatio: '9:16' },
+            });
+
+            if (!operation) throw new Error('Expected video generation to return an operation.');
+
+            while (!operation.done) {
+                await new Promise(resolve => setTimeout(resolve, 5000));
+                operation = await ai.checkOperation(operation);
+            }
+
+            if (operation.error) throw new Error(`Video generation failed: ${operation.error.message}`);
+            
+            const videoPart = operation.output?.message?.content.find(p => p.media && p.media.contentType === 'video/mp4');
+            if (!videoPart || !videoPart.media?.url) throw new Error('No video content found in operation result.');
+            
+            const videoFileName = `mechas/videos/${uuidv4()}.mp4`;
+            actionVideoUrl = await uploadVideoToFirebase(videoPart.media.url, videoFileName);
+            console.log(`[MECHA VIDEO GEN - AI FLOW] Video successfully generated and uploaded: ${actionVideoUrl}`);
+            botImage = null; // Don't generate a static image if we have a video
+
+        } catch (videoError: any) {
+            console.error(`[MECHA VIDEO GEN - AI FLOW] Error during Veo video generation for ${actualBotName}:`, videoError.message || videoError);
+            actionVideoUrl = null;
+        }
+    }
     
-    console.log(`[MECHA IMAGE GEN - AI FLOW] Attempting image generation for Mecha: ${actualBotName}`);
+    // Generate a static image if no video was created
+    if (!actionVideoUrl) {
+        const imagePromptText = `An ultra-detailed, photorealistic, 8K resolution digital illustration of a Mecha named '${actualBotName}'. Key characteristics: "${textOutput.description}". Emphasize realistic metallic sheen, intricate mechanical details, and cinematic lighting. Style: Ghost in the Shell (GITS) Japanese animation aesthetic, cyberpunk, visually striking. Vertical portrait.`;
+        try {
+            console.log(`[MECHA IMAGE GEN - AI FLOW] Calling Gemini for image generation...`);
+            const { media } = await ai.generate({
+                model: 'googleai/gemini-2.0-flash-preview-image-generation',
+                prompt: imagePromptText,
+                config: {
+                    responseModalities: ['TEXT', 'IMAGE'],
+                    safetySettings: [
+                        { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+                        { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+                        { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+                        { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+                    ],
+                },
+            });
 
-    try {
-      console.log(`[MECHA IMAGE GEN - AI FLOW] Calling Gemini for image generation...`);
-      const { media } = await ai.generate({
-        model: 'googleai/gemini-2.0-flash-preview-image-generation',
-        prompt: imagePromptText,
-        config: {
-          responseModalities: ['TEXT', 'IMAGE'],
-           safetySettings: [
-            { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
-            { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
-            { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-            { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-          ],
-        },
-      });
-
-      console.log(`[MECHA IMAGE GEN - AI FLOW] Media object received from Gemini for ${actualBotName}. Has URL: ${!!media?.url}`);
-
-      if (media?.url && media.url.startsWith('data:image')) {
-        const imageDataUri = media.url; 
-        console.log(`[MECHA IMAGE GEN - AI FLOW] Successfully generated image data URI for ${actualBotName}. Length: ${imageDataUri.length}`);
-        
-        if (adminStorage) {
-            console.log(`[MECHA IMAGE GEN - AI FLOW] adminStorage is available. Attempting Firebase Storage upload for ${actualBotName}.`);
-            try {
-                const matches = imageDataUri.match(/^data:(image\/(.+));base64,(.*)$/);
-                if (matches && matches.length === 4) {
-                    const mimeType = matches[1];
-                    const fileExtension = matches[2];
-                    const base64Data = matches[3];
-                    const buffer = Buffer.from(base64Data, 'base64');
-                    const uniqueFilenamePart = uuidv4(); 
-                    const fileName = `mechas/${actualBotName.replace(/\s+/g, '_')}_${uniqueFilenamePart}.${fileExtension}`;
-                    const file = adminStorage.bucket().file(fileName);
-                    
-                    console.log(`[MECHA IMAGE GEN - AI FLOW] Uploading ${fileName} to Firebase Storage...`);
-                    await file.save(buffer, { metadata: { contentType: mimeType } });
-                    await file.makePublic();
-                    botImage = file.publicUrl(); 
-                    console.log(`[MECHA IMAGE GEN - AI FLOW] Image successfully uploaded to Firebase Storage: ${botImage}`);
+            if (media?.url && media.url.startsWith('data:image')) {
+                const imageDataUri = media.url;
+                if (adminStorage) {
+                    try {
+                        const matches = imageDataUri.match(/^data:(image\/(.+));base64,(.*)$/);
+                        if (matches && matches.length === 4) {
+                            const [, mimeType, fileExtension, base64Data] = matches;
+                            const buffer = Buffer.from(base64Data, 'base64');
+                            const uniqueFilenamePart = uuidv4();
+                            const fileName = `mechas/${actualBotName.replace(/\s+/g, '_')}_${uniqueFilenamePart}.${fileExtension}`;
+                            const file = adminStorage.bucket().file(fileName);
+                            await file.save(buffer, { metadata: { contentType: mimeType } });
+                            await file.makePublic();
+                            botImage = file.publicUrl();
+                            console.log(`[MECHA IMAGE GEN - AI FLOW] Image successfully uploaded: ${botImage}`);
+                        } else {
+                             botImage = null;
+                        }
+                    } catch (uploadError: any) {
+                        console.error(`[MECHA IMAGE GEN - AI FLOW] Firebase Storage upload FAILED:`, uploadError.message || uploadError);
+                        botImage = null;
+                    }
                 } else {
-                     console.warn(`[MECHA IMAGE GEN - AI FLOW] Could not parse data URI for Firebase Storage upload for ${actualBotName}. Setting botImage to null.`);
                      botImage = null;
                 }
-            } catch (uploadError: any) {
-                console.error(`[MECHA IMAGE GEN - AI FLOW] Firebase Storage upload FAILED for ${actualBotName}:`, uploadError.message || uploadError);
-                console.log(`[MECHA IMAGE GEN - AI FLOW] Firebase Storage upload FAILED. Setting botImage to null as a fallback.`);
-                botImage = null; 
+            } else {
+                botImage = null;
             }
-        } else {
-            console.warn(`[MECHA IMAGE GEN - AI FLOW] adminStorage not configured. Skipping Firebase Storage upload for ${actualBotName}. Setting botImage to null.`);
+        } catch (error: any) {
+            console.error(`[MECHA IMAGE GEN - AI FLOW] Error during Gemini image generation:`, error.message || error);
             botImage = null;
         }
-      } else {
-        console.warn(`[MECHA IMAGE GEN - AI FLOW] Image generation did NOT return a valid data URI from Gemini for ${actualBotName}. botImage remains null.`);
-        botImage = null;
-      }
-    } catch (error: any) {
-      console.error(`[MECHA IMAGE GEN - AI FLOW] Error during Gemini image generation for ${actualBotName}:`, error.message || error);
-      console.log(`[MECHA IMAGE GEN - AI FLOW] Gemini image generation FAILED. Setting botImage to null.`);
-      botImage = null;
     }
 
-    console.log(`[MECHA GEN - AI FLOW] Final botImage URL for ${actualBotName}: ${botImage}`);
+
+    console.log(`[MECHA GEN - AI FLOW] Final media URLs for ${actualBotName}: Image: ${botImage}, Video: ${actionVideoUrl}`);
     return {
       ...textOutput,
       botName: actualBotName,
       botImage: botImage,
+      actionVideoUrl: actionVideoUrl,
     };
   }
 );
