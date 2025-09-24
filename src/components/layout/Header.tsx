@@ -17,13 +17,18 @@ import { ScrollArea } from '../ui/scroll-area';
 
 const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com', 'studiodala@gmail.com']; 
 
-const MenuCard = ({ href, title, description, icon, className, bgColor }: { href: string; title: string; description: string; icon: React.ReactNode; className?: string; bgColor?: string; }) => (
+const MenuCard = ({ href, title, description, icon, className, bgColor, bgImage }: { href: string; title: string; description: string; icon: React.ReactNode; className?: string; bgColor?: string; bgImage?: string; }) => (
     <SheetClose asChild>
         <Link href={href} className={cn(
             "group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-32 md:h-36",
             className
         )}>
-            <div className={cn("absolute inset-0 transition-colors duration-300", bgColor || 'bg-gradient-to-br from-gray-700 to-gray-900 opacity-80 group-hover:opacity-100')} />
+            {bgImage ? (
+                <Image src={bgImage} alt={title} fill style={{objectFit:"cover"}} className="absolute inset-0 z-0 transition-transform duration-300 group-hover:scale-105" />
+            ) : (
+                <div className={cn("absolute inset-0 transition-colors duration-300", bgColor || 'bg-gradient-to-br from-gray-700 to-gray-900 opacity-80 group-hover:opacity-100')} />
+            )}
+            <div className="absolute inset-0 bg-black/50 z-0"/>
             <div className="relative flex flex-col justify-end h-full p-4 text-white z-10">
                 <div className="mb-2 text-white/90 group-hover:text-white transition-colors duration-300">{icon}</div>
                 <h4 className="font-headline text-lg font-semibold text-white">{title}</h4>
@@ -47,7 +52,7 @@ const gameplayNavItems = [
 ];
 
 const universeNavItems = [
-  { href: '/web-series', title: 'Web Series', description: 'Coming Soon.', icon: <Theater size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-primary to-accent' },
+  { href: '/web-series', title: 'Web Series', description: 'Coming Soon.', icon: <Theater size={24} />, className: 'md:col-span-2', bgImage: 'https://i.ibb.co/6rW8V0B/ezgif-1-12b339462d.gif' },
   { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, bgColor: 'bg-gradient-to-br from-neutral-600 to-neutral-800' },
   { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={24} />, bgColor: 'bg-gradient-to-br from-stone-600 to-stone-800' },
 ];

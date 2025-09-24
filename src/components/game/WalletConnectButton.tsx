@@ -57,7 +57,11 @@ export default function WalletConnectButton() {
   }
 
   return (
-    <Button asChild variant="default" className="bg-primary hover:bg-primary/90 text-primary-foreground">
+    <Button 
+      asChild 
+      variant="outline" 
+      className="bg-white/10 backdrop-blur-md border-white/20 text-white hover:bg-white/20 hover:text-white"
+    >
       <Link href="/login">
         <Wallet className="mr-2 h-5 w-5" />
         Sign In / Connect

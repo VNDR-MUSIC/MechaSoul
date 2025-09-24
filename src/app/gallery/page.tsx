@@ -1,19 +1,21 @@
 
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotCard } from '@/components/game/PilotCard';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
 import type { Mecha, Pilot } from '@/lib/types';
-import { GalleryHorizontal, Loader2 } from 'lucide-react';
+import { GalleryHorizontal, Loader2, Search } from 'lucide-react';
 import { db } from '@/lib/firebase';
 import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent } from '@/components/ui/card';
 import { toDate } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -40,25 +42,26 @@ export default function GalleryPage() {
   const [isPilotSheetOpen, setIsPilotSheetOpen] = useState(false);
   const { toast } = useToast();
 
+  const [searchTerm, setSearchTerm] = useState('');
+  const [itemTypeFilter, setItemTypeFilter] = useState('All');
+  const [sortBy, setSortBy] = useState('createdAt_desc');
+
+
   const loadGalleryItems = useCallback(async () => {
     if (!db) return;
     setIsLoading(true);
     try {
-      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(Math.ceil(MAX_GALLERY_ITEMS / 2)));
-      const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(Math.floor(MAX_GALLERY_ITEMS / 2)));
+      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(MAX_GALLERY_ITEMS));
+      const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(MAX_GALLERY_ITEMS));
 
       const [mechaSnapshots, pilotSnapshots] = await Promise.all([getDocs(mechasQuery), getDocs(pilotsQuery)]);
 
       const mechas: Mecha[] = mechaSnapshots.docs.map(docSnap => ensureMechaDataIntegrity({ id: docSnap.id, ...docSnap.data() }));
       const pilots: Pilot[] = pilotSnapshots.docs.map(docSnap => ensurePilotDataIntegrity({ id: docSnap.id, ...docSnap.data() }));
       
-      const allItems = [...mechas, ...pilots].sort((a,b) => {
-        const dateA = a.createdAt && new Date(a.createdAt as string).getTime() || 0;
-        const dateB = b.createdAt && new Date(b.createdAt as string).getTime() || 0;
-        return dateB - dateA;
-      });
+      const allItems = [...mechas, ...pilots];
       
-      setGalleryItems(allItems.slice(0, MAX_GALLERY_ITEMS));
+      setGalleryItems(allItems);
     } catch (error) {
       console.error("Error loading gallery items:", error);
       toast({ variant: "destructive", title: "Error Loading Gallery", description: "Could not fetch recent creations." });
@@ -70,6 +73,32 @@ export default function GalleryPage() {
   useEffect(() => {
     loadGalleryItems();
   }, [loadGalleryItems]);
+
+  const filteredAndSortedItems = useMemo(() => {
+    let result = galleryItems;
+
+    if (itemTypeFilter !== 'All') {
+        result = result.filter(item => {
+            if (itemTypeFilter === 'Mechas') return 'coreClass' in item;
+            if (itemTypeFilter === 'Pilots') return 'species' in item;
+            return true;
+        });
+    }
+
+    if (searchTerm) {
+      result = result.filter(item => item.name.toLowerCase().includes(searchTerm.toLowerCase()));
+    }
+
+    result.sort((a,b) => {
+        const dateA = a.createdAt ? new Date(a.createdAt as string).getTime() : 0;
+        const dateB = b.createdAt ? new Date(b.createdAt as string).getTime() : 0;
+        if (sortBy === 'createdAt_asc') return dateA - dateB;
+        return dateB - dateA; // Default to newest first
+    });
+    
+    return result.slice(0, MAX_GALLERY_ITEMS);
+
+  }, [galleryItems, searchTerm, itemTypeFilter, sortBy]);
 
   const viewMechaDetails = (mecha: Mecha) => {
     setSelectedMecha(mecha);
@@ -99,11 +128,35 @@ export default function GalleryPage() {
         icon={<GalleryHorizontal size={36} />}
       />
 
+       <div className="flex flex-col md:flex-row gap-4 p-4 rounded-lg bg-card/50 border border-border/50">
+        <div className="relative flex-grow">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
+          <Input placeholder="Search by name..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="w-full pl-10"/>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full md:w-auto">
+          <Select value={itemTypeFilter} onValueChange={setItemTypeFilter}>
+            <SelectTrigger><SelectValue placeholder="Filter by Type" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All">All Types</SelectItem>
+              <SelectItem value="Mechas">Mechas</SelectItem>
+              <SelectItem value="Pilots">Pilots</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={sortBy} onValueChange={setSortBy}>
+            <SelectTrigger><SelectValue placeholder="Sort By" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="createdAt_desc">Newest First</SelectItem>
+              <SelectItem value="createdAt_asc">Oldest First</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
       {isLoading ? (
         <div className="flex justify-center items-center py-20">
           <Loader2 className="h-16 w-16 animate-spin text-primary" />
         </div>
-      ) : galleryItems.length === 0 ? (
+      ) : filteredAndSortedItems.length === 0 ? (
         <Card className="bg-card/70 backdrop-blur-md">
           <CardContent className="p-6 text-center">
             <p className="text-lg font-semibold text-foreground">The Forge is Quiet</p>
@@ -112,7 +165,7 @@ export default function GalleryPage() {
         </Card>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-          {galleryItems.map((item) => {
+          {filteredAndSortedItems.map((item) => {
             if ('coreClass' in item) { // It's a Mecha
               return (
                 <MechaCard
