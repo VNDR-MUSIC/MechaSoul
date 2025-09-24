@@ -20,6 +20,7 @@ import { purchaseMecha } from '@/lib/marketplace-actions';
 import { mockMarketplaceListings } from '@/lib/mockData';
 import Image from 'next/image';
 import { Input } from '@/components/ui/input';
+import { Balances } from '@/components/exchange/Balances';
 
 const VSD_ICON_URL = "https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png";
 const MECHA_ICON_URL = "https://placehold.co/32x32/8E24AA/FFFFFF?text=M";
@@ -217,5 +218,3 @@ export default function OrderPage() {
     </div>
   );
 }
-
-    
