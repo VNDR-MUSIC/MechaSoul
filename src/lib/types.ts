@@ -134,6 +134,7 @@ export interface Mecha {
   contractAddress?: string | null;
   transactionHash?: string | null;
   isListed?: boolean;
+  isPublic?: boolean;
   pilotId?: string | null;
   pilot?: Pilot | null;
   battleHistory?: BattleRecord[];
@@ -167,6 +168,7 @@ export interface HangarData {
 
 export interface LeaderboardEntry {
   rank: number;
+  playerId: string;
   playerName: string;
   mechaName: string;
   topMecha?: Mecha | null;

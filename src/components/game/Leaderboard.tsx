@@ -9,6 +9,7 @@ import { Crown, Shield, Star, TrendingUp, ListChecks } from 'lucide-react'; // A
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import { useState } from 'react';
+import Link from 'next/link';
 
 
 interface LeaderboardProps {
@@ -106,7 +107,9 @@ export function Leaderboard({ entries }: LeaderboardProps) {
                     <AvatarFallback>{entry.playerName.substring(0, 2).toUpperCase()}</AvatarFallback>
                   </Avatar>
                   <div>
-                    <p className="font-medium text-foreground">{entry.playerName}</p>
+                    <Link href={`/profile/${entry.playerId}`} className="font-medium text-foreground hover:underline hover:text-primary transition-colors">
+                      {entry.playerName}
+                    </Link>
                     <p className="text-xs text-muted-foreground md:hidden">{entry.mechaName}</p>
                   </div>
                 </div>

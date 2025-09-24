@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import type { Mecha, BattleRecord, Pilot } from '@/lib/types';
@@ -10,7 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2 } from 'lucide-react';
+import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, EyeOff, Eye } from 'lucide-react';
 import { useState, useTransition, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { NftMintControls } from './NftMintControls';
@@ -27,6 +26,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { SellMechaModal } from './SellMechaModal';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { scrapMecha } from '@/lib/marketplace-actions';
+import { updateMechaVisibility } from '@/app/profile/[userId]/actions';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -95,6 +97,7 @@ const ensureMechaDataIntegrityLocal = (mecha: Mecha): Mecha => {
     contractAddress: mecha.contractAddress || null,
     transactionHash: mecha.transactionHash || null,
     isListed: mecha.isListed || false,
+    isPublic: mecha.isPublic === undefined ? true : mecha.isPublic, // Default to public
     actionVideoUrl: mecha.actionVideoUrl || null,
   };
 };
@@ -244,6 +247,30 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
       toast({ variant: 'destructive', title: "Scrapping Failed", description: (error as Error).message });
     } finally {
       setIsScrapping(false);
+    }
+  };
+
+  const handleVisibilityChange = async (isPublic: boolean) => {
+    if (!currentMecha || !user || currentMecha.userId !== user.uid) return;
+
+    const originalVisibility = currentMecha.isPublic;
+    // Optimistically update UI
+    setCurrentMecha(prev => prev ? { ...prev, isPublic } : null);
+
+    try {
+      const result = await updateMechaVisibility(currentMecha.id, user.uid, isPublic);
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to update visibility');
+      }
+      toast({
+        title: 'Visibility Updated',
+        description: `${currentMecha.name} is now ${isPublic ? 'Public' : 'Private'}.`,
+      });
+      onOpenChange(isOpen, { ...currentMecha, isPublic });
+    } catch (error) {
+      // Revert UI on error
+      setCurrentMecha(prev => prev ? { ...prev, isPublic: originalVisibility } : null);
+      toast({ variant: 'destructive', title: 'Update Failed', description: (error as Error).message });
     }
   };
 
@@ -406,8 +433,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                       const isBoosted = hasBoost && baseValue !== boostedValue;
                       return (
                          <Tooltip key={statKey}>
-                          <TooltipTrigger asChild>
-                            <div className="flex justify-between items-center text-sm cursor-help">
+                          <TooltipTrigger asChild><div className="flex justify-between items-center text-sm cursor-help">
                               <span className="flex items-center text-muted-foreground">
                                 {statKey === 'Power' && <Zap size={16} className="mr-2 text-red-400" />}
                                 {statKey === 'Armor' && <Shield size={16} className="mr-2 text-blue-400" />}
@@ -420,8 +446,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                                 {boostedValue}
                                 {isBoosted && <span className="text-xs text-green-400 ml-1">(+{boostedValue - baseValue})</span>}
                               </span>
-                            </div>
-                          </TooltipTrigger>
+                            </div></TooltipTrigger>
                           <TooltipContent><p>{statKey === 'SyncRate' ? 'Synchronization Rate with Pilot' : `Base ${statKey} Stat`}</p></TooltipContent>
                         </Tooltip>
                       );
@@ -436,43 +461,60 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
             {isOwner && (
                  <div>
                     <h4 className="font-semibold text-lg mb-3 text-foreground">Hangar Actions</h4>
-                    {currentMecha.isListed ? (
-                        <Alert variant="default" className="border-yellow-500/30 bg-yellow-500/10 text-yellow-300">
-                             <AlertTriangle className="h-5 w-5 text-yellow-400" />
-                            <AlertTitle>Mecha is Listed for Sale</AlertTitle>
-                            <AlertDescription>
-                                This Mecha is currently on the marketplace. To modify it, you must first delist it (feature coming soon).
-                            </AlertDescription>
-                        </Alert>
-                    ) : (
-                        <div className="space-y-2">
-                             <Button onClick={() => setIsSellModalOpen(true)} className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:opacity-90 shadow-lg">
-                                <DollarSign className="mr-2 h-4 w-4" /> Sell on Marketplace
-                             </Button>
-                             <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                  <Button variant="destructive" className="w-full" disabled={isScrapping}>
-                                    {isScrapping ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
-                                    Scrap Mecha
-                                  </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                    <AlertDialogHeader>
-                                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                          This action cannot be undone. This will permanently delete your Mecha. You will receive 30% of its market value ({Math.floor(currentMecha.marketValue * 0.3)} VSD Lite) in return.
-                                        </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                        <AlertDialogAction onClick={handleScrapMecha} className="bg-destructive hover:bg-destructive/90">
-                                            Confirm Scrap
-                                        </AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                             </AlertDialog>
+                    <div className="p-4 rounded-lg bg-muted/30 border border-border/50 space-y-4">
+                        <div className="flex items-center justify-between">
+                            <Label htmlFor="visibility-switch" className="flex flex-col space-y-1">
+                                <span className="font-medium text-foreground">Public Visibility</span>
+                                <span className="text-xs font-normal text-muted-foreground">
+                                    Allow this Mecha to be shown on your public profile.
+                                </span>
+                            </Label>
+                            <Switch
+                                id="visibility-switch"
+                                checked={currentMecha.isPublic}
+                                onCheckedChange={handleVisibilityChange}
+                                aria-readonly
+                            />
                         </div>
-                    )}
+                        <Separator />
+                        {currentMecha.isListed ? (
+                            <Alert variant="default" className="border-yellow-500/30 bg-yellow-500/10 text-yellow-300">
+                                <AlertTriangle className="h-5 w-5 text-yellow-400" />
+                                <AlertTitle>Mecha is Listed for Sale</AlertTitle>
+                                <AlertDescription>
+                                    This Mecha is on the marketplace. To modify it, you must first delist it (feature coming soon).
+                                </AlertDescription>
+                            </Alert>
+                        ) : (
+                            <div className="space-y-2">
+                                <Button onClick={() => setIsSellModalOpen(true)} className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:opacity-90 shadow-lg">
+                                    <DollarSign className="mr-2 h-4 w-4" /> Sell on Marketplace
+                                </Button>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                    <Button variant="destructive" className="w-full" disabled={isScrapping}>
+                                        {isScrapping ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                                        Scrap Mecha
+                                    </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                            This action cannot be undone. This will permanently delete your Mecha. You will receive 30% of its market value ({Math.floor(currentMecha.marketValue * 0.3)} VSD Lite) in return.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction onClick={handleScrapMecha} className="bg-destructive hover:bg-destructive/90">
+                                                Confirm Scrap
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                            </div>
+                        )}
+                    </div>
                  </div>
             )}
 

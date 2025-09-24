@@ -69,6 +69,7 @@ export async function getLeaderboardData(): Promise<LeaderboardEntry[]> {
       const userProfile = userProfiles[uid];
       const marketData = userMarketValues[uid];
       return {
+        playerId: uid,
         playerName: userProfile?.displayName || `User ${uid.substring(0, 6)}`,
         mechaName: marketData.topMecha?.name || 'N/A', 
         topMecha: marketData.topMecha,
