@@ -46,8 +46,8 @@ export default function MechaLMPage() {
                 The Forge is the heart of the game, where you bring Mechas to life. You have two main options, both costing VSD Lite:
             </p>
             <ul>
-                <li><strong>Random Generation:</strong> For a low cost, the AI will generate a Mecha with completely random attributes, appearance, and backstory. It's a game of chance—you might get a common unit or a legendary one!</li>
-                <li><strong>Custom Design:</strong> For a higher cost, you take control. You provide the AI with a detailed text prompt describing your ideal Mecha. The more descriptive you are—mentioning colors, shapes, personality, weapon types—the closer the AI will get to your vision. This is the path to creating truly unique, personalized assets.</li>
+                <li><strong>Random Generation (Cost: 3 VSD Lite):</strong> For a low cost, the AI will generate a Mecha with completely random attributes, appearance, and backstory. It's a game of chance—you might get a common unit or a legendary one!</li>
+                <li><strong>Custom Design (Cost: 7 VSD Lite):</strong> For a higher cost, you take control. You provide the AI with a detailed text prompt describing your ideal Mecha. The more descriptive you are—mentioning colors, shapes, personality, weapon types—the closer the AI will get to your vision. This is the path to creating truly unique, personalized assets.</li>
             </ul>
         </GuideSection>
         
@@ -56,9 +56,9 @@ export default function MechaLMPage() {
                 A Mecha is only as good as its pilot. The Pilot Hangar, accessible via the Forge page, is where you recruit skilled individuals to command your roster.
             </p>
             <ul>
-                <li><strong>Random Recruitment:</strong> For a minimal cost, you can put out a general call. The AI will generate a random pilot with a unique backstory, trait, and stat boost specialty.</li>
-                <li><strong>Custom Design:</strong> Describe your ideal ace. Specify their personality, species, gender, or background, and the AI will create a pilot that fits your description, complete with a fitting stat boost.</li>
-                <li><strong>Assigning Pilots:</strong> Once recruited, you can assign a pilot to any of your Mechas from the Mecha's detail page. This applies their unique stat boost, enhancing performance in battle.</li>
+                <li><strong>Random Recruitment (Cost: 1 VSD Lite):</strong> For a minimal cost, you can put out a general call. The AI will generate a random pilot with a unique backstory, trait, and stat boost specialty.</li>
+                <li><strong>Custom Design (Cost: 3 VSD Lite):</strong> Describe your ideal ace. Specify their personality, species, gender, or background, and the AI will create a pilot that fits your description, complete with a fitting stat boost.</li>
+                <li><strong>Assigning Pilots:</strong> Once recruited, you can assign a pilot to any of your Mechas from the Mecha's detail page. This applies their unique stat boost, enhancing performance in battle. Pilots assigned to one Mecha go on a 24-hour cooldown before they can be assigned to a different Mecha.</li>
             </ul>
         </GuideSection>
 
@@ -67,8 +67,8 @@ export default function MechaLMPage() {
                 The Battle Hub is where you test your Mecha's might and increase its value. You can engage in simulated combat against two types of opponents:
             </p>
              <ul>
-                <li><strong>HyperForge Sentinels:</strong> These are AI-controlled practice bots. Fighting them is a great way to learn the ropes without risk, as these battles do not affect your Mecha's Market Value.</li>
-                <li><strong>Other Players' Mechas:</strong> Challenge any Mecha in the game by loading their Serial # or by scanning their QR code. Every battle, win or lose, increases your Mecha's Market Value, which is crucial for climbing the ranks.</li>
+                <li><strong>HyperForge Sentinels:</strong> These are AI-controlled practice bots. Fighting them is a great way to learn the ropes. Practice battles do not affect your Mecha's Market Value.</li>
+                <li><strong>Other Players' Mechas:</strong> Challenge any Mecha in the game by loading their Serial # or by scanning their QR code. Every battle, win or lose, increases your Mecha's Market Value (Victory grants +10, a Draw grants +5, and a Defeat grants +2). This value is crucial for climbing the ranks.</li>
             </ul>
         </GuideSection>
         
@@ -88,7 +88,7 @@ export default function MechaLMPage() {
             </p>
              <ul>
                 <li><strong>Pilot Narratives:</strong> From a pilot's detail page, you can generate a unique, first-person narrative monologue. The AI creates a short speech reflecting the pilot's personality and backstory, then synthesizes it into playable audio with a fitting voice.</li>
-                <li><strong>Mecha SFX:</strong> Soon, you'll be able to generate custom sound effects for your Mecha's weapons and movements, making each one sound as unique as it looks.</li>
+                <li><strong>Mecha SFX:</strong> You can generate a custom sound effect for your Mecha's weapon vocalizations, making each one sound as unique as it looks.</li>
             </ul>
         </GuideSection>
 
@@ -98,13 +98,13 @@ export default function MechaLMPage() {
             </p>
              <ul>
                 <li><strong>Listing an Asset:</strong> From a Mecha's detail page, if it's minted and you are the owner, you can set a price in VSD Lite and list it for sale.</li>
-                <li><strong>Buying an Asset:</strong> Browse the listings and purchase any Mecha you can afford. The ownership will be transferred to you instantly.</li>
+                <li><strong>Buying an Asset:</strong> Browse the listings and purchase any Mecha you can afford. The ownership will be transferred to you instantly. A small platform fee is included in transactions to simulate real-world market costs.</li>
             </ul>
         </GuideSection>
         
          <GuideSection icon={<Handshake className="h-6 w-6 text-primary" />} title="Peer-to-Peer (P2P) Trading">
             <p>
-                Want to acquire a Mecha that isn't for sale? You can make a direct P2P offer to the owner. This system allows for more complex bartering.
+                Want to acquire a Mecha that isn't for sale? You can make a direct P2P offer to the owner. This system allows for more complex bartering, including Mecha-for-Mecha trades. A 7% platform fee is applied to the VSD value of the trade.
             </p>
              <ul>
                 <li><strong>Making an Offer:</strong> On any Mecha's detail page (that isn't listed on the marketplace), you can click "Make an Offer" to propose a price. The owner will be notified and can accept, reject, or ignore your offer.</li>
@@ -117,8 +117,8 @@ export default function MechaLMPage() {
                 Minting simulates the process of turning your in-game Mecha into a unique, verifiable digital asset (an NFT) on a blockchain. In MechaSoul, only Mechas of 'Rare' or higher tier can be minted.
             </p>
              <ul>
-                <li><strong>Benefits:</strong> Minting provides a permanent stat boost to your Mecha's Power and Armor. More importantly, <strong className="text-foreground">only minted Mechas can be sold on the marketplace.</strong></li>
-                <li><strong>The Process:</strong> Minting costs a small VSD Lite fee. From the Mecha's detail page, you can initiate the (simulated) minting process, which will assign it a unique Token ID and other blockchain-related data. You must have a crypto wallet linked to your profile to do this.</li>
+                <li><strong>Benefits:</strong> Minting provides a permanent stat boost to your Mecha (+7 Power, +7 Armor). More importantly, <strong className="text-foreground">only minted Mechas can be sold on the marketplace.</strong></li>
+                <li><strong>The Process (Cost: 2 VSD Lite):</strong> Minting costs a small VSD Lite fee. From the Mecha's detail page, you can initiate the (simulated) minting process, which will assign it a unique Token ID and other blockchain-related data. You must have a crypto wallet linked to your profile to do this.</li>
             </ul>
         </GuideSection>
         
@@ -134,7 +134,7 @@ export default function MechaLMPage() {
 
         <GuideSection icon={<Trash2 className="h-6 w-6 text-primary" />} title="Scrapping: Asset Liquidation">
             <p>
-               Don't want a Mecha anymore? You can "scrap" it. This action is irreversible and permanently deletes the Mecha from your hangar. 
+               Don't want a Mecha anymore? You can "scrap" it from its detail page. This action is irreversible and permanently deletes the Mecha from your hangar. 
             </p>
              <ul>
                 <li><strong>The Return:</strong> When you scrap a Mecha, you are instantly credited with 30% of its current Market Value in VSD Lite. This is a quick way to liquidate an unwanted asset to fund a new forge attempt or a marketplace purchase.</li>
@@ -144,7 +144,7 @@ export default function MechaLMPage() {
         
          <GuideSection icon={<Gift className="h-6 w-6 text-primary" />} title="Daily Bounty: A Chance for Glory">
             <p>
-                The Daily Bounty is a mini-game that rewards consistent play. Once per day, you can spend a small amount of VSD Lite to "Hunt for a Bounty."
+                The Daily Bounty is a mini-game that rewards consistent play. Once per day, you can spend a small amount of VSD Lite (currently 10) to "Hunt for a Bounty."
             </p>
              <ul>
                 <li><strong>Prizes:</strong> You have a chance to win a variety of prizes, including a large sum of VSD Lite or even a completely new, randomly generated Mecha added directly to your hangar!</li>
@@ -165,4 +165,5 @@ export default function MechaLMPage() {
 
     </div>
   );
-}
+
+    
