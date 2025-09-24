@@ -235,7 +235,7 @@ export default function HomePage() {
   return (
     <div className="flex flex-col items-center text-center space-y-12 py-8 md:py-16">
       <section className="w-full max-w-4xl mx-auto animate-fadeIn">
-        <h1 className="font-headline text-5xl md:text-7xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-primary via-accent to-primary animate-text-glow">
+        <h1 className="font-headline text-6xl md:text-8xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-primary via-accent to-primary animate-text-glow">
           MECHA SOUL
         </h1>
         <h2 className="font-headline text-3xl md:text-5xl font-semibold mt-2 text-primary">
