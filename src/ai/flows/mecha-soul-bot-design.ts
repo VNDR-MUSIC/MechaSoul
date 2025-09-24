@@ -129,12 +129,9 @@ const mechaBotDesignFlow = ai.defineFlow(
             if (adminStorage) {
                 console.log(`[MECHA IMAGE GEN - AI FLOW] adminStorage is available. Attempting Firebase Storage upload.`);
                 try {
-                    const matches = imageDataUri.match(/^data:(image\/(.+));base64,(.*)$/);
-                    if (!matches || matches.length !== 4) {
-                        throw new Error("Could not parse image data URI.");
-                    }
-                    
-                    const [, mimeType, fileExtension, base64Data] = matches;
+                    const mimeType = imageDataUri.substring(imageDataUri.indexOf(':') + 1, imageDataUri.indexOf(';'));
+                    const fileExtension = mimeType.split('/')[1] || 'png';
+                    const base64Data = imageDataUri.substring(imageDataUri.indexOf(',') + 1);
                     const buffer = Buffer.from(base64Data, 'base64');
                     const uniqueFilenamePart = uuidv4();
                     const fileName = `mechas/${actualBotName.replace(/\s+/g, '_')}_${uniqueFilenamePart}.${fileExtension}`;
