@@ -240,7 +240,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
             loop
             muted
             playsInline
-            className="absolute top-0 left-0 w-full h-full object-cover -z-10 opacity-10"
+            className="absolute top-0 left-0 w-full h-full object-cover -z-10 opacity-5"
         />
 
         <header className="flex items-center justify-between p-4 border-b bg-black/30">
