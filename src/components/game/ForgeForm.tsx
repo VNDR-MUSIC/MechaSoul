@@ -151,6 +151,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
           backstory: result.backstory,
           designPhilosophy: result.designPhilosophy,
           imageUrl: result.botImage,
+          actionVideoUrl: result.actionVideoUrl,
           qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`,
           stats: {
             power: 50 + (rarity === 'Epic' ? 10 : rarity === 'Legendary' ? 20 : 0),

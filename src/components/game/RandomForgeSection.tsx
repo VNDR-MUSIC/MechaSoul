@@ -119,6 +119,7 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
           backstory: result.backstory,
           designPhilosophy: result.designPhilosophy,
           imageUrl: result.botImage,
+          actionVideoUrl: result.actionVideoUrl,
           qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`,
           stats: {
             power: 40 + Math.floor(Math.random() * 21),

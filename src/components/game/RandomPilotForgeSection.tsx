@@ -13,6 +13,7 @@ import Image from 'next/image';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
+import { v4 as uuidv4 } from 'uuid';
 
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 const RANDOM_PILOT_COST = 1; // VSD Lite
@@ -78,7 +79,7 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
 
         const result: PilotGenerationOutput = await generatePilot(inputData);
 
-        const pilotId = `pilot-${Date.now().toString()}-${Math.random().toString(36).substring(2, 7)}`;
+        const pilotId = `pilot-${uuidv4()}`;
         
         const newPilotData: Omit<Pilot, 'createdAt' | 'updatedAt'> = {
           id: pilotId,
