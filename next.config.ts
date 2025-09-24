@@ -11,10 +11,6 @@ const nextConfig: NextConfig = {
   },
   images: {
     remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'vsd-public-bucket.storage.googleapis.com',
-      },
        {
         protocol: 'https',
         hostname: 'storage.googleapis.com',
@@ -56,3 +52,5 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+    

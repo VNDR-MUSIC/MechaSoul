@@ -146,6 +146,7 @@ export default function LoginPage() {
                 style={{ objectFit: 'cover' }}
                 className="opacity-20"
                 data-ai-hint="hangar mecha"
+                priority
             />
             <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent"></div>
         </div>
@@ -218,3 +219,5 @@ export default function LoginPage() {
     </div>
   );
 }
+
+    
