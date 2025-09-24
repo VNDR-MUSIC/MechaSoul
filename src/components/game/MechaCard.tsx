@@ -6,7 +6,7 @@ import type { Mecha } from '@/lib/types';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode, Fingerprint, Eye, Trash2, DollarSign } from 'lucide-react';
+import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode, Fingerprint, Eye, Trash2, DollarSign, Swords } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ImagePlaceholder } from './ImagePlaceholder';
 import Link from 'next/link';
@@ -149,6 +149,9 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, className }
                 data-ai-hint={aiHint}
               />
             )}
+            <div className="absolute bottom-1 right-1 bg-black/60 text-white/80 text-[0.6rem] px-1.5 py-0.5 rounded-sm flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                <Swords size={10} /> To Battle Hub
+            </div>
           </Link>
           <Badge
             className={cn(
@@ -176,7 +179,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, className }
             </Tooltip>
           )}
         </div>
-        <CardTitle className="font-headline text-xl truncate text-glow-white-extreme group-hover:text-accent transition-colors">
+        <CardTitle className="font-headline text-2xl font-bold truncate text-white text-glow-white-extreme group-hover:text-accent transition-colors">
           <Link href={`/mechas/${mecha.id}`} onClick={onViewDetails ? handleViewDetails : undefined}>{mecha.name}</Link>
         </CardTitle>
         <Tooltip>
