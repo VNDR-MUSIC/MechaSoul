@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import type { Mecha, BattleRecord, Pilot } from '@/lib/types';
@@ -9,7 +10,7 @@ import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video } from 'lucide-react';
+import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2 } from 'lucide-react';
 import { useState, useTransition, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { NftMintControls } from './NftMintControls';
@@ -20,12 +21,22 @@ import { PilotAssignmentModal } from './PilotAssignmentModal';
 import { calculateBoostedStats, getStatBoostText } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import { db } from '@/lib/firebase';
-import { doc, updateDoc, serverTimestamp, getDoc, collection, query, where, getDocs, writeBatch, arrayUnion } from 'firebase/firestore';
+import { doc, updateDoc, serverTimestamp, getDoc, collection, query, where, getDocs, writeBatch, arrayUnion, deleteDoc } from 'firebase/firestore';
 import type { Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { SellMechaModal } from './SellMechaModal';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-
+import { scrapMecha } from '@/lib/marketplace-actions';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -94,6 +105,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
   const { toast } = useToast();
   const [isPilotModalOpen, setIsPilotModalOpen] = useState(false);
   const [isSellModalOpen, setIsSellModalOpen] = useState(false);
+  const [isScrapping, setIsScrapping] = useState(false);
   const { user } = useAuth();
   const router = useRouter();
 
@@ -213,6 +225,24 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     } catch (error) {
       console.error("Error detaching pilot:", error);
       toast({ variant: "destructive", title: "Detach Failed", description: "Could not detach pilot." });
+    }
+  };
+  
+  const handleScrapMecha = async () => {
+    if (!currentMecha || !user) return;
+    setIsScrapping(true);
+    try {
+      const result = await scrapMecha(currentMecha.id, user.uid);
+      if (result.success) {
+        toast({ title: "Mecha Scrapped!", description: `You received ${result.vsdGained} VSD Lite.`});
+        onOpenChange(false);
+      } else {
+        throw new Error(result.error || "An unknown error occurred.");
+      }
+    } catch (error) {
+      toast({ variant: 'destructive', title: "Scrapping Failed", description: (error as Error).message });
+    } finally {
+      setIsScrapping(false);
     }
   };
 
@@ -399,7 +429,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
             
             {isOwner && (
                  <div>
-                    <h4 className="font-semibold text-lg mb-3 text-foreground">Marketplace Actions</h4>
+                    <h4 className="font-semibold text-lg mb-3 text-foreground">Hangar Actions</h4>
                     {currentMecha.isListed ? (
                         <Alert variant="default" className="border-yellow-500/30 bg-yellow-500/10 text-yellow-300">
                              <AlertTriangle className="h-5 w-5 text-yellow-400" />
@@ -409,9 +439,33 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                             </AlertDescription>
                         </Alert>
                     ) : (
-                         <Button onClick={() => setIsSellModalOpen(true)} className="w-full" variant="outline" disabled={!currentMecha.minted}>
-                            <DollarSign className="mr-2 h-4 w-4" /> Sell on Marketplace
-                         </Button>
+                        <div className="space-y-2">
+                             <Button onClick={() => setIsSellModalOpen(true)} className="w-full" variant="outline" disabled={!currentMecha.minted}>
+                                <DollarSign className="mr-2 h-4 w-4" /> Sell on Marketplace
+                             </Button>
+                             <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button variant="destructive" className="w-full" disabled={isScrapping}>
+                                    {isScrapping ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                                    Scrap Mecha
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                          This action cannot be undone. This will permanently delete your Mecha. You will receive 30% of its market value ({Math.floor(currentMecha.marketValue * 0.3)} VSD Lite) in return.
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction onClick={handleScrapMecha} className="bg-destructive hover:bg-destructive/90">
+                                            Confirm Scrap
+                                        </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                             </AlertDialog>
+                        </div>
                     )}
                     {!currentMecha.minted && <p className="text-xs text-muted-foreground mt-1 text-center">Only minted Mechas can be sold.</p>}
                  </div>

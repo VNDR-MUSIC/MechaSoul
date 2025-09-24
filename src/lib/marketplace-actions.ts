@@ -1,8 +1,10 @@
 
+
 'use server';
 
 import { adminDb } from '@/ai/firebase-admin';
 import type { MarketplaceListing, Mecha } from './types';
+import { logRevenueEvent } from './revenue-actions';
 
 const MECHA_COLLECTION = 'mechasoulv1p_db_mechas';
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
@@ -129,4 +131,45 @@ export async function purchaseMecha(
     console.error("Error purchasing Mecha:", error);
     return { success: false, error: (error as Error).message };
   }
+}
+
+export async function scrapMecha(
+    mechaId: string, 
+    sellerUid: string
+): Promise<{ success: boolean; error?: string; vsdGained?: number }> {
+    if (!adminDb) throw new Error('Firestore admin not initialized');
+
+    const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(mechaId);
+    const userProfileRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(sellerUid);
+
+    try {
+        return await adminDb.runTransaction(async (transaction) => {
+            const mechaDoc = await transaction.get(mechaRef);
+            if (!mechaDoc.exists) throw new Error('Mecha not found.');
+            
+            const mechaData = mechaDoc.data() as Mecha;
+            if (mechaData.userId !== sellerUid) throw new Error('User does not own this mecha.');
+            if (mechaData.isListed) throw new Error('Cannot scrap a mecha that is listed for sale.');
+
+            const vsdGained = Math.floor(mechaData.marketValue * 0.3);
+
+            transaction.delete(mechaRef);
+            transaction.update(userProfileRef, {
+                vsdLiteBalance: adminDb.FieldValue.increment(vsdGained)
+            });
+
+            // Log event without awaiting inside transaction
+            logRevenueEvent({
+                userId: sellerUid,
+                eventType: 'scrap_mecha',
+                amount: vsdGained,
+                details: `Scrapped Mecha: ${mechaData.name} (${mechaId})`,
+            });
+            
+            return { success: true, vsdGained };
+        });
+    } catch (error) {
+        console.error("Error scrapping mecha:", error);
+        return { success: false, error: (error as Error).message };
+    }
 }
