@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -138,7 +139,7 @@ export default function LoginPage() {
 
   return (
     <div className="relative flex items-center justify-center min-h-[calc(100vh-200px)] px-4 py-12">
-        <div className="absolute inset-0 -z-10">
+        <div className="absolute inset-0 -z-10 bg-menu-gradient animate-menu-gradient opacity-30">
             <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent"></div>
         </div>
       <Card className="w-full max-w-sm bg-card/80 backdrop-blur-md border-primary/20 shadow-2xl shadow-primary/30 animate-page-transition">
@@ -210,8 +211,3 @@ export default function LoginPage() {
     </div>
   );
 }
-    
-
-    
-
-    

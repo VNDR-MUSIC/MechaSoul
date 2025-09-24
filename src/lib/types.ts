@@ -370,8 +370,13 @@ export const AskSymbiOutputSchema = z.object({
 export type AskSymbiOutput = z.infer<typeof AskSymbiOutputSchema>;
 
 
-export interface ThemeSettings {
-  backgroundVideoUrl: string;
-  chatbotVideoUrl: string;
+export interface PageSpecificVideo {
+  path: string; // e.g., '/battle'
+  videoUrl: string;
 }
 
+export interface ThemeSettings {
+  backgroundVideoUrl: string; // Default background
+  chatbotVideoUrl: string;
+  pageSpecificVideos?: Record<string, string>; // e.g. { "/battle": "url", "/forge": "url" }
+}

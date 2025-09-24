@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -22,11 +23,11 @@ function AppContent({ children }: { children: React.ReactNode }) {
   const [isLoadingTheme, setIsLoadingTheme] = useState(true);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showWebSeriesTeaser, setShowWebSeriesTeaser] = useState(false);
-  const pathname = usePathname(); // Get current path to use as a key
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!db) {
-      setTheme({ backgroundVideoUrl: defaultVideoUrl, chatbotVideoUrl: defaultVideoUrl });
+      setTheme({ backgroundVideoUrl: defaultVideoUrl, chatbotVideoUrl: defaultVideoUrl, pageSpecificVideos: {} });
       setIsLoadingTheme(false);
       return;
     }
@@ -35,12 +36,12 @@ function AppContent({ children }: { children: React.ReactNode }) {
       if (docSnap.exists()) {
         setTheme(docSnap.data() as ThemeSettings);
       } else {
-        setTheme({ backgroundVideoUrl: defaultVideoUrl, chatbotVideoUrl: defaultVideoUrl });
+        setTheme({ backgroundVideoUrl: defaultVideoUrl, chatbotVideoUrl: defaultVideoUrl, pageSpecificVideos: {} });
       }
       setIsLoadingTheme(false);
     }, (error) => {
       console.error("Error fetching theme settings:", error);
-      setTheme({ backgroundVideoUrl: defaultVideoUrl, chatbotVideoUrl: defaultVideoUrl });
+      setTheme({ backgroundVideoUrl: defaultVideoUrl, chatbotVideoUrl: defaultVideoUrl, pageSpecificVideos: {} });
       setIsLoadingTheme(false);
     });
 
@@ -82,8 +83,15 @@ function AppContent({ children }: { children: React.ReactNode }) {
       setShowWebSeriesTeaser(false);
   };
 
-
-  const effectiveVideoUrl = theme?.backgroundVideoUrl || defaultVideoUrl;
+  const getEffectiveVideoUrl = () => {
+    if (!theme) return defaultVideoUrl;
+    if (theme.pageSpecificVideos && theme.pageSpecificVideos[pathname]) {
+      return theme.pageSpecificVideos[pathname];
+    }
+    return theme.backgroundVideoUrl || defaultVideoUrl;
+  };
+  
+  const effectiveVideoUrl = getEffectiveVideoUrl();
 
   return (
     <>
