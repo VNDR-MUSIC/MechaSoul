@@ -51,7 +51,7 @@ const gameplayNavItems = [
 const universeNavItems = [
   { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, bgColor: 'bg-gradient-to-br from-neutral-600 to-neutral-800' },
   { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={24} />, bgColor: 'bg-gradient-to-br from-stone-600 to-stone-800' },
-  { href: '/mechalm', title: 'MechaLM Bible', description: 'The official game guide.', icon: <BookOpen size={24} />, bgColor: 'bg-gradient-to-br from-gray-600 to-gray-800' },
+  { href: '/mechalm', title: 'MechaPedia', description: 'The official game guide.', icon: <BookOpen size={24} />, bgColor: 'bg-gradient-to-br from-gray-600 to-gray-800' },
 ];
 
 const userNavItems = [
@@ -226,3 +226,5 @@ export default function Header() {
     </>
   );
 }
+
+    

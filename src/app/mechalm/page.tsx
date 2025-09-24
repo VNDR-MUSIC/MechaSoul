@@ -23,7 +23,7 @@ export default function MechaLMPage() {
   return (
     <div className="space-y-12">
       <PageTitle
-        title="The MechaLM Bible"
+        title="MechaPedia: The MechaSoul Bible"
         subtitle="Your all-encompassing guide to the MechaSoul: HyperForge Protocol universe."
         icon={<BookOpen size={36} />}
       />
@@ -35,7 +35,7 @@ export default function MechaLMPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-lg text-foreground max-w-2xl mx-auto">
-            This entire Bible is the source material for the in-game chatbot, Symbi. For quick questions or interactive guidance, use the chat icon in the bottom right corner of your screen!
+            This entire guide is the source material for the in-game chatbot, Symbi. For quick questions or interactive guidance, use the chat icon in the bottom right corner of your screen!
           </p>
         </CardContent>
       </Card>
@@ -58,7 +58,7 @@ export default function MechaLMPage() {
                 <li><strong><Link href="/web-series" className="hover:text-primary underline">Web Series</Link>:</strong> A sneak peek at the upcoming animated series based on the MechaSoul lore.</li>
                 <li><strong><Link href="/legacy" className="hover:text-primary underline">The Legacy</Link>:</strong> Delve into the official story and lore of the HyperForge Protocol, the Johnson Brothers, and the world of MechaSoul.</li>
                 <li><strong><Link href="/how-it-works" className="hover:text-primary underline">How It Works</Link>:</strong> A quick-start guide to the core concepts of the game.</li>
-                <li><strong><Link href="/mechalm" className="hover:text-primary underline">MechaLM Bible</Link>:</strong> You are here! The all-encompassing guide to every feature.</li>
+                <li><strong><Link href="/mechalm" className="hover:text-primary underline">MechaPedia</Link>:</strong> You are here! The all-encompassing guide to every feature.</li>
                 <li><strong><Link href="/profile" className="hover:text-primary underline">Profile &amp; Data</Link>:</strong> Manage your account, link your crypto wallet (for future on-chain features), and export/import your hangar data via QR code.</li>
                 <li><strong><Link href="/faq" className="hover:text-primary underline">FAQ</Link>:</strong> Find answers to frequently asked questions about the game and its mechanics.</li>
                 <li><strong><Link href="/hidden-agenda" className="hover:text-primary underline">The Vision</Link>:</strong> Read about the educational philosophy and long-term vision behind the MechaSoul project.</li>
