@@ -18,21 +18,23 @@ import { ScrollArea } from '../ui/scroll-area';
 const SUPER_ADMINS = ['support@vndrmusic.com'];
 
 const MenuCard = ({ href, title, description, icon, imageUrl }: { href: string; title: string; description: string; icon: React.ReactNode; imageUrl: string; }) => (
-    <Link href={href} className="group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-36">
-        <Image 
-            src={imageUrl} 
-            alt={title} 
-            fill 
-            className="object-cover transition-transform duration-300 group-hover:scale-105" 
-            data-ai-hint="menu background"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent" />
-        <div className="relative flex flex-col justify-end h-full p-4 text-white">
-            <div className="mb-2 text-primary group-hover:text-accent transition-colors duration-300">{icon}</div>
-            <h4 className="font-headline text-lg font-semibold">{title}</h4>
-            <p className="text-xs text-white/70 group-hover:text-white/90 transition-colors duration-300">{description}</p>
-        </div>
-    </Link>
+    <SheetClose asChild>
+        <Link href={href} className="group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-36">
+            <Image 
+                src={imageUrl} 
+                alt={title} 
+                fill 
+                className="object-cover transition-transform duration-300 group-hover:scale-105" 
+                data-ai-hint="menu background"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent" />
+            <div className="relative flex flex-col justify-end h-full p-4 text-white">
+                <div className="mb-2 text-primary group-hover:text-accent transition-colors duration-300">{icon}</div>
+                <h4 className="font-headline text-lg font-semibold">{title}</h4>
+                <p className="text-xs text-white/70 group-hover:text-white/90 transition-colors duration-300">{description}</p>
+            </div>
+        </Link>
+    </SheetClose>
 );
 
 const gameplayNavItems = [
@@ -122,7 +124,7 @@ export default function Header() {
                    </SheetClose>
                 </SheetHeader>
                 <ScrollArea className="flex-grow">
-                    <div className="flex flex-col items-center justify-center p-4 md:p-6 min-h-full">
+                  <div className="flex flex-col items-center justify-center p-4 md:p-6 min-h-full">
                       <div className="w-full max-w-7xl mx-auto space-y-8">
                         <div>
                             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">Gameplay</h3>
