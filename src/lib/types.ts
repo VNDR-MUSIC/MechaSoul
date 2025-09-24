@@ -1,5 +1,4 @@
 
-
 import type { Timestamp, FieldValue } from 'firebase/firestore';
 import { z } from 'zod';
 
@@ -172,14 +171,17 @@ export interface LeaderboardEntry {
   playerAvatar?: string | null;
 }
 
+export type MarketplaceListingStatus = 'active' | 'sold' | 'cancelled' | 'suspended';
+
+
 export interface MarketplaceListing {
     listingId: string;
     mechaId: string;
     sellerUid: string;
     sellerWallet: string;
     price: number;
-    listedAt: Timestamp | FieldValue;
-    status: 'active' | 'sold' | 'cancelled';
+    listedAt: Timestamp | FieldValue | string;
+    status: MarketplaceListingStatus;
     mechaName: string;
     mechaImageUrl?: string | null;
     mechaRarity: Mecha['rarity'];

@@ -4,15 +4,15 @@
 
 import { useState, useEffect } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
-import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart, BadgePercent, Ban, CheckCircle } from 'lucide-react';
+import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart, BadgePercent, Ban, CheckCircle, Trash, Play, Pause, ShoppingCart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
-import { getAdminDashboardData, addVsdLiteToUser, toggleUserAccountStatus, type RevenueStats } from './actions';
-import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus } from '@/lib/types';
+import { getAdminDashboardData, addVsdLiteToUser, toggleUserAccountStatus, type RevenueStats, toggleMarketplaceListingStatus, deleteMarketplaceListing } from './actions';
+import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus } from '@/lib/types';
 import Image from 'next/image';
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotCard } from '@/components/game/PilotCard';
@@ -37,6 +37,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com']; 
 
@@ -53,12 +54,17 @@ export default function SuperAdminPage() {
     admins: string[];
     revenueStats: RevenueStats;
     recentRevenueEvents: RevenueEvent[];
+    marketplaceListings: MarketplaceListing[];
   } | null>(null);
 
   const [vsdAmount, setVsdAmount] = useState<number>(100);
   const [targetUserId, setTargetUserId] = useState<string | null>(null);
+  const [targetListingId, setTargetListingId] = useState<string | null>(null);
   const [isSubmittingVsd, setIsSubmittingVsd] = useState(false);
   const [isTogglingStatus, setIsTogglingStatus] = useState(false);
+  const [isTogglingListing, setIsTogglingListing] = useState(false);
+  const [isDeletingListing, setIsDeletingListing] = useState(false);
+
 
   const getIdToken = async (): Promise<string> => {
     if (!auth.currentUser) {
@@ -146,6 +152,47 @@ export default function SuperAdminPage() {
         setTargetUserId(null);
     }
   };
+  
+  const handleToggleListing = async (listing: MarketplaceListing) => {
+      setTargetListingId(listing.listingId);
+      setIsTogglingListing(true);
+      try {
+        const idToken = await getIdToken();
+        const result = await toggleMarketplaceListingStatus(idToken, listing.listingId, listing.status as MarketplaceListingStatus);
+        if (result.success) {
+            toast({ title: 'Listing Status Updated', description: `Listing for ${listing.mechaName} has been updated.` });
+            fetchDashboardData();
+        } else {
+            throw new Error(result.message || 'Failed to update listing status.');
+        }
+      } catch (err: any) {
+         toast({ variant: 'destructive', title: 'Error', description: err.message });
+      } finally {
+          setIsTogglingListing(false);
+          setTargetListingId(null);
+      }
+  };
+  
+  const handleDeleteListing = async (listing: MarketplaceListing) => {
+      setTargetListingId(listing.listingId);
+      setIsDeletingListing(true);
+       try {
+        const idToken = await getIdToken();
+        const result = await deleteMarketplaceListing(idToken, listing.listingId);
+        if (result.success) {
+            toast({ title: 'Listing Deleted', description: `Listing for ${listing.mechaName} has been permanently removed.` });
+            fetchDashboardData();
+        } else {
+            throw new Error(result.message || 'Failed to delete listing.');
+        }
+      } catch (err: any) {
+         toast({ variant: 'destructive', title: 'Error', description: err.message });
+      } finally {
+          setIsDeletingListing(false);
+          setTargetListingId(null);
+      }
+  };
+
 
   if (isLoading) {
     return (
@@ -172,6 +219,7 @@ export default function SuperAdminPage() {
   }
 
   return (
+     <TooltipProvider>
     <div className="space-y-8">
       <PageTitle
         title="Super Admin Dashboard"
@@ -324,6 +372,74 @@ export default function SuperAdminPage() {
               </Accordion>
             </CardContent>
           </Card>
+          
+           <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><ShoppingCart /> Marketplace Management</CardTitle>
+              <CardDescription>View and manage all active or suspended marketplace listings.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                 <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Mecha</TableHead>
+                            <TableHead>Price</TableHead>
+                            <TableHead>Seller</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {dashboardData?.marketplaceListings.map(listing => (
+                            <TableRow key={listing.listingId}>
+                                <TableCell className="font-medium">{listing.mechaName}</TableCell>
+                                <TableCell>{listing.price} VSD</TableCell>
+                                <TableCell className="text-xs font-mono text-muted-foreground">{listing.sellerUid}</TableCell>
+                                <TableCell>
+                                    <Badge variant={listing.status === 'active' ? 'default' : listing.status === 'suspended' ? 'outline' : 'secondary'} className={cn(listing.status === 'suspended' && 'text-yellow-400 border-yellow-500/50')}>
+                                        {listing.status}
+                                    </Badge>
+                                </TableCell>
+                                <TableCell className="text-right">
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleToggleListing(listing)} disabled={isTogglingListing && targetListingId === listing.listingId}>
+                                                {isTogglingListing && targetListingId === listing.listingId ? <Loader2 className="h-4 w-4 animate-spin"/> : listing.status === 'active' ? <Pause className="h-4 w-4 text-yellow-400" /> : <Play className="h-4 w-4 text-green-400" />}
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent><p>{listing.status === 'active' ? 'Suspend Listing' : 'Reactivate Listing'}</p></TooltipContent>
+                                    </Tooltip>
+                                    <AlertDialog>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <AlertDialogTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8" disabled={isDeletingListing && targetListingId === listing.listingId}>
+                                                        {isDeletingListing && targetListingId === listing.listingId ? <Loader2 className="h-4 w-4 animate-spin"/> : <Trash className="h-4 w-4 text-destructive" />}
+                                                    </Button>
+                                                </AlertDialogTrigger>
+                                            </TooltipTrigger>
+                                            <TooltipContent><p>Delete Listing</p></TooltipContent>
+                                        </Tooltip>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>Delete this listing?</AlertDialogTitle>
+                                                <AlertDialogDescription>
+                                                    This will permanently remove the listing for "{listing.mechaName}" from the marketplace. The Mecha will be returned to its owner's hangar and marked as not for sale. This action cannot be undone.
+                                                </AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                <AlertDialogAction onClick={() => handleDeleteListing(listing)} className="bg-destructive hover:bg-destructive/90">Confirm Deletion</AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </CardContent>
+          </Card>
         </div>
         <div className="lg:col-span-1 space-y-8">
             <Card>
@@ -377,5 +493,6 @@ export default function SuperAdminPage() {
         </div>
       </div>
     </div>
+    </TooltipProvider>
   );
 }

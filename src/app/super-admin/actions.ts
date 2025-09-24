@@ -3,7 +3,7 @@
 'use server';
 
 import { adminDb, admin } from '@/ai/firebase-admin';
-import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus } from '@/lib/types';
+import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus } from '@/lib/types';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { Timestamp } from 'firebase-admin/firestore';
 
@@ -13,6 +13,7 @@ const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
 const REVENUE_EVENTS_COLLECTION = 'mechasoulv1p_db_revenue_events';
+const MARKETPLACE_COLLECTION = 'mechasoulv1p_db_marketplace_listings';
 
 
 // Helper to convert Firestore Timestamps to ISO strings for client component compatibility
@@ -57,6 +58,7 @@ export async function getAdminDashboardData(idToken: string): Promise<{
   admins: string[];
   revenueStats: RevenueStats;
   recentRevenueEvents: RevenueEvent[];
+  marketplaceListings: MarketplaceListing[];
 }> {
   await verifySuperAdmin(idToken);
   if (!adminDb) {
@@ -120,6 +122,18 @@ export async function getAdminDashboardData(idToken: string): Promise<{
       } as Pilot;
   });
 
+  // Fetch marketplace listings
+  const listingsSnapshot = await adminDb.collection(MARKETPLACE_COLLECTION).orderBy('listedAt', 'desc').get();
+  const marketplaceListings = listingsSnapshot.docs.map(doc => {
+    const data = doc.data();
+    return {
+        ...data,
+        listingId: doc.id,
+        listedAt: toDate(data.listedAt),
+    } as MarketplaceListing;
+  });
+
+
   const now = new Date();
   const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -152,6 +166,7 @@ export async function getAdminDashboardData(idToken: string): Promise<{
     admins: SUPER_ADMINS,
     revenueStats,
     recentRevenueEvents: allRevenueEvents.slice(0, 10), // Return last 10 global events
+    marketplaceListings,
   };
 }
 
@@ -212,6 +227,54 @@ export async function toggleUserAccountStatus(idToken: string, userId: string, n
         return { success: true };
     } catch (error) {
         console.error(`Error updating user ${userId} status to ${newStatus}:`, error);
+        return { success: false, message: (error as Error).message };
+    }
+}
+
+
+export async function toggleMarketplaceListingStatus(
+    idToken: string,
+    listingId: string,
+    currentStatus: MarketplaceListingStatus
+): Promise<{ success: boolean; message?: string }> {
+    await verifySuperAdmin(idToken);
+    if (!adminDb) throw new Error('Server not initialized.');
+    if (!listingId || !currentStatus) return { success: false, message: 'Invalid listing ID or status.' };
+
+    const newStatus: MarketplaceListingStatus = currentStatus === 'active' ? 'suspended' : 'active';
+    const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(listingId);
+
+    try {
+        await listingRef.update({ status: newStatus });
+        return { success: true };
+    } catch (error) {
+        console.error(`Error toggling listing ${listingId} to ${newStatus}:`, error);
+        return { success: false, message: (error as Error).message };
+    }
+}
+
+export async function deleteMarketplaceListing(
+    idToken: string,
+    listingId: string, // This is also the mechaId
+): Promise<{ success: boolean; message?: string }> {
+    await verifySuperAdmin(idToken);
+    if (!adminDb) throw new Error('Server not initialized.');
+    if (!listingId) return { success: false, message: 'Invalid listing ID.' };
+
+    const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(listingId);
+    const mechaRef = adminDb.collection(MECHA_COLLECTION_NAME).doc(listingId);
+
+    try {
+        const batch = adminDb.batch();
+        // Delete the listing from the marketplace
+        batch.delete(listingRef);
+        // Update the mecha to reflect it's no longer listed
+        batch.update(mechaRef, { isListed: false });
+
+        await batch.commit();
+        return { success: true };
+    } catch (error) {
+        console.error(`Error deleting listing ${listingId}:`, error);
         return { success: false, message: (error as Error).message };
     }
 }
