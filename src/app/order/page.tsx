@@ -10,7 +10,7 @@ import { OrderBook } from '@/components/exchange/OrderBook';
 import { TradeHistory } from '@/components/exchange/TradeHistory';
 import { OpenOrdersTable } from '@/components/exchange/OpenOrdersTable';
 import type { AssetPair, OrderBookEntry, TradeEntry, OpenOrderEntry, AssetBalance, Mecha, MarketplaceListing } from '@/lib/types';
-import { CandlestickChart, RefreshCw, Bot, Search, PlusCircle } from 'lucide-react';
+import { CandlestickChart, RefreshCw, Bot, Search, PlusCircle, HelpCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { db } from '@/lib/firebase';
 import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
@@ -22,6 +22,7 @@ import Image from 'next/image';
 import { Input } from '@/components/ui/input';
 import { Balances } from '@/components/exchange/Balances';
 import Link from 'next/link';
+import { MarketplaceGuideModal } from '@/components/exchange/MarketplaceGuideModal';
 
 const VSD_ICON_URL = "https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png";
 const MECHA_ICON_URL = "https://placehold.co/32x32/8E24AA/FFFFFF?text=M";
@@ -35,6 +36,7 @@ export default function OrderPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const { user, vsdLiteBalance } = useAuth();
   const { toast } = useToast();
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
   
   // Static asset pair for "MECHA/VSD"
   useEffect(() => {
@@ -165,6 +167,7 @@ export default function OrderPage() {
   }
 
   return (
+    <>
     <div className="space-y-4">
       <PageTitle 
         title="Mecha Marketplace" 
@@ -177,9 +180,9 @@ export default function OrderPage() {
                         <PlusCircle size={16} className="mr-2" /> List Your Mecha for Sale
                     </Link>
                  </Button>
-                 <Button onClick={() => window.location.reload()} variant="outline" size="sm">
-                    <RefreshCw size={16} className="mr-2" /> Refresh Data
-                </Button>
+                  <Button onClick={() => setIsGuideOpen(true)} variant="outline" size="sm">
+                    <HelpCircle size={16} className="mr-2" /> How does this work?
+                  </Button>
             </div>
         }
       />
@@ -224,5 +227,7 @@ export default function OrderPage() {
         </div>
       </div>
     </div>
+    <MarketplaceGuideModal isOpen={isGuideOpen} onOpenChange={setIsGuideOpen} />
+    </>
   );
 }
