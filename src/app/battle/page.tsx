@@ -399,12 +399,17 @@ export default function BattlePage() {
     setIsProcessing(true);
 
     const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, playerMecha.id);
+    const isPractice = opponentInfo?.type === 'sentinel' || record.details?.includes('Practice');
     let newMarketValue = playerMecha.marketValue;
-    switch (record.result) {
-      case 'Victory': newMarketValue += 10; break;
-      case 'Draw': newMarketValue += 5; break;
-      case 'Defeat': newMarketValue += 2; break;
+
+    if (!isPractice) {
+        switch (record.result) {
+            case 'Victory': newMarketValue += 10; break;
+            case 'Draw': newMarketValue += 5; break;
+            case 'Defeat': newMarketValue += 2; break;
+        }
     }
+
 
     try {
       await updateDoc(mechaDocRef, {
@@ -468,19 +473,21 @@ export default function BattlePage() {
     currentLog.push(`${playerMecha.name} (P:${playerEffectiveStats.power}, A:${playerEffectiveStats.armor}) engages ${opponentInfo.name} (P:${opponentEffectiveStats.power}, A:${opponentEffectiveStats.armor})!`);
     currentLog.push(`${playerMecha.name} attacks!`);
     currentLog.push(`${opponentInfo.name} retaliates!`);
+    
+    const isPractice = opponentInfo.type === 'sentinel';
 
     if (battleResult === 'Victory') {
-      currentLog.push(`${playerMecha.name} emerges VICTORIOUS! Market Value Increased.`);
+      currentLog.push(`${playerMecha.name} emerges VICTORIOUS! ${!isPractice ? 'Market Value Increased.' : '(Practice)'}`);
     } else if (battleResult === 'Defeat') {
-      currentLog.push(`${opponentInfo.name} has DEFEATED ${playerMecha.name}! Market Value slightly increased.`);
+      currentLog.push(`${opponentInfo.name} has DEFEATED ${playerMecha.name}! ${!isPractice ? 'Market Value slightly increased.' : '(Practice)'}`);
     } else {
-      currentLog.push(`The battle ends in a DRAW! Market Value increased.`);
+      currentLog.push(`The battle ends in a DRAW! ${!isPractice ? 'Market Value increased.' : '(Practice)'}`);
     }
     currentLog.push(`--- Battle End ---`);
     setBattleLog(prev => [...prev, ...currentLog]);
 
     const battleDetails =
-        opponentInfo.type === 'sentinel' ? `Challenged HyperForge Sentinel: ${opponentInfo.name} (Serial #: ${opponentInfo.serialNumber})` :
+        opponentInfo.type === 'sentinel' ? `Practice Battle vs Sentinel: ${opponentInfo.name}` :
         opponentInfo.type === 'qr_mecha' ? `Battled scanned Mecha: ${opponentInfo.name} (Serial #: ${opponentInfo.serialNumber})` :
         opponentInfo.type === 'manual_mecha' ? `Battled Mecha (manual load): ${opponentInfo.name} (Serial #: ${opponentInfo.serialNumber})` :
         `Picked fight with generic QR target: ${opponentInfo.name}`;
@@ -856,7 +863,7 @@ export default function BattlePage() {
           <CardTitle className="font-headline text-xl flex items-center">
             <ShieldCheck className="mr-2 h-6 w-6 text-green-400" /> Challenge a HyperForge Sentinel (AI)
           </CardTitle>
-          <CardDescription>Hone your skills against AI-controlled Mechas. Identify your Mecha first to enable challenges.</CardDescription>
+          <CardDescription>Hone your skills against AI-controlled Mechas. These are practice battles and will not affect your Mecha's Market Value.</CardDescription>
         </CardHeader>
         <CardContent>
           {availableSentinels.length > 0 ? (
