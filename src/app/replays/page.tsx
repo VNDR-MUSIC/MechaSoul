@@ -18,6 +18,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { createBattleAnimation } from '@/lib/actions';
 import { logRevenueEvent } from '@/lib/revenue-actions';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 const BATTLE_REPLAYS_COLLECTION_NAME = 'mechasoulv1p_db_battle_replays';
 const REPLAYS_LIMIT = 100; // Increased limit
@@ -192,52 +193,57 @@ export default function ReplaysPage() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="flex justify-center items-center py-20">
+            <div className="flex justify-center items-center py-20 min-h-[300px]">
               <Loader2 className="h-12 w-12 animate-spin text-primary" />
             </div>
           ) : error ? (
-            <div className="flex justify-center items-center py-20 text-destructive">
+            <div className="flex justify-center items-center py-20 text-destructive min-h-[300px]">
                <AlertTriangle className="h-8 w-8 mr-4" />
                <p>{error}</p>
             </div>
           ) : replays.length === 0 ? (
-             <div className="flex justify-center items-center py-20 text-muted-foreground">
+             <div className="flex justify-center items-center py-20 text-muted-foreground min-h-[300px]">
                <History className="h-8 w-8 mr-4" />
                <p>No battle replays have been recorded yet.</p>
             </div>
           ) : (
-            <div className="space-y-4">
+             <Accordion type="single" collapsible className="w-full space-y-4">
               {replays.map(replay => (
-                <Card key={replay.replayId} className="bg-card/50 backdrop-blur-sm p-4">
-                  <div className="grid grid-cols-1 md:grid-cols-3 items-center gap-4">
-                    <div className="md:col-span-1 flex justify-center items-center gap-4">
-                        <div className="flex flex-col items-center gap-2">
-                           <div className="relative w-24 h-32 rounded-lg overflow-hidden border-2 border-blue-500/70 shadow-lg">
+                <AccordionItem key={replay.replayId} value={replay.replayId} className="bg-card/50 backdrop-blur-sm p-4 rounded-lg border-b-0">
+                  <AccordionTrigger className="hover:no-underline w-full">
+                    <div className="grid grid-cols-1 md:grid-cols-3 items-center gap-4 w-full">
+                      <div className="md:col-span-1 flex justify-center items-center gap-4">
+                          <div className="flex flex-col items-center gap-2">
+                            <div className="relative w-24 h-32 rounded-lg overflow-hidden border-2 border-blue-500/70 shadow-lg">
                                 {replay.playerMechaImageUrl ? <Image src={replay.playerMechaImageUrl} alt={replay.playerMechaName} fill style={{objectFit:"cover"}} sizes="96px" /> : <ImagePlaceholder iconType="bot" />}
                             </div>
-                           <span className="font-medium text-blue-300 text-center text-sm truncate max-w-[150px]">{replay.playerMechaName}</span>
-                        </div>
-                        <span className="text-muted-foreground font-bold text-xl">vs</span>
-                        <div className="flex flex-col items-center gap-2">
-                           <div className="relative w-24 h-32 rounded-lg overflow-hidden border-2 border-red-500/70 shadow-lg">
+                            <span className="font-medium text-blue-300 text-center text-sm truncate max-w-[150px]">{replay.playerMechaName}</span>
+                          </div>
+                          <span className="text-muted-foreground font-bold text-xl">vs</span>
+                          <div className="flex flex-col items-center gap-2">
+                            <div className="relative w-24 h-32 rounded-lg overflow-hidden border-2 border-red-500/70 shadow-lg">
                                 {replay.opponentMechaImageUrl ? <Image src={replay.opponentMechaImageUrl} alt={replay.opponentMechaName} fill style={{objectFit:"cover"}} sizes="96px" /> : <ImagePlaceholder iconType="bot" />}
                             </div>
-                           <span className="font-medium text-red-300 text-center text-sm truncate max-w-[150px]">{replay.opponentMechaName}</span>
-                        </div>
+                            <span className="font-medium text-red-300 text-center text-sm truncate max-w-[150px]">{replay.opponentMechaName}</span>
+                          </div>
+                      </div>
+                      <div className="md:col-span-1 flex flex-col items-center justify-center gap-2 text-center">
+                        <WinnerDisplay replay={replay} />
+                        <p className="text-muted-foreground text-sm">
+                              {replay.battleTimestamp ? formatDistanceToNow(parseISO(replay.battleTimestamp as string), { addSuffix: true }) : 'N/A'}
+                        </p>
+                      </div>
+                      <div className="md:col-span-1 flex items-center justify-center">
+                        <StatusDisplay replay={replay} />
+                      </div>
                     </div>
-                    <div className="md:col-span-1 flex flex-col items-center justify-center gap-2 text-center">
-                       <WinnerDisplay replay={replay} />
-                       <p className="text-muted-foreground text-sm">
-                            {replay.battleTimestamp ? formatDistanceToNow(parseISO(replay.battleTimestamp as string), { addSuffix: true }) : 'N/A'}
-                       </p>
-                    </div>
-                    <div className="md:col-span-1 flex items-center justify-center">
-                       <StatusDisplay replay={replay} />
-                    </div>
-                  </div>
-                </Card>
+                  </AccordionTrigger>
+                  <AccordionContent className="pt-4 mt-4 border-t border-border/50">
+                    <p className="text-center text-muted-foreground">More battle details will be shown here.</p>
+                  </AccordionContent>
+                </AccordionItem>
               ))}
-            </div>
+            </Accordion>
           )}
         </CardContent>
       </Card>
