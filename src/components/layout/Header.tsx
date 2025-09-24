@@ -120,8 +120,7 @@ export default function Header() {
               <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent border-l border-border/50">
                 <div className="absolute inset-0 -z-10 bg-gradient-to-br from-primary/20 via-background to-accent/20 opacity-70 backdrop-blur-2xl" />
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
-                  <SheetTitle className="sr-only">Main Menu</SheetTitle>
-                  <SheetClose asChild>
+                   <SheetClose asChild>
                     <Link href="/" className="flex items-center space-x-2">
                         <MechaSoulLogo className="h-8 w-auto text-primary" />
                         <span className="font-headline text-2xl font-bold text-glow-white-extreme">MechaSoul Forge</span>
@@ -130,6 +129,7 @@ export default function Header() {
                    <SheetClose asChild>
                       <Button variant="ghost" size="icon"><X className="h-6 w-6" /></Button>
                    </SheetClose>
+                  <SheetTitle className="sr-only">Main Menu</SheetTitle>
                 </SheetHeader>
                 <ScrollArea className="flex-grow">
                   <div className="p-4 md:p-6">
@@ -168,23 +168,21 @@ export default function Header() {
                         <div>
                             <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Universe & Lore</h3>
                              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                <div className="text-center mb-2 col-span-2 md:col-span-1">
-                                      <h4 className="font-headline text-lg font-semibold text-white">Web Series</h4>
-                                      <p className="text-xs text-white/70 group-hover:text-white/90 transition-colors duration-300">Coming Soon</p>
-                                   <SheetClose asChild>
-                                        <Link href="/web-series" className="group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-32 md:h-36 mt-1">
-                                            <div 
-                                                style={{ backgroundImage: `url('https://i.ibb.co/6rW8V0B/ezgif-1-12b339462d.gif')` }} 
-                                                className="absolute inset-0 z-0 bg-cover bg-center transition-transform duration-300 group-hover:scale-105"
-                                                aria-label="Web Series"
-                                            />
-                                            <div className="absolute inset-0 bg-black/50 z-0"/>
-                                            <div className="relative flex flex-col justify-end h-full p-4 text-white z-10">
-                                                <div className="mb-2 text-white/90 group-hover:text-white transition-colors duration-300"><Theater size={24} /></div>
-                                            </div>
-                                        </Link>
-                                    </SheetClose>
-                                </div>
+                                <SheetClose asChild>
+                                    <Link href="/web-series" className="group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-32 md:h-36 md:col-span-1 col-span-2">
+                                        <div 
+                                            style={{ backgroundImage: `url('https://i.ibb.co/6rW8V0B/ezgif-1-12b339462d.gif')` }} 
+                                            className="absolute inset-0 z-0 bg-cover bg-center transition-transform duration-300 group-hover:scale-105"
+                                            aria-label="Web Series"
+                                        />
+                                        <div className="absolute inset-0 bg-black/60 z-0"/>
+                                        <div className="relative flex flex-col justify-end h-full p-4 text-white z-10">
+                                            <div className="mb-2 text-white/90 group-hover:text-white transition-colors duration-300"><Theater size={24} /></div>
+                                            <h4 className="font-headline text-lg font-semibold text-white">Web Series</h4>
+                                            <p className="text-xs text-white/70 group-hover:text-white/90 transition-colors duration-300">Coming Soon</p>
+                                        </div>
+                                    </Link>
+                                </SheetClose>
                                 {universeNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
                         </div>
