@@ -4,7 +4,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
-import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart, BadgePercent, Ban, CheckCircle, Trash, Play, Pause, ShoppingCart, Search, Mail } from 'lucide-react';
+import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart, BadgePercent, Ban, CheckCircle, Trash, Play, Pause, ShoppingCart, Search, Mail, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -38,8 +38,11 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
 
 const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com']; 
+const MECHAS_PER_PAGE = 10;
 
 export default function SuperAdminPage() {
   const { user, loading: authLoading } = useAuth();
@@ -68,17 +71,49 @@ export default function SuperAdminPage() {
   const [isTogglingMecha, setIsTogglingMecha] = useState(false);
   const [isDeletingMecha, setIsDeletingMecha] = useState(false);
 
+  // State for Mecha filters and pagination
   const [mechaSearch, setMechaSearch] = useState('');
+  const [rarityFilter, setRarityFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [mintedFilter, setMintedFilter] = useState('All');
+  const [currentPage, setCurrentPage] = useState(1);
 
   const filteredMechas = useMemo(() => {
     if (!dashboardData) return [];
-    if (!mechaSearch) return dashboardData.allMechas;
-    return dashboardData.allMechas.filter(m => 
-        m.name.toLowerCase().includes(mechaSearch.toLowerCase()) ||
-        m.id.toLowerCase().includes(mechaSearch.toLowerCase()) ||
-        m.userId?.toLowerCase().includes(mechaSearch.toLowerCase())
-    );
-  }, [dashboardData, mechaSearch]);
+    
+    let mechas = dashboardData.allMechas;
+
+    if (rarityFilter !== 'All') {
+        mechas = mechas.filter(m => m.rarity === rarityFilter);
+    }
+    if (statusFilter !== 'All') {
+        mechas = mechas.filter(m => (m.status || 'active') === statusFilter.toLowerCase());
+    }
+    if (mintedFilter !== 'All') {
+        const isMinted = mintedFilter === 'Minted';
+        mechas = mechas.filter(m => !!m.minted === isMinted);
+    }
+    
+    if (mechaSearch) {
+        mechas = mechas.filter(m => 
+            m.name.toLowerCase().includes(mechaSearch.toLowerCase()) ||
+            m.id.toLowerCase().includes(mechaSearch.toLowerCase()) ||
+            m.userId?.toLowerCase().includes(mechaSearch.toLowerCase())
+        );
+    }
+
+    return mechas;
+  }, [dashboardData, mechaSearch, rarityFilter, statusFilter, mintedFilter]);
+
+  const totalPages = Math.ceil(filteredMechas.length / MECHAS_PER_PAGE);
+  const paginatedMechas = useMemo(() => {
+    const startIndex = (currentPage - 1) * MECHAS_PER_PAGE;
+    return filteredMechas.slice(startIndex, startIndex + MECHAS_PER_PAGE);
+  }, [filteredMechas, currentPage]);
+  
+  useEffect(() => {
+    setCurrentPage(1); // Reset to first page whenever filters change
+  }, [mechaSearch, rarityFilter, statusFilter, mintedFilter]);
 
 
   const getIdToken = async (): Promise<string> => {
@@ -519,14 +554,47 @@ export default function SuperAdminPage() {
 
            <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div>
                   <CardTitle className="flex items-center gap-2"><Bot /> Mecha Management</CardTitle>
-                  <CardDescription>View and manage all Mechas in the game.</CardDescription>
+                  <CardDescription>View and manage all Mechas in the game ({filteredMechas.length} of {dashboardData?.allMechas.length} showing).</CardDescription>
                 </div>
-                <div className="relative w-full max-w-xs">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
-                    <Input placeholder="Search by name, ID, or owner..." value={mechaSearch} onChange={e => setMechaSearch(e.target.value)} className="w-full pl-10" />
+                <div className="w-full md:w-auto flex flex-col sm:flex-row gap-2">
+                    <div className="relative w-full md:w-48">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
+                        <Input placeholder="Search name/ID/owner..." value={mechaSearch} onChange={e => setMechaSearch(e.target.value)} className="w-full pl-10" />
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 w-full">
+                        <Select value={rarityFilter} onValueChange={setRarityFilter}>
+                            <SelectTrigger><SelectValue/></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="All">All Rarities</SelectItem>
+                                <SelectItem value="Common">Common</SelectItem>
+                                <SelectItem value="Rare">Rare</SelectItem>
+                                <SelectItem value="Epic">Epic</SelectItem>
+                                <SelectItem value="Legendary">Legendary</SelectItem>
+                                <SelectItem value="Mythic">Mythic</SelectItem>
+                                <SelectItem value="Oni">Oni</SelectItem>
+                                <SelectItem value="Founder's Legacy">Founder's Legacy</SelectItem>
+                            </SelectContent>
+                        </Select>
+                         <Select value={statusFilter} onValueChange={setStatusFilter}>
+                            <SelectTrigger><SelectValue/></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="All">All Statuses</SelectItem>
+                                <SelectItem value="Active">Active</SelectItem>
+                                <SelectItem value="Suspended">Suspended</SelectItem>
+                            </SelectContent>
+                        </Select>
+                         <Select value={mintedFilter} onValueChange={setMintedFilter}>
+                            <SelectTrigger><SelectValue/></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="All">All Mint Status</SelectItem>
+                                <SelectItem value="Minted">Minted</SelectItem>
+                                <SelectItem value="Not Minted">Not Minted</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
                 </div>
               </div>
             </CardHeader>
@@ -542,7 +610,7 @@ export default function SuperAdminPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {filteredMechas.map(mecha => (
+                        {paginatedMechas.map(mecha => (
                             <TableRow key={mecha.id}>
                                 <TableCell className="font-medium">{mecha.name}</TableCell>
                                 <TableCell className="text-xs font-mono text-muted-foreground">{mecha.userId || 'N/A'}</TableCell>
@@ -590,6 +658,29 @@ export default function SuperAdminPage() {
                         ))}
                     </TableBody>
                 </Table>
+                 <div className="flex items-center justify-end space-x-2 py-4">
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                        disabled={currentPage === 1}
+                    >
+                        <ChevronLeft className="h-4 w-4 mr-1"/>
+                        Previous
+                    </Button>
+                     <span className="text-sm text-muted-foreground">
+                        Page {currentPage} of {totalPages}
+                    </span>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                        disabled={currentPage === totalPages}
+                    >
+                        Next
+                        <ChevronRight className="h-4 w-4 ml-1"/>
+                    </Button>
+                </div>
             </CardContent>
           </Card>
         </div>

@@ -322,6 +322,3 @@ export async function deleteMecha(idToken: string, mechaId: string): Promise<{ s
         return { success: false, message: (error as Error).message };
     }
 }
-
-
-
