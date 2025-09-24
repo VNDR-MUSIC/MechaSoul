@@ -16,6 +16,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { useToast } from '@/hooks/use-toast';
 import { scrapMecha } from '@/lib/marketplace-actions';
+import { SellMechaModal } from '@/components/game/SellMechaModal';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -66,12 +67,11 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
     }
   }
 
-  // Convert Firestore Timestamps to ISO strings for client component compatibility
   const toDate = (ts: any): string | null => {
     if (!ts) return null;
-    if (ts.toDate) return ts.toDate().toISOString(); // Firestore Timestamp
-    if (ts._seconds) return new Date(ts._seconds * 1000).toISOString(); // Serialized Timestamp
-    return ts; // Already a string
+    if (ts.toDate) return ts.toDate().toISOString();
+    if (ts._seconds) return new Date(ts._seconds * 1000).toISOString();
+    return ts;
   };
 
   return {
@@ -84,6 +84,7 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
     battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
     marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
     stats: mecha.stats || defaultStats,
+    isListed: mecha.isListed || false,
     createdAt: toDate(mecha.createdAt),
     updatedAt: toDate(mecha.updatedAt),
   };
@@ -118,6 +119,9 @@ export default function MyMechasPage() {
   const [isScrapConfirmOpen, setIsScrapConfirmOpen] = useState(false);
   const [isScrapping, setIsScrapping] = useState(false);
 
+  const [mechaToSell, setMechaToSell] = useState<Mecha | null>(null);
+  const [isSellModalOpen, setIsSellModalOpen] = useState(false);
+
   useEffect(() => {
     setIsClient(true);
   }, []);
@@ -145,7 +149,6 @@ export default function MyMechasPage() {
 
       const fetchedMechas = querySnapshot.docs.map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }, allPilots));
       
-      // Sort client-side to avoid needing a composite index
       const sortedMechas = fetchedMechas.sort((a, b) => {
         const dateA = a.createdAt ? new Date(a.createdAt as string).getTime() : 0;
         const dateB = b.createdAt ? new Date(b.createdAt as string).getTime() : 0;
@@ -174,10 +177,8 @@ export default function MyMechasPage() {
     setIsSheetOpen(isOpen);
     if (!isOpen) {
       setSelectedMecha(null);
-      // When sheet closes, refresh the list in case of changes
       loadMechas();
     } else if (updatedMechaFromSheet) {
-      // If the sheet passes back an updated mecha, update it in the local list immediately for responsiveness
       setMyMechas(prevMechas => prevMechas.map(m => m.id === updatedMechaFromSheet.id ? updatedMechaFromSheet : m));
     }
   };
@@ -214,6 +215,15 @@ export default function MyMechasPage() {
     } finally {
       setIsScrapping(false);
     }
+  };
+
+  const handleSellClick = (mecha: Mecha) => {
+    setMechaToSell(mecha);
+    setIsSellModalOpen(true);
+  };
+
+  const handleListingUpdate = (mechaId: string, isListed: boolean) => {
+    setMyMechas(prev => prev.map(m => m.id === mechaId ? {...m, isListed} : m));
   };
 
 
@@ -289,7 +299,8 @@ export default function MyMechasPage() {
               key={mecha.id}
               mecha={mecha}
               onViewDetails={viewMechaDetails}
-              onScrap={() => handleScrapClick(mecha)}
+              onScrap={handleScrapClick}
+              onSell={handleSellClick}
             />
           ))}
         </div>
@@ -301,6 +312,15 @@ export default function MyMechasPage() {
           isOpen={isSheetOpen}
           onOpenChange={handleSheetOpenChange}
         />
+      )}
+
+      {mechaToSell && (
+          <SellMechaModal 
+              isOpen={isSellModalOpen}
+              onOpenChange={setIsSellModalOpen}
+              mecha={mechaToSell}
+              onListingUpdate={() => handleListingUpdate(mechaToSell.id, true)}
+          />
       )}
 
       <AlertDialog open={isScrapConfirmOpen} onOpenChange={setIsScrapConfirmOpen}>

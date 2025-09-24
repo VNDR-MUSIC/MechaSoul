@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
 import { AssetPairSelector } from '@/components/exchange/AssetPairSelector';
 import { PriceChartPlaceholder } from '@/components/exchange/PriceChartPlaceholder';
@@ -11,7 +11,7 @@ import { TradeHistory } from '@/components/exchange/TradeHistory';
 import { OpenOrdersTable } from '@/components/exchange/OpenOrdersTable';
 import { Balances } from '@/components/exchange/Balances';
 import type { AssetPair, OrderBookEntry, TradeEntry, OpenOrderEntry, AssetBalance, Mecha, MarketplaceListing } from '@/lib/types';
-import { CandlestickChart, RefreshCw, Bot } from 'lucide-react';
+import { CandlestickChart, RefreshCw, Bot, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { db } from '@/lib/firebase';
 import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
@@ -20,6 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 import { purchaseMecha } from '@/lib/marketplace-actions';
 import { mockMarketplaceListings } from '@/lib/mockData';
 import Image from 'next/image';
+import { Input } from '@/components/ui/input';
 
 const VSD_ICON_URL = "https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png";
 const MECHA_ICON_URL = "https://placehold.co/32x32/8E24AA/FFFFFF?text=M";
@@ -30,6 +31,7 @@ export default function OrderPage() {
   const [orderBook, setOrderBook] = useState<MarketplaceListing[]>([]);
   const [selectedListing, setSelectedListing] = useState<MarketplaceListing | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
   const { user, vsdLiteBalance } = useAuth();
   const { toast } = useToast();
   
@@ -89,6 +91,13 @@ export default function OrderPage() {
     return () => unsubscribe();
   }, [toast]);
 
+  const filteredOrderBook = useMemo(() => {
+    if (!searchTerm) return orderBook;
+    return orderBook.filter(listing => 
+      listing.mechaName.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [orderBook, searchTerm]);
+
   const handleSelectListing = (listing: MarketplaceListing) => {
     if(user && listing.sellerUid === user.uid) {
         toast({
@@ -143,7 +152,6 @@ export default function OrderPage() {
 
   const userBalances: AssetBalance[] = [
     { asset: 'VSD', total: vsdLiteBalance, available: vsdLiteBalance, iconUrl: VSD_ICON_URL, aiHint: "token currency" },
-    // MECHA and SOUL balances are not tracked as fungible tokens anymore in this context.
   ];
 
   if (!assetPair) {
@@ -188,8 +196,17 @@ export default function OrderPage() {
         </div>
 
         <div className="lg:col-span-3 space-y-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input 
+              placeholder="Search Mechas..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10"
+            />
+          </div>
           <OrderBook 
-            listings={orderBook} 
+            listings={filteredOrderBook} 
             assetPairSymbol={assetPair.symbol} 
             onSelectListing={handleSelectListing}
             selectedListingId={selectedListing?.listingId || null}

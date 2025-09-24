@@ -46,6 +46,7 @@ export function SellMechaModal({ isOpen, onOpenChange, mecha, onListingUpdate }:
         });
         onListingUpdate(true);
         onOpenChange(false);
+        setPrice('');
       } else {
         throw new Error(result.error || 'An unknown error occurred.');
       }
@@ -61,7 +62,10 @@ export function SellMechaModal({ isOpen, onOpenChange, mecha, onListingUpdate }:
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={(open) => {
+        onOpenChange(open);
+        if(!open) setPrice(''); // Reset price on close
+    }}>
       <DialogContent className="sm:max-w-md bg-card text-card-foreground p-0">
         <DialogHeader className="p-6 pb-4 border-b">
           <DialogTitle className="font-headline text-2xl flex items-center">

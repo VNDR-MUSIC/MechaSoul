@@ -6,7 +6,7 @@ import type { Mecha } from '@/lib/types';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode, Fingerprint, Eye, Trash2 } from 'lucide-react';
+import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode, Fingerprint, Eye, Trash2, DollarSign } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ImagePlaceholder } from './ImagePlaceholder';
 import Link from 'next/link';
@@ -17,6 +17,7 @@ interface MechaCardProps {
   mecha: Mecha;
   onViewDetails?: (mecha: Mecha) => void;
   onScrap?: (mecha: Mecha) => void;
+  onSell?: (mecha: Mecha) => void;
   className?: string;
 }
 
@@ -59,7 +60,7 @@ const MechaClassTooltip = () => (
 );
 
 
-const MechaCardComponent = ({ mecha, onViewDetails, onScrap, className }: MechaCardProps) => {
+const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, className }: MechaCardProps) => {
 
   const holographicStyle = "relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent";
   const isRareOrHigher = ['Rare', 'Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"].includes(mecha.rarity);
@@ -105,12 +106,20 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, className }: MechaC
   };
 
   const handleScrap = (e: React.MouseEvent) => {
-    e.stopPropagation(); // Prevent card click event when scrap icon is clicked
+    e.stopPropagation();
     e.preventDefault();
     if (onScrap) {
       onScrap(mecha);
     }
   };
+  
+  const handleSell = (e: React.MouseEvent) => {
+      e.stopPropagation();
+      e.preventDefault();
+      if(onSell) {
+          onSell(mecha);
+      }
+  }
 
 
   return (
@@ -214,7 +223,19 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, className }: MechaC
           </div>
         )}
       </CardContent>
-      <CardFooter className="p-4 pt-2">
+      <CardFooter className="p-4 pt-2 flex flex-col gap-2">
+        {onSell && (
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <div className="w-full">
+                        <Button onClick={handleSell} variant="default" size="sm" className="w-full bg-green-600 hover:bg-green-700" disabled={!mecha.minted}>
+                            <DollarSign className="mr-2 h-4 w-4" /> Sell
+                        </Button>
+                    </div>
+                </TooltipTrigger>
+                {!mecha.minted && <TooltipContent><p>Only minted Mechas can be sold.</p></TooltipContent>}
+            </Tooltip>
+        )}
         <Button asChild variant="outline" size="sm" className="border-primary text-primary hover:bg-primary hover:text-primary-foreground w-full">
             <Link href={`/mechas/${mecha.id}`} onClick={onViewDetails ? handleViewDetails : undefined}>
                 <Eye className="mr-2 h-4 w-4" /> View Details
