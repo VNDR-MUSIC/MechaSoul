@@ -19,8 +19,8 @@ export function TopLeaderboardCard({ entries }: TopLeaderboardCardProps) {
 
   return (
     <Card className="bg-gradient-to-br from-primary to-accent text-primary-foreground transition-shadow duration-300">
-      <CardHeader>
-        <CardTitle className="font-headline text-2xl md:text-3xl flex items-center">
+      <CardHeader className="text-center">
+        <CardTitle className="font-headline text-2xl md:text-3xl flex items-center justify-center">
           <Trophy className="mr-3 h-7 w-7" />
           Leaderboard Spotlight
         </CardTitle>

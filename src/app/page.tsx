@@ -35,19 +35,19 @@ const features = [
   {
     icon: <ShieldCheck className="h-8 w-8 text-accent" />,
     title: 'Own Your Assets (NFTs)',
-    description: "Mint your prized Mechas as NFTs on the blockchain for verifiable ownership, stat boosts, and the potential to trade on future marketplaces.",
+    description: "Mint your prized Mechas as NFTs for verifiable ownership, stat boosts, and the potential to trade on future marketplaces.",
     link: '/my-mechas',
   },
   {
     icon: <CandlestickChart className="h-8 w-8 text-accent" />,
-    title: 'Simulated Token Exchange',
-    description: "Experience a dynamic marketplace. Trade conceptual MECHA & SOUL tokens against VSD, learn market mechanics, and strategize your portfolio.",
+    title: 'Live Marketplace',
+    description: "Experience a dynamic marketplace. Buy and sell Mechas using VSD Lite, learn market mechanics, and build your collection.",
     link: '/order',
   },
   {
     icon: <Gamepad2 className="h-8 w-8 text-accent" />,
     title: 'Engage & Explore',
-    description: "Dive into the MechaSoul universe. Scan QR codes to view profiles, (conceptually) battle rivals, and uncover rich lore.",
+    description: "Dive into the MechaSoul universe. Scan QR codes to view profiles, challenge rivals in the Battle Hub, and uncover rich lore.",
     link: '/battle',
   },
 ];
