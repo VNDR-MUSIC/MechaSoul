@@ -34,50 +34,46 @@ let auth: ReturnType<typeof getAuth>;
 let storage: ReturnType<typeof getStorage>;
 let db: Firestore | null;
 
-if (typeof window !== 'undefined') {
-  if (getApps().length === 0) {
-    if (missingConfigKeys.length > 0) {
-      console.error("Firebase initialization skipped due to missing config.");
-      app = {} as FirebaseApp;
-      auth = {} as ReturnType<typeof getAuth>;
-      storage = {} as ReturnType<typeof getStorage>;
-      db = null;
-    } else {
-      app = initializeApp(firebaseConfig);
-      auth = getAuth(app);
-      storage = getStorage(app);
-      try {
-        db = getFirestore(app);
-        enableIndexedDbPersistence(db).catch((err) => {
-          if (err.code === 'failed-precondition') {
-            console.warn('Firestore Persistence failed: Multiple tabs open.');
-          } else if (err.code === 'unimplemented') {
-            console.warn('Firestore Persistence failed: Browser does not support persistence.');
-          }
-        });
-      } catch (e) {
-        console.error("Could not initialize Firestore.", e);
-        db = null;
-      }
-    }
+// This flag ensures emulators are only connected once.
+let emulatorsConnected = false;
+
+if (getApps().length === 0) {
+  if (missingConfigKeys.length > 0) {
+    console.error("Firebase initialization skipped due to missing config.");
+    app = {} as FirebaseApp;
+    auth = {} as ReturnType<typeof getAuth>;
+    storage = {} as ReturnType<typeof getStorage>;
+    db = null;
   } else {
-    app = getApp();
+    app = initializeApp(firebaseConfig);
     auth = getAuth(app);
     storage = getStorage(app);
-    db = getFirestore(app);
+    try {
+      db = getFirestore(app);
+      // Attempt to enable persistence, but don't block initialization if it fails.
+      enableIndexedDbPersistence(db).catch((err) => {
+        if (err.code === 'failed-precondition') {
+          console.warn('Firestore Persistence failed: Multiple tabs open or other persistence-related issue.');
+        } else if (err.code === 'unimplemented') {
+          console.warn('Firestore Persistence failed: Browser does not support persistence.');
+        }
+      });
+    } catch (e) {
+      console.error("Could not initialize Firestore.", e);
+      db = null;
+    }
   }
 } else {
-  // Server-side initialization
-  app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+  app = getApp();
   auth = getAuth(app);
   storage = getStorage(app);
   db = getFirestore(app);
 }
 
-
-// Connect to Emulators in development if not already connected
-if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development' && !(window as any).__firebase_emulators_connected) {
-  console.log('Development mode detected, connecting to Firebase Emulators.');
+// Connect to Emulators in development if not already connected.
+// This check is outside the main initialization block to handle HMR correctly.
+if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development' && !emulatorsConnected) {
+  console.log('Development mode detected, attempting to connect to Firebase Emulators.');
   
   try {
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
@@ -93,9 +89,15 @@ if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development' && !
     connectStorageEmulator(storage, '127.0.0.1', 9199);
     console.log('Connected to Firebase Storage Emulator.');
 
-    (window as any).__firebase_emulators_connected = true;
-  } catch (error) {
-      console.error("Error connecting to Firebase emulators: ", error);
+    emulatorsConnected = true; // Set flag to prevent re-connection
+  } catch (error: any) {
+    // We check for the specific 'already-started' error to suppress benign HMR-related errors.
+    if (error.code !== 'failed-precondition' && !error.message.includes('already been started')) {
+        console.error("Error connecting to Firebase emulators: ", error);
+    } else {
+        console.log("Emulators already connected or connection was previously attempted.");
+        emulatorsConnected = true; // Still set flag to avoid repeated attempts
+    }
   }
 }
 
