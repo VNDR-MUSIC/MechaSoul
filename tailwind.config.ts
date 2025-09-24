@@ -119,41 +119,12 @@ export default {
           '0%, 100%': { 'box-shadow': '0 0 0px 0px hsl(var(--ring) / 0.6)', 'border-color': 'hsl(var(--ring) / 0.8)' },
           '50%': { 'box-shadow': '0 0 12px 4px hsl(var(--ring) / 0.4)', 'border-color': 'hsl(var(--ring) / 1)' },
         },
-        glitch: {
-          '0%': {
-            clipPath: 'inset(10% 0 85% 0)',
-            transform: 'none',
-            opacity: '1',
-          },
-          '10%': {
-            clipPath: 'inset(50% 0 10% 0)',
-            transform: 'translate(-10px, 5px)',
-          },
-          '20%': {
-            clipPath: 'inset(80% 0 5% 0)',
-            transform: 'translate(10px, -5px)',
-          },
-          '30%': {
-            clipPath: 'inset(25% 0 60% 0)',
-            transform: 'translate(-5px, 10px)',
-          },
-          '40%': {
-            clipPath: 'inset(5% 0 90% 0)',
-            transform: 'translate(5px, -10px)',
+        'text-glow': {
+          '0%, 100%': {
+            textShadow: '0 0 10px rgba(255, 255, 255, 0.7), 0 0 20px rgba(255, 255, 255, 0.5)',
           },
           '50%': {
-            clipPath: 'inset(60% 0 30% 0)',
-            transform: 'translate(0, 0)',
-            opacity: '0.8',
-          },
-          '60%': {
-            clipPath: 'inset(30% 0 50% 0)',
-            transform: 'skewX(10deg)',
-          },
-          '70%, 100%': {
-            clipPath: 'inset(0 0 0 0)',
-            transform: 'none',
-            opacity: '1',
+            textShadow: '0 0 20px rgba(255, 255, 255, 0.9), 0 0 40px rgba(255, 255, 255, 0.7)',
           },
         },
       },
@@ -166,7 +137,7 @@ export default {
         'pulse-ring': 'pulse-ring 2s infinite ease-in-out',
         'pulse-border-rare': 'pulse-border-rare 2.5s infinite ease-in-out',
         'pulse-border-founders': 'pulse-border-founders 2.5s infinite ease-in-out',
-        'glitch': 'glitch 2s cubic-bezier(0.25, 0.46, 0.45, 0.94) both',
+        'text-glow': 'text-glow 3s ease-in-out infinite',
       },
     },
   },
@@ -179,6 +150,9 @@ export default {
         },
         '.text-glow-white-extreme': {
           textShadow: '0 0 12px rgba(255, 255, 255, 0.9), 0 0 24px rgba(255, 255, 255, 0.7)',
+        },
+        '.animate-text-glow': {
+            animation: 'text-glow 3s ease-in-out infinite',
         },
       };
       addUtilities(newUtilities, ['responsive', 'hover']);
