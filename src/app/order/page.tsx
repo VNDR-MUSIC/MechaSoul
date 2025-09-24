@@ -10,7 +10,7 @@ import { OrderBook } from '@/components/exchange/OrderBook';
 import { TradeHistory } from '@/components/exchange/TradeHistory';
 import { OpenOrdersTable } from '@/components/exchange/OpenOrdersTable';
 import type { AssetPair, OrderBookEntry, TradeEntry, OpenOrderEntry, AssetBalance, Mecha, MarketplaceListing } from '@/lib/types';
-import { CandlestickChart, RefreshCw, Bot, Search, PlusCircle, HelpCircle, Info, LogIn } from 'lucide-react';
+import { CandlestickChart, RefreshCw, Bot, Search, PlusCircle, HelpCircle, Info, LogIn, Handshake, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { db } from '@/lib/firebase';
 import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
@@ -27,6 +27,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 const VSD_ICON_URL = "https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png";
 const MECHA_ICON_URL = "https://placehold.co/32x32/8E24AA/FFFFFF?text=M";
 const MARKETPLACE_COLLECTION = 'mechasoulv1p_db_marketplace_listings';
+const P2P_BANNER_DISMISSED_KEY = 'mechasoul_p2p_banner_dismissed';
 
 export default function OrderPage() {
   const [assetPair, setAssetPair] = useState<AssetPair | null>(null);
@@ -37,6 +38,19 @@ export default function OrderPage() {
   const { user, vsdLiteBalance, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const [isP2PBannerVisible, setIsP2PBannerVisible] = useState(false);
+  
+  useEffect(() => {
+    if (localStorage.getItem(P2P_BANNER_DISMISSED_KEY) !== 'true') {
+        const timer = setTimeout(() => setIsP2PBannerVisible(true), 1500);
+        return () => clearTimeout(timer);
+    }
+  }, []);
+
+  const dismissP2PBanner = () => {
+      localStorage.setItem(P2P_BANNER_DISMISSED_KEY, 'true');
+      setIsP2PBannerVisible(false);
+  };
   
   // Static asset pair for "MECHA/VSD"
   useEffect(() => {
@@ -175,6 +189,23 @@ export default function OrderPage() {
             </div>
         }
       />
+
+        {isP2PBannerVisible && (
+            <div className="fixed bottom-28 right-4 md:bottom-8 md:right-8 w-auto max-w-sm z-40 animate-slide-up-fade-in">
+                <Alert variant="default" className="bg-gradient-to-br from-primary/20 to-accent/20 backdrop-blur-lg border border-primary/40 text-foreground shadow-2xl">
+                    <Handshake className="h-5 w-5 text-primary" />
+                    <AlertTitle className="font-headline text-lg text-primary">New: P2P Trading!</AlertTitle>
+                    <AlertDescription>
+                        Want to trade directly with another player? Visit the{' '}
+                        <Link href="/trades" className="font-bold underline hover:text-accent">Trades</Link>
+                        {' '}page to start a negotiation.
+                    </AlertDescription>
+                    <button onClick={dismissP2PBanner} className="absolute top-2 right-2 text-muted-foreground hover:text-foreground">
+                        <X size={16} />
+                    </button>
+                </Alert>
+            </div>
+        )}
       
       {!user && !authLoading && (
         <Alert variant="default" className="border-accent/30 bg-accent/10">

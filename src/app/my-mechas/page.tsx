@@ -6,7 +6,7 @@ import { PageTitle } from '@/components/game/PageTitle';
 import { MechaCard } from '@/components/game/MechaCard';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import type { Mecha, Pilot, MechaStats } from '@/lib/types';
-import { Bot, Info, PlusCircle, Loader2, AlertTriangle, Trash2, LogIn, Search, ChevronsUpDown } from 'lucide-react';
+import { Bot, Info, PlusCircle, Loader2, AlertTriangle, Trash2, LogIn, Search, ChevronsUpDown, Handshake, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -99,6 +99,8 @@ const getAllUserPilotsFromFirestore = async (userId?: string | null): Promise<Pi
   }
 };
 
+const P2P_BANNER_DISMISSED_KEY = 'mechasoul_p2p_banner_dismissed';
+
 export default function MyMechasPage() {
   const [myMechas, setMyMechas] = useState<Mecha[]>([]);
   const [selectedMecha, setSelectedMecha] = useState<Mecha | null>(null);
@@ -116,6 +118,8 @@ export default function MyMechasPage() {
   const [mechaToSell, setMechaToSell] = useState<Mecha | null>(null);
   const [isSellModalOpen, setIsSellModalOpen] = useState(false);
   
+  const [isP2PBannerVisible, setIsP2PBannerVisible] = useState(false);
+  
   // States for filtering and sorting
   const [searchTerm, setSearchTerm] = useState('');
   const [rarityFilter, setRarityFilter] = useState('All');
@@ -125,7 +129,19 @@ export default function MyMechasPage() {
 
   useEffect(() => {
     setIsClient(true);
+    if (localStorage.getItem(P2P_BANNER_DISMISSED_KEY) !== 'true') {
+        // Use a timeout to make the banner slide in after a short delay
+        const timer = setTimeout(() => {
+            setIsP2PBannerVisible(true);
+        }, 1000);
+        return () => clearTimeout(timer);
+    }
   }, []);
+
+  const dismissP2PBanner = () => {
+      localStorage.setItem(P2P_BANNER_DISMISSED_KEY, 'true');
+      setIsP2PBannerVisible(false);
+  };
 
   const loadMechas = useCallback(async () => {
     if (!isClient || !db || authLoading) return;
@@ -314,6 +330,23 @@ export default function MyMechasPage() {
         }
       />
       
+      {isP2PBannerVisible && (
+        <div className="fixed bottom-28 right-4 md:bottom-8 md:right-8 w-auto max-w-sm z-40 animate-slide-up-fade-in">
+             <Alert variant="default" className="bg-gradient-to-br from-primary/20 to-accent/20 backdrop-blur-lg border border-primary/40 text-foreground shadow-2xl">
+                 <Handshake className="h-5 w-5 text-primary" />
+                 <AlertTitle className="font-headline text-lg text-primary">New: P2P Trading!</AlertTitle>
+                 <AlertDescription>
+                    You can now make direct trade offers to other players! Visit the{' '}
+                    <Link href="/trades" className="font-bold underline hover:text-accent">Trades</Link>
+                    {' '}page to start bartering.
+                 </AlertDescription>
+                 <button onClick={dismissP2PBanner} className="absolute top-2 right-2 text-muted-foreground hover:text-foreground">
+                    <X size={16} />
+                 </button>
+             </Alert>
+        </div>
+      )}
+
       {!isOnline && (
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />

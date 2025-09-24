@@ -1,27 +1,106 @@
 
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Handshake, Loader2, AlertTriangle, ArrowRightLeft, Check, X, Hourglass, Trash2, LogIn } from 'lucide-react';
-import type { P2PTrade } from '@/lib/types';
-import { getTradesForUser, acceptP2PTrade, rejectP2PTrade, cancelP2PTrade } from '@/lib/p2p-trade-actions';
+import { Handshake, Loader2, AlertTriangle, ArrowRightLeft, Check, X, Hourglass, Trash2, LogIn, UserPlus, Info, Send, Bot } from 'lucide-react';
+import type { P2PTrade, UserProfileData, Pilot, Mecha, P2PAsset } from '@/lib/types';
+import { getTradesForUser, acceptP2PTrade, rejectP2PTrade, cancelP2PTrade, createP2PTradeOffer } from '@/lib/p2p-trade-actions';
 import Image from 'next/image';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, parseISO } from 'date-fns';
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import Link from 'next/link';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Separator } from '@/components/ui/separator';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+
+
+const VSD_ICON_URL = "https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png";
+const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
+const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
+
+type AssetWithSelection = (P2PAsset & { selected?: boolean });
 
 export default function TradesPage() {
   const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState('create');
   const [trades, setTrades] = useState<P2PTrade[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
+
+  // State for creating a trade
+  const [usersList, setUsersList] = useState<UserProfileData[]>([]);
+  const [selectedUser, setSelectedUser] = useState<UserProfileData | null>(null);
+  const [isUsersComboboxOpen, setIsUsersComboboxOpen] = useState(false);
+  
+  const [myMechas, setMyMechas] = useState<AssetWithSelection[]>([]);
+  const [theirMechas, setTheirMechas] = useState<AssetWithSelection[]>([]);
+  const [myOfferedVsd, setMyOfferedVsd] = useState(0);
+  const [theirOfferedVsd, setTheirOfferedVsd] = useState(0);
+
+  const [isCreatingOffer, setIsCreatingOffer] = useState(false);
+
+
+  const fetchInitialData = useCallback(async () => {
+    if (!user || !db) {
+        setUsersList([]);
+        setMyMechas([]);
+        return;
+    }
+    
+    try {
+        const usersQuery = query(collection(db, USER_PROFILES_COLLECTION), where('uid', '!=', user.uid));
+        const usersSnapshot = await getDocs(usersQuery);
+        setUsersList(usersSnapshot.docs.map(doc => doc.data() as UserProfileData));
+
+        const myMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('userId', '==', user.uid), where('isListed', '!=', true));
+        const myMechasSnapshot = await getDocs(myMechasQuery);
+        setMyMechas(myMechasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mecha)).map(({id, name, imageUrl, rarity, coreClass}) => ({id, name, imageUrl, rarity, coreClass})));
+
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Error Loading Data', description: 'Could not fetch users or your mechas.' });
+    }
+  }, [user, toast]);
+  
+  useEffect(() => {
+    if (activeTab === 'create' && user) {
+      fetchInitialData();
+    }
+  }, [activeTab, user, fetchInitialData]);
+
+  const fetchTheirMechas = useCallback(async (targetUserId: string) => {
+    if (!db || !targetUserId) {
+        setTheirMechas([]);
+        return;
+    }
+    try {
+      const theirMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('userId', '==', targetUserId), where('isListed', '!=', true));
+      const theirMechasSnapshot = await getDocs(theirMechasQuery);
+      setTheirMechas(theirMechasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mecha)).map(({id, name, imageUrl, rarity, coreClass}) => ({id, name, imageUrl, rarity, coreClass})));
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch the selected user\'s mechas.' });
+    }
+  }, [toast]);
+  
+  useEffect(() => {
+      if (selectedUser) {
+          fetchTheirMechas(selectedUser.uid);
+      } else {
+          setTheirMechas([]);
+      }
+  }, [selectedUser, fetchTheirMechas]);
+
 
   const fetchTrades = useCallback(async () => {
     if (!user) {
@@ -47,59 +126,60 @@ export default function TradesPage() {
     }
   }, [fetchTrades, authLoading]);
 
-  const handleAccept = async (tradeId: string) => {
+  const handleAction = async (action: 'accept' | 'reject' | 'cancel', tradeId: string, toastMessages: { success: string, failure: string }) => {
     if (!user) return;
     setIsProcessing(tradeId);
     try {
-      const result = await acceptP2PTrade(tradeId, user.uid);
+      let result;
+      if (action === 'accept') result = await acceptP2PTrade(tradeId, user.uid);
+      else if (action === 'reject') result = await rejectP2PTrade(tradeId, user.uid);
+      else result = await cancelP2PTrade(tradeId, user.uid);
+
       if (result.success) {
-        toast({ title: 'Trade Accepted!', description: 'Mecha and VSD Lite have been exchanged.' });
+        toast({ title: 'Success', description: toastMessages.success });
         fetchTrades();
       } else {
         throw new Error(result.error);
       }
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Accept Failed', description: (error as Error).message });
+      toast({ variant: 'destructive', title: 'Action Failed', description: (error as Error).message || toastMessages.failure });
     } finally {
       setIsProcessing(null);
     }
   };
 
-  const handleReject = async (tradeId: string) => {
-    if (!user) return;
-    setIsProcessing(tradeId);
-    try {
-      const result = await rejectP2PTrade(tradeId, user.uid);
-      if (result.success) {
-        toast({ title: 'Trade Rejected' });
-        fetchTrades();
-      } else {
-        throw new Error(result.error);
-      }
-    } catch (error) {
-      toast({ variant: 'destructive', title: 'Reject Failed', description: (error as Error).message });
-    } finally {
-      setIsProcessing(null);
+  const handleCreateOffer = async () => {
+    if (!user || !selectedUser) {
+        toast({ variant: 'destructive', title: 'Error', description: 'You must select a user to trade with.'});
+        return;
     }
-  };
 
-  const handleCancel = async (tradeId: string) => {
-    if (!user) return;
-    setIsProcessing(tradeId);
+    setIsCreatingOffer(true);
+    const offeredMechaIds = myMechas.filter(m => m.selected).map(m => m.id);
+    const requestedMechaIds = theirMechas.filter(m => m.selected).map(m => m.id);
+
     try {
-      const result = await cancelP2PTrade(tradeId, user.uid);
-      if (result.success) {
-        toast({ title: 'Trade Offer Cancelled' });
-        fetchTrades();
-      } else {
-        throw new Error(result.error);
-      }
-    } catch (error) {
-      toast({ variant: 'destructive', title: 'Cancel Failed', description: (error as Error).message });
+        const result = await createP2PTradeOffer(user.uid, selectedUser.uid, myOfferedVsd, offeredMechaIds, theirOfferedVsd, requestedMechaIds);
+        if (result.success) {
+            toast({ title: "Offer Sent!", description: `Your trade offer has been sent to ${selectedUser.displayName}.` });
+            // Reset form state
+            setSelectedUser(null);
+            setMyMechas(myMechas.map(m => ({...m, selected: false})));
+            setTheirMechas([]);
+            setMyOfferedVsd(0);
+            setTheirOfferedVsd(0);
+            fetchTrades();
+            setActiveTab('outgoing');
+        } else {
+            throw new Error(result.error || "An unknown error occurred while sending the offer.");
+        }
+    } catch(error) {
+        toast({ variant: 'destructive', title: 'Offer Failed', description: (error as Error).message });
     } finally {
-      setIsProcessing(null);
+        setIsCreatingOffer(false);
     }
-  };
+  }
+
 
   if (authLoading) {
     return (
@@ -124,85 +204,184 @@ export default function TradesPage() {
     );
   }
 
-  const incomingTrades = trades.filter(t => t.sellerId === user?.uid && t.status === 'pending');
+  const incomingTrades = trades.filter(t => t.receiverId === user?.uid && t.status === 'pending');
   const outgoingTrades = trades.filter(t => t.initiatorId === user?.uid && t.status === 'pending');
-  const completedTrades = trades.filter(t => t.status === 'completed' || t.status === 'rejected' || t.status === 'cancelled');
+  const completedTrades = trades.filter(t => t.status !== 'pending' && (t.initiatorId === user.uid || t.receiverId === user.uid));
 
-  const TradeCard = ({ trade, type }: { trade: P2PTrade, type: 'incoming' | 'outgoing' | 'completed' }) => {
-    const isProcessingThis = isProcessing === trade.id;
-    return (
-      <Card key={trade.id} className="bg-card/80 backdrop-blur-sm">
-        <CardContent className="p-4 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-20 relative rounded-md overflow-hidden border">
-              {trade.mechaImageUrl ? <Image src={trade.mechaImageUrl} alt={trade.mechaName} fill style={{ objectFit: 'cover' }} sizes="64px" data-ai-hint="mecha portrait"/> : <ImagePlaceholder iconType="mecha" data-ai-hint="mecha portrait" />}
-            </div>
+
+  const AssetGrid = ({ mechas, onToggle, title }: { mechas: AssetWithSelection[], onToggle: (id: string) => void, title: string }) => (
+    <div className="space-y-2">
+        <p className="font-semibold text-sm">{title}</p>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+            {mechas.map(mecha => (
+                <div key={mecha.id} onClick={() => onToggle(mecha.id)} className={cn("border-2 rounded-lg p-1.5 cursor-pointer relative", mecha.selected ? 'border-primary' : 'border-transparent hover:border-primary/50')}>
+                    {mecha.selected && <div className="absolute top-1 right-1 bg-primary text-primary-foreground rounded-full p-0.5"><Check size={12}/></div>}
+                    <div className="aspect-square relative w-full rounded-md overflow-hidden bg-muted/30">
+                        {mecha.imageUrl ? <Image src={mecha.imageUrl} alt={mecha.name} layout="fill" objectFit="cover" /> : <ImagePlaceholder iconType="mecha" />}
+                    </div>
+                    <p className="text-xs font-medium truncate mt-1">{mecha.name}</p>
+                </div>
+            ))}
+            {mechas.length === 0 && <p className="text-xs text-muted-foreground col-span-full text-center py-4">No available mechas.</p>}
+        </div>
+    </div>
+  );
+
+  const CreateTradeContent = () => (
+     <Card>
+        <CardHeader>
+            <CardTitle>Create a New Trade Offer</CardTitle>
+            <CardDescription>Select a player, choose the assets you want to offer, and what you want in return.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
             <div>
-              <p className="font-semibold text-foreground">{trade.mechaName}</p>
-              <p className="text-sm text-muted-foreground">{type === 'incoming' ? `Offer from ${trade.initiatorId.substring(0, 6)}...` : `Offer to ${trade.sellerId.substring(0, 6)}...`}</p>
-              <p className="font-bold text-lg text-primary flex items-center">{trade.offerAmount} VSD</p>
+                <Label>1. Select Player to Trade With</Label>
+                <Popover open={isUsersComboboxOpen} onOpenChange={setIsUsersComboboxOpen}>
+                    <PopoverTrigger asChild>
+                        <Button variant="outline" role="combobox" className="w-full justify-between mt-1">
+                            {selectedUser ? selectedUser.displayName : "Select player..."}
+                            <UserPlus className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[300px] p-0">
+                        <Command>
+                            <CommandInput placeholder="Search users..." />
+                            <CommandList>
+                                <CommandEmpty>No users found.</CommandEmpty>
+                                <CommandGroup>
+                                    {usersList.map(u => (
+                                        <CommandItem key={u.uid} onSelect={() => { setSelectedUser(u); setIsUsersComboboxOpen(false); }}>
+                                            {u.displayName}
+                                        </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                            </CommandList>
+                        </Command>
+                    </PopoverContent>
+                </Popover>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {type === 'incoming' && (
-              <>
-                <Button size="sm" onClick={() => handleAccept(trade.id)} disabled={isProcessingThis}>{isProcessingThis ? <Loader2 className="h-4 w-4 animate-spin"/> : <Check className="h-4 w-4"/>} Accept</Button>
-                <Button size="sm" variant="destructive" onClick={() => handleReject(trade.id)} disabled={isProcessingThis}>{isProcessingThis ? <Loader2 className="h-4 w-4 animate-spin"/> : <X className="h-4 w-4"/>} Reject</Button>
-              </>
+
+            {selectedUser && (
+                <>
+                    <Separator />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-4 p-4 rounded-lg bg-muted/30">
+                            <h3 className="font-bold text-lg text-primary">You Offer</h3>
+                            <AssetGrid mechas={myMechas} onToggle={(id) => setMyMechas(myMechas.map(m => m.id === id ? {...m, selected: !m.selected} : m))} title="Your Mechas"/>
+                             <div>
+                                <Label>Offer VSD Lite</Label>
+                                <Input type="number" value={myOfferedVsd} onChange={e => setMyOfferedVsd(Number(e.target.value))} placeholder="0" />
+                            </div>
+                        </div>
+                         <div className="space-y-4 p-4 rounded-lg bg-muted/30">
+                            <h3 className="font-bold text-lg text-accent">You Request</h3>
+                             <AssetGrid mechas={theirMechas} onToggle={(id) => setTheirMechas(theirMechas.map(m => m.id === id ? {...m, selected: !m.selected} : m))} title={`${selectedUser.displayName}'s Mechas`}/>
+                             <div>
+                                <Label>Request VSD Lite</Label>
+                                <Input type="number" value={theirOfferedVsd} onChange={e => setTheirOfferedVsd(Number(e.target.value))} placeholder="0" />
+                            </div>
+                        </div>
+                    </div>
+                    <Separator />
+                    <Button className="w-full" onClick={handleCreateOffer} disabled={isCreatingOffer}>
+                        {isCreatingOffer ? <Loader2 className="animate-spin mr-2"/> : <Send className="mr-2"/>}
+                        Send Trade Offer
+                    </Button>
+                </>
             )}
-            {type === 'outgoing' && (
-              <Button size="sm" variant="outline" onClick={() => handleCancel(trade.id)} disabled={isProcessingThis}>{isProcessingThis ? <Loader2 className="h-4 w-4 animate-spin"/> : <Trash2 className="h-4 w-4"/>} Cancel Offer</Button>
-            )}
-            {type === 'completed' && (
-                <p className={`text-sm font-semibold ${trade.status === 'completed' ? 'text-green-400' : 'text-red-400'}`}>{trade.status}</p>
-            )}
-          </div>
+
         </CardContent>
-      </Card>
-    );
-  };
+     </Card>
+  );
+
+  const TradeList = ({ trades, type }: { trades: P2PTrade[], type: 'incoming' | 'outgoing' | 'completed' }) => {
+    if (isLoading) return <div className="flex justify-center items-center h-48"><Loader2 className="animate-spin h-8 w-8 text-primary"/></div>;
+    if (trades.length === 0) return <p className="text-muted-foreground text-sm text-center py-8">No {type} trades.</p>;
+
+    return (
+      <div className="space-y-4">
+        {trades.map(trade => (
+          <Card key={trade.id} className="bg-card/80 backdrop-blur-sm">
+            <CardHeader className="p-4 border-b">
+                 <p className="text-xs text-muted-foreground">
+                    {type === 'incoming' ? `From: ${trade.initiatorId.substring(0,8)}...` : `To: ${trade.receiverId.substring(0,8)}...`}
+                    <span className="float-right">{formatDistanceToNow(parseISO(trade.createdAt as string), { addSuffix: true })}</span>
+                </p>
+            </CardHeader>
+            <CardContent className="p-4 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center justify-between gap-4">
+               <div className="space-y-2 text-center md:text-left">
+                  <p className="font-semibold text-green-400">YOU GET</p>
+                   {type === 'incoming' ? renderTradeAssets(trade.offeredVsd, trade.offeredMechas) : renderTradeAssets(trade.requestedVsd, trade.requestedMechas)}
+               </div>
+               <ArrowRightLeft className="mx-auto my-4 md:my-0 text-muted-foreground"/>
+               <div className="space-y-2 text-center md:text-right">
+                  <p className="font-semibold text-red-400">YOU GIVE</p>
+                  {type === 'incoming' ? renderTradeAssets(trade.requestedVsd, trade.requestedMechas) : renderTradeAssets(trade.offeredVsd, trade.offeredMechas)}
+               </div>
+            </CardContent>
+            {type !== 'completed' &&
+            <CardFooter className="p-4 border-t flex justify-end gap-2">
+                 {type === 'incoming' && (
+                  <>
+                    <Button size="sm" onClick={() => handleAction('accept', trade.id, { success: 'Trade Accepted!', failure: 'Could not accept trade.' })} disabled={isProcessing === trade.id}>{isProcessing === trade.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <Check className="h-4 w-4"/>} Accept</Button>
+                    <Button size="sm" variant="destructive" onClick={() => handleAction('reject', trade.id, { success: 'Trade Rejected.', failure: 'Could not reject trade.'})} disabled={isProcessing === trade.id}>{isProcessing === trade.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <X className="h-4 w-4"/>} Reject</Button>
+                  </>
+                )}
+                {type === 'outgoing' && (
+                  <Button size="sm" variant="outline" onClick={() => handleAction('cancel', trade.id, { success: 'Offer Cancelled.', failure: 'Could not cancel offer.'})} disabled={isProcessing === trade.id}>{isProcessing === trade.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <Trash2 className="h-4 w-4"/>} Cancel Offer</Button>
+                )}
+            </CardFooter>
+            }
+             {type === 'completed' &&
+                <CardFooter className="p-3 border-t flex justify-center">
+                    <p className={`text-sm font-semibold capitalize ${trade.status === 'completed' ? 'text-green-400' : 'text-red-400'}`}>{trade.status}</p>
+                </CardFooter>
+             }
+          </Card>
+        ))}
+      </div>
+    )
+  }
+  
+  const renderTradeAssets = (vsd: number, mechas: P2PAsset[]) => (
+    <div className="space-y-2">
+        {vsd > 0 && <p className="font-bold text-lg text-primary flex items-center justify-center md:justify-start">{vsd.toLocaleString()} <Image src={VSD_ICON_URL} alt="VSD" width={20} height={20} className="ml-1" /></p>}
+        {mechas.map(mecha => (
+             <div key={mecha.id} className="flex items-center gap-2 text-xs text-muted-foreground">
+                <div className="w-8 h-8 relative rounded-sm overflow-hidden border">
+                    {mecha.imageUrl ? <Image src={mecha.imageUrl} alt={mecha.name} layout="fill" objectFit="cover" /> : <ImagePlaceholder iconType="mecha" />}
+                </div>
+                <span>{mecha.name}</span>
+             </div>
+        ))}
+        {vsd === 0 && mechas.length === 0 && <p className="text-sm text-muted-foreground">Nothing</p>}
+    </div>
+  );
 
   return (
     <div className="space-y-8">
-      <PageTitle title="Peer-to-Peer Trades" subtitle="Directly make offers on Mechas owned by other players." icon={<Handshake size={36} />} />
+      <PageTitle title="Peer-to-Peer Trades" subtitle="Create, manage, and review your direct trades with other players." icon={<Handshake size={36} />} />
 
-      {isLoading ? (
-        <div className="flex justify-center items-center h-64">
-          <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><ArrowRightLeft className="text-primary"/>Incoming Offers</CardTitle>
-              <CardDescription>Offers from other players for your Mechas.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {incomingTrades.length > 0 ? incomingTrades.map(trade => <TradeCard key={trade.id} trade={trade} type="incoming"/>) : <p className="text-muted-foreground text-sm text-center py-4">No incoming offers.</p>}
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><ArrowRightLeft className="text-accent"/>Outgoing Offers</CardTitle>
-              <CardDescription>Offers you have made on other players' Mechas.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {outgoingTrades.length > 0 ? outgoingTrades.map(trade => <TradeCard key={trade.id} trade={trade} type="outgoing"/>) : <p className="text-muted-foreground text-sm text-center py-4">You have no pending outgoing offers.</p>}
-            </CardContent>
-          </Card>
-          <div className="lg:col-span-2">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Trade History</CardTitle>
-                    <CardDescription>Your completed, rejected, or cancelled trades.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    {completedTrades.length > 0 ? completedTrades.map(trade => <TradeCard key={trade.id} trade={trade} type="completed"/>) : <p className="text-muted-foreground text-sm text-center py-4">No trade history.</p>}
-                </CardContent>
-            </Card>
-          </div>
-        </div>
-      )}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-4">
+              <TabsTrigger value="create">Create Offer</TabsTrigger>
+              <TabsTrigger value="incoming">Incoming</TabsTrigger>
+              <TabsTrigger value="outgoing">Outgoing</TabsTrigger>
+              <TabsTrigger value="history">History</TabsTrigger>
+          </TabsList>
+          <TabsContent value="create">
+              <CreateTradeContent />
+          </TabsContent>
+          <TabsContent value="incoming">
+             <TradeList trades={incomingTrades} type="incoming" />
+          </TabsContent>
+          <TabsContent value="outgoing">
+            <TradeList trades={outgoingTrades} type="outgoing" />
+          </TabsContent>
+          <TabsContent value="history">
+            <TradeList trades={completedTrades} type="completed" />
+          </TabsContent>
+      </Tabs>
     </div>
   );
 }
