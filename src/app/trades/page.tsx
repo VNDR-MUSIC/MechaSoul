@@ -7,7 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Handshake, Loader2, AlertTriangle, ArrowRightLeft, Check, X, Hourglass, Trash2, LogIn, UserPlus, Info, Send, Bot } from 'lucide-react';
+import { Handshake, Loader2, AlertTriangle, ArrowRightLeft, Check, X, Hourglass, Trash2, LogIn, UserPlus, Info, Send, Bot, FileQuestion } from 'lucide-react';
 import type { P2PTrade, UserProfileData, Pilot, Mecha, P2PAsset } from '@/lib/types';
 import { getTradesForUser, acceptP2PTrade, rejectP2PTrade, cancelP2PTrade, createP2PTradeOffer } from '@/lib/p2p-trade-actions';
 import Image from 'next/image';
@@ -296,8 +296,21 @@ export default function TradesPage() {
   );
 
   const TradeList = ({ trades, type }: { trades: P2PTrade[], type: 'incoming' | 'outgoing' | 'completed' }) => {
+    const emptyMessages = {
+        incoming: "You have no incoming trade offers at this time. When another player makes you an offer, it will appear here.",
+        outgoing: "You haven't sent any trade offers yet. Create a new offer to start trading with other players.",
+        completed: "You have no completed, rejected, or cancelled trades. Your trade history will appear here once you've traded."
+    };
+
     if (isLoading) return <div className="flex justify-center items-center h-48"><Loader2 className="animate-spin h-8 w-8 text-primary"/></div>;
-    if (trades.length === 0) return <p className="text-muted-foreground text-sm text-center py-8">No {type} trades.</p>;
+    if (trades.length === 0) return (
+        <Card className="text-center bg-card/70 backdrop-blur-md">
+            <CardContent className="p-8">
+                 <FileQuestion className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                 <p className="text-muted-foreground max-w-md mx-auto">{emptyMessages[type]}</p>
+            </CardContent>
+        </Card>
+    );
 
     return (
       <div className="space-y-4">
