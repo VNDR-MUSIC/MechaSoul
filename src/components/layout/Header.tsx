@@ -35,14 +35,14 @@ const MenuCard = ({ href, title, description, icon, className, bgColor }: { href
 
 
 const gameplayNavItems = [
-  { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-gray-700 to-gray-900' },
-  { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={24} />, bgColor: 'bg-gradient-to-br from-slate-700 to-slate-900' },
-  { href: '/my-pilots', title: 'Pilot Roster', description: 'View your recruited pilots.', icon: <UserIcon size={24} />, bgColor: 'bg-gradient-to-br from-zinc-700 to-zinc-900' },
-  { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={24} />, bgColor: 'bg-gradient-to-br from-stone-700 to-stone-900' },
-  { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-neutral-700 to-neutral-900' },
+  { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-gray-800 to-gray-900' },
+  { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={24} />, bgColor: 'bg-gradient-to-br from-slate-800 to-slate-900' },
+  { href: '/my-pilots', title: 'Pilot Roster', description: 'View your recruited pilots.', icon: <UserIcon size={24} />, bgColor: 'bg-gradient-to-br from-zinc-800 to-zinc-900' },
+  { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={24} />, bgColor: 'bg-gradient-to-br from-stone-800 to-stone-900' },
+  { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-neutral-800 to-neutral-900' },
   { href: '/trades', title: 'P2P Trades', description: 'Directly trade with players.', icon: <Handshake size={24} />, bgColor: 'bg-gradient-to-br from-gray-700 to-gray-800' },
-  { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, bgColor: 'bg-gradient-to-br from-slate-600 to-slate-800' },
-  { href: '/replays', title: 'Battle Replays', description: 'Watch past battles.', icon: <History size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-zinc-600 to-zinc-800' },
+  { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, bgColor: 'bg-gradient-to-br from-slate-700 to-slate-800' },
+  { href: '/replays', title: 'Battle Replays', description: 'Watch past battles.', icon: <History size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-zinc-700 to-zinc-800' },
 ];
 
 const universeNavItems = [
