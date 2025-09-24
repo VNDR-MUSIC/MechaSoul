@@ -2,7 +2,7 @@
 "use client";
 
 import Link from 'next/link';
-import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map, Briefcase, Theater, Lightbulb, FlaskConical, Award, Wand2, Settings, History, Handshake, Gavel, X } from 'lucide-react';
+import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map, Briefcase, Theater, Lightbulb, FlaskConical, Award, Wand2, Settings, History, Handshake, Gavel, X, BookOpen } from 'lucide-react';
 import WalletConnectButton from '@/components/game/WalletConnectButton';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
@@ -50,12 +50,13 @@ const gameplayNavItems = [
 const universeNavItems = [
   { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, bgColor: 'bg-gradient-to-br from-neutral-600 to-neutral-800' },
   { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={24} />, bgColor: 'bg-gradient-to-br from-stone-600 to-stone-800' },
+  { href: '/mechalm', title: 'MechaLM Bible', description: 'The official game guide.', icon: <BookOpen size={24} />, bgColor: 'bg-gradient-to-br from-gray-600 to-gray-800' },
 ];
 
 const userNavItems = [
   { href: '/profile', title: 'Profile & Data', description: 'Manage your account.', icon: <UserIcon size={24} />, bgColor: 'bg-gradient-to-br from-zinc-500 to-zinc-700' },
   { href: '/faq', title: 'FAQ', description: 'Find answers.', icon: <HelpCircle size={24} />, bgColor: 'bg-gradient-to-br from-slate-500 to-slate-700' },
-  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-gray-500 to-gray-700' },
+  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} />, className: 'col-span-2 md:col-span-3', bgColor: 'bg-gradient-to-br from-gray-500 to-gray-700' },
 ];
 
 const adminNavItems = [
@@ -158,13 +159,11 @@ export default function Header() {
                         <div>
                             <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Universe & Lore</h3>
                              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                <div className="md:col-span-2">
-                                  <div className="text-center mb-2">
+                                <div className="text-center mb-2 col-span-2 md:col-span-1">
                                       <h4 className="font-headline text-lg font-semibold text-white">Web Series</h4>
                                       <p className="text-xs text-white/70 group-hover:text-white/90 transition-colors duration-300">Coming Soon</p>
-                                  </div>
                                    <SheetClose asChild>
-                                        <Link href="/web-series" className="group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-32 md:h-36">
+                                        <Link href="/web-series" className="group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-32 md:h-36 mt-1">
                                             <div 
                                                 style={{ backgroundImage: `url('https://i.ibb.co/6rW8V0B/ezgif-1-12b339462d.gif')` }} 
                                                 className="absolute inset-0 z-0 bg-cover bg-center transition-transform duration-300 group-hover:scale-105"
