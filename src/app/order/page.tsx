@@ -10,7 +10,7 @@ import { OrderBook } from '@/components/exchange/OrderBook';
 import { TradeHistory } from '@/components/exchange/TradeHistory';
 import { OpenOrdersTable } from '@/components/exchange/OpenOrdersTable';
 import type { AssetPair, OrderBookEntry, TradeEntry, OpenOrderEntry, AssetBalance, Mecha, MarketplaceListing } from '@/lib/types';
-import { CandlestickChart, RefreshCw, Bot, Search, PlusCircle, HelpCircle } from 'lucide-react';
+import { CandlestickChart, RefreshCw, Bot, Search, PlusCircle, HelpCircle, Info, LogIn } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { db } from '@/lib/firebase';
 import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
@@ -23,6 +23,7 @@ import { Input } from '@/components/ui/input';
 import { Balances } from '@/components/exchange/Balances';
 import Link from 'next/link';
 import { MarketplaceGuideModal } from '@/components/exchange/MarketplaceGuideModal';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const VSD_ICON_URL = "https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png";
 const MECHA_ICON_URL = "https://placehold.co/32x32/8E24AA/FFFFFF?text=M";
@@ -34,7 +35,7 @@ export default function OrderPage() {
   const [selectedListing, setSelectedListing] = useState<MarketplaceListing | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const { user, vsdLiteBalance } = useAuth();
+  const { user, vsdLiteBalance, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   
@@ -119,7 +120,7 @@ export default function OrderPage() {
   
   const handlePurchase = async () => {
     if (!user || !selectedListing) {
-      toast({ variant: 'destructive', title: "Error", description: "No user or listing selected." });
+      toast({ variant: 'destructive', title: "Error", description: "You must be signed in to purchase a Mecha." });
       return;
     }
     
@@ -186,6 +187,19 @@ export default function OrderPage() {
             </div>
         }
       />
+      
+      {!user && !authLoading && (
+        <Alert variant="default" className="border-accent/30 bg-accent/10">
+          <Info className="h-5 w-5 text-accent" />
+          <AlertTitle className="text-accent">Welcome, Guest!</AlertTitle>
+          <AlertDescription className="flex items-center justify-between">
+            <span>You are browsing the marketplace. Please sign in or create an account to buy Mechas or list your own.</span>
+            <Button asChild size="sm">
+              <Link href="/login"><LogIn className="mr-2 h-4 w-4" /> Sign In</Link>
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
       
       <AssetPairSelector assetPairs={[assetPair]} selectedPair={assetPair} onPairChange={() => {}} />
 

@@ -96,7 +96,8 @@ export const mockMarketplaceListings: MarketplaceListing[] = [
     mechaName: 'Ronin Vindicator',
     mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/striker.png',
     mechaRarity: 'Epic',
-    mechaCoreClass: 'Aetherblade'
+    mechaCoreClass: 'Aetherblade',
+    minted: true,
   },
   {
     listingId: 'listing-mock-002',
@@ -109,7 +110,8 @@ export const mockMarketplaceListings: MarketplaceListing[] = [
     mechaName: 'Scrapheap Grunt',
     mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/oracle.png',
     mechaRarity: 'Common',
-    mechaCoreClass: 'Versatile Frame'
+    mechaCoreClass: 'Versatile Frame',
+    minted: false,
   },
   {
     listingId: 'listing-mock-003',
@@ -122,7 +124,8 @@ export const mockMarketplaceListings: MarketplaceListing[] = [
     mechaName: 'Aegis Guardian',
     mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/warden.png',
     mechaRarity: 'Legendary',
-    mechaCoreClass: 'Juggernaut'
+    mechaCoreClass: 'Juggernaut',
+    minted: true,
   },
   {
     listingId: 'listing-mock-004',
@@ -135,7 +138,8 @@ export const mockMarketplaceListings: MarketplaceListing[] = [
     mechaName: 'Hornet Interceptor',
     mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/striker.png',
     mechaRarity: 'Rare',
-    mechaCoreClass: 'Scout'
+    mechaCoreClass: 'Scout',
+    minted: true,
   },
 ];
     
