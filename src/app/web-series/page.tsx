@@ -1,88 +1,66 @@
 
 "use client";
 
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Sparkles, ClipboardCopy, Check } from "lucide-react"
-import { useState } from 'react';
-import { useToast } from '@/hooks/use-toast';
+import { PageTitle } from '@/components/game/PageTitle';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Theater, Sparkles, Tv, ExternalLink } from 'lucide-react';
+import Image from 'next/image';
 
-const promptText = `You are an expert Next.js and Genkit AI developer. Your task is to identify and fix a bug in a Genkit flow that is failing to generate images.
+const videoUrl = "https://adilo.bigcommand.com/fc15064d-6ca6-428c-bbf0-053a4cf2e70a.mp4"; // Using the main theme video for a cinematic feel
 
-CONTEXT: The application uses Genkit to call Google AI models. A specific flow, mechaBotDesignFlow, is supposed to generate an image for a "Mecha" using the googleai/gemini-2.5-flash-image-preview model. However, the image generation step consistently fails, returning no media data. The ai.generate() function is being called, but it seems the arguments are incorrect.
-
-THE PROBLEM: The root cause is that the prompt parameter for the ai.generate() call is being passed as a simple string. The gemini-2.5-flash-image-preview model requires the prompt to be an array of objects (e.g., [{ "text": "..." }]).
-
-INCORRECT CODE SNIPPET (from mecha-soul-bot-design.ts):
-
-// ... inside the mechaBotDesignFlow ...
-const imagePromptText = \`An ultra-detailed, photorealistic, 8K resolution digital illustration of a Mecha named '\${actualBotName}'. Key characteristics: "\${textOutput.description}". Emphasize realistic metallic sheen, intricate mechanical details, and cinematic lighting. Style: Ghost in the Shell (GITS) Japanese animation aesthetic, cyberpunk, visually striking. Vertical portrait.\`;
-
-try {
-    console.log(\`[MECHA IMAGE GEN - AI FLOW] Calling image generation model...\`);
-    const { media } = await ai.generate({
-        model: googleAI.model('gemini-2.5-flash-image-preview'),
-        // THIS IS THE LINE WITH THE BUG:
-        prompt: imagePromptText, 
-        config: {
-            responseModalities: ['TEXT', 'IMAGE'],
-            safetySettings: [
-                { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
-                { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
-                { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-                { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-            ],
-        },
-    });
-// ... rest of the try block ...
-
-YOUR TASK:
-1. Explain clearly why passing prompt: imagePromptText is incorrect for this specific model.
-2. Provide the corrected version of the ai.generate() call, showing how to properly structure the prompt parameter as an array containing a text object.
-3. Confirm that the same fix should be applied to the pilot-generation-flow.ts file, which has an identical bug in its image generation step.`;
-
-export default function PromptCard() {
-    const { toast } = useToast();
-    const [isCopied, setIsCopied] = useState(false);
-
-    const handleCopy = () => {
-        navigator.clipboard.writeText(promptText);
-        toast({
-            title: "Prompt Copied!",
-            description: "The prompt has been copied to your clipboard.",
-        });
-        setIsCopied(true);
-        setTimeout(() => setIsCopied(false), 2000);
-    };
+export default function WebSeriesPage() {
 
   return (
-    <Card className="bg-card/70 backdrop-blur-md shadow-xl rounded-2xl">
-      <CardHeader>
-        <CardTitle className="font-headline text-2xl flex items-center gap-3">
-          <Sparkles className="text-accent" />
-          Prompt for ChatGPT
-        </CardTitle>
-        <CardDescription>
-          Copy the text below and paste it into ChatGPT to get a detailed explanation and the corrected code for the image generation issue.
-        </CardDescription>
-      </CardHeader>
+    <div className="relative min-h-[calc(100vh-15rem)] flex items-center justify-center text-center overflow-hidden p-4">
+      {/* Background Video */}
+      <video
+        key={videoUrl} 
+        autoPlay
+        muted
+        loop
+        playsInline 
+        className="absolute top-0 left-0 w-full h-full object-cover -z-20 animate-fadeIn"
+        src={videoUrl}
+      >
+        Your browser does not support the video tag.
+      </video>
+      <div className="absolute inset-0 bg-black/85 -z-10" />
 
-      <CardContent>
-        <pre className="text-xs bg-muted/50 p-4 rounded-md overflow-x-auto max-h-[300px] text-foreground/80 whitespace-pre-wrap font-sans">
-            {promptText}
-        </pre>
-      </CardContent>
+      {/* Content */}
+      <div className="space-y-8 animate-slideUp animation-delay-450 z-10">
+        <div className="relative inline-block">
+            <h1 className="font-headline text-5xl md:text-7xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-primary via-accent to-primary text-glow-white-extreme">
+                MECHA SOUL FORGE
+            </h1>
+             <p className="font-headline text-2xl md:text-3xl font-semibold mt-2 text-primary animate-pulse">
+                THE ANIMATED SERIES
+            </p>
+            <Sparkles className="absolute -top-4 -right-8 h-8 w-8 text-accent/80 animate-pulse animation-delay-1000" />
+        </div>
 
-      <CardFooter>
-        <Button
-          onClick={handleCopy}
-          variant="outline"
-          className="flex items-center gap-2"
-        >
-          {isCopied ? <Check className="h-4 w-4 text-green-500" /> : <ClipboardCopy className="h-4 w-4" />}
-          {isCopied ? 'Copied!' : 'Copy Prompt'}
-        </Button>
-      </CardFooter>
-    </Card>
-  )
+        <p className="mt-6 text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto font-semibold">
+          Witness the legends of the HyperForge Tournament come to life.
+        </p>
+
+        <div className="p-4 md:p-6 rounded-xl bg-black/50 backdrop-blur-sm border border-primary/30 max-w-2xl mx-auto shadow-2xl shadow-primary/40">
+            <h2 className="text-3xl font-bold text-foreground mb-3 animate-pulse">COMING SOON</h2>
+            <p className="text-lg text-muted-foreground mb-4">Exclusively on the</p>
+            <div className="flex justify-center items-center gap-4 mb-6">
+                <Tv className="h-10 w-10 text-accent" />
+                <h3 className="text-4xl font-headline text-glow-white-extreme">Indie Artist Network</h3>
+            </div>
+            <Button asChild size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground shadow-lg transform hover:scale-105 transition-transform duration-200">
+                <a href="https://www.indievideos.tv" target="_blank" rel="noopener noreferrer">
+                    Visit the Network <ExternalLink className="ml-2 h-5 w-5" />
+                </a>
+            </Button>
+        </div>
+        
+        <p className="text-sm text-muted-foreground max-w-lg mx-auto pt-4">
+            From the creators at <a href="https://img.gg" target="_blank" rel="noopener noreferrer" className="font-semibold underline hover:text-primary">IMG (Independent Media Group)</a>, experience the epic saga of ambition, betrayal, and the bond between pilot and machine.
+        </p>
+      </div>
+    </div>
+  );
 }
