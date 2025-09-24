@@ -51,7 +51,7 @@ const PodiumCard = ({ entry, rank }: { entry: LeaderboardEntry; rank: '1st' | '2
   return (
     <div className={cn(
       "flex flex-col items-center gap-4 relative",
-      rank === '1st' && 'md:-mt-8 z-10',
+      rank === '1st' && 'md:-mt-12 z-10',
       rank === '2nd' && 'md:mt-4',
       rank === '3rd' && 'md:mt-4'
     )}>
