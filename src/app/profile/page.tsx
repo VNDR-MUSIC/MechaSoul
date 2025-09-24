@@ -1,14 +1,14 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { QrCode, User, DownloadCloud, Loader2, Info, AlertTriangle, Wallet, CheckCircle, UploadCloud, Gift, Send } from 'lucide-react';
+import { QrCode, User, DownloadCloud, Loader2, Info, AlertTriangle, Wallet, CheckCircle, UploadCloud, Gift, Send, History } from 'lucide-react';
 import Image from 'next/image';
-import type { Mecha, Pilot, HangarData, SanitizedMecha, SanitizedPilot, UserProfileData } from '@/lib/types';
+import type { Mecha, Pilot, HangarData, SanitizedMecha, SanitizedPilot, UserProfileData, RevenueEvent } from '@/lib/types';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
@@ -17,6 +17,11 @@ import { QRScannerModal } from '@/components/game/QRScannerModal';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { getRevenueEventsForUser } from '@/lib/revenue-actions';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatDistanceToNow, parseISO } from 'date-fns';
+import { ScrollArea } from '@/components/ui/scroll-area';
+
 
 const QR_CODE_DATA_PREFIX = "MechaSoulHangarData::";
 const MAX_QR_DATA_LENGTH_APPROX = 2000;
@@ -52,6 +57,9 @@ export default function ProfilePage() {
   
   const [referralEmail, setReferralEmail] = useState('');
   const [isSendingInvite, setIsSendingInvite] = useState(false);
+  
+  const [revenueEvents, setRevenueEvents] = useState<RevenueEvent[]>([]);
+  const [isLoadingActivity, setIsLoadingActivity] = useState(false);
 
 
   useEffect(() => {
@@ -213,6 +221,19 @@ export default function ProfilePage() {
     setIsSendingInvite(false);
   }
 
+  const loadUserActivity = useCallback(async () => {
+    if (!user) return;
+    setIsLoadingActivity(true);
+    try {
+        const events = await getRevenueEventsForUser(user.uid);
+        setRevenueEvents(events);
+    } catch(e) {
+        toast({ variant: 'destructive', title: "Activity Error", description: "Could not load your transaction history." });
+    } finally {
+        setIsLoadingActivity(false);
+    }
+  }, [user, toast]);
+
   useEffect(() => {
     if (isClient && user) {
       gatherHangarData().then(data => {
@@ -222,10 +243,12 @@ export default function ProfilePage() {
           setTotalItems(0);
         }
       });
+      loadUserActivity();
     } else if (isClient && !user) {
         setTotalItems(0);
+        setRevenueEvents([]);
     }
-  }, [isClient, user]);
+  }, [isClient, user, loadUserActivity]);
 
 
   if (!isClient || authLoading) {
@@ -241,8 +264,8 @@ export default function ProfilePage() {
     <TooltipProvider>
     <div className="space-y-8">
       <PageTitle
-        title="Profile & Hangar Data"
-        subtitle="Manage your MechaSoul identity, link your wallet, and manage your hangar data."
+        title="My Profile & Dashboard"
+        subtitle="Manage your MechaSoul identity, link your wallet, and view your activity."
         icon={<User size={36} />}
       />
 
@@ -255,8 +278,8 @@ export default function ProfilePage() {
           </AlertDescription>
         </Alert>
       ) : (
-        <div className="grid md:grid-cols-2 gap-8 items-start">
-            <div className="space-y-8">
+        <div className="grid lg:grid-cols-3 gap-8 items-start">
+            <div className="lg:col-span-1 space-y-8">
                 <Card className="bg-card/80 backdrop-blur-sm">
                     <CardHeader>
                     <CardTitle className="font-headline text-xl flex items-center">
@@ -312,83 +335,111 @@ export default function ProfilePage() {
                         </div>
                     </CardContent>
                 </Card>
-            </div>
-            
-            <div className="space-y-8">
-                <Card className="bg-card/80 backdrop-blur-sm">
+                 <Card className="bg-card/80 backdrop-blur-sm">
                     <CardHeader>
                     <CardTitle className="font-headline text-xl flex items-center">
-                        <DownloadCloud className="mr-2 h-6 w-6 text-primary" /> Hangar Data Management
+                        <DownloadCloud className="mr-2 h-6 w-6 text-primary" /> Hangar Data
                     </CardTitle>
                     <CardDescription>
-                        Your cloud hangar currently contains {totalItems} item(s). You can export this data to a QR code or import data from one.
+                        Your cloud hangar currently contains {totalItems} item(s). You can export/import this data via QR code.
                     </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
-                    
-                    <Alert variant="default" className="border-accent/30 bg-accent/10">
-                        <Info className="h-5 w-5 text-accent" />
-                        <AlertTitle className="text-accent">Important Notes on Data Portability</AlertTitle>
-                        <AlertDescription>
-                        <ul className="list-disc list-inside text-sm">
-                            <li>This feature demonstrates conceptual data portability. Exporting generates a QR code with your textual and statistical data.</li>
-                            <li>Importing is currently a simulation. It will read the QR code but will not merge the data into your account.</li>
-                            <li>If your hangar is very large, the generated QR code might become too dense to scan reliably.</li>
-                        </ul>
-                        </AlertDescription>
-                    </Alert>
-                    
-                    <div className="flex flex-col sm:flex-row gap-4">
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                            <div className="flex-1">
-                                <Button onClick={handleGenerateQrCode} disabled={isGeneratingQr || !user || totalItems === 0} className="w-full">
-                                    {isGeneratingQr ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <DownloadCloud className="mr-2 h-5 w-5" />}
-                                    Export Hangar to QR
+                        <div className="flex flex-col sm:flex-row gap-4">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                <div className="flex-1">
+                                    <Button onClick={handleGenerateQrCode} disabled={isGeneratingQr || !user || totalItems === 0} className="w-full">
+                                        {isGeneratingQr ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <DownloadCloud className="mr-2 h-5 w-5" />}
+                                        Export to QR
+                                    </Button>
+                                </div>
+                                </TooltipTrigger>
+                                {totalItems === 0 && <TooltipContent><p>You must have at least one Mecha or Pilot to export.</p></TooltipContent>}
+                            </Tooltip>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                <Button onClick={() => setIsScannerOpen(true)} disabled={!user} variant="outline" className="flex-1">
+                                    <UploadCloud className="mr-2 h-5 w-5"/>
+                                    Import from QR
                                 </Button>
-                            </div>
-                            </TooltipTrigger>
-                            {totalItems === 0 && <TooltipContent><p>You must have at least one Mecha or Pilot to export.</p></TooltipContent>}
-                        </Tooltip>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                            <Button onClick={() => setIsScannerOpen(true)} disabled={!user} variant="outline" className="flex-1">
-                                <UploadCloud className="mr-2 h-5 w-5"/>
-                                Import Hangar from QR
-                            </Button>
-                            </TooltipTrigger>
-                            <TooltipContent><p>Scan another player's Hangar QR code to simulate importing their data.</p></TooltipContent>
-                        </Tooltip>
-                    </div>
-
-
-                    {error && (
-                        <Alert variant="destructive">
-                        <AlertTriangle className="h-5 w-5" />
-                        <AlertTitle>Error</AlertTitle>
-                        <AlertDescription>{error}</AlertDescription>
-                        </Alert>
-                    )}
-
-                    {qrCodeUrl && !error && (
-                        <div className="mt-6 p-4 border rounded-md bg-muted/30 flex flex-col items-center">
-                        <h3 className="text-lg font-semibold mb-2 text-foreground">Your Hangar QR Code:</h3>
-                        <div className="p-2 bg-white rounded-md inline-block shadow-md">
-                            <Image
-                            src={qrCodeUrl}
-                            alt="Hangar Data QR Code"
-                            width={350}
-                            height={350}
-                            data-ai-hint="hangar data"
-                            />
+                                </TooltipTrigger>
+                                <TooltipContent><p>Scan another player's Hangar QR code to simulate importing their data.</p></TooltipContent>
+                            </Tooltip>
                         </div>
-                        <p className="text-xs text-muted-foreground mt-2 text-center">
-                            Scan this code. Note: Importing this data is simulated.
-                        </p>
-                        </div>
-                    )}
                     </CardContent>
                 </Card>
+            </div>
+            
+            <div className="lg:col-span-2 space-y-8">
+                 <Card className="bg-card/80 backdrop-blur-sm">
+                    <CardHeader>
+                        <CardTitle className="font-headline text-xl flex items-center">
+                            <History className="mr-2 h-6 w-6 text-primary" /> My VSD Lite Activity
+                        </CardTitle>
+                        <CardDescription>A log of your recent VSD Lite transactions.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {isLoadingActivity ? (
+                            <div className="flex items-center justify-center py-10">
+                                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                            </div>
+                        ) : revenueEvents.length === 0 ? (
+                            <p className="text-muted-foreground text-center py-10">No transaction history found.</p>
+                        ) : (
+                            <ScrollArea className="h-96">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Type</TableHead>
+                                            <TableHead>Details</TableHead>
+                                            <TableHead className="text-right">Amount</TableHead>
+                                            <TableHead className="text-right">Date</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {revenueEvents.map(event => (
+                                            <TableRow key={event.id} className="text-sm">
+                                                <TableCell className="font-medium capitalize">{event.eventType.replace(/_/g, ' ')}</TableCell>
+                                                <TableCell className="text-xs text-muted-foreground truncate max-w-[200px]">{event.details}</TableCell>
+                                                <TableCell className="text-right font-mono">{event.eventType.startsWith('scrap') ? '+' : '-'}{event.amount}</TableCell>
+                                                <TableCell className="text-right text-xs text-muted-foreground">
+                                                     {event.createdAt ? formatDistanceToNow(parseISO(event.createdAt as string), { addSuffix: true }) : 'N/A'}
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </ScrollArea>
+                        )}
+                    </CardContent>
+                 </Card>
+                 
+                 {error && (
+                    <Alert variant="destructive">
+                    <AlertTriangle className="h-5 w-5" />
+                    <AlertTitle>Error</AlertTitle>
+                    <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                )}
+
+                {qrCodeUrl && !error && (
+                    <div className="mt-6 p-4 border rounded-md bg-muted/30 flex flex-col items-center">
+                    <h3 className="text-lg font-semibold mb-2 text-foreground">Your Hangar QR Code:</h3>
+                    <div className="p-2 bg-white rounded-md inline-block shadow-md">
+                        <Image
+                        src={qrCodeUrl}
+                        alt="Hangar Data QR Code"
+                        width={350}
+                        height={350}
+                        data-ai-hint="hangar data"
+                        />
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-2 text-center">
+                        Scan this code. Note: Importing this data is simulated.
+                    </p>
+                    </div>
+                )}
             </div>
         </div>
       )}
