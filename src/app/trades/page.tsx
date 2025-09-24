@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -7,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Handshake, Loader2, AlertTriangle, ArrowRightLeft, Check, X, Hourglass, Trash2, LogIn, UserPlus, Info, Send, Bot, FileQuestion } from 'lucide-react';
+import { Handshake, Loader2, AlertTriangle, ArrowRightLeft, Check, X, Hourglass, Trash2, LogIn, UserPlus, Info, Send, Bot, FileQuestion, MessageSquare } from 'lucide-react';
 import type { P2PTrade, UserProfileData, Pilot, Mecha, P2PAsset } from '@/lib/types';
 import { getTradesForUser, acceptP2PTrade, rejectP2PTrade, cancelP2PTrade, createP2PTradeOffer } from '@/lib/p2p-trade-actions';
 import Image from 'next/image';
@@ -24,11 +25,13 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where } from 'firebase/firestore';
+import { Textarea } from '@/components/ui/textarea';
 
 
 const VSD_ICON_URL = "https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png";
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
+const NOTE_MAX_LENGTH = 150;
 
 type AssetWithSelection = (P2PAsset & { selected?: boolean });
 
@@ -49,6 +52,8 @@ export default function TradesPage() {
   const [theirMechas, setTheirMechas] = useState<AssetWithSelection[]>([]);
   const [myOfferedVsd, setMyOfferedVsd] = useState(0);
   const [theirOfferedVsd, setTheirOfferedVsd] = useState(0);
+  const [tradeNote, setTradeNote] = useState('');
+
 
   const [isCreatingOffer, setIsCreatingOffer] = useState(false);
 
@@ -160,7 +165,7 @@ export default function TradesPage() {
     const requestedMechaIds = theirMechas.filter(m => m.selected).map(m => m.id);
 
     try {
-        const result = await createP2PTradeOffer(user.uid, selectedUser.uid, myOfferedVsd, offeredMechaIds, theirOfferedVsd, requestedMechaIds);
+        const result = await createP2PTradeOffer(user.uid, selectedUser.uid, myOfferedVsd, offeredMechaIds, theirOfferedVsd, requestedMechaIds, tradeNote || undefined);
         if (result.success) {
             toast({ title: "Offer Sent!", description: `Your trade offer has been sent to ${selectedUser.displayName}.` });
             // Reset form state
@@ -169,6 +174,7 @@ export default function TradesPage() {
             setTheirMechas([]);
             setMyOfferedVsd(0);
             setTheirOfferedVsd(0);
+            setTradeNote('');
             fetchTrades();
             setActiveTab('outgoing');
         } else {
@@ -284,6 +290,19 @@ export default function TradesPage() {
                         </div>
                     </div>
                     <Separator />
+                    <div>
+                        <Label htmlFor="tradeNote">Add a Note (Optional)</Label>
+                        <Textarea 
+                            id="tradeNote"
+                            value={tradeNote}
+                            onChange={(e) => setTradeNote(e.target.value)}
+                            placeholder="e.g., 'Willing to negotiate on the VSD amount if you add the 'Warden' mecha.'"
+                            maxLength={NOTE_MAX_LENGTH}
+                            className="mt-1"
+                        />
+                        <p className="text-xs text-muted-foreground text-right mt-1">{tradeNote.length}/{NOTE_MAX_LENGTH}</p>
+                    </div>
+                    <Separator />
                     <Button className="w-full" onClick={handleCreateOffer} disabled={isCreatingOffer}>
                         {isCreatingOffer ? <Loader2 className="animate-spin mr-2"/> : <Send className="mr-2"/>}
                         Send Trade Offer
@@ -321,6 +340,12 @@ export default function TradesPage() {
                     {type === 'incoming' ? `From: ${trade.initiatorId.substring(0,8)}...` : `To: ${trade.receiverId.substring(0,8)}...`}
                     <span className="float-right">{trade.createdAt ? formatDistanceToNow(parseISO(trade.createdAt as string), { addSuffix: true }) : ''}</span>
                 </p>
+                 {trade.note && (
+                    <div className="text-xs text-foreground italic flex items-start gap-2 pt-2">
+                        <MessageSquare size={14} className="flex-shrink-0 mt-0.5 text-accent"/>
+                        "{trade.note}"
+                    </div>
+                )}
             </CardHeader>
             <CardContent className="p-4 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center justify-between gap-4">
                <div className="space-y-2 text-center md:text-left">

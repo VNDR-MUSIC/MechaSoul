@@ -212,6 +212,7 @@ export interface P2PTrade {
   requestedMechas: P2PAsset[];
   status: P2PTradeStatus;
   createdAt: Timestamp | FieldValue | string;
+  note?: string;
   // Add user info for display
   initiatorInfo?: {
     displayName: string | null;

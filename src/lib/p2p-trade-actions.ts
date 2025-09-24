@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { adminDb } from '@/ai/firebase-admin';
@@ -17,7 +18,8 @@ export async function createP2PTradeOffer(
   offeredVsd: number,
   offeredMechaIds: string[],
   requestedVsd: number,
-  requestedMechaIds: string[]
+  requestedMechaIds: string[],
+  note?: string
 ): Promise<{ success: boolean; error?: string }> {
   if (!adminDb) throw new Error('Firestore admin not initialized.');
 
@@ -74,6 +76,7 @@ export async function createP2PTradeOffer(
       requestedVsd,
       requestedMechas,
       status: 'pending',
+      note: note || undefined,
     };
 
     await adminDb.collection(P2P_TRADES_COLLECTION).add({
