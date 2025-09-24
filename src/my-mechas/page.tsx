@@ -1,88 +1,356 @@
+"use client";
 
-import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, connectAuthEmulator } from 'firebase/auth';
-import { getStorage, connectStorageEmulator } from 'firebase/storage';
-import { getFirestore, enableIndexedDbPersistence, connectFirestoreEmulator, type Firestore } from 'firebase/firestore';
+import { useState, useEffect, useCallback } from 'react';
+import { PageTitle } from '@/components/game/PageTitle';
+import { MechaCard } from '@/components/game/MechaCard';
+import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
+import type { Mecha, Pilot, MechaStats } from '@/lib/types';
+import { Bot, Info, PlusCircle, Loader2, AlertTriangle, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { db } from '@/lib/firebase';
+import { collection, query, where, getDocs, orderBy, type Timestamp, getDocsFromCache } from 'firebase/firestore';
+import { useAuth } from '@/contexts/AuthContext';
+import { useNetworkStatus } from '@/hooks/useNetworkStatus';
+import { useToast } from '@/hooks/use-toast';
+import { scrapMecha } from '@/lib/marketplace-actions';
+import { SellMechaModal } from '@/components/game/SellMechaModal';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
-const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
+const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
+const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
+
+const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
+  if (!rarity) return 50;
+  switch (rarity) {
+    case 'Common': return 50;
+    case 'Rare': return 75;
+    case 'Epic': return 120;
+    case 'Legendary': return 200;
+    case 'Mythic': return 300;
+    case 'Oni': return 500;
+    case "Founder's Legacy": return 250;
+    default: return 50;
+  }
 };
 
-// Validate that all necessary Firebase config values are present.
-const missingConfigKeys = Object.entries(firebaseConfig)
-  .filter(([key, value]) => key !== 'measurementId' && !value) // measurementId is optional
-  .map(([key]) => `NEXT_PUBLIC_FIREBASE_${key.replace(/([A-Z])/g, '_$1').toUpperCase()}`);
+const defaultStats: MechaStats = { power: 50, armor: 50, speed: 50, syncRate: 50, luck: 50 };
 
-if (missingConfigKeys.length > 0) {
-  const errorMessage = 
-    `CRITICAL Firebase Error: The following environment variables are missing: ` +
-    `${missingConfigKeys.join(', ')}. ` +
-    'Please ensure they are set in your .env file and that the Next.js development server was restarted after adding them. ' +
-    'The application will not function correctly with Firebase services until this is resolved.';
-  
-  console.error(errorMessage);
-}
+const ensurePilotDataIntegrity = (pilot: Pilot): Pilot => ({
+  ...pilot,
+  boostType: pilot.boostType || 'None',
+  boostAmount: pilot.boostAmount || 0,
+  assignedMechaId: pilot.assignedMechaId || null,
+  lastPilotedTimestamp: pilot.lastPilotedTimestamp || null,
+  lastPilotedMechaId: pilot.lastPilotedMechaId || null,
+});
 
-// Singleton initialization for Firebase services
-function initializeFirebaseServices() {
-  const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-  const auth = getAuth(app);
-  const storage = getStorage(app);
-  let db: Firestore | null = null;
+const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => {
+  const mecha = { ...mechaData } as Mecha;
   
-  if (missingConfigKeys.length === 0) {
+  let resolvedPilot: Pilot | null = null;
+  if (mecha.pilotId) {
+    const foundPilot = allPilots.find(p => p.id === mecha.pilotId);
+    if (foundPilot) {
+      resolvedPilot = ensurePilotDataIntegrity(foundPilot);
+    }
+  }
+
+  const toDate = (ts: any): string | null => {
+    if (!ts) return null;
+    if (ts.toDate) return ts.toDate().toISOString();
+    if (ts._seconds) return new Date(ts._seconds * 1000).toISOString();
+    return ts;
+  };
+
+  return {
+    ...mecha,
+    qrCodeUrl: mecha.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mecha.id}`,
+    pilot: resolvedPilot,
+    pilotId: resolvedPilot ? resolvedPilot.id : null,
+    backstory: mecha.backstory || "No detailed backstory available.",
+    designPhilosophy: mecha.designPhilosophy || "Standard HyperForge construction.",
+    battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
+    marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
+    stats: mecha.stats || defaultStats,
+    isListed: mecha.isListed || false,
+    createdAt: toDate(mecha.createdAt),
+    updatedAt: toDate(mecha.updatedAt),
+  };
+};
+
+const getAllUserPilotsFromFirestore = async (userId?: string | null): Promise<Pilot[]> => {
+  if (!db) return [];
+  try {
+    const pilotsQuery = userId 
+      ? query(collection(db, PILOT_COLLECTION_NAME), where("userId", "==", userId))
+      : query(collection(db, PILOT_COLLECTION_NAME));
+      
+    const querySnapshot = await getDocs(pilotsQuery);
+    return querySnapshot.docs.map(doc => ensurePilotDataIntegrity({ id: doc.id, ...doc.data() } as Pilot));
+  } catch (error) {
+    console.error("Error fetching pilots from Firestore:", error);
+    return [];
+  }
+};
+
+export default function MyMechasPage() {
+  const [myMechas, setMyMechas] = useState<Mecha[]>([]);
+  const [selectedMecha, setSelectedMecha] = useState<Mecha | null>(null);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [isClient, setIsClient] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const { user, loading: authLoading } = useAuth();
+  const isOnline = useNetworkStatus();
+  const { toast } = useToast();
+
+  const [mechaToScrap, setMechaToScrap] = useState<Mecha | null>(null);
+  const [isScrapConfirmOpen, setIsScrapConfirmOpen] = useState(false);
+  const [isScrapping, setIsScrapping] = useState(false);
+
+  const [mechaToSell, setMechaToSell] = useState<Mecha | null>(null);
+  const [isSellModalOpen, setIsSellModalOpen] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  const loadMechas = useCallback(async () => {
+    if (!isClient || !db || authLoading) return;
+    
+    if (!user) {
+      setMyMechas([]);
+      setIsLoading(false);
+      return;
+    }
+    
+    setIsLoading(true);
+
     try {
-      db = getFirestore(app);
-    } catch (e) {
-      console.error("Could not initialize Firestore. This is often due to missing or incorrect Firebase project configuration.", e);
-      db = null;
+      const allPilots = await getAllUserPilotsFromFirestore(user.uid); 
+      
+      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid));
+        
+      let querySnapshot;
+      try {
+        querySnapshot = await getDocs(mechasQuery);
+      } catch (e) {
+        if (!isOnline) {
+          console.log("Fetching from cache due to being offline.");
+          querySnapshot = await getDocsFromCache(mechasQuery);
+        } else {
+          throw e;
+        }
+      }
+
+      if (!isOnline && querySnapshot.metadata.fromCache) {
+          console.log("MyMechasPage: Data served from cache while offline.");
+      }
+
+      const fetchedMechas = querySnapshot.docs.map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }, allPilots));
+      
+      const sortedMechas = fetchedMechas.sort((a, b) => {
+        const dateA = a.createdAt ? new Date(a.createdAt as string).getTime() : 0;
+        const dateB = b.createdAt ? new Date(b.createdAt as string).getTime() : 0;
+        return dateB - dateA;
+      });
+
+      setMyMechas(sortedMechas);
+    } catch (error) {
+      console.error("Error fetching Mechas from Firestore:", error);
+      toast({ variant: 'destructive', title: 'Load Error', description: 'Could not fetch your Mechas hangar.'});
+      setMyMechas([]);
+    } finally {
+      setIsLoading(false);
     }
-  } else {
-    console.error("Firestore initialization skipped due to missing Firebase configuration.");
+  }, [isClient, user, authLoading, isOnline, toast]);
+
+  useEffect(() => {
+    loadMechas();
+  }, [loadMechas]);
+
+  const viewMechaDetails = (mecha: Mecha) => {
+    setSelectedMecha(mecha);
+    setIsSheetOpen(true);
+  };
+  
+  const handleSheetOpenChange = (isOpen: boolean, updatedMechaFromSheet?: Mecha) => {
+    setIsSheetOpen(isOpen);
+    if (!isOpen) {
+      setSelectedMecha(null);
+      loadMechas();
+    } else if (updatedMechaFromSheet) {
+      setMyMechas(prevMechas => prevMechas.map(m => m.id === updatedMechaFromSheet.id ? updatedMechaFromSheet : m));
+    }
+  };
+
+  const handleScrapClick = (mecha: Mecha) => {
+    if (mecha.isListed) {
+        toast({
+            variant: 'destructive',
+            title: 'Action Not Allowed',
+            description: 'You cannot scrap a Mecha that is currently listed on the marketplace.',
+        });
+        return;
+    }
+    setMechaToScrap(mecha);
+    setIsScrapConfirmOpen(true);
+  };
+
+  const handleConfirmScrap = async () => {
+    if (!mechaToScrap || !user) return;
+
+    setIsScrapping(true);
+    try {
+      const result = await scrapMecha(mechaToScrap.id, user.uid);
+      if (result.success) {
+        toast({ title: "Mecha Scrapped!", description: `You received ${result.vsdGained} VSD Lite.`});
+        setMyMechas(prev => prev.filter(m => m.id !== mechaToScrap.id));
+        setIsScrapConfirmOpen(false);
+        setMechaToScrap(null);
+      } else {
+        throw new Error(result.error || "An unknown error occurred.");
+      }
+    } catch (error) {
+      toast({ variant: 'destructive', title: "Scrapping Failed", description: (error as Error).message });
+    } finally {
+      setIsScrapping(false);
+    }
+  };
+
+  const handleSellClick = (mecha: Mecha) => {
+    setMechaToSell(mecha);
+    setIsSellModalOpen(true);
+  };
+
+  const handleListingUpdate = (mechaId: string, isListed: boolean) => {
+    setMyMechas(prev => prev.map(m => m.id === mechaId ? {...m, isListed} : m));
+  };
+
+
+  if (!isClient || authLoading) {
+    return (
+      <div className="flex justify-center items-center min-h-[calc(100vh-200px)]">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        <p className="ml-4 text-xl text-muted-foreground">Loading your Hangar...</p>
+      </div>
+    );
   }
   
-  // Connect to Emulators in development if not already connected
-  // Use a global flag to ensure this only runs once per client-side session.
-  if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined' && !(window as any).__firebase_emulators_connected) {
-    console.log('Development mode detected, connecting to Firebase Emulators.');
-    
-    connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
-    console.log('Connected to Firebase Auth Emulator.');
-
-    if (db) {
-      connectFirestoreEmulator(db, 'localhost', 8080);
-      console.log('Connected to Firebase Firestore Emulator.');
-    }
-    
-    connectStorageEmulator(storage, 'localhost', 9199);
-    console.log('Connected to Firebase Storage Emulator.');
-
-    (window as any).__firebase_emulators_connected = true;
+  if (!user && !authLoading) {
+     return (
+        <div className="space-y-8">
+            <PageTitle
+                title="My Mechas Hangar"
+                subtitle="Manage your collection of powerful Mecha Soul Bots. Sign in to see your Mechas."
+                icon={<Bot size={36} />}
+            />
+            <Alert variant="default" className="border-accent/30 bg-accent/10">
+                <Info className="h-5 w-5 text-accent" />
+                <AlertTitle className="text-accent">Sign In Required</AlertTitle>
+                <AlertDescription>
+                Please sign in to view and manage your Mechas. Your creations are saved to your account.
+                </AlertDescription>
+            </Alert>
+        </div>
+     )
   }
-  
-  return { app, auth, db, storage };
+
+  return (
+    <div className="space-y-8">
+      <PageTitle
+        title="My Mechas Hangar"
+        subtitle="Manage your collection of powerful Mecha Soul Bots. View details, assign pilots, and prepare for battle."
+        icon={<Bot size={36} />}
+        actions={
+            <Button asChild className="bg-primary hover:bg-primary/90">
+                <Link href="/forge">
+                    <PlusCircle className="mr-2 h-5 w-5" /> Forge New Mecha
+                </Link>
+            </Button>
+        }
+      />
+      
+      {!isOnline && (
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>You are currently offline</AlertTitle>
+          <AlertDescription>
+            The data shown might be outdated. Changes will sync automatically when you reconnect.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {isLoading ? (
+         <div className="flex justify-center items-center py-20">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+         </div>
+      ) : myMechas.length === 0 ? (
+        <Alert variant="default" className="border-accent/30 bg-accent/10">
+          <Info className="h-5 w-5 text-accent" />
+          <AlertTitle className="text-accent">Hangar Empty</AlertTitle>
+          <AlertDescription>
+            You don't have any Mechas yet. Visit the <Link href="/forge" className="font-semibold underline hover:text-accent-foreground">Mecha Forge</Link> to create your first bot!
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          {myMechas.map((mecha) => (
+            <MechaCard
+              key={mecha.id}
+              mecha={mecha}
+              onViewDetails={viewMechaDetails}
+              onScrap={handleScrapClick}
+              onSell={handleSellClick}
+            />
+          ))}
+        </div>
+      )}
+
+      {selectedMecha && (
+        <MechaDetailsSheet
+          mecha={selectedMecha}
+          isOpen={isSheetOpen}
+          onOpenChange={handleSheetOpenChange}
+        />
+      )}
+
+      {mechaToSell && (
+          <SellMechaModal 
+              isOpen={isSellModalOpen}
+              onOpenChange={setIsSellModalOpen}
+              mecha={mechaToSell}
+              onListingUpdate={() => handleListingUpdate(mechaToSell.id, true)}
+          />
+      )}
+
+      <AlertDialog open={isScrapConfirmOpen} onOpenChange={setIsScrapConfirmOpen}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure you want to scrap {mechaToScrap?.name}?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This action cannot be undone. This will permanently delete your Mecha. You will receive 30% of its market value (<span className="font-bold text-foreground">{mechaToScrap ? Math.floor(mechaToScrap.marketValue * 0.3) : 0} VSD Lite</span>) in return.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel disabled={isScrapping}>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleConfirmScrap} disabled={isScrapping} className="bg-destructive hover:bg-destructive/90">
+                    {isScrapping ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                    Confirm Scrap
+                </AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
 }
-
-const { app, auth, db, storage } = initializeFirebaseServices();
-const googleProvider = new GoogleAuthProvider();
-
-
-// Enable offline persistence only on the client-side
-if (typeof window !== 'undefined' && db) {
-  enableIndexedDbPersistence(db).catch((err) => {
-    if (err.code === 'failed-precondition') {
-      console.warn('Firestore Persistence failed: Multiple tabs open. Offline persistence can only be enabled in one tab at a time.');
-    } else if (err.code === 'unimplemented') {
-      console.warn('Firestore Persistence failed: The current browser does not support all of the features required to enable persistence.');
-    }
-  });
-}
-
-
-export { app, auth, storage, googleProvider, db };
