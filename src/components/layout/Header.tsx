@@ -118,7 +118,7 @@ export default function Header() {
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent border-l border-border/50 backdrop-blur-2xl">
-                <div className="absolute inset-0 -z-10 bg-gradient-to-br from-gray-900/20 via-background to-slate-900/20" />
+                <div className="absolute inset-0 -z-10 bg-gradient-to-br from-primary/20 via-background to-accent/20 opacity-70" />
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
                   <SheetClose asChild>
                     <Link href="/" className="flex items-center space-x-2">
