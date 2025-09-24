@@ -1,5 +1,4 @@
 
-
 import type { Timestamp, FieldValue } from 'firebase/firestore';
 import { z } from 'zod';
 
@@ -12,7 +11,7 @@ export const PilotSexEnumSchema = z.enum(['Male', 'Female', 'Non-binary', 'Unspe
 export type StatBoostType = 'Power' | 'Armor' | 'Speed' | 'SyncRate' | 'Luck' | 'None';
 export const StatBoostTypeEnumSchema = z.enum(['Power', 'Armor', 'Speed', 'SyncRate', 'Luck', 'None']);
 
-export type RevenueEventType = 'custom_forge' | 'random_forge' | 'custom_pilot' | 'random_pilot' | 'nft_mint' | 'pick_a_fight' | 'vsd_purchase' | 'scrap_mecha' | 'battle_animation';
+export type RevenueEventType = 'custom_forge' | 'random_forge' | 'custom_pilot' | 'random_pilot' | 'nft_mint' | 'pick_a_fight' | 'vsd_purchase' | 'scrap_mecha' | 'battle_animation' | 'p2p_trade_purchase' | 'p2p_trade_sale' | 'trade_fee';
 
 export type UserAccountStatus = 'active' | 'suspended';
 
@@ -191,6 +190,18 @@ export interface MarketplaceListing {
     mechaRarity: Mecha['rarity'];
     mechaCoreClass: string;
     minted: boolean;
+}
+
+export interface P2PTrade {
+  id: string;
+  mechaId: string;
+  mechaName: string;
+  mechaImageUrl?: string | null;
+  initiatorId: string;
+  sellerId: string;
+  offerAmount: number;
+  status: 'pending' | 'completed' | 'rejected' | 'cancelled';
+  createdAt: Timestamp | FieldValue | string;
 }
 
 

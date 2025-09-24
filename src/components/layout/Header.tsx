@@ -2,7 +2,7 @@
 "use client";
 
 import Link from 'next/link';
-import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map, Briefcase, Theater, Lightbulb, FlaskConical, Award, Wand2, Settings, History, Handshake } from 'lucide-react';
+import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map, Briefcase, Theater, Lightbulb, FlaskConical, Award, Wand2, Settings, History, Handshake, Gavel } from 'lucide-react';
 import WalletConnectButton from '@/components/game/WalletConnectButton';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
@@ -42,6 +42,7 @@ const gameplayNavItems = [
   { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-neutral-800 to-neutral-900' },
   { href: '/trades', title: 'P2P Trades', description: 'Directly trade with players.', icon: <Handshake size={24} />, bgColor: 'bg-gradient-to-br from-gray-700 to-gray-800' },
   { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, bgColor: 'bg-gradient-to-br from-slate-700 to-slate-800' },
+  { href: '/auction', title: 'Auction House', description: 'Bid on rare assets.', icon: <Gavel size={24} />, bgColor: 'bg-gradient-to-br from-amber-800 to-amber-900' },
   { href: '/replays', title: 'Battle Replays', description: 'Watch past battles.', icon: <History size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-zinc-700 to-zinc-800' },
 ];
 
