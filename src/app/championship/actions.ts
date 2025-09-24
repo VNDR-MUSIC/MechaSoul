@@ -15,25 +15,24 @@ export async function getLeaderboardData(): Promise<LeaderboardEntry[]> {
   try {
     // 1. Fetch all Mechas
     const mechasSnapshot = await adminDb.collection(MECHA_COLLECTION_NAME).get();
-    const mechas = mechasSnapshot.docs.map(doc => doc.data() as Mecha);
+    const mechas = mechasSnapshot.docs.map(doc => ({id: doc.id, ...doc.data()} as Mecha));
 
     if (mechas.length === 0) {
       return [];
     }
 
     // 2. Aggregate market value by user ID
-    const userMarketValues: { [key: string]: { totalValue: number, mechaCount: number, topMechaName: string, topMechaValue: number } } = {};
+    const userMarketValues: { [key: string]: { totalValue: number, mechaCount: number, topMecha: Mecha | null } } = {};
     for (const mecha of mechas) {
       if (mecha.userId) {
         if (!userMarketValues[mecha.userId]) {
-          userMarketValues[mecha.userId] = { totalValue: 0, mechaCount: 0, topMechaName: mecha.name, topMechaValue: mecha.marketValue || 0 };
+          userMarketValues[mecha.userId] = { totalValue: 0, mechaCount: 0, topMecha: null };
         }
         userMarketValues[mecha.userId].totalValue += mecha.marketValue || 0;
         userMarketValues[mecha.userId].mechaCount += 1;
         // Determine the user's top mecha by value
-        if ((mecha.marketValue || 0) > userMarketValues[mecha.userId].topMechaValue) {
-             userMarketValues[mecha.userId].topMechaName = mecha.name;
-             userMarketValues[mecha.userId].topMechaValue = mecha.marketValue || 0;
+        if (!userMarketValues[mecha.userId].topMecha || (mecha.marketValue || 0) > (userMarketValues[mecha.userId].topMecha!.marketValue || 0)) {
+             userMarketValues[mecha.userId].topMecha = mecha;
         }
       }
     }
@@ -58,7 +57,8 @@ export async function getLeaderboardData(): Promise<LeaderboardEntry[]> {
       const marketData = userMarketValues[uid];
       return {
         playerName: userProfile?.displayName || `User ${uid.substring(0, 6)}`,
-        mechaName: marketData.topMechaName, // Show the name of their most valuable Mecha
+        mechaName: marketData.topMecha?.name || 'N/A', 
+        topMecha: marketData.topMecha,
         points: marketData.totalValue,
         playerAvatar: userProfile?.photoURL || null,
       };

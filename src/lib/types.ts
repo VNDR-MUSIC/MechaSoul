@@ -169,6 +169,7 @@ export interface LeaderboardEntry {
   rank: number;
   playerName: string;
   mechaName: string;
+  topMecha?: Mecha | null;
   tier: 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Oni Class';
   points: number;
   playerAvatar?: string | null;
