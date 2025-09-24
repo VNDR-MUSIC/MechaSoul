@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -26,6 +25,7 @@ import { cn } from '@/lib/utils';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { Textarea } from '@/components/ui/textarea';
+import { P2PTradeConfirmationModal } from '@/components/game/P2PTradeConfirmationModal';
 
 
 const VSD_ICON_URL = "https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png";
@@ -53,9 +53,10 @@ export default function TradesPage() {
   const [myOfferedVsd, setMyOfferedVsd] = useState(0);
   const [theirOfferedVsd, setTheirOfferedVsd] = useState(0);
   const [tradeNote, setTradeNote] = useState('');
-
-
   const [isCreatingOffer, setIsCreatingOffer] = useState(false);
+
+  // State for confirmation modal
+  const [tradeToConfirm, setTradeToConfirm] = useState<P2PTrade | null>(null);
 
 
   const fetchInitialData = useCallback(async () => {
@@ -153,6 +154,17 @@ export default function TradesPage() {
       setIsProcessing(null);
     }
   };
+
+  const handleAcceptClick = (trade: P2PTrade) => {
+    setTradeToConfirm(trade);
+  };
+
+  const handleConfirmAccept = async () => {
+    if (!tradeToConfirm) return;
+    await handleAction('accept', tradeToConfirm.id, { success: 'Trade Accepted!', failure: 'Could not accept trade.' });
+    setTradeToConfirm(null); // Close the modal on completion
+  };
+
 
   const handleCreateOffer = async () => {
     if (!user || !selectedUser) {
@@ -362,8 +374,12 @@ export default function TradesPage() {
             <CardFooter className="p-4 border-t flex justify-end gap-2">
                  {type === 'incoming' && (
                   <>
-                    <Button size="sm" onClick={() => handleAction('accept', trade.id, { success: 'Trade Accepted!', failure: 'Could not accept trade.' })} disabled={isProcessing === trade.id}>{isProcessing === trade.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <Check className="h-4 w-4"/>} Accept</Button>
-                    <Button size="sm" variant="destructive" onClick={() => handleAction('reject', trade.id, { success: 'Trade Rejected.', failure: 'Could not reject trade.'})} disabled={isProcessing === trade.id}>{isProcessing === trade.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <X className="h-4 w-4"/>} Reject</Button>
+                    <Button size="sm" onClick={() => handleAcceptClick(trade)} disabled={isProcessing === trade.id}>
+                        {isProcessing === trade.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <Check className="h-4 w-4"/>} Accept
+                    </Button>
+                    <Button size="sm" variant="destructive" onClick={() => handleAction('reject', trade.id, { success: 'Trade Rejected.', failure: 'Could not reject trade.'})} disabled={isProcessing === trade.id}>
+                        {isProcessing === trade.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <X className="h-4 w-4"/>} Reject
+                    </Button>
                   </>
                 )}
                 {type === 'outgoing' && (
@@ -398,6 +414,7 @@ export default function TradesPage() {
   );
 
   return (
+    <>
     <div className="space-y-8">
       <PageTitle title="Peer-to-Peer Trades" subtitle="Create, manage, and review your direct trades with other players." icon={<Handshake size={36} />} />
 
@@ -422,5 +439,15 @@ export default function TradesPage() {
           </TabsContent>
       </Tabs>
     </div>
+     {tradeToConfirm && (
+        <P2PTradeConfirmationModal
+            isOpen={!!tradeToConfirm}
+            onOpenChange={() => setTradeToConfirm(null)}
+            trade={tradeToConfirm}
+            onConfirm={handleConfirmAccept}
+            isProcessing={isProcessing === tradeToConfirm.id}
+        />
+    )}
+    </>
   );
 }

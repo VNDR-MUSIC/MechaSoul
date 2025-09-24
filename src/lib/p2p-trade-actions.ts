@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { adminDb } from '@/ai/firebase-admin';
@@ -188,7 +187,7 @@ export async function acceptP2PTrade(tradeId: string, acceptingUserId: string): 
             
             // VSD transfers
             transaction.update(initiatorProfileRef, { vsdLiteBalance: FieldValue.increment(tradeData.requestedVsd - tradeData.offeredVsd) });
-            transaction.update(receiverProfileRef, { vsdLiteBalance: FieldValue.increment(tradeData.offeredVsd - tradeData.requestedVsd) });
+            transaction.update(receiverProfileRef, { vsdLiteBalance: FieldValue.increment(tradeData.offeredVsd - tradeData.requestedVsd - platformFee) });
 
             // Mecha transfers
             for (const mecha of tradeData.offeredMechas) {
@@ -202,18 +201,15 @@ export async function acceptP2PTrade(tradeId: string, acceptingUserId: string): 
             transaction.update(tradeRef, { status: 'completed' });
             
             // Log revenue event inside the transaction
-            if (totalVsdExchanged > 0) {
-                 const fee = Math.floor(totalVsdExchanged * PLATFORM_FEE_PERCENTAGE);
-                 if (fee > 0) {
-                    const revenueEventRef = adminDb.collection('mechasoulv1p_db_revenue_events').doc();
-                    transaction.set(revenueEventRef, {
-                        userId: 'platform',
-                        eventType: 'trade_fee',
-                        amount: fee,
-                        details: `7% fee from P2P trade ID: ${tradeId}`,
-                        createdAt: FieldValue.serverTimestamp(),
-                    });
-                 }
+            if (platformFee > 0) {
+                const revenueEventRef = adminDb.collection('mechasoulv1p_db_revenue_events').doc();
+                transaction.set(revenueEventRef, {
+                    userId: 'platform',
+                    eventType: 'trade_fee',
+                    amount: platformFee,
+                    details: `7% fee from P2P trade ID: ${tradeId}`,
+                    createdAt: FieldValue.serverTimestamp(),
+                });
             }
 
         });
