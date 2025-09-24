@@ -77,7 +77,7 @@ export default {
         'menu-gradient': 'linear-gradient(-45deg, hsl(var(--background)), hsl(var(--primary)/0.15), hsl(var(--accent)/0.15), hsl(var(--background)))',
       },
       textShadow: {
-        'glow-white': '0 0 10px rgba(255, 255, 255, 0.7), 0 0 20px rgba(255, 255, 255, 0.5)',
+        'glow-white': '0 0 10px rgba(255, 255, 255, 0.7), 0 0 20px rgba(255, 255, 0.5)',
         'glow-white-extreme': '0 0 12px rgba(255, 255, 255, 0.9), 0 0 24px rgba(255, 255, 255, 0.7)',
       },
       keyframes: {
@@ -121,7 +121,7 @@ export default {
           '0%, 100%': { 'box-shadow': '0 0 0px 0px hsl(var(--ring) / 0.6)', 'border-color': 'hsl(var(--ring) / 0.8)' },
           '50%': { 'box-shadow': '0 0 12px 4px hsl(var(--ring) / 0.4)', 'border-color': 'hsl(var(--ring) / 1)' },
         },
-        'menu-card-gradient': {
+        'menu-gradient': {
           '0%': { backgroundPosition: '0% 50%' },
           '50%': { backgroundPosition: '100% 50%' },
           '100%': { backgroundPosition: '0% 50%' },
@@ -136,27 +136,21 @@ export default {
         'pulse-ring': 'pulse-ring 2s infinite ease-in-out',
         'pulse-border-rare': 'pulse-border-rare 2.5s infinite ease-in-out',
         'pulse-border-founders': 'pulse-border-founders 2.5s infinite ease-in-out',
-        'menu-card-gradient': 'menu-card-gradient 12s ease infinite',
+        'menu-gradient': 'menu-gradient 12s ease infinite',
       },
     },
   },
   plugins: [
     require('tailwindcss-animate'),
-    function ({ addUtilities, theme }: { addUtilities: any, theme: any }) {
+    function ({ addUtilities }: { addUtilities: any }) {
       const newUtilities = {
         '.text-glow-white': {
-          textShadow: '0 0 10px rgba(255, 255, 255, 0.7), 0 0 20px rgba(255, 255, 255, 0.5)',
+          textShadow: '0 0 10px rgba(255, 255, 255, 0.7), 0 0 20px rgba(255, 255, 0.5)',
         },
         '.text-glow-white-extreme': {
           textShadow: '0 0 12px rgba(255, 255, 255, 0.9), 0 0 24px rgba(255, 255, 255, 0.7)',
         },
       };
-
-      const gradients = theme('backgroundImage');
-      if (gradients && gradients['menu-card-gradient']) {
-          delete gradients['menu-card-gradient'];
-      }
-      
       addUtilities(newUtilities, ['responsive', 'hover']);
     },
   ],
