@@ -17,6 +17,10 @@ const nextConfig: NextConfig = {
       },
        {
         protocol: 'https',
+        hostname: 'storage.googleapis.com',
+      },
+       {
+        protocol: 'https',
         hostname: 'i.pravatar.cc',
       },
       {
@@ -32,7 +36,7 @@ const nextConfig: NextConfig = {
         hostname: 'adilo.bigcommand.com',
       },
       {
-        protocol: 'https',
+        protocol: 'https' ,
         hostname: 'lh3.googleusercontent.com',
       },
     ],
