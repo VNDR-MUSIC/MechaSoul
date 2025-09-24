@@ -76,18 +76,19 @@ if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development' && !
   console.log('Development mode detected, attempting to connect to Firebase Emulators.');
   
   try {
-    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-    console.log('Connected to Firebase Auth Emulator.');
+    // Use 'localhost' instead of '127.0.0.1' to avoid potential cross-origin issues in some browser/OS configurations.
+    connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
+    console.log('Connected to Firebase Auth Emulator on http://localhost:9099');
     
     if (db) {
-      connectFirestoreEmulator(db, '127.0.0.1', 8080);
-      console.log('Connected to Firebase Firestore Emulator.');
+      connectFirestoreEmulator(db, 'localhost', 8080);
+      console.log('Connected to Firebase Firestore Emulator on http://localhost:8080');
     } else {
       console.error('Firestore object is null, cannot connect to Firestore emulator.');
     }
     
-    connectStorageEmulator(storage, '127.0.0.1', 9199);
-    console.log('Connected to Firebase Storage Emulator.');
+    connectStorageEmulator(storage, 'localhost', 9199);
+    console.log('Connected to Firebase Storage Emulator on http://localhost:9199');
 
     emulatorsConnected = true; // Set flag to prevent re-connection
   } catch (error: any) {
