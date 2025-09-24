@@ -8,7 +8,7 @@ import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { Timestamp } from 'firebase-admin/firestore';
 import { toDate } from '@/lib/utils';
 
-const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com']; 
+const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com', 'studiodala@gmail.com']; 
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
