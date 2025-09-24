@@ -42,7 +42,7 @@ const gameplayNavItems = [
   { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-neutral-800 to-neutral-900' },
   { href: '/trades', title: 'P2P Trades', description: 'Directly trade with players.', icon: <Handshake size={24} />, bgColor: 'bg-gradient-to-br from-gray-700 to-gray-800' },
   { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, bgColor: 'bg-gradient-to-br from-slate-700 to-slate-800' },
-  { href: '/auction', title: 'Auction House', description: 'Bid on rare assets.', icon: <Gavel size={24} />, bgColor: 'bg-gradient-to-br from-amber-800 to-amber-900' },
+  { href: '/auction', title: 'Auction House', description: 'Bid on rare assets.', icon: <Gavel size={24} />, bgColor: 'bg-gradient-to-br from-stone-700 to-stone-800' },
   { href: '/replays', title: 'Battle Replays', description: 'Watch past battles.', icon: <History size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-zinc-700 to-zinc-800' },
 ];
 
