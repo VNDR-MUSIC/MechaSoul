@@ -5,6 +5,7 @@ import '@/ai/firebase-admin'; // Ensure Firebase Admin is initialized
 import { adminDb } from '@/ai/firebase-admin';
 import type { MarketplaceListing, Mecha } from './types';
 import { logRevenueEvent } from './revenue-actions';
+import { FieldValue } from 'firebase-admin/firestore';
 
 const MECHA_COLLECTION = 'mechasoulv1p_db_mechas';
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
@@ -49,7 +50,7 @@ export async function listMechaForSale(
         sellerUid: sellerUid,
         sellerWallet: mechaData.walletAddress || 'N/A', // Wallet address from Mecha data
         price: price,
-        listedAt: adminDb.FieldValue.serverTimestamp(),
+        listedAt: FieldValue.serverTimestamp(),
         status: 'active',
         mechaName: mechaData.name,
         mechaImageUrl: mechaData.imageUrl,
