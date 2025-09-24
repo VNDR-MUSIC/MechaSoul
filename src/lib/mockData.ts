@@ -94,7 +94,7 @@ export const mockMarketplaceListings: MarketplaceListing[] = [
     listedAt: serverTimestamp(),
     status: 'active',
     mechaName: 'Ronin Vindicator',
-    mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/Ronin-Vindicator.png',
+    mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/striker.png',
     mechaRarity: 'Epic',
     mechaCoreClass: 'Aetherblade'
   },
@@ -107,7 +107,7 @@ export const mockMarketplaceListings: MarketplaceListing[] = [
     listedAt: serverTimestamp(),
     status: 'active',
     mechaName: 'Scrapheap Grunt',
-    mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/Scrapheap-Grunt.png',
+    mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/oracle.png',
     mechaRarity: 'Common',
     mechaCoreClass: 'Versatile Frame'
   },
@@ -120,7 +120,7 @@ export const mockMarketplaceListings: MarketplaceListing[] = [
     listedAt: serverTimestamp(),
     status: 'active',
     mechaName: 'Aegis Guardian',
-    mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/Aegis-Guardian.png',
+    mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/warden.png',
     mechaRarity: 'Legendary',
     mechaCoreClass: 'Juggernaut'
   },
@@ -133,7 +133,7 @@ export const mockMarketplaceListings: MarketplaceListing[] = [
     listedAt: serverTimestamp(),
     status: 'active',
     mechaName: 'Hornet Interceptor',
-    mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/Hornet-Interceptor.png',
+    mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/striker.png',
     mechaRarity: 'Rare',
     mechaCoreClass: 'Scout'
   },
