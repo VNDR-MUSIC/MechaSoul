@@ -106,8 +106,8 @@ export default function Header() {
                   <span className="sr-only">Toggle Menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent border-l border-border/50 backdrop-blur-xl">
-                <div className="absolute inset-0 -z-10 opacity-15">
+              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent border-l border-border/50 backdrop-blur-2xl">
+                <div className="absolute inset-0 -z-10 opacity-25">
                     <div className="absolute inset-0 bg-menu-gradient animate-menu-gradient" />
                 </div>
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
@@ -149,19 +149,19 @@ export default function Header() {
                         <div>
                             <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Gameplay</h3>
                             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                {gameplayNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+                                {gameplayNavItems.map(item => <MenuCard key={item.title} {...item} bgColor="bg-black/50" />)}
                             </div>
                         </div>
                         <div>
                             <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Universe & Lore</h3>
                              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                {universeNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+                                {universeNavItems.map(item => <MenuCard key={item.title} {...item} bgColor="bg-black/50" />)}
                             </div>
                         </div>
                         <div>
                             <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Account & Info</h3>
                              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                {userNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+                                {userNavItems.map(item => <MenuCard key={item.title} {...item} bgColor="bg-black/50" />)}
                             </div>
                         </div>
                         
@@ -169,7 +169,7 @@ export default function Header() {
                              <div>
                                 <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Admin Area</h3>
                                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                {adminNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+                                {adminNavItems.map(item => <MenuCard key={item.title} {...item} bgColor="bg-black/50" />)}
                                 </div>
                             </div>
                         )}
