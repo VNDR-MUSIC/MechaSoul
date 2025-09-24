@@ -112,7 +112,7 @@ export default function Header() {
                 "w-full h-full p-0 flex flex-col",
                 "bg-menu-gradient bg-[length:200%_200%] animate-menu-gradient"
               )}>
-                <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between">
+                <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
                   <SheetTitle>
                      <Link href="/" className="flex items-center space-x-2">
                         <MechaSoulLogo className="h-8 w-auto text-primary" />
@@ -156,7 +156,7 @@ export default function Header() {
                       </div>
                   </div>
                 </ScrollArea>
-                <div className="p-4 border-t border-white/10 mt-auto">
+                <div className="p-4 border-t border-white/10 mt-auto flex-shrink-0">
                   {user && (
                     <div className="flex items-center justify-between mb-4 p-2 rounded-md bg-black/30 border border-border/50">
                         <div className="flex items-center space-x-2">
