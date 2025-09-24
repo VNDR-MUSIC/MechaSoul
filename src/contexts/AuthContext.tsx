@@ -20,7 +20,7 @@ interface AuthContextType {
   loading: boolean;
   userProfile: UserProfileData | null;
   vsdLiteBalance: number;
-  addVsdLite: (amount: number) => Promise<void>;
+  addVsdLite: (amount: number, silent?: boolean) => Promise<void>;
   spendVsdLite: (amount: number) => Promise<boolean>;
   linkWallet: (walletAddress: string, signature: string) => Promise<void>;
 }
@@ -186,7 +186,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => unsubscribe();
   }, [fetchOrCreateUserProfile]);
 
-  const addVsdLite = async (amount: number) => {
+  const addVsdLite = async (amount: number, silent: boolean = false) => {
     if (!user || !db || amount <= 0) return;
     
     const profileDocRef = doc(db, USER_PROFILES_COLLECTION, user.uid);
@@ -201,11 +201,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const updatedProfileData = updatedDocSnap.data() as UserProfileData;
           setUserProfile(updatedProfileData);
           setVsdLiteBalance(updatedProfileData.vsdLiteBalance || 0);
-          toast({ title: "VSD Lite Added!", description: `${amount.toLocaleString()} VSD Lite credited. New balance: ${(updatedProfileData.vsdLiteBalance || 0).toLocaleString()}.`, action: <CheckCircle className="text-green-500" /> });
+          if (!silent) {
+            toast({ title: "VSD Lite Added!", description: `${amount.toLocaleString()} VSD Lite credited. New balance: ${(updatedProfileData.vsdLiteBalance || 0).toLocaleString()}.`, action: <CheckCircle className="text-green-500" /> });
+          }
       }
     } catch (error) {
        console.error("Error adding VSD Lite:", error);
-       toast({ variant: "destructive", title: "Balance Update Failed", description: "Could not add VSD Lite." });
+       if (!silent) {
+        toast({ variant: "destructive", title: "Balance Update Failed", description: "Could not add VSD Lite." });
+       }
     }
   };
 
