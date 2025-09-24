@@ -59,10 +59,14 @@ const getPilotVoice = (species: Species, sex: PilotSex, description: string): st
     if (sex === 'Male') {
         return getVoiceName(maleVoices);
     }
-    if (species === 'AI Construct' && (sex === 'Non-binary' || sex === 'Unspecified')) {
-        return getVoiceName(neutralVoices);
+    if (species === 'AI Construct' || sex === 'Non-binary' || sex === 'Unspecified') {
+        // AI, Non-binary, and Unspecified should prefer neutral voices but can have others
+        if (Math.random() < 0.6) { // 60% chance for a neutral voice if available
+            return getVoiceName(neutralVoices);
+        }
     }
-    // Fallbacks for Human/Alien Humanoid if sex is Non-binary/Unspecified
+    
+    // Fallbacks for Human/Alien Humanoid if sex is Non-binary/Unspecified or for AI constructs not getting a neutral voice
     const lowerDescription = description.toLowerCase();
     if (lowerDescription.includes('female') || lowerDescription.includes('woman') || lowerDescription.includes('her')) {
          return getVoiceName(femaleVoices);
@@ -70,6 +74,7 @@ const getPilotVoice = (species: Species, sex: PilotSex, description: string): st
     if (lowerDescription.includes('male') || lowerDescription.includes('man') || lowerDescription.includes('him')) {
          return getVoiceName(maleVoices);
     }
+
     // Final fallback: if sex is Non-binary/Unspecified, pick from any voice.
     const allNonSpecificVoices = [...femaleVoices, ...maleVoices, ...neutralVoices];
     return getVoiceName(allNonSpecificVoices);

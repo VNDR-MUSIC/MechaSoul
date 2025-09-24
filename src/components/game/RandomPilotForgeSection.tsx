@@ -21,8 +21,9 @@ interface RandomPilotForgeSectionProps {
   onPilotGenerated: (pilot: Pilot) => void;
 }
 
-const speciesOptions: (Species | 'Any')[] = ['Human', 'Alien Humanoid', 'AI Construct', 'Any'];
-const sexOptions: (PilotSex | 'Any')[] = ['Male', 'Female', 'Non-binary', 'Unspecified', 'Any'];
+// Ensure a diverse random selection by excluding 'Any' and 'Unspecified'
+const speciesOptions: Species[] = ['Human', 'Alien Humanoid', 'AI Construct'];
+const sexOptions: PilotSex[] = ['Male', 'Female', 'Non-binary'];
 
 const randomPilotThemes = [
   "A grizzled veteran with a hidden past, known for enhancing Mecha defenses.",
