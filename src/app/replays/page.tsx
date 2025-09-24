@@ -210,34 +210,36 @@ export default function ReplaysPage() {
              <Accordion type="single" collapsible className="w-full space-y-4">
               {replays.map(replay => (
                 <AccordionItem key={replay.replayId} value={replay.replayId} className="bg-card/50 backdrop-blur-sm p-4 rounded-lg border-b-0">
-                  <AccordionTrigger className="hover:no-underline w-full">
-                    <div className="grid grid-cols-1 md:grid-cols-3 items-center gap-4 w-full">
-                      <div className="md:col-span-1 flex justify-center items-center gap-4">
-                          <div className="flex flex-col items-center gap-2">
-                            <div className="relative w-24 h-32 rounded-lg overflow-hidden border-2 border-blue-500/70 shadow-lg">
-                                {replay.playerMechaImageUrl ? <Image src={replay.playerMechaImageUrl} alt={replay.playerMechaName} fill style={{objectFit:"cover"}} sizes="96px" /> : <ImagePlaceholder iconType="bot" />}
+                  <div className="grid grid-cols-1 md:grid-cols-3 items-center gap-4 w-full">
+                    <AccordionTrigger className="hover:no-underline md:col-span-2" asChild>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 items-center gap-4 w-full">
+                        <div className="flex justify-center items-center gap-4">
+                            <div className="flex flex-col items-center gap-2">
+                              <div className="relative w-24 h-32 rounded-lg overflow-hidden border-2 border-blue-500/70 shadow-lg">
+                                  {replay.playerMechaImageUrl ? <Image src={replay.playerMechaImageUrl} alt={replay.playerMechaName} fill style={{objectFit:"cover"}} sizes="96px" /> : <ImagePlaceholder iconType="bot" />}
+                              </div>
+                              <span className="font-medium text-blue-300 text-center text-sm truncate max-w-[150px]">{replay.playerMechaName}</span>
                             </div>
-                            <span className="font-medium text-blue-300 text-center text-sm truncate max-w-[150px]">{replay.playerMechaName}</span>
-                          </div>
-                          <span className="text-muted-foreground font-bold text-xl">vs</span>
-                          <div className="flex flex-col items-center gap-2">
-                            <div className="relative w-24 h-32 rounded-lg overflow-hidden border-2 border-red-500/70 shadow-lg">
-                                {replay.opponentMechaImageUrl ? <Image src={replay.opponentMechaImageUrl} alt={replay.opponentMechaName} fill style={{objectFit:"cover"}} sizes="96px" /> : <ImagePlaceholder iconType="bot" />}
+                            <span className="text-muted-foreground font-bold text-xl">vs</span>
+                            <div className="flex flex-col items-center gap-2">
+                              <div className="relative w-24 h-32 rounded-lg overflow-hidden border-2 border-red-500/70 shadow-lg">
+                                  {replay.opponentMechaImageUrl ? <Image src={replay.opponentMechaImageUrl} alt={replay.opponentMechaName} fill style={{objectFit:"cover"}} sizes="96px" /> : <ImagePlaceholder iconType="bot" />}
+                              </div>
+                              <span className="font-medium text-red-300 text-center text-sm truncate max-w-[150px]">{replay.opponentMechaName}</span>
                             </div>
-                            <span className="font-medium text-red-300 text-center text-sm truncate max-w-[150px]">{replay.opponentMechaName}</span>
-                          </div>
+                        </div>
+                        <div className="flex flex-col items-center justify-center gap-2 text-center">
+                          <WinnerDisplay replay={replay} />
+                          <p className="text-muted-foreground text-sm">
+                                {replay.battleTimestamp ? formatDistanceToNow(parseISO(replay.battleTimestamp as string), { addSuffix: true }) : 'N/A'}
+                          </p>
+                        </div>
                       </div>
-                      <div className="md:col-span-1 flex flex-col items-center justify-center gap-2 text-center">
-                        <WinnerDisplay replay={replay} />
-                        <p className="text-muted-foreground text-sm">
-                              {replay.battleTimestamp ? formatDistanceToNow(parseISO(replay.battleTimestamp as string), { addSuffix: true }) : 'N/A'}
-                        </p>
-                      </div>
-                      <div className="md:col-span-1 flex items-center justify-center">
-                        <StatusDisplay replay={replay} />
-                      </div>
+                    </AccordionTrigger>
+                    <div className="md:col-span-1 flex items-center justify-center">
+                      <StatusDisplay replay={replay} />
                     </div>
-                  </AccordionTrigger>
+                  </div>
                   <AccordionContent className="pt-4 mt-4 border-t border-border/50">
                     <p className="text-center text-muted-foreground">More battle details will be shown here.</p>
                   </AccordionContent>
@@ -250,4 +252,3 @@ export default function ReplaysPage() {
     </div>
   );
 }
-
