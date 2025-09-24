@@ -23,7 +23,7 @@ const MenuCard = ({ href, title, description, icon, className, bgColor }: { href
             "group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-36",
             className
         )}>
-            <div className={cn("absolute inset-0 transition-colors duration-300", bgColor || 'bg-gradient-to-br from-zinc-700 to-zinc-800')} />
+            <div className={cn("absolute inset-0 transition-colors duration-300", bgColor || 'bg-black/50')} />
             <div className="relative flex flex-col justify-end h-full p-4 text-white z-10">
                 <div className="mb-2 text-primary group-hover:text-accent transition-colors duration-300">{icon}</div>
                 <h4 className="font-headline text-lg font-semibold text-primary">{title}</h4>

@@ -10,7 +10,7 @@ import { OrderBook } from '@/components/exchange/OrderBook';
 import { TradeHistory } from '@/components/exchange/TradeHistory';
 import { OpenOrdersTable } from '@/components/exchange/OpenOrdersTable';
 import type { AssetPair, OrderBookEntry, TradeEntry, OpenOrderEntry, AssetBalance, Mecha, MarketplaceListing } from '@/lib/types';
-import { CandlestickChart, RefreshCw, Bot, Search } from 'lucide-react';
+import { CandlestickChart, RefreshCw, Bot, Search, PlusCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { db } from '@/lib/firebase';
 import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
@@ -21,6 +21,7 @@ import { mockMarketplaceListings } from '@/lib/mockData';
 import Image from 'next/image';
 import { Input } from '@/components/ui/input';
 import { Balances } from '@/components/exchange/Balances';
+import Link from 'next/link';
 
 const VSD_ICON_URL = "https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png";
 const MECHA_ICON_URL = "https://placehold.co/32x32/8E24AA/FFFFFF?text=M";
@@ -170,9 +171,16 @@ export default function OrderPage() {
         subtitle={<>Buy and sell minted Mechas. All prices are in <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={48} height={48} className="inline-block h-4 w-4 relative -top-px mx-0.5" data-ai-hint="token currency" /> VSD Lite.</>}
         icon={<Bot size={32} />}
         actions={
-            <Button onClick={() => window.location.reload()} variant="outline" size="sm">
-                <RefreshCw size={16} className="mr-2" /> Refresh Data
-            </Button>
+            <div className="flex items-center gap-2">
+                 <Button asChild>
+                    <Link href="/my-mechas">
+                        <PlusCircle size={16} className="mr-2" /> List Your Mecha for Sale
+                    </Link>
+                 </Button>
+                 <Button onClick={() => window.location.reload()} variant="outline" size="sm">
+                    <RefreshCw size={16} className="mr-2" /> Refresh Data
+                </Button>
+            </div>
         }
       />
       
