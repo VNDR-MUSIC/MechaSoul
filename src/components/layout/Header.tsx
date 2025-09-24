@@ -21,9 +21,9 @@ const MenuCard = ({ href, title, description, icon, className, bgColor }: { href
     <SheetClose asChild>
         <Link href={href} className={cn(
             "group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-36",
-            bgColor || 'bg-black/50',
             className
         )}>
+            <div className={cn("absolute inset-0 transition-colors duration-300", bgColor || 'bg-black/50')} />
             <div className="relative flex flex-col justify-end h-full p-4 text-white z-10">
                 <div className="mb-2 text-primary group-hover:text-accent transition-colors duration-300">{icon}</div>
                 <h4 className="font-headline text-lg font-semibold">{title}</h4>
@@ -106,8 +106,8 @@ export default function Header() {
                   <span className="sr-only">Toggle Menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent backdrop-blur-lg">
-                 <div className="absolute inset-0 bg-gradient-to-br from-primary to-accent opacity-45 -z-10" />
+              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent backdrop-blur-xl border-l border-border/50">
+                 <div className="absolute inset-0 bg-gradient-to-br from-primary to-accent opacity-30 -z-10" />
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
                   <SheetTitle>
                      <Link href="/" className="flex items-center space-x-2">
@@ -193,5 +193,3 @@ export default function Header() {
     </>
   );
 }
-
-    
