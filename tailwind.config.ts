@@ -78,7 +78,8 @@ export default {
         'menu-card-gradient': 'linear-gradient(-75deg, hsl(var(--background)) 20%, hsl(var(--primary)/0.4), hsl(var(--accent)/0.4), hsl(var(--background)) 80%)',
       },
       textShadow: {
-        'glow-white': '0 0 8px rgba(255, 255, 255, 0.7), 0 0 12px rgba(255, 255, 255, 0.5)',
+        'glow-white': '0 0 10px rgba(255, 255, 255, 0.7), 0 0 20px rgba(255, 255, 255, 0.5)',
+        'glow-white-extreme': '0 0 12px rgba(255, 255, 255, 0.9), 0 0 24px rgba(255, 255, 255, 0.7)',
       },
       keyframes: {
         'accordion-down': {
@@ -141,7 +142,7 @@ export default {
         'pulse-ring': 'pulse-ring 2s infinite ease-in-out',
         'pulse-border-rare': 'pulse-border-rare 2.5s infinite ease-in-out',
         'pulse-border-founders': 'pulse-border-founders 2.5s infinite ease-in-out',
-        'menu-gradient': 'menu-gradient 8s ease',
+        'menu-gradient': 'menu-gradient 8s ease infinite',
         'menu-card-gradient': 'menu-card-gradient 12s ease infinite',
       },
     },
@@ -152,6 +153,9 @@ export default {
       const newUtilities = {
         '.text-glow-white': {
           textShadow: '0 0 10px rgba(255, 255, 255, 0.7), 0 0 20px rgba(255, 255, 255, 0.5)',
+        },
+        '.text-glow-white-extreme': {
+          textShadow: '0 0 12px rgba(255, 255, 255, 0.9), 0 0 24px rgba(255, 255, 255, 0.7)',
         },
       }
       addUtilities(newUtilities, ['responsive', 'hover'])

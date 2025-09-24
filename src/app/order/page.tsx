@@ -9,7 +9,6 @@ import { OrderForm } from '@/components/exchange/OrderForm';
 import { OrderBook } from '@/components/exchange/OrderBook';
 import { TradeHistory } from '@/components/exchange/TradeHistory';
 import { OpenOrdersTable } from '@/components/exchange/OpenOrdersTable';
-import { Balances } from '@/components/exchange/Balances';
 import type { AssetPair, OrderBookEntry, TradeEntry, OpenOrderEntry, AssetBalance, Mecha, MarketplaceListing } from '@/lib/types';
 import { CandlestickChart, RefreshCw, Bot, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -197,12 +196,12 @@ export default function OrderPage() {
 
         <div className="lg:col-span-3 space-y-4">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
             <Input 
               placeholder="Search Mechas..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10"
+              className="w-full pl-10 text-white placeholder:text-white/50 bg-menu-gradient bg-[length:200%_200%] animate-menu-gradient border-primary/50 text-glow-white-extreme"
             />
           </div>
           <OrderBook 
