@@ -13,48 +13,56 @@ import { VsdLitePurchaseModal } from '@/components/game/VsdLitePurchaseModal';
 import Image from 'next/image';
 import { Separator } from '../ui/separator';
 import { cn } from '@/lib/utils';
+import { ScrollArea } from '../ui/scroll-area';
 
 const SUPER_ADMINS = ['support@vndrmusic.com'];
 
-const gameplayNavItems = [
-  { href: '/forge', label: 'Forge', icon: <Sparkles className="h-5 w-5" /> },
-  { href: '/my-mechas', label: 'My Mechas', icon: <Bot className="h-5 w-5" /> },
-  { href: '/my-pilots', label: 'My Pilots', icon: <UserIcon className="h-5 w-5" /> },
-  { href: '/battle', label: 'Battle Hub', icon: <Gamepad2 className="h-5 w-5" /> },
-  { href: '/order', label: 'Marketplace', icon: <CandlestickChart className="h-5 w-5" /> },
-  { href: '/championship', label: 'Championship', icon: <Trophy className="h-5 w-5" /> },
-];
-
-const universeNavItems = [
-  { href: '/legacy', label: 'The HyperForge Legacy', icon: <Award className="h-5 w-5" /> },
-  { href: '/roadmap', label: 'Roadmap', icon: <Map className="h-5 w-5" /> },
-  { href: '/how-it-works', label: 'How It Works', icon: <Info className="h-5 w-5" /> },
-  { href: '/hidden-agenda', label: 'The Vision', icon: <Lightbulb className="h-5 w-5" /> },
-  { href: '/faq', label: 'FAQ', icon: <HelpCircle className="h-5 w-5" /> },
-];
-
-const userNavItems = [
-  { href: '/profile', label: 'Profile & Data', icon: <UserIcon className="h-5 w-5" /> },
-];
-
-const adminNavItems = [
-  { href: '/super-admin', label: 'Super Admin', icon: <ShieldCheck className="h-5 w-5" /> },
-  { href: '/theme-studio', label: 'Theme Studio', icon: <Wand2 className="h-5 w-5" /> },
-  { href: '/test-generating', label: 'AI Testbed', icon: <FlaskConical className="h-5 w-5" /> },
-  { href: '/readiness', label: 'Readiness', icon: <Settings className="h-5 w-5" /> },
-];
-
-const NavLink = ({ href, label, icon }: { href: string; label: string; icon: React.ReactNode; }) => (
+const MenuCard = ({ href, title, description, icon, imageUrl }: { href: string; title: string; description: string; icon: React.ReactNode; imageUrl: string; }) => (
     <SheetClose asChild>
-        <Link
-            href={href}
-            className="text-lg font-medium transition-colors hover:text-primary flex items-center gap-3 py-2 rounded-md -mx-2 px-2"
-        >
-            <div className="text-primary">{icon}</div>
-            {label}
+        <Link href={href} className="group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg">
+            <Image 
+                src={imageUrl} 
+                alt={title} 
+                fill 
+                className="object-cover transition-transform duration-300 group-hover:scale-105" 
+                data-ai-hint="menu background"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent" />
+            <div className="relative flex flex-col justify-end h-full p-4 text-white">
+                <div className="mb-2 text-primary group-hover:text-accent transition-colors duration-300">{icon}</div>
+                <h4 className="font-headline text-lg font-semibold">{title}</h4>
+                <p className="text-xs text-white/70 group-hover:text-white/90 transition-colors duration-300">{description}</p>
+            </div>
         </Link>
     </SheetClose>
 );
+
+const gameplayNavItems = [
+  { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-forge.png' },
+  { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-hangar.png' },
+  { href: '/my-pilots', title: 'Pilot Roster', description: 'View your recruited pilots.', icon: <UserIcon size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-pilots.png' },
+  { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-battle.png' },
+  { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-market.png' },
+  { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-championship.png' },
+];
+
+const universeNavItems = [
+  { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-legacy.png' },
+  { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-howitworks.png' },
+  { href: '/roadmap', title: 'Roadmap', description: 'See our future plans.', icon: <Map size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-roadmap.png' },
+];
+
+const userNavItems = [
+  { href: '/profile', title: 'Profile & Data', description: 'Manage your account.', icon: <UserIcon size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-profile.png' },
+  { href: '/faq', title: 'FAQ', description: 'Find answers.', icon: <HelpCircle size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-faq.png' },
+  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-vision.png' },
+];
+
+const adminNavItems = [
+  { href: '/super-admin', title: 'Super Admin', description: 'Manage users and platform.', icon: <ShieldCheck size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-admin.png' },
+  { href: '/theme-studio', title: 'Theme Studio', description: 'Customize app visuals.', icon: <Wand2 size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-theme.png' },
+  { href: '/test-generating', title: 'AI Testbed', description: 'Test generation functions.', icon: <FlaskConical size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-testbed.png' },
+];
 
 
 export default function Header() {
@@ -101,10 +109,10 @@ export default function Header() {
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className={cn(
-                "w-[300px] sm:w-[350px] p-0 flex flex-col",
+                "w-full h-full p-0 flex flex-col",
                 "bg-menu-gradient bg-[length:200%_200%] animate-menu-gradient"
               )}>
-                <SheetHeader className="p-6 border-b border-white/10">
+                <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between">
                   <SheetTitle>
                      <SheetClose asChild>
                          <Link href="/" className="flex items-center space-x-2">
@@ -113,54 +121,42 @@ export default function Header() {
                         </Link>
                      </SheetClose>
                   </SheetTitle>
+                   <SheetClose asChild>
+                      <Button variant="ghost" size="icon"><Menu className="h-6 w-6" /></Button>
+                   </SheetClose>
                 </SheetHeader>
-                <div className="flex-grow p-6 overflow-y-auto">
-                    <nav className="flex flex-col space-y-4">
+                <ScrollArea className="flex-grow">
+                    <div className="p-4 md:p-6 space-y-8">
                         <div>
-                            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">Gameplay</h3>
-                            <div className="flex flex-col space-y-1">
-                                {gameplayNavItems.map(item => <NavLink key={item.label} {...item} />)}
+                            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">Gameplay</h3>
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                {gameplayNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
                         </div>
-                         <Separator className="bg-white/10" />
                         <div>
-                            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">Universe</h3>
-                            <div className="flex flex-col space-y-1">
-                                {universeNavItems.map(item => <NavLink key={item.label} {...item} />)}
+                            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">Universe &amp; Lore</h3>
+                             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                {universeNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
                         </div>
-                        <Separator className="bg-white/10" />
                         <div>
-                             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">Account</h3>
-                            <div className="flex flex-col space-y-1">
-                                {userNavItems.map(item => <NavLink key={item.label} {...item} />)}
+                            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">Account &amp; Info</h3>
+                             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                {userNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
                         </div>
                         
                         {isSuperAdmin && (
-                            <>
-                                <Separator className="bg-white/10" />
-                                <div>
-                                    <h3 className="text-sm font-semibold text-destructive/80 uppercase tracking-wider mb-2">Admin Area</h3>
-                                    <div className="flex flex-col space-y-1">
-                                    {adminNavItems.map((item) => (
-                                        <SheetClose asChild key={item.label}>
-                                            <Link
-                                                href={item.href}
-                                                className="text-lg font-medium transition-colors hover:text-destructive text-destructive/80 flex items-center gap-3 py-2 rounded-md -mx-2 px-2"
-                                            >
-                                                <div className="text-destructive/80">{item.icon}</div>
-                                                {item.label}
-                                            </Link>
-                                        </SheetClose>
-                                    ))}
-                                    </div>
+                             <div>
+                                <h3 className="text-sm font-semibold text-destructive/80 uppercase tracking-wider mb-3 px-1">Admin Area</h3>
+                                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                {adminNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                                 </div>
-                            </>
+                            </div>
                         )}
-                  </nav>
-                </div>
-                <div className="p-6 border-t border-white/10">
+                  </div>
+                </ScrollArea>
+                <div className="p-4 border-t border-white/10 mt-auto">
                   {user && (
                     <div className="flex items-center justify-between mb-4 p-2 rounded-md bg-black/30 border border-border/50">
                         <div className="flex items-center space-x-2">
