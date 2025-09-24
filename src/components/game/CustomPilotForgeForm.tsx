@@ -85,14 +85,28 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
           return;
         }
 
+        // Convert form data into a natural language sentence.
+        let naturalPrompt = `Core idea for the pilot: "${data.pilotDescription}".`;
+        if (data.speciesPreference !== 'Any') {
+          naturalPrompt += ` The preferred species is ${data.speciesPreference}.`;
+        }
+        if (data.sexPreference !== 'Any') {
+          naturalPrompt += ` The preferred sex/gender is ${data.sexPreference}.`;
+        }
+        
         const inputData: PilotGenerationInput = {
-          pilotDescription: data.pilotDescription,
+          pilotDescription: naturalPrompt, // Use the combined natural language prompt
           pilotNameSuggestion: data.pilotNameSuggestion,
-          speciesPreference: data.speciesPreference as Species | 'Any',
+          // The AI will infer species/sex from the natural prompt now, but we can keep these as hints
+          speciesPreference: data.speciesPreference as Species | 'Any', 
           sexPreference: data.sexPreference as PilotSex | 'Any',
         };
 
         const result: PilotGenerationOutput = await generatePilot(inputData);
+        
+        if (!result.name || !result.species || !result.sex || !result.pilotTrait) {
+            throw new Error("AI failed to generate one or more required pilot attributes. Please try a different prompt.");
+        }
 
         const pilotId = `pilot-${uuidv4()}`;
         

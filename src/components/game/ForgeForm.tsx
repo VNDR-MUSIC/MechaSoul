@@ -60,8 +60,9 @@ const getInitialMarketValueByRarity = (rarity: Mecha['rarity']): number => {
 };
 
 const determineRarityFromAI = (description: string, designPhilosophy: string): Mecha['rarity'] => {
-    const descLower = description.toLowerCase();
-    const philosophyLower = designPhilosophy.toLowerCase();
+    const descLower = description?.toLowerCase() || "";
+    const philosophyLower = designPhilosophy?.toLowerCase() || "";
+    if (!descLower && !philosophyLower) return 'Common';
     if (descLower.includes("oni") || philosophyLower.includes("oni")) return 'Oni';
     if (descLower.includes("prototype") || descLower.includes("experimental") || philosophyLower.includes("unstable power") || descLower.includes("mythic")) return 'Mythic';
     if (descLower.includes("legendary") || descLower.includes("ancient tech") || philosophyLower.includes("unparalleled")) return 'Legendary';
@@ -71,7 +72,8 @@ const determineRarityFromAI = (description: string, designPhilosophy: string): M
 };
 
 const assignCoreClassFromAI = (description: string): string => {
-    const descLower = description.toLowerCase();
+    const descLower = description?.toLowerCase() || "";
+    if (!descLower) return 'Versatile Frame';
     if (descLower.includes("heavy armor") || descLower.includes("tank") || descLower.includes("fortress")) return 'Juggernaut';
     if (descLower.includes("fast") || descLower.includes("agile") || descLower.includes("scout")) return 'Scout';
     if (descLower.includes("energy blade") || descLower.includes("swift strikes") || descLower.includes("close combat")) return 'Aetherblade';
@@ -123,13 +125,19 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
           return;
         }
 
-        const structuredPrompt = `
-          **Core Request:** ${data.designPrompt}
-          **Form Factor:** ${data.formFactor !== 'Any' ? data.formFactor : 'AI choice'}
-          **Primary Weapon:** ${data.primaryWeapon !== 'Any' ? data.primaryWeapon : 'AI choice'}
-          **Secondary Feature:** ${data.secondaryFeature !== 'Any' ? data.secondaryFeature : 'AI choice'}
-          **Aesthetic Style:** ${data.aestheticStyle}
-        `;
+        // Convert form data into a natural language sentence.
+        let structuredPrompt = `A Mecha with the following core idea: "${data.designPrompt}".`;
+        if (data.formFactor !== 'Any') {
+          structuredPrompt += ` It should be a ${data.formFactor.toLowerCase()} model.`;
+        }
+        if (data.primaryWeapon !== 'Any') {
+          structuredPrompt += ` Its primary weapon system is based around ${data.primaryWeapon}.`;
+        }
+        if (data.secondaryFeature !== 'Any') {
+          structuredPrompt += ` A notable special feature is its ${data.secondaryFeature}.`;
+        }
+        structuredPrompt += ` The overall aesthetic should be: ${data.aestheticStyle}.`;
+
 
         const input: GenerateMechaBotInput = {
           designPrompt: structuredPrompt,
@@ -137,6 +145,10 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
         };
 
         const result: FlowOutput = await generateMechaDesign(input);
+
+        if (!result.description) {
+            throw new Error("AI failed to generate a description, which is required for Mecha creation. Please try a different prompt.");
+        }
 
         const mechaId = `mecha-${uuidv4()}`;
         const rarity = determineRarityFromAI(result.description, result.designPhilosophy);
