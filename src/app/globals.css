@@ -75,21 +75,40 @@ body {
   h1, h2, h3, h4, h5, h6 {
     @apply font-headline;
   }
+  
+  .menu-gradient {
+    @apply bg-gradient-to-br from-primary to-accent;
+  }
 }
 
 @layer utilities {
   .animate-page-transition {
-    animation: page-transition-animation 0.5s ease-out forwards;
+    animation: slide-up-fade-in 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
   }
 
-  @keyframes page-transition-animation {
+  @keyframes slide-up-fade-in {
     0% {
       opacity: 0;
-      transform: translateY(20px);
+      transform: translateY(25px);
     }
     100% {
       opacity: 1;
       transform: translateY(0);
     }
+  }
+
+  .bg-menu-gradient {
+    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)));
+  }
+
+  .animate-menu-gradient {
+    background-size: 200% 200%;
+    animation: menu-gradient-animation 10s ease infinite;
+  }
+
+  @keyframes menu-gradient-animation {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
   }
 }
