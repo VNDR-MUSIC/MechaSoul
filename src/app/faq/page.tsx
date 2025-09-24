@@ -22,7 +22,7 @@ const faqItems = [
     question: "What are VSD Tokens?",
     answer: (
       <span>
-        VSD (Virtual System Dollar) Lite tokens are the primary in-game currency in MechaSoul. They are used for all economic actions such as forging Mechas, recruiting Pilots, minting Mechas, and buying/selling on the marketplace. You can see the VSD token icon <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px mx-0.5" data-ai-hint="token currency" /> next to costs. You start with a balance and can earn more through the game or via the 'Get VSD Lite' option.
+        VSD (Virtual System Dollar) Lite tokens are the primary in-game currency in MechaSoul. They are used for all economic actions such as forging Mechas, recruiting Pilots, minting Mechas, and buying/selling on the marketplace. You can see the VSD token icon <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={48} height={48} className="inline-block h-4 w-4 relative -top-px mx-0.5" data-ai-hint="token currency" /> next to costs. You start with a balance and can earn more through the game or via the 'Get VSD Lite' option.
       </span>
     )
   },
@@ -71,3 +71,5 @@ export default function FAQPage() {
     </div>
   );
 }
+
+    

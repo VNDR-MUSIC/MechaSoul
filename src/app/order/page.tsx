@@ -9,7 +9,6 @@ import { OrderForm } from '@/components/exchange/OrderForm';
 import { OrderBook } from '@/components/exchange/OrderBook';
 import { TradeHistory } from '@/components/exchange/TradeHistory';
 import { OpenOrdersTable } from '@/components/exchange/OpenOrdersTable';
-import { Balances } from '@/components/exchange/Balances';
 import type { AssetPair, OrderBookEntry, TradeEntry, OpenOrderEntry, AssetBalance, Mecha, MarketplaceListing } from '@/lib/types';
 import { CandlestickChart, RefreshCw, Bot, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -167,7 +166,7 @@ export default function OrderPage() {
     <div className="space-y-4">
       <PageTitle 
         title="Mecha Marketplace" 
-        subtitle={<>Buy and sell minted Mechas. All prices are in <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px mx-0.5" data-ai-hint="token currency" /> VSD Lite.</>}
+        subtitle={<>Buy and sell minted Mechas. All prices are in <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={48} height={48} className="inline-block h-4 w-4 relative -top-px mx-0.5" data-ai-hint="token currency" /> VSD Lite.</>}
         icon={<Bot size={32} />}
         actions={
             <Button onClick={() => window.location.reload()} variant="outline" size="sm">
@@ -218,3 +217,5 @@ export default function OrderPage() {
     </div>
   );
 }
+
+    
