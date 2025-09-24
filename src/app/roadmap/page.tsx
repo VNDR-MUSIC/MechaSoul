@@ -2,7 +2,7 @@
 "use client";
 
 import { PageTitle } from '@/components/game/PageTitle';
-import { Map, Milestone, FlaskConical, Users, ShieldCheck, Gamepad2, Handshake, Landmark, Rocket, Award, History, Trophy, Gavel } from 'lucide-react';
+import { Map, Milestone, FlaskConical, Users, ShieldCheck, Gamepad2, Handshake, Landmark, Rocket, Award, History, Trophy, Gavel, MessageSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { MechaCard } from '@/components/game/MechaCard';
@@ -46,6 +46,7 @@ const timelineEvents = [
     description: "Introducing real-time interaction and deeper economic systems.",
     features: [
       { name: "Auction House (Beta)", status: "planned", icon: Gavel },
+      { name: "Peer-to-Peer Messaging", status: "planned", icon: MessageSquare },
       { name: "Live PvP Battle Hub (POC)", status: "planned", icon: Gamepad2 },
       { name: "On-Chain VSD Token Integration", status: "planned", icon: Landmark },
       { name: "Player-Driven Bounties & Missions", status: "planned", icon: Gamepad2 },

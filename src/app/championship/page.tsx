@@ -39,9 +39,9 @@ const PodiumCard = ({ entry, rank }: { entry: LeaderboardEntry; rank: '1st' | '2
     '3rd': 'border-yellow-700/80 bg-yellow-700/10 shadow-yellow-800/30',
   };
   const rankTextColors = {
-    '1st': 'text-yellow-400',
-    '2nd': 'text-gray-300',
-    '3rd': 'text-yellow-700',
+    '1st': 'text-yellow-400 text-3xl',
+    '2nd': 'text-gray-300 text-xl',
+    '3rd': 'text-yellow-700 text-xl',
   };
 
   if (!entry.topMecha) {
@@ -61,7 +61,7 @@ const PodiumCard = ({ entry, rank }: { entry: LeaderboardEntry; rank: '1st' | '2
           <AvatarFallback>{entry.playerName.substring(0, 2).toUpperCase()}</AvatarFallback>
         </Avatar>
         <div>
-          <p className={cn("font-bold text-xl", rankTextColors[rank])}>#{entry.rank} {entry.playerName}</p>
+          <p className={cn("font-bold", rankTextColors[rank])}>#{entry.rank} {entry.playerName}</p>
           <p className="text-sm text-muted-foreground">{entry.points.toLocaleString()} Points</p>
         </div>
       </div>

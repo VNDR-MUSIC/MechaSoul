@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { Sparkles, Gamepad2, CandlestickChart, Check, X, ArrowRight, ArrowLeft, Trophy, UserCheck, Bot } from 'lucide-react';
+import { Sparkles, Gamepad2, CandlestickChart, Check, X, ArrowRight, ArrowLeft, Trophy, UserCheck, Bot, Users } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import Image from 'next/image';
 import { Progress } from '../ui/progress';
@@ -43,6 +43,11 @@ const onboardingSteps = [
     icon: <CandlestickChart className="h-10 w-10 text-primary" />,
     title: "Step 4: The Marketplace",
     description: "Ready to trade? First, mint your 'Rare' or higher tier Mechas to get a stat boost and make them sellable. Then, list them on the Marketplace or buy powerful new units from other players.",
+  },
+  {
+    icon: <Users className="h-10 w-10 text-primary" />,
+    title: "Step 5: Public Profiles",
+    description: "Visit the Leaderboard and click on any player's name to view their public profile. You can manage which of your own Mechas are public from their details page in your Hangar.",
   },
   {
     icon: <Trophy className="h-10 w-10 text-primary" />,
