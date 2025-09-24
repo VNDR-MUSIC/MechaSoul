@@ -23,7 +23,7 @@ const MenuCard = ({ href, title, description, icon, className, bgColor }: { href
             "group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-36",
             className
         )}>
-            <div className={cn("absolute inset-0 transition-colors duration-300", bgColor || 'bg-black/50')} />
+            <div className={cn("absolute inset-0 transition-colors duration-300", bgColor || 'bg-gradient-to-br from-zinc-700 to-zinc-800')} />
             <div className="relative flex flex-col justify-end h-full p-4 text-white z-10">
                 <div className="mb-2 text-primary group-hover:text-accent transition-colors duration-300">{icon}</div>
                 <h4 className="font-headline text-lg font-semibold text-primary">{title}</h4>
@@ -106,8 +106,8 @@ export default function Header() {
                   <span className="sr-only">Toggle Menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent backdrop-blur-xl border-l border-border/50">
-                <div className="absolute inset-0 -z-10 opacity-[0.25]">
+              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent border-l border-border/50">
+                <div className="absolute inset-0 -z-10 opacity-25">
                     <div className="absolute inset-0 bg-menu-gradient animate-menu-gradient" />
                 </div>
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
@@ -149,19 +149,19 @@ export default function Header() {
                         <div>
                             <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Gameplay</h3>
                             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                {gameplayNavItems.map(item => <MenuCard key={item.title} {...item} bgColor="bg-black/50" />)}
+                                {gameplayNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
                         </div>
                         <div>
                             <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Universe & Lore</h3>
                              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                {universeNavItems.map(item => <MenuCard key={item.title} {...item} bgColor="bg-black/50" />)}
+                                {universeNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
                         </div>
                         <div>
                             <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Account & Info</h3>
                              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                {userNavItems.map(item => <MenuCard key={item.title} {...item} bgColor="bg-black/50" />)}
+                                {userNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
                         </div>
                         
@@ -169,7 +169,7 @@ export default function Header() {
                              <div>
                                 <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Admin Area</h3>
                                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                {adminNavItems.map(item => <MenuCard key={item.title} {...item} bgColor="bg-black/50" />)}
+                                {adminNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                                 </div>
                             </div>
                         )}
