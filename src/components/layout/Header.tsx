@@ -20,10 +20,10 @@ const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com'];
 const MenuCard = ({ href, title, description, icon, className, bgColor }: { href: string; title: string; description: string; icon: React.ReactNode; className?: string; bgColor?: string; }) => (
     <SheetClose asChild>
         <Link href={href} className={cn(
-            "group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-36",
+            "group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-32 md:h-36",
             className
         )}>
-            <div className={cn("absolute inset-0 transition-colors duration-300", bgColor || 'bg-gradient-to-br from-pink-500 to-purple-600 opacity-80')} />
+            <div className={cn("absolute inset-0 transition-colors duration-300", bgColor || 'bg-gradient-to-br from-pink-500 to-purple-600 opacity-80 group-hover:opacity-100')} />
             <div className="relative flex flex-col justify-end h-full p-4 text-white z-10">
                 <div className="mb-2 text-white/90 group-hover:text-white transition-colors duration-300">{icon}</div>
                 <h4 className="font-headline text-lg font-semibold text-white">{title}</h4>
@@ -35,31 +35,31 @@ const MenuCard = ({ href, title, description, icon, className, bgColor }: { href
 
 
 const gameplayNavItems = [
-  { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={24} /> },
-  { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={24} />, className: 'md:col-span-2' },
-  { href: '/my-pilots', title: 'Pilot Roster', description: 'View your recruited pilots.', icon: <UserIcon size={24} /> },
-  { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={24} /> },
-  { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={24} /> },
-  { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, className: 'md:col-span-2' },
-  { href: '/replays', title: 'Battle Replays', description: 'Watch past battles.', icon: <History size={24} /> },
+  { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={24} />, bgColor: 'bg-gradient-to-br from-blue-500 to-cyan-500' },
+  { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-blue-600 to-indigo-600' },
+  { href: '/my-pilots', title: 'Pilot Roster', description: 'View your recruited pilots.', icon: <UserIcon size={24} />, bgColor: 'bg-gradient-to-br from-cyan-500 to-teal-500' },
+  { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={24} />, bgColor: 'bg-gradient-to-br from-indigo-500 to-blue-500' },
+  { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={24} />, bgColor: 'bg-gradient-to-br from-teal-500 to-green-500' },
+  { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-green-600 to-lime-600' },
+  { href: '/replays', title: 'Battle Replays', description: 'Watch past battles.', icon: <History size={24} />, bgColor: 'bg-gradient-to-br from-lime-500 to-yellow-500' },
 ];
 
 const universeNavItems = [
-  { href: '/web-series', title: 'Web Series', description: 'Coming Soon.', icon: <Theater size={24} /> },
-  { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, className: 'md:col-span-2' },
-  { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={24} /> },
+  { href: '/web-series', title: 'Web Series', description: 'Coming Soon.', icon: <Theater size={24} />, bgColor: 'bg-gradient-to-br from-purple-500 to-pink-500' },
+  { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-purple-600 to-violet-600' },
+  { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={24} />, bgColor: 'bg-gradient-to-br from-pink-500 to-rose-500' },
 ];
 
 const userNavItems = [
-  { href: '/profile', title: 'Profile & Data', description: 'Manage your account.', icon: <UserIcon size={24} /> },
-  { href: '/faq', title: 'FAQ', description: 'Find answers.', icon: <HelpCircle size={24} /> },
-  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} />, className: 'md:col-span-2' },
+  { href: '/profile', title: 'Profile & Data', description: 'Manage your account.', icon: <UserIcon size={24} />, bgColor: 'bg-gradient-to-br from-orange-500 to-amber-500' },
+  { href: '/faq', title: 'FAQ', description: 'Find answers.', icon: <HelpCircle size={24} />, bgColor: 'bg-gradient-to-br from-amber-500 to-yellow-500' },
+  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-orange-600 to-red-600' },
 ];
 
 const adminNavItems = [
-  { href: '/super-admin', title: 'Super Admin', description: 'Manage users and platform.', icon: <ShieldCheck size={24} /> },
-  { href: '/theme-studio', title: 'Theme Studio', description: 'Customize app visuals.', icon: <Wand2 size={24} /> },
-  { href: '/test-generating', title: 'AI Testbed', description: 'Test generation functions.', icon: <FlaskConical size={24} />, className: 'md:col-span-2' },
+  { href: '/super-admin', title: 'Super Admin', description: 'Manage users and platform.', icon: <ShieldCheck size={24} />, bgColor: 'bg-gradient-to-br from-red-700 to-rose-900' },
+  { href: '/theme-studio', title: 'Theme Studio', description: 'Customize app visuals.', icon: <Wand2 size={24} />, bgColor: 'bg-gradient-to-br from-rose-900 to-pink-900' },
+  { href: '/test-generating', title: 'AI Testbed', description: 'Test generation functions.', icon: <FlaskConical size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-red-800 to-red-900' },
 ];
 
 
@@ -107,7 +107,7 @@ export default function Header() {
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent border-l border-border/50 backdrop-blur-2xl">
-                <div className="absolute inset-0 -z-10 bg-gradient-to-br from-blue-600/25 to-pink-600/25" />
+                <div className="absolute inset-0 -z-10 bg-gradient-to-br from-blue-900/20 via-background to-purple-900/20" />
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
                   <SheetTitle>
                      <Link href="/" className="flex items-center space-x-2">
