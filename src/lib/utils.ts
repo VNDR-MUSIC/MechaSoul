@@ -1,3 +1,4 @@
+
 import { type ClassValue, clsx } from "clsx"
 import { twMerge } from "tailwind-merge"
 import type { Mecha, MechaStats, Pilot, StatBoostType } from './types';
@@ -5,6 +6,28 @@ import type { Mecha, MechaStats, Pilot, StatBoostType } from './types';
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
+
+export const toDate = (ts: any): string | null => {
+    if (!ts) return null;
+    // Handle Firestore Timestamps (both from server and client)
+    if (typeof ts.toDate === 'function') {
+      return ts.toDate().toISOString();
+    }
+    // Handle serialized Timestamps (e.g., from Server Components)
+    if (ts._seconds) {
+      return new Date(ts._seconds * 1000).toISOString();
+    }
+    // Handle ISO strings
+    if (typeof ts === 'string') {
+      return ts;
+    }
+    // Handle JS Date objects
+    if (ts instanceof Date) {
+      return ts.toISOString();
+    }
+    return null;
+};
+
 
 export function calculateBoostedStats(baseStats: MechaStats, pilot?: Pilot | null): MechaStats {
   if (!pilot || !pilot.boostType || pilot.boostType === 'None' || !pilot.boostAmount || pilot.boostAmount === 0) {

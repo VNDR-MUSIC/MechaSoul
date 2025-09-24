@@ -20,6 +20,7 @@ import { getLeaderboardData } from './championship/actions';
 import type { Timestamp } from 'firebase/firestore';
 import { generatePilotVoiceLines } from '@/lib/actions';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { toDate } from '@/lib/utils';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -66,13 +67,6 @@ const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   }
 };
 
-const toDate = (ts: any): string | null => {
-    if (!ts) return null;
-    if (ts.toDate) return ts.toDate().toISOString();
-    if (ts._seconds) return new Date(ts._seconds * 1000).toISOString();
-    return ts;
-};
-
 const ensureMechaDataIntegrity = (mechaData: any): Mecha => {
   const mecha = { ...mechaData } as Mecha;
   return {
@@ -97,8 +91,8 @@ const ensurePilotDataIntegrity = (pilotData: any): Pilot => {
     backstory: pilot.backstory || "A skilled operative.",
     pronouns: pilot.pronouns || undefined,
     voiceLines: pilot.voiceLines || undefined,
-    createdAt: toDate(pilotData.createdAt),
-    updatedAt: toDate(pilotData.updatedAt),
+    createdAt: toDate(pilot.createdAt),
+    updatedAt: toDate(pilot.updatedAt),
   };
 };
 

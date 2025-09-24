@@ -3,6 +3,7 @@
 
 import { adminDb } from '@/ai/firebase-admin';
 import type { LeaderboardEntry, Mecha, UserProfileData } from '@/lib/types';
+import { toDate } from '@/lib/utils';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
@@ -15,7 +16,15 @@ export async function getLeaderboardData(): Promise<LeaderboardEntry[]> {
   try {
     // 1. Fetch all Mechas
     const mechasSnapshot = await adminDb.collection(MECHA_COLLECTION_NAME).get();
-    const mechas = mechasSnapshot.docs.map(doc => ({id: doc.id, ...doc.data()} as Mecha));
+    const mechas = mechasSnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            createdAt: toDate(data.createdAt),
+            updatedAt: toDate(data.updatedAt),
+        } as Mecha;
+    });
 
     if (mechas.length === 0) {
       return [];

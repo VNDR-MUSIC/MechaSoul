@@ -13,17 +13,11 @@ import { db } from '@/lib/firebase';
 import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent } from '@/components/ui/card';
+import { toDate } from '@/lib/utils';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 const MAX_GALLERY_ITEMS = 50;
-
-const toDate = (ts: any): string | null => {
-    if (!ts) return null;
-    if (ts.toDate) return ts.toDate().toISOString();
-    if (ts._seconds) return new Date(ts._seconds * 1000).toISOString();
-    return ts;
-};
 
 const ensureMechaDataIntegrity = (mechaData: any): Mecha => ({
   ...mechaData,

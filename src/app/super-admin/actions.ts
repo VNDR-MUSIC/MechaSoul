@@ -6,6 +6,7 @@ import { adminDb, admin } from '@/ai/firebase-admin';
 import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus } from '@/lib/types';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { Timestamp } from 'firebase-admin/firestore';
+import { toDate } from '@/lib/utils';
 
 const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com']; 
 
@@ -14,15 +15,6 @@ const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
 const REVENUE_EVENTS_COLLECTION = 'mechasoulv1p_db_revenue_events';
 const MARKETPLACE_COLLECTION = 'mechasoulv1p_db_marketplace_listings';
-
-
-// Helper to convert Firestore Timestamps to ISO strings for client component compatibility
-const toDate = (ts: any): string | null => {
-    if (!ts) return null;
-    if (ts.toDate) return ts.toDate().toISOString(); // Firestore Timestamp
-    if (ts._seconds) return new Date(ts._seconds * 1000).toISOString(); // Serialized Timestamp
-    return ts; // Already a string
-};
 
 
 // Helper to verify if the caller is a Super Admin
@@ -266,7 +258,7 @@ export async function deleteMarketplaceListing(
     if (!listingId) return { success: false, message: 'Invalid listing ID.' };
 
     const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(listingId);
-    const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(listingId);
+    const mechaRef = adminDb.collection(MECHA_COLLECTION_NAME).doc(listingId);
 
     try {
         const batch = adminDb.batch();
