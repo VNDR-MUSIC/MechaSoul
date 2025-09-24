@@ -17,9 +17,9 @@ import { ScrollArea } from '../ui/scroll-area';
 
 const SUPER_ADMINS = ['support@vndrmusic.com'];
 
-const MenuCard = ({ href, title, description, icon, imageUrl }: { href: string; title: string; description: string; icon: React.ReactNode; imageUrl: string; }) => (
-    <SheetClose asChild>
-        <Link href={href} className="group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-36">
+const MenuCard = ({ href, title, description, icon, imageUrl, className }: { href: string; title: string; description: string; icon: React.ReactNode; imageUrl: string; className?: string }) => (
+     <SheetClose asChild>
+        <Link href={href} className={cn("group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-36", className)}>
             <Image 
                 src={imageUrl} 
                 alt={title} 
@@ -38,16 +38,16 @@ const MenuCard = ({ href, title, description, icon, imageUrl }: { href: string; 
 );
 
 const gameplayNavItems = [
-  { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-forge.png' },
+  { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-forge.png', className: 'md:col-span-2' },
   { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-hangar.png' },
   { href: '/my-pilots', title: 'Pilot Roster', description: 'View your recruited pilots.', icon: <UserIcon size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-pilots.png' },
   { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-battle.png' },
   { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-market.png' },
-  { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-championship.png' },
+  { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-championship.png', className: 'md:col-span-2' },
 ];
 
 const universeNavItems = [
-  { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-legacy.png' },
+  { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-legacy.png', className: 'md:col-span-2' },
   { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-howitworks.png' },
   { href: '/roadmap', title: 'Roadmap', description: 'See our future plans.', icon: <Map size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-roadmap.png' },
 ];
@@ -145,22 +145,22 @@ export default function Header() {
                   )}
                 <ScrollArea className="flex-grow">
                   <div className="flex flex-col items-center justify-center p-4 md:p-6 min-h-full">
-                      <div className="w-full max-w-7xl mx-auto space-y-8">
+                      <div className="w-full max-w-4xl mx-auto space-y-8">
                         <div>
                             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">Gameplay</h3>
-                            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                                 {gameplayNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
                         </div>
                         <div>
                             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">Universe &amp; Lore</h3>
-                             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                                 {universeNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
                         </div>
                         <div>
                             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">Account &amp; Info</h3>
-                             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                                 {userNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
                         </div>
@@ -168,7 +168,7 @@ export default function Header() {
                         {isSuperAdmin && (
                              <div>
                                 <h3 className="text-sm font-semibold text-destructive/80 uppercase tracking-wider mb-3 px-1">Admin Area</h3>
-                                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                                 {adminNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                                 </div>
                             </div>
@@ -195,5 +195,3 @@ export default function Header() {
     </>
   );
 }
-
-    

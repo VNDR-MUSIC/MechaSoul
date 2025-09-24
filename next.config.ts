@@ -15,14 +15,22 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'storage.googleapis.com',
       },
-      {
+       {
         protocol: 'https',
-        hostname: '**',
+        hostname: 'i.pravatar.cc',
       },
       {
-        protocol: 'http',
-        hostname: '**',
-      }
+        protocol: 'https',
+        hostname: 'placehold.co',
+      },
+      {
+        protocol: 'https',
+        hostname: 'indiemedia.llc',
+      },
+      {
+        protocol: 'https',
+        hostname: 'adilo.bigcommand.com',
+      },
     ],
   },
 };
