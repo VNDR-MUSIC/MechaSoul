@@ -43,7 +43,7 @@ export function TopLeaderboardCard({ entries }: TopLeaderboardCardProps) {
                   )}
                   <AvatarFallback>{entry.playerName.substring(0, 2).toUpperCase()}</AvatarFallback>
                 </Avatar>
-                <div>
+                <div className="text-left">
                   <p className="font-medium text-white">{entry.playerName}</p>
                   <p className="text-xs text-white/70">Top Mecha: {entry.mechaName}</p>
                 </div>
