@@ -31,6 +31,16 @@ const rarityColors: Record<Mecha['rarity'], string> = {
   "Founder's Legacy": 'bg-gradient-to-br from-yellow-400 via-amber-500 to-yellow-600 text-background border-2 border-yellow-200/50 shadow-lg hover:from-yellow-500 hover:to-yellow-700',
 };
 
+const rarityLegend = [
+    { name: "Founder's Legacy", description: "Unique, one-of-a-kind Mechas piloted by the game's creators." },
+    { name: 'Oni', description: "The most powerful and fearsome class, possessing demonic power." },
+    { name: 'Mythic', description: "Experimental and legendary Mechas with unstable but immense power." },
+    { name: 'Legendary', description: "Mechas of historical significance, built with ancient or unparalleled technology." },
+    { name: 'Epic', description: "Elite units with superior design and advanced alloys." },
+    { name: 'Rare', description: "Veteran units with reinforced plating and reliable performance." },
+    { name: 'Common', description: "Standard-issue, mass-produced Mecha frames." },
+];
+
 const mechaClassLegend = [
     { name: "Juggernaut", description: "Heavy armor, tank-like, frontline defense." },
     { name: "Scout", description: "Fast, agile, built for reconnaissance." },
@@ -44,6 +54,21 @@ const mechaClassLegend = [
     { name: "Celestial Striker", description: "Founder's Legacy aerial superiority fighter." },
     { name: "Apex Juggernaut", description: "Founder's Legacy ultimate siege unit." },
 ];
+
+const RarityTooltip = () => (
+    <TooltipContent className="p-4 bg-background border-primary/50 shadow-lg max-w-xs">
+        <h4 className="font-headline text-lg text-primary mb-2">Mecha Rarity Legend</h4>
+        <div className="space-y-1.5">
+            {rarityLegend.map(r => (
+                <div key={r.name} className="text-xs">
+                    <span className="font-bold text-foreground">{r.name}:</span>
+                    <span className="text-muted-foreground ml-1">{r.description}</span>
+                </div>
+            ))}
+        </div>
+    </TooltipContent>
+);
+
 
 const MechaClassTooltip = () => (
     <TooltipContent className="p-4 bg-background border-primary/50 shadow-lg max-w-xs">
@@ -153,14 +178,20 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, className }
                 <Swords size={10} /> To Battle Hub
             </div>
           </Link>
-          <Badge
-            className={cn(
-              "absolute top-2 right-2 text-xs font-bold",
-              rarityColors[mecha.rarity] || rarityColors.Common,
-            )}
-          >
-            {mecha.rarity}
-          </Badge>
+          <Tooltip>
+            <TooltipTrigger asChild>
+                <Badge
+                    className={cn(
+                    "absolute top-2 right-2 text-xs font-bold cursor-help",
+                    rarityColors[mecha.rarity] || rarityColors.Common,
+                    )}
+                >
+                    {mecha.rarity}
+                </Badge>
+            </TooltipTrigger>
+            <RarityTooltip />
+          </Tooltip>
+
           {onScrap && (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -183,12 +214,12 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, className }
           <Link href={`/mechas/${mecha.id}`} onClick={onViewDetails ? handleViewDetails : undefined}>{mecha.name}</Link>
         </CardTitle>
         <Tooltip>
-          <TooltipTrigger asChild>
-            <p className="text-[0.65rem] font-mono text-red-400/80 flex items-center gap-1 mt-0.5 cursor-help" >
-              <Fingerprint size={11} />{mecha.id}
-            </p>
-          </TooltipTrigger>
-          <TooltipContent><p>Unique Serial Number</p></TooltipContent>
+            <TooltipTrigger asChild>
+                <p className="text-[0.65rem] font-mono text-red-400/80 flex items-center gap-1 mt-0.5 cursor-help" >
+                <Fingerprint size={11} />{mecha.id}
+                </p>
+            </TooltipTrigger>
+            <TooltipContent><p>Unique Serial Number</p></TooltipContent>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
