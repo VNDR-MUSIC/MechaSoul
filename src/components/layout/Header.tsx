@@ -106,7 +106,7 @@ export default function Header() {
                   <span className="sr-only">Toggle Menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-background/95 backdrop-blur-lg">
+              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent backdrop-blur-lg">
                  <div className="absolute inset-0 bg-gradient-to-br from-primary to-accent opacity-45 -z-10" />
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
                   <SheetTitle>
@@ -193,3 +193,5 @@ export default function Header() {
     </>
   );
 }
+
+    
