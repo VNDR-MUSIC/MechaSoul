@@ -17,7 +17,7 @@ import Image from 'next/image';
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotCard } from '@/components/game/PilotCard';
 import { formatDistanceToNow, parseISO } from 'date-fns';
-import { getAuth } from 'firebase/auth';
+import { auth } from '@/lib/firebase'; // Correctly import the central auth instance
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import {
@@ -61,11 +61,10 @@ export default function SuperAdminPage() {
   const [isTogglingStatus, setIsTogglingStatus] = useState(false);
 
   const getIdToken = async (): Promise<string> => {
-    const firebaseAuth = getAuth();
-    if (!firebaseAuth.currentUser) {
+    if (!auth.currentUser) {
         throw new Error('Not authenticated.');
     }
-    return firebaseAuth.currentUser.getIdToken();
+    return auth.currentUser.getIdToken();
   }
 
   const fetchDashboardData = async () => {
