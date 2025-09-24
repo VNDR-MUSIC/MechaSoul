@@ -34,7 +34,7 @@ const championshipInfo = [
 
 const PodiumCard = ({ entry, rank }: { entry: LeaderboardEntry; rank: '1st' | '2nd' | '3rd' }) => {
   const rankColors = {
-    '1st': 'border-yellow-400/80 bg-yellow-400/10 shadow-yellow-400/30',
+    '1st': 'border-yellow-400/80 bg-yellow-400/10 shadow-[0_0_30px_5px] shadow-yellow-400/50',
     '2nd': 'border-gray-400/80 bg-gray-400/10 shadow-gray-400/30',
     '3rd': 'border-yellow-700/80 bg-yellow-700/10 shadow-yellow-800/30',
   };
