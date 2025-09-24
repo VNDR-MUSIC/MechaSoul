@@ -16,6 +16,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
+const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 
 const ensurePilotDataIntegrity = (pilotData: any): Pilot => {
   const pilot = { ...pilotData } as Pilot;
@@ -42,8 +43,16 @@ const ensurePilotDataIntegrity = (pilotData: any): Pilot => {
   };
 };
 
+// Simplified Mecha integrity function for this page's purpose
+const ensureMechaDataIntegrity = (mechaData: any): Mecha => ({
+  ...mechaData,
+  imageUrl: mechaData.imageUrl || null,
+});
+
+
 export default function MyPilotsPage() {
   const [myPilots, setMyPilots] = useState<Pilot[]>([]);
+  const [myMechas, setMyMechas] = useState<Mecha[]>([]);
   const [selectedPilot, setSelectedPilot] = useState<Pilot | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isClient, setIsClient] = useState(false);
@@ -55,7 +64,7 @@ export default function MyPilotsPage() {
     setIsClient(true);
   }, []);
 
-  const loadPilots = useCallback(async () => {
+  const loadRosterAndMechas = useCallback(async () => {
     if (!isClient || !db || authLoading) {
       if (!authLoading && !user) setIsLoading(false);
       return;
@@ -65,18 +74,26 @@ export default function MyPilotsPage() {
     try {
       if (!user) {
         setMyPilots([]);
+        setMyMechas([]);
         return;
       }
-      const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), where("userId", "==", user.uid));
       
-      const querySnapshot = await getDocs(pilotsQuery);
-      if (!isOnline && querySnapshot.metadata.fromCache) {
+      // Fetch both pilots and mechas in parallel
+      const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), where("userId", "==", user.uid));
+      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid));
+      
+      const [pilotSnapshots, mechaSnapshots] = await Promise.all([
+          getDocs(pilotsQuery),
+          getDocs(mechasQuery),
+      ]);
+
+      if (!isOnline && (pilotSnapshots.metadata.fromCache || mechaSnapshots.metadata.fromCache)) {
           console.log("MyPilotsPage: Data served from cache while offline.");
       }
 
-      const fetchedPilots = querySnapshot.docs.map(doc => ensurePilotDataIntegrity({ id: doc.id, ...doc.data() }));
+      const fetchedPilots = pilotSnapshots.docs.map(doc => ensurePilotDataIntegrity({ id: doc.id, ...doc.data() }));
+      const fetchedMechas = mechaSnapshots.docs.map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }));
       
-      // Sort client-side to avoid needing a composite index
       const sortedPilots = fetchedPilots.sort((a, b) => {
         const dateA = a.createdAt ? new Date(a.createdAt as string).getTime() : 0;
         const dateB = b.createdAt ? new Date(b.createdAt as string).getTime() : 0;
@@ -84,17 +101,20 @@ export default function MyPilotsPage() {
       });
 
       setMyPilots(sortedPilots);
+      setMyMechas(fetchedMechas);
+
     } catch (error) {
-      console.error("Error fetching Pilots from Firestore:", error);
+      console.error("Error fetching data from Firestore:", error);
       setMyPilots([]);
+      setMyMechas([]);
     } finally {
       setIsLoading(false);
     }
   }, [isClient, user, authLoading, isOnline]);
 
   useEffect(() => {
-    loadPilots();
-  }, [loadPilots]);
+    loadRosterAndMechas();
+  }, [loadRosterAndMechas]);
 
   const viewPilotDetails = (pilot: Pilot) => {
     setSelectedPilot(pilot);
@@ -105,8 +125,8 @@ export default function MyPilotsPage() {
       setIsSheetOpen(isOpen);
       if (!isOpen) {
           setSelectedPilot(null);
-          // Refresh list when sheet is closed in case of updates (e.g. voice gen)
-          loadPilots(); 
+          // Refresh list when sheet is closed in case of updates
+          loadRosterAndMechas(); 
       }
   };
 
@@ -178,13 +198,17 @@ export default function MyPilotsPage() {
         </Alert>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {myPilots.map((pilot) => (
-            <PilotCard
-              key={pilot.id}
-              pilot={pilot}
-              onViewDetails={viewPilotDetails}
-            />
-          ))}
+          {myPilots.map((pilot) => {
+            const assignedMecha = pilot.assignedMechaId ? myMechas.find(m => m.id === pilot.assignedMechaId) : undefined;
+            return (
+                <PilotCard
+                key={pilot.id}
+                pilot={pilot}
+                assignedMecha={assignedMecha}
+                onViewDetails={viewPilotDetails}
+                />
+            );
+        })}
         </div>
       )}
 
