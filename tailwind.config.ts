@@ -74,6 +74,7 @@ export default {
       },
       backgroundImage: {
         'menu-gradient': 'linear-gradient(-45deg, hsl(var(--background)), hsl(var(--primary)/0.3), hsl(var(--accent)/0.3), hsl(var(--background)))',
+        'menu-card-gradient': 'linear-gradient(-75deg, hsl(var(--background)) 20%, hsl(var(--primary)/0.4), hsl(var(--accent)/0.4), hsl(var(--background)) 80%)',
       },
       keyframes: {
         'accordion-down': {
@@ -121,6 +122,11 @@ export default {
           '50%': { backgroundPosition: '100% 50%' },
           '100%': { backgroundPosition: '0% 50%' },
         },
+        'menu-card-gradient': {
+          '0%': { backgroundPosition: '0% 50%' },
+          '50%': { backgroundPosition: '100% 50%' },
+          '100%': { backgroundPosition: '0% 50%' },
+        },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
@@ -132,6 +138,7 @@ export default {
         'pulse-border-rare': 'pulse-border-rare 2.5s infinite ease-in-out',
         'pulse-border-founders': 'pulse-border-founders 2.5s infinite ease-in-out',
         'menu-gradient': 'menu-gradient 8s ease',
+        'menu-card-gradient': 'menu-card-gradient 12s ease infinite',
       },
     },
   },

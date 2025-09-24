@@ -17,17 +17,14 @@ import { ScrollArea } from '../ui/scroll-area';
 
 const SUPER_ADMINS = ['support@vndrmusic.com'];
 
-const MenuCard = ({ href, title, description, icon, imageUrl, className }: { href: string; title: string; description: string; icon: React.ReactNode; imageUrl: string; className?: string }) => (
+const MenuCard = ({ href, title, description, icon, className }: { href: string; title: string; description: string; icon: React.ReactNode; className?: string }) => (
      <SheetClose asChild>
-        <Link href={href} className={cn("group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-36", className)}>
-            <Image 
-                src={imageUrl} 
-                alt={title} 
-                fill 
-                className="object-cover transition-transform duration-300 group-hover:scale-105" 
-                data-ai-hint="menu background"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent" />
+        <Link href={href} className={cn(
+            "group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-36",
+            "bg-menu-card-gradient bg-[length:300%_300%] animate-menu-card-gradient", // Animated gradient background
+            className
+        )}>
+            <div className="absolute inset-0 bg-black/60 group-hover:bg-black/70 transition-colors" />
             <div className="relative flex flex-col justify-end h-full p-4 text-white">
                 <div className="mb-2 text-primary group-hover:text-accent transition-colors duration-300">{icon}</div>
                 <h4 className="font-headline text-lg font-semibold">{title}</h4>
@@ -37,31 +34,32 @@ const MenuCard = ({ href, title, description, icon, imageUrl, className }: { hre
     </SheetClose>
 );
 
+
 const gameplayNavItems = [
-  { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-forge.png', className: 'md:col-span-2' },
-  { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-hangar.png' },
-  { href: '/my-pilots', title: 'Pilot Roster', description: 'View your recruited pilots.', icon: <UserIcon size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-pilots.png' },
-  { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-battle.png' },
-  { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-market.png' },
-  { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-championship.png', className: 'md:col-span-2' },
+  { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={24} />, className: 'md:col-span-2' },
+  { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={24} /> },
+  { href: '/my-pilots', title: 'Pilot Roster', description: 'View your recruited pilots.', icon: <UserIcon size={24} /> },
+  { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={24} /> },
+  { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={24} /> },
+  { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, className: 'md:col-span-2' },
 ];
 
 const universeNavItems = [
-  { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-legacy.png', className: 'md:col-span-2' },
-  { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-howitworks.png' },
-  { href: '/roadmap', title: 'Roadmap', description: 'See our future plans.', icon: <Map size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-roadmap.png' },
+  { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={24} />, className: 'md:col-span-2' },
+  { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} /> },
+  { href: '/roadmap', title: 'Roadmap', description: 'See our future plans.', icon: <Map size={24} /> },
 ];
 
 const userNavItems = [
-  { href: '/profile', title: 'Profile & Data', description: 'Manage your account.', icon: <UserIcon size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-profile.png' },
-  { href: '/faq', title: 'FAQ', description: 'Find answers.', icon: <HelpCircle size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-faq.png' },
-  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-vision.png' },
+  { href: '/profile', title: 'Profile & Data', description: 'Manage your account.', icon: <UserIcon size={24} /> },
+  { href: '/faq', title: 'FAQ', description: 'Find answers.', icon: <HelpCircle size={24} /> },
+  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} /> },
 ];
 
 const adminNavItems = [
-  { href: '/super-admin', title: 'Super Admin', description: 'Manage users and platform.', icon: <ShieldCheck size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-admin.png' },
-  { href: '/theme-studio', title: 'Theme Studio', description: 'Customize app visuals.', icon: <Wand2 size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-theme.png' },
-  { href: '/test-generating', title: 'AI Testbed', description: 'Test generation functions.', icon: <FlaskConical size={24} />, imageUrl: 'https://storage.googleapis.com/vsd-public-bucket/menu-testbed.png' },
+  { href: '/super-admin', title: 'Super Admin', description: 'Manage users and platform.', icon: <ShieldCheck size={24} /> },
+  { href: '/theme-studio', title: 'Theme Studio', description: 'Customize app visuals.', icon: <Wand2 size={24} /> },
+  { href: '/test-generating', title: 'AI Testbed', description: 'Test generation functions.', icon: <FlaskConical size={24} /> },
 ];
 
 
@@ -123,29 +121,31 @@ export default function Header() {
                       <Button variant="ghost" size="icon"><Menu className="h-6 w-6" /></Button>
                    </SheetClose>
                 </SheetHeader>
-                 {user && (
-                    <div className="p-4 border-b border-white/10 flex-shrink-0">
-                        <div className="flex items-center justify-between p-2 rounded-md bg-black/30 border border-border/50">
-                            <div className="flex items-center space-x-2">
-                                <Image 
-                                    src="https://indiemedia.llc/vsdlogo.jpg" 
-                                    alt="VSD Lite" 
-                                    width={24} 
-                                    height={24} 
-                                    className="rounded-full"
-                                    data-ai-hint="token currency"
-                                />
-                                <span className="text-md font-semibold text-foreground">{vsdLiteBalance.toLocaleString()} VSD Lite</span>
-                            </div>
-                            <Button variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10" onClick={() => setIsPurchaseModalOpen(true)}>
-                              Get More
-                            </Button>
-                        </div>
-                    </div>
-                  )}
                 <ScrollArea className="flex-grow">
                   <div className="flex flex-col items-center justify-center p-4 md:p-6 min-h-full">
                       <div className="w-full max-w-4xl mx-auto space-y-8">
+                         {user && (
+                            <div className="mb-8">
+                                <div className="flex items-center justify-between p-3 rounded-md bg-black/30 border border-border/50 max-w-sm mx-auto">
+                                    <div className="flex items-center space-x-3">
+                                        <Image 
+                                            src="https://indiemedia.llc/vsdlogo.jpg" 
+                                            alt="VSD Lite" 
+                                            width={28} 
+                                            height={28} 
+                                            className="rounded-full"
+                                            data-ai-hint="token currency"
+                                        />
+                                        <span className="text-lg font-semibold text-foreground">{vsdLiteBalance.toLocaleString()} VSD Lite</span>
+                                    </div>
+                                    <SheetClose asChild>
+                                      <Button variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10" onClick={() => setIsPurchaseModalOpen(true)}>
+                                        Get More
+                                      </Button>
+                                    </SheetClose>
+                                </div>
+                            </div>
+                          )}
                         <div>
                             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">Gameplay</h3>
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
