@@ -20,10 +20,9 @@ const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com'];
 const MenuCard = ({ href, title, description, icon, className, imageUrl }: { href: string; title: string; description: string; icon: React.ReactNode; className?: string; imageUrl?: string }) => (
     <SheetClose asChild>
         <Link href={href} className={cn(
-            "group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-36",
+            "group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-36 bg-metallic-silver",
             className
         )}>
-             {/* Solid color background */}
              <div className="absolute inset-0 z-0 bg-black/50" />
              {imageUrl && (
                 <Image
@@ -57,7 +56,6 @@ const gameplayNavItems = [
 const universeNavItems = [
   { href: '/web-series', title: 'Web Series', description: 'Coming Soon.', icon: <Theater size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-webseries.png' },
   { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, className: 'md:col-span-2', imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-how.png' },
-  { href: '/legacy', title: 'The Legacy', description: 'Discover the lore.', icon: <Award size={24} />, imageUrl: 'https://vsd-public-bucket.storage.googleapis.com/menu-legacy.png' },
 ];
 
 const userNavItems = [
@@ -128,7 +126,7 @@ export default function Header() {
                       <Button variant="ghost" size="icon"><Menu className="h-6 w-6" /></Button>
                    </SheetClose>
                 </SheetHeader>
-                <ScrollArea className="flex-grow bg-gradient-to-br from-primary/20 via-background to-accent/20">
+                <ScrollArea className="flex-grow bg-gradient-to-br from-primary to-accent">
                   <div className="flex flex-col items-center justify-center p-4 md:p-6 min-h-full">
                       <div className="w-full max-w-4xl mx-auto space-y-8">
                          {user && (
