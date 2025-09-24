@@ -3,38 +3,7 @@ import type { Mecha, LeaderboardEntry, Pilot, BattleRecord, MarketplaceListing }
 import { formatISO } from 'date-fns';
 import { serverTimestamp } from 'firebase/firestore';
 
-const generateMockBattleRecords = (mechaId: string, mechaName: string): BattleRecord[] => {
-  const opponents = [
-    { name: 'ShadowFang', class: 'Infiltrator', image: 'https://placehold.co/80x100/3730A3/E0E7FF?text=SF' }, // This one isn't directly displayed, so keeping for now
-    { name: 'Goliath MKII', class: 'Juggernaut', image: 'https://placehold.co/80x100/7C2D12/FECACA?text=GM' },
-    { name: 'Thunderbolt', class: 'Sniper', image: 'https://placehold.co/80x100/065F46/D1FAE5?text=TB' },
-  ];
-  const results: BattleRecord['result'][] = ['Victory', 'Defeat', 'Draw'];
-  const records: BattleRecord[] = [];
-
-  for (let i = 0; i < 2 + Math.floor(Math.random() * 3); i++) { // 2 to 4 records
-    const opponent = opponents[Math.floor(Math.random() * opponents.length)];
-    records.push({
-      id: `br-${mechaId}-${crypto.randomUUID()}`,
-      opponentName: opponent.name,
-      opponentMechaClass: opponent.class,
-      opponentImageUrl: opponent.image, 
-      result: results[Math.floor(Math.random() * results.length)],
-      date: formatISO(new Date(Date.now() - Math.floor(Math.random() * 30) * 24 * 60 * 60 * 1000)), 
-      mechaId: mechaId,
-      mechaName: mechaName,
-      details: `Engaged in fierce simulated combat.`
-    });
-  }
-  return records.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-};
-
-
-export const mockPilots: Pilot[] = [];
-
-export const initialMockMechas: Mecha[] = [];
-
-export const mockLeaderboardData: LeaderboardEntry[] = [];
+// This file is now primarily for the static Sentinel data. All other mock data has been removed.
 
 export const mockSentinels: Mecha[] = [
   {
@@ -83,63 +52,3 @@ export const mockSentinels: Mecha[] = [
     minted: true,
   }
 ];
-
-export const mockMarketplaceListings: MarketplaceListing[] = [
-  {
-    listingId: 'listing-mock-001',
-    mechaId: 'mecha-mock-001',
-    sellerUid: 'platform-owned',
-    sellerWallet: '0xPlatformWalletAddress',
-    price: 135,
-    listedAt: serverTimestamp(),
-    status: 'active',
-    mechaName: 'Ronin Vindicator',
-    mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/striker.png',
-    mechaRarity: 'Epic',
-    mechaCoreClass: 'Aetherblade',
-    minted: true,
-  },
-  {
-    listingId: 'listing-mock-002',
-    mechaId: 'mecha-mock-002',
-    sellerUid: 'platform-owned',
-    sellerWallet: '0xPlatformWalletAddress',
-    price: 85,
-    listedAt: serverTimestamp(),
-    status: 'active',
-    mechaName: 'Scrapheap Grunt',
-    mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/oracle.png',
-    mechaRarity: 'Common',
-    mechaCoreClass: 'Versatile Frame',
-    minted: false,
-  },
-  {
-    listingId: 'listing-mock-003',
-    mechaId: 'mecha-mock-003',
-    sellerUid: 'platform-owned',
-    sellerWallet: '0xPlatformWalletAddress',
-    price: 220,
-    listedAt: serverTimestamp(),
-    status: 'active',
-    mechaName: 'Aegis Guardian',
-    mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/warden.png',
-    mechaRarity: 'Legendary',
-    mechaCoreClass: 'Juggernaut',
-    minted: true,
-  },
-  {
-    listingId: 'listing-mock-004',
-    mechaId: 'mecha-mock-004',
-    sellerUid: 'platform-owned',
-    sellerWallet: '0xPlatformWalletAddress',
-    price: 95,
-    listedAt: serverTimestamp(),
-    status: 'active',
-    mechaName: 'Hornet Interceptor',
-    mechaImageUrl: 'https://storage.googleapis.com/vsd-public-bucket/striker.png',
-    mechaRarity: 'Rare',
-    mechaCoreClass: 'Scout',
-    minted: true,
-  },
-];
-    

@@ -17,7 +17,6 @@ import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestor
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { purchaseMecha } from '@/lib/marketplace-actions';
-import { mockMarketplaceListings } from '@/lib/mockData';
 import Image from 'next/image';
 import { Input } from '@/components/ui/input';
 import { Balances } from '@/components/exchange/Balances';
@@ -52,10 +51,10 @@ export default function OrderPage() {
     });
   }, []);
 
-  // Listen for real-time marketplace updates and merge with mock data
+  // Listen for real-time marketplace updates
   useEffect(() => {
     if (!db) {
-        setOrderBook(mockMarketplaceListings); // Fallback to mock data if db is not available
+        setOrderBook([]);
         return;
     };
 
@@ -70,10 +69,8 @@ export default function OrderPage() {
         ...doc.data()
       } as MarketplaceListing));
       
-      const combinedListings = [...firestoreListings, ...mockMarketplaceListings];
-
       // Sort by price on the client side
-      const sortedListings = combinedListings.sort((a, b) => a.price - b.price);
+      const sortedListings = firestoreListings.sort((a, b) => a.price - b.price);
       setOrderBook(sortedListings);
 
       // Update asset pair info based on listings
@@ -89,7 +86,7 @@ export default function OrderPage() {
     }, (error) => {
       console.error("Error fetching marketplace listings: ", error);
       toast({ variant: 'destructive', title: "Error", description: "Could not load marketplace listings." });
-      setOrderBook(mockMarketplaceListings); // Fallback to mock data on error
+      setOrderBook([]);
     });
 
     return () => unsubscribe();
@@ -122,15 +119,6 @@ export default function OrderPage() {
     if (!user || !selectedListing) {
       toast({ variant: 'destructive', title: "Error", description: "You must be signed in to purchase a Mecha." });
       return;
-    }
-    
-    // Handle platform-owned mecha purchase simulation
-    if (selectedListing.sellerUid === 'platform-owned') {
-        toast({ title: "Purchase Simulated", description: `You 'bought' the platform-owned Mecha ${selectedListing.mechaName}. In a real scenario, this would create a new Mecha in your collection.`});
-        setSelectedListing(null);
-        // Here you might deduct VSD and create a new Mecha for the user.
-        // For now, it's just a simulation.
-        return;
     }
 
     if (vsdLiteBalance < selectedListing.price) {
