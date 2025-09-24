@@ -141,6 +141,7 @@ export interface Mecha {
   userId?: string | null;
   marketValue: number;
   voiceLines?: CustomVoiceLinesOutput;
+  status?: 'active' | 'suspended';
 }
 
 export interface MechaMetadata {
@@ -371,3 +372,4 @@ export interface ThemeSettings {
   backgroundVideoUrl: string;
   chatbotVideoUrl: string;
 }
+

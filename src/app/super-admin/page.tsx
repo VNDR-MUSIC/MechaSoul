@@ -2,16 +2,16 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
-import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart, BadgePercent, Ban, CheckCircle, Trash, Play, Pause, ShoppingCart } from 'lucide-react';
+import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart, BadgePercent, Ban, CheckCircle, Trash, Play, Pause, ShoppingCart, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
-import { getAdminDashboardData, addVsdLiteToUser, toggleUserAccountStatus, type RevenueStats, toggleMarketplaceListingStatus, deleteMarketplaceListing } from './actions';
+import { getAdminDashboardData, addVsdLiteToUser, toggleUserAccountStatus, type RevenueStats, toggleMarketplaceListingStatus, deleteMarketplaceListing, toggleMechaStatus, deleteMecha } from './actions';
 import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus } from '@/lib/types';
 import Image from 'next/image';
 import { MechaCard } from '@/components/game/MechaCard';
@@ -49,7 +49,7 @@ export default function SuperAdminPage() {
   
   const [dashboardData, setDashboardData] = useState<{
     users: UserProfileData[];
-    recentMechas: Mecha[];
+    allMechas: Mecha[];
     recentPilots: Pilot[];
     admins: string[];
     revenueStats: RevenueStats;
@@ -60,10 +60,25 @@ export default function SuperAdminPage() {
   const [vsdAmount, setVsdAmount] = useState<number>(100);
   const [targetUserId, setTargetUserId] = useState<string | null>(null);
   const [targetListingId, setTargetListingId] = useState<string | null>(null);
+  const [targetMechaId, setTargetMechaId] = useState<string | null>(null);
   const [isSubmittingVsd, setIsSubmittingVsd] = useState(false);
   const [isTogglingStatus, setIsTogglingStatus] = useState(false);
   const [isTogglingListing, setIsTogglingListing] = useState(false);
   const [isDeletingListing, setIsDeletingListing] = useState(false);
+  const [isTogglingMecha, setIsTogglingMecha] = useState(false);
+  const [isDeletingMecha, setIsDeletingMecha] = useState(false);
+
+  const [mechaSearch, setMechaSearch] = useState('');
+
+  const filteredMechas = useMemo(() => {
+    if (!dashboardData) return [];
+    if (!mechaSearch) return dashboardData.allMechas;
+    return dashboardData.allMechas.filter(m => 
+        m.name.toLowerCase().includes(mechaSearch.toLowerCase()) ||
+        m.id.toLowerCase().includes(mechaSearch.toLowerCase()) ||
+        m.userId?.toLowerCase().includes(mechaSearch.toLowerCase())
+    );
+  }, [dashboardData, mechaSearch]);
 
 
   const getIdToken = async (): Promise<string> => {
@@ -192,6 +207,47 @@ export default function SuperAdminPage() {
           setTargetListingId(null);
       }
   };
+
+  const handleToggleMecha = async (mecha: Mecha) => {
+    setTargetMechaId(mecha.id);
+    setIsTogglingMecha(true);
+    try {
+        const idToken = await getIdToken();
+        const result = await toggleMechaStatus(idToken, mecha.id, mecha.status);
+        if (result.success) {
+            toast({ title: 'Mecha Status Updated', description: `Status for ${mecha.name} has been updated.` });
+            fetchDashboardData();
+        } else {
+            throw new Error(result.message || 'Failed to update Mecha status.');
+        }
+    } catch(err: any) {
+        toast({ variant: 'destructive', title: 'Error', description: err.message });
+    } finally {
+        setIsTogglingMecha(false);
+        setTargetMechaId(null);
+    }
+  };
+
+  const handleDeleteMecha = async (mecha: Mecha) => {
+    setTargetMechaId(mecha.id);
+    setIsDeletingMecha(true);
+    try {
+        const idToken = await getIdToken();
+        const result = await deleteMecha(idToken, mecha.id);
+        if (result.success) {
+            toast({ title: 'Mecha Deleted', description: `${mecha.name} has been permanently deleted.` });
+            fetchDashboardData();
+        } else {
+            throw new Error(result.message || 'Failed to delete Mecha.');
+        }
+    } catch(err: any) {
+        toast({ variant: 'destructive', title: 'Error', description: err.message });
+    } finally {
+        setIsDeletingMecha(false);
+        setTargetMechaId(null);
+    }
+  };
+
 
 
   if (isLoading) {
@@ -440,6 +496,82 @@ export default function SuperAdminPage() {
                 </Table>
             </CardContent>
           </Card>
+
+           <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2"><Bot /> Mecha Management</CardTitle>
+                  <CardDescription>View and manage all Mechas in the game.</CardDescription>
+                </div>
+                <div className="relative w-full max-w-xs">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
+                    <Input placeholder="Search by name, ID, or owner..." value={mechaSearch} onChange={e => setMechaSearch(e.target.value)} className="w-full pl-10" />
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+                 <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Name</TableHead>
+                            <TableHead>Owner UID</TableHead>
+                            <TableHead>Rarity</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {filteredMechas.map(mecha => (
+                            <TableRow key={mecha.id}>
+                                <TableCell className="font-medium">{mecha.name}</TableCell>
+                                <TableCell className="text-xs font-mono text-muted-foreground">{mecha.userId || 'N/A'}</TableCell>
+                                <TableCell><Badge variant="outline">{mecha.rarity}</Badge></TableCell>
+                                <TableCell>
+                                    <Badge variant={mecha.status === 'active' || !mecha.status ? 'default' : 'outline'} className={cn(mecha.status === 'suspended' && 'text-yellow-400 border-yellow-500/50')}>
+                                        {mecha.status || 'active'}
+                                    </Badge>
+                                </TableCell>
+                                <TableCell className="text-right">
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleToggleMecha(mecha)} disabled={isTogglingMecha && targetMechaId === mecha.id}>
+                                                {isTogglingMecha && targetMechaId === mecha.id ? <Loader2 className="h-4 w-4 animate-spin"/> : (mecha.status === 'active' || !mecha.status) ? <Pause className="h-4 w-4 text-yellow-400" /> : <Play className="h-4 w-4 text-green-400" />}
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent><p>{(mecha.status === 'active' || !mecha.status) ? 'Suspend Mecha' : 'Reactivate Mecha'}</p></TooltipContent>
+                                    </Tooltip>
+                                    <AlertDialog>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <AlertDialogTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8" disabled={isDeletingMecha && targetMechaId === mecha.id}>
+                                                        {isDeletingMecha && targetMechaId === mecha.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <Trash className="h-4 w-4 text-destructive" />}
+                                                    </Button>
+                                                </AlertDialogTrigger>
+                                            </TooltipTrigger>
+                                            <TooltipContent><p>Delete Mecha</p></TooltipContent>
+                                        </Tooltip>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>Are you sure you want to delete this Mecha?</AlertDialogTitle>
+                                                <AlertDialogDescription>
+                                                    This will permanently delete "{mecha.name}" (ID: {mecha.id}) from the database, including any marketplace listings. This action cannot be undone.
+                                                </AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                <AlertDialogAction onClick={() => handleDeleteMecha(mecha)} className="bg-destructive hover:bg-destructive/90">Confirm Deletion</AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </CardContent>
+          </Card>
         </div>
         <div className="lg:col-span-1 space-y-8">
             <Card>
@@ -496,3 +628,4 @@ export default function SuperAdminPage() {
     </TooltipProvider>
   );
 }
+

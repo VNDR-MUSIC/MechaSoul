@@ -53,7 +53,7 @@ export interface RevenueStats {
 
 export async function getAdminDashboardData(idToken: string): Promise<{
   users: UserProfileData[];
-  recentMechas: Mecha[];
+  allMechas: Mecha[];
   recentPilots: Pilot[];
   admins: string[];
   revenueStats: RevenueStats;
@@ -98,9 +98,9 @@ export async function getAdminDashboardData(idToken: string): Promise<{
       } as UserProfileData;
   });
   
-  // Fetch recent mechas
-  const mechasSnapshot = await adminDb.collection(MECHA_COLLECTION_NAME).orderBy('createdAt', 'desc').limit(5).get();
-  const recentMechas = mechasSnapshot.docs.map(doc => {
+  // Fetch all mechas
+  const mechasSnapshot = await adminDb.collection(MECHA_COLLECTION_NAME).orderBy('createdAt', 'desc').get();
+  const allMechas = mechasSnapshot.docs.map(doc => {
     const data = doc.data();
     return { 
         id: doc.id, 
@@ -161,7 +161,7 @@ export async function getAdminDashboardData(idToken: string): Promise<{
 
   return {
     users,
-    recentMechas,
+    allMechas,
     recentPilots,
     admins: SUPER_ADMINS,
     revenueStats,
@@ -262,7 +262,7 @@ export async function deleteMarketplaceListing(
     if (!listingId) return { success: false, message: 'Invalid listing ID.' };
 
     const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(listingId);
-    const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(listingId);
+    const mechaRef = adminDb.collection(MECHA_COLLECTION_NAME).doc(listingId);
 
     try {
         const batch = adminDb.batch();
@@ -278,3 +278,44 @@ export async function deleteMarketplaceListing(
         return { success: false, message: (error as Error).message };
     }
 }
+
+
+export async function toggleMechaStatus(idToken: string, mechaId: string, currentStatus: Mecha['status']): Promise<{ success: boolean; message?: string }> {
+    await verifySuperAdmin(idToken);
+    if (!adminDb) throw new Error('Server not initialized.');
+    if (!mechaId) return { success: false, message: 'Invalid Mecha ID.' };
+
+    const newStatus = (currentStatus === 'active' || !currentStatus) ? 'suspended' : 'active';
+    const mechaRef = adminDb.collection(MECHA_COLLECTION_NAME).doc(mechaId);
+
+    try {
+        await mechaRef.update({ status: newStatus });
+        return { success: true };
+    } catch (error) {
+        console.error(`Error toggling Mecha ${mechaId} status to ${newStatus}:`, error);
+        return { success: false, message: (error as Error).message };
+    }
+}
+
+export async function deleteMecha(idToken: string, mechaId: string): Promise<{ success: boolean; message?: string }> {
+    await verifySuperAdmin(idToken);
+    if (!adminDb) throw new Error('Server not initialized.');
+    if (!mechaId) return { success: false, message: 'Invalid Mecha ID.' };
+
+    const mechaRef = adminDb.collection(MECHA_COLLECTION_NAME).doc(mechaId);
+    const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(mechaId);
+
+    try {
+        const batch = adminDb.batch();
+        batch.delete(mechaRef);
+        // Also delete any existing marketplace listing for this mecha
+        batch.delete(listingRef);
+
+        await batch.commit();
+        return { success: true };
+    } catch (error) {
+        console.error(`Error deleting Mecha ${mechaId}:`, error);
+        return { success: false, message: (error as Error).message };
+    }
+}
+
