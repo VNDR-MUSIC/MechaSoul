@@ -120,7 +120,7 @@ export default function Header() {
               </SheetTrigger>
               <SheetContent side="right" className={cn(
                 "w-full h-full p-0 flex flex-col",
-                "bg-menu-gradient bg-[length:200%_200%] animate-menu-gradient"
+                "bg-menu-gradient"
               )}>
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
                   <SheetTitle>
