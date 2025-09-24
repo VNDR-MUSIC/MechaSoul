@@ -53,7 +53,7 @@ export default function SuperAdminPage() {
     recentPilots: Pilot[];
     admins: string[];
     revenueStats: RevenueStats;
-    recentRevenueEvents: RevenueEvent[];
+    allRevenueEvents: RevenueEvent[];
     marketplaceListings: MarketplaceListing[];
   } | null>(null);
 
@@ -631,40 +631,42 @@ export default function SuperAdminPage() {
                 </CardContent>
             </Card>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Recent Revenue Events</CardTitle>
-                    <CardDescription>Last 10 VSD spend events.</CardDescription>
-                </CardHeader>
-                 <CardContent>
+            <Accordion type="single" collapsible className="w-full">
+              <AccordionItem value="revenue-events">
+                <AccordionTrigger className="text-base font-semibold hover:no-underline">Global Revenue Log</AccordionTrigger>
+                <AccordionContent>
                     <Table>
                         <TableHeader>
                             <TableRow>
+                                <TableHead>User</TableHead>
                                 <TableHead>Type</TableHead>
                                 <TableHead>Amount</TableHead>
                                 <TableHead>Date</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {dashboardData?.recentRevenueEvents.map(event => (
-                                <TableRow key={event.id}>
-                                    <TableCell className="text-xs font-mono">{event.eventType}</TableCell>
-                                    <TableCell className="text-xs">{event.amount}</TableCell>
-                                    <TableCell className="text-xs text-muted-foreground">
+                            {dashboardData?.allRevenueEvents.map(event => (
+                                <TableRow key={event.id} className="text-xs">
+                                    <TableCell>
+                                        <div className="font-medium truncate" title={event.userDisplayName}>{event.userDisplayName}</div>
+                                        <div className="text-muted-foreground truncate" title={event.userEmail}>{event.userEmail}</div>
+                                    </TableCell>
+                                    <TableCell className="font-mono">{event.eventType}</TableCell>
+                                    <TableCell>{event.amount}</TableCell>
+                                    <TableCell className="text-muted-foreground">
                                         {event.createdAt ? formatDistanceToNow(parseISO(event.createdAt as string), { addSuffix: true }) : 'N/A'}
                                     </TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>
                     </Table>
-                </CardContent>
-            </Card>
-
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
         </div>
       </div>
     </div>
     </TooltipProvider>
   );
 }
-
 

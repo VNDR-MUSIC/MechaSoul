@@ -36,6 +36,8 @@ export interface RevenueEvent {
     amount: number;
     details: string;
     createdAt: Timestamp | FieldValue | string;
+    userDisplayName?: string;
+    userEmail?: string;
 }
 
 export const PilotVoiceLinesOutputSchema = z.object({

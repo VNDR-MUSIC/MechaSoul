@@ -57,7 +57,7 @@ export async function getAdminDashboardData(idToken: string): Promise<{
   recentPilots: Pilot[];
   admins: string[];
   revenueStats: RevenueStats;
-  recentRevenueEvents: RevenueEvent[];
+  allRevenueEvents: RevenueEvent[]; // Changed from recentRevenueEvents
   marketplaceListings: MarketplaceListing[];
 }> {
   await verifySuperAdmin(idToken);
@@ -65,37 +65,41 @@ export async function getAdminDashboardData(idToken: string): Promise<{
     throw new Error('Firestore admin is not initialized.');
   }
 
-  // Fetch all users
+  // Fetch all users and create a map for easy lookup
   const usersSnapshot = await adminDb.collection(USER_PROFILES_COLLECTION).orderBy('createdAt', 'desc').get();
-  
+  const userMap = new Map<string, UserProfileData>();
+  const users = usersSnapshot.docs.map(doc => {
+      const data = doc.data() as UserProfileData;
+      const profile = {
+          ...data,
+          createdAt: toDate(data.createdAt),
+          updatedAt: toDate(data.updatedAt),
+          revenueEvents: [] // Initialize empty events array
+      } as UserProfileData;
+      userMap.set(data.uid, profile);
+      return profile;
+  });
+
   // Fetch all revenue events
   const revenueEventsSnapshot = await adminDb.collection(REVENUE_EVENTS_COLLECTION).orderBy('createdAt', 'desc').get();
   const allRevenueEvents = revenueEventsSnapshot.docs.map(doc => {
       const data = doc.data();
+      const userProfile = userMap.get(data.userId);
       return {
           ...data,
+          id: doc.id,
           createdAt: toDate(data.createdAt),
+          userDisplayName: userProfile?.displayName || 'Unknown User',
+          userEmail: userProfile?.email || 'N/A'
       } as RevenueEvent;
   });
 
-  // Group revenue events by userId
-  const revenueEventsByUser: { [key: string]: RevenueEvent[] } = {};
-  for (const event of allRevenueEvents) {
-    if (!revenueEventsByUser[event.userId]) {
-      revenueEventsByUser[event.userId] = [];
-    }
-    revenueEventsByUser[event.userId].push(event);
-  }
-
-  // Map users and attach their events
-  const users = usersSnapshot.docs.map(doc => {
-      const data = doc.data() as UserProfileData;
-      return {
-          ...data,
-          createdAt: toDate(data.createdAt),
-          updatedAt: toDate(data.updatedAt),
-          revenueEvents: revenueEventsByUser[data.uid] || [] // Attach user's events or empty array
-      } as UserProfileData;
+  // Populate user-specific revenue events
+  allRevenueEvents.forEach(event => {
+      const user = userMap.get(event.userId);
+      if (user && user.revenueEvents) {
+          user.revenueEvents.push(event);
+      }
   });
   
   // Fetch all mechas
@@ -165,7 +169,7 @@ export async function getAdminDashboardData(idToken: string): Promise<{
     recentPilots,
     admins: SUPER_ADMINS,
     revenueStats,
-    recentRevenueEvents: allRevenueEvents.slice(0, 10), // Return last 10 global events
+    allRevenueEvents,
     marketplaceListings,
   };
 }
@@ -318,5 +322,6 @@ export async function deleteMecha(idToken: string, mechaId: string): Promise<{ s
         return { success: false, message: (error as Error).message };
     }
 }
+
 
 
