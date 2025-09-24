@@ -171,9 +171,11 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
                 <span className="truncate text-muted-foreground font-mono mr-2" title={mecha.contractAddress}>
                   {mecha.contractAddress}
                 </span>
-                <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => copyToClipboard(mecha.contractAddress!, "Contract Address")}>
-                  <LinkIcon size={12} />
-                </Button>
+                 <Tooltip><TooltipTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => copyToClipboard(mecha.contractAddress!, "Contract Address")}>
+                        <LinkIcon size={12} />
+                    </Button>
+                </TooltipTrigger><TooltipContent><p>Copy Address</p></TooltipContent></Tooltip>
               </div>
             </div>
           )}
@@ -184,9 +186,11 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
                 <span className="truncate text-muted-foreground font-mono mr-2" title={mecha.tokenId}>
                   {mecha.tokenId}
                 </span>
+                 <Tooltip><TooltipTrigger asChild>
                  <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => copyToClipboard(mecha.tokenId!, "Token ID")}>
                   <LinkIcon size={12} />
                 </Button>
+                </TooltipTrigger><TooltipContent><p>Copy Token ID</p></TooltipContent></Tooltip>
               </div>
             </div>
           )}
@@ -197,9 +201,11 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
                 <span className="truncate text-muted-foreground font-mono mr-2" title={mecha.tokenURI}>
                   {mecha.tokenURI}
                 </span>
+                 <Tooltip><TooltipTrigger asChild>
                  <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => copyToClipboard(mecha.tokenURI!, "Token URI")}>
                   <LinkIcon size={12} />
                 </Button>
+                </TooltipTrigger><TooltipContent><p>Copy Token URI</p></TooltipContent></Tooltip>
               </div>
             </div>
           )}
@@ -210,9 +216,11 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
                 <span className="truncate text-muted-foreground font-mono mr-2" title={mecha.transactionHash}>
                   {mecha.transactionHash}
                 </span>
+                <Tooltip><TooltipTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => copyToClipboard(mecha.transactionHash!, "Transaction Hash")}>
                   <LinkIcon size={12} />
                 </Button>
+                </TooltipTrigger><TooltipContent><p>Copy Transaction Hash</p></TooltipContent></Tooltip>
               </div>
             </div>
           )}
@@ -225,7 +233,7 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
                 <TooltipTrigger asChild>
                   <AlertDialogTrigger asChild>
                     <Button
-                      className="w-full bg-gradient-to-r from-primary to-accent text-white hover:opacity-90 transition-opacity"
+                      className="w-full bg-gradient-to-r from-accent to-purple-600 text-white hover:opacity-90 shadow-lg"
                       disabled={isMinting || !canMint}
                     >
                       {isMinting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}

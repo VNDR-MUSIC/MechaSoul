@@ -256,14 +256,19 @@ export default function ProfilePage() {
                   <p className="text-muted-foreground">
                     Link your Polygon wallet (e.g., MetaMask) to enable NFT minting and other future blockchain interactions.
                   </p>
-                  <Button onClick={handleLinkWallet} disabled={isLinkingWallet} className="w-full sm:w-auto">
-                    {isLinkingWallet ? (
-                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    ) : (
-                      <Wallet className="mr-2 h-5 w-5" />
-                    )}
-                    Link Wallet with MetaMask
-                  </Button>
+                   <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button onClick={handleLinkWallet} disabled={isLinkingWallet} className="w-full sm:w-auto">
+                        {isLinkingWallet ? (
+                          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                        ) : (
+                          <Wallet className="mr-2 h-5 w-5" />
+                        )}
+                        Link Wallet with MetaMask
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent><p>Connect your Web3 wallet to your game account.</p></TooltipContent>
+                  </Tooltip>
                 </>
               )}
             </CardContent>
@@ -305,10 +310,15 @@ export default function ProfilePage() {
                     </TooltipTrigger>
                     {totalItems === 0 && <TooltipContent><p>You must have at least one Mecha or Pilot to export.</p></TooltipContent>}
                  </Tooltip>
-                <Button onClick={() => setIsScannerOpen(true)} disabled={!user} variant="outline" className="flex-1">
-                    <UploadCloud className="mr-2 h-5 w-5"/>
-                    Import Hangar from QR
-                </Button>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                    <Button onClick={() => setIsScannerOpen(true)} disabled={!user} variant="outline" className="flex-1">
+                        <UploadCloud className="mr-2 h-5 w-5"/>
+                        Import Hangar from QR
+                    </Button>
+                    </TooltipTrigger>
+                    <TooltipContent><p>Scan another player's Hangar QR code to simulate importing their data.</p></TooltipContent>
+                </Tooltip>
               </div>
 
 

@@ -86,7 +86,7 @@ export default function Header() {
         <div className="container flex h-16 max-w-screen-2xl items-center justify-between">
           <Link href="/" className="flex items-center space-x-2">
             <MechaSoulLogo className="h-8 w-auto text-primary" />
-            <span className="font-headline text-xl font-bold text-foreground hidden sm:inline-block">MechaSoul Forge</span>
+            <span className="font-headline text-xl font-bold text-glow-white text-foreground hidden sm:inline-block">MechaSoul Forge</span>
           </Link>
 
           <div className="flex items-center space-x-3">
@@ -125,7 +125,7 @@ export default function Header() {
                   <SheetTitle>
                      <Link href="/" className="flex items-center space-x-2">
                         <MechaSoulLogo className="h-8 w-auto text-primary" />
-                        <span className="font-headline text-xl font-bold">MechaSoul Forge</span>
+                        <span className="font-headline text-xl font-bold text-glow-white">MechaSoul Forge</span>
                     </Link>
                   </SheetTitle>
                    <SheetClose asChild>
@@ -158,19 +158,19 @@ export default function Header() {
                             </div>
                           )}
                         <div>
-                            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">Gameplay</h3>
+                            <h3 className="text-lg font-bold text-glow-white uppercase tracking-wider mb-4 px-1">Gameplay</h3>
                             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                                 {gameplayNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
                         </div>
                         <div>
-                            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">Universe &amp; Lore</h3>
+                            <h3 className="text-lg font-bold text-glow-white uppercase tracking-wider mb-4 px-1">Universe &amp; Lore</h3>
                              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                                 {universeNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
                         </div>
                         <div>
-                            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">Account &amp; Info</h3>
+                            <h3 className="text-lg font-bold text-glow-white uppercase tracking-wider mb-4 px-1">Account &amp; Info</h3>
                              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                                 {userNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
@@ -178,7 +178,7 @@ export default function Header() {
                         
                         {isSuperAdmin && (
                              <div>
-                                <h3 className="text-sm font-semibold text-destructive/80 uppercase tracking-wider mb-3 px-1">Admin Area</h3>
+                                <h3 className="text-lg font-bold text-glow-white uppercase tracking-wider mb-4 px-1">Admin Area</h3>
                                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                                 {adminNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                                 </div>

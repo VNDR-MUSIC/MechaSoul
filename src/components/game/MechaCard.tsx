@@ -162,7 +162,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, className }: MechaC
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>Scrap Mecha</p>
+                <p>Scrap Mecha for 30% of its value.</p>
               </TooltipContent>
             </Tooltip>
           )}

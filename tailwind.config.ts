@@ -1,5 +1,6 @@
 
 import type {Config} from 'tailwindcss';
+import { fontFamily } from 'tailwindcss/defaultTheme';
 
 export default {
   darkMode: ['class'], // Keep this if you want to support toggling, otherwise globals.css makes dark default
@@ -76,6 +77,9 @@ export default {
         'menu-gradient': 'linear-gradient(-45deg, hsl(var(--background)), hsl(var(--primary)/0.3), hsl(var(--accent)/0.3), hsl(var(--background)))',
         'menu-card-gradient': 'linear-gradient(-75deg, hsl(var(--background)) 20%, hsl(var(--primary)/0.4), hsl(var(--accent)/0.4), hsl(var(--background)) 80%)',
       },
+      textShadow: {
+        'glow-white': '0 0 8px rgba(255, 255, 255, 0.7), 0 0 12px rgba(255, 255, 255, 0.5)',
+      },
       keyframes: {
         'accordion-down': {
           from: {
@@ -142,5 +146,15 @@ export default {
       },
     },
   },
-  plugins: [require('tailwindcss-animate')],
+  plugins: [
+    require('tailwindcss-animate'),
+    function ({ addUtilities }: { addUtilities: any }) {
+      const newUtilities = {
+        '.text-glow-white': {
+          textShadow: '0 0 10px rgba(255, 255, 255, 0.7), 0 0 20px rgba(255, 255, 255, 0.5)',
+        },
+      }
+      addUtilities(newUtilities, ['responsive', 'hover'])
+    },
+  ],
 } satisfies Config;

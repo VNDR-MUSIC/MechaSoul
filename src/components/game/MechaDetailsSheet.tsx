@@ -313,7 +313,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
               <Cpu size={18} /> {currentMecha.coreClass}
             </SheetDescription>
              <div className="text-sm text-accent font-semibold flex items-center gap-1 pt-1">
-                <Image src="https://indiemedia.llc/vsdlogo.jpg" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px" data-ai-hint="token currency"/> Market Value: {currentMecha.marketValue} VSD Lite
+                <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={16} height={16} className="inline-block h-4 w-4 relative -top-px" data-ai-hint="token currency"/> Market Value: {currentMecha.marketValue} VSD Lite
             </div>
           </SheetHeader>
 
@@ -403,20 +403,25 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                       const boostedValue = effectiveStats[statKey.toLowerCase() as keyof Mecha['stats']];
                       const isBoosted = hasBoost && baseValue !== boostedValue;
                       return (
-                        <div key={statKey} className="flex justify-between items-center text-sm">
-                          <span className="flex items-center text-muted-foreground">
-                            {statKey === 'Power' && <Zap size={16} className="mr-2 text-red-400" />}
-                            {statKey === 'Armor' && <Shield size={16} className="mr-2 text-blue-400" />}
-                            {statKey === 'Speed' && <BarChartBig size={16} className="mr-2 text-green-400" />}
-                            {statKey === 'SyncRate' && <HelpCircle size={16} className="mr-2 text-yellow-400" />}
-                            {statKey === 'Luck' && <Star size={16} className="mr-2 text-purple-400" />}
-                            {statKey}:
-                          </span>
-                          <span className="font-medium text-foreground">
-                            {boostedValue}
-                            {isBoosted && <span className="text-xs text-green-400 ml-1">(+{boostedValue - baseValue})</span>}
-                          </span>
-                        </div>
+                         <Tooltip key={statKey}>
+                          <TooltipTrigger asChild>
+                            <div className="flex justify-between items-center text-sm cursor-help">
+                              <span className="flex items-center text-muted-foreground">
+                                {statKey === 'Power' && <Zap size={16} className="mr-2 text-red-400" />}
+                                {statKey === 'Armor' && <Shield size={16} className="mr-2 text-blue-400" />}
+                                {statKey === 'Speed' && <BarChartBig size={16} className="mr-2 text-green-400" />}
+                                {statKey === 'SyncRate' && <HelpCircle size={16} className="mr-2 text-yellow-400" />}
+                                {statKey === 'Luck' && <Star size={16} className="mr-2 text-purple-400" />}
+                                {statKey}:
+                              </span>
+                              <span className="font-medium text-foreground">
+                                {boostedValue}
+                                {isBoosted && <span className="text-xs text-green-400 ml-1">(+{boostedValue - baseValue})</span>}
+                              </span>
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent><p>{statKey === 'SyncRate' ? 'Synchronization Rate with Pilot' : `Base ${statKey} Stat`}</p></TooltipContent>
+                        </Tooltip>
                       );
                     })}
                   </div>
@@ -439,7 +444,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                         </Alert>
                     ) : (
                         <div className="space-y-2">
-                             <Button onClick={() => setIsSellModalOpen(true)} className="w-full" variant="outline" disabled={!currentMecha.minted}>
+                             <Button onClick={() => setIsSellModalOpen(true)} className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:opacity-90 shadow-lg" disabled={!currentMecha.minted}>
                                 <DollarSign className="mr-2 h-4 w-4" /> Sell on Marketplace
                              </Button>
                              <AlertDialog>
