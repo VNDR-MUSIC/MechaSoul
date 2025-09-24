@@ -39,6 +39,9 @@ export async function listMechaForSale(
      if (mechaData.isListed) {
       return { success: false, error: 'This Mecha is already listed for sale.' };
     }
+    if (!mechaData.minted) {
+      return { success: false, error: 'Only minted Mechas can be listed on the marketplace.' };
+    }
 
     const listingData: MarketplaceListing = {
         listingId: listingRef.id,
@@ -163,7 +166,7 @@ export async function scrapMecha(
         await logRevenueEvent({
             userId: sellerUid,
             eventType: 'scrap_mecha',
-            // This is a "negative revenue" event from the system's perspective, but we log the positive gain for the user.
+            // This is a "negative revenue" from the system's perspective, but we log the positive gain for the user.
             amount: vsdGained,
             details: `Scrapped Mecha ID: ${mechaId}`,
         });
