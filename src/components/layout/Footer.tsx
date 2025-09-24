@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Wand2, ShieldCheck } from 'lucide-react'; // For Theme Studio and Admin link
 
+const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com']; 
+
 export default function Footer() {
   const [mechaCount, setMechaCount] = useState<number>(0);
   const [isClient, setIsClient] = useState(false);
@@ -55,9 +57,11 @@ export default function Footer() {
         });
         return;
     }
-    const amountToAdd = user.email === 'support@vndrmusic.com' ? 1400 : 100;
+    const amountToAdd = user.email && SUPER_ADMINS.includes(user.email) ? 1400 : 100;
     await addVsdLite(amountToAdd);
   };
+
+  const isSuperAdmin = user?.email && SUPER_ADMINS.includes(user.email);
 
   return (
     <footer className="border-t border-border/40 py-6 md:py-8">
@@ -85,7 +89,7 @@ export default function Footer() {
                 Roadmap
              </Link>.
             </p>
-             {user?.email === 'support@vndrmusic.com' && (
+             {isSuperAdmin && (
                 <div className="flex items-center justify-center md:justify-start gap-x-4 mt-2">
                     <Link href="/theme-studio" className="flex items-center gap-1 text-xs text-accent hover:text-primary transition-colors">
                         <Wand2 size={12} /> Theme Studio
@@ -109,9 +113,9 @@ export default function Footer() {
                 <Image 
                     src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" 
                     alt="VSD Network Logo" 
-                    width={24} 
-                    height={24} 
-                    className="rounded-full border border-primary/50"
+                    width={48} 
+                    height={48} 
+                    className="h-7 w-7 rounded-full border border-primary/50"
                     data-ai-hint="token currency"
                 />
                 VSD Network
@@ -129,9 +133,11 @@ export default function Footer() {
                         Tokenomics
                     </a>.
                 </p>
-                <Button variant="link" size="sm" className="p-1 h-auto text-xs text-muted-foreground hover:text-primary" onClick={handleCredClick}>
-                    .cred.
-                </Button>
+                {isSuperAdmin && (
+                    <Button variant="link" size="sm" className="p-1 h-auto text-xs text-muted-foreground hover:text-primary" onClick={handleCredClick}>
+                        .cred.
+                    </Button>
+                )}
             </div>
         </div>
       </div>

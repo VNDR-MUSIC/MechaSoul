@@ -97,7 +97,7 @@ export default function HiddenAgendaPage() {
                             When you "mint" a Mecha or use VSD Lite tokens, you're interacting with the fundamental ideas behind cryptocurrency and NFTs, but in a safe, simulated environment.
                         </p>
                         <ul className="list-disc list-inside space-y-2 pl-2">
-                            <li><strong className="text-foreground">Digital Scarcity:</strong> You learn that minting makes an asset unique and tradeable, just like a real NFT.</li>
+                            <li><strong className="text-foreground">Digital Scarcity & Premium Assets:</strong> You learn that minting makes an asset a premium 'NFT' version with better stats, differentiating it from standard units and making it more valuable.</li>
                             <li><strong className="text-foreground">Tokenomics:</strong> You use VSD Lite as a utility token to perform actions, understanding how a digital currency can power an ecosystem.</li>
                              <li><strong className="text-foreground">Wallet Interaction:</strong> Linking a wallet (like MetaMask) demystifies the process, making you comfortable with the bridge between the game and "on-chain" concepts.</li>
                         </ul>
@@ -145,4 +145,3 @@ export default function HiddenAgendaPage() {
     </div>
   );
 }
-

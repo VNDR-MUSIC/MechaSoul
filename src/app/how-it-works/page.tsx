@@ -9,31 +9,31 @@ const howItWorksItems = [
     value: "item-1",
     icon: <Sparkles className="text-accent" />,
     title: "The Mecha Forge: Creation Hub",
-    content: "The Mecha Forge is where your journey begins. Here, you can bring powerful Mecha Soul Bots to life through two distinct methods, both utilizing VSD Lite, our primary in-game currency. Choose Random Generation to let fate decide, or use the Custom Forge to guide the AI with a detailed text prompt."
+    content: "The Mecha Forge is where your journey begins. Here, you can bring powerful Mecha Soul Bots and their Pilots to life. Use your VSD Lite, our in-game currency, to choose between Random Generation for a surprise or Custom Design to guide the AI with a detailed text prompt."
   },
   {
     value: "item-2",
     icon: <UserPlus className="text-accent" />,
     title: "The Pilot Hangar: Commanders of Steel",
-    content: "A Mecha is a formidable weapon, but a Pilot is its heart and soul. In the Pilot Hangar, you can recruit skilled individuals who will command your Mecha roster. Like Mechas, Pilots can be acquired through Random Recruitment or Custom Design in the Forge."
+    content: "A Mecha is only as good as its pilot. Recruit skilled individuals who will command your Mecha roster. Pilots provide crucial stat boosts and can be assigned to any of your Mechas via the Mecha's detail page, enhancing their performance in battle."
   },
   {
     value: "item-3",
     icon: <Gamepad2 className="text-accent" />,
-    title: "Battle Hub & QR System: Engage & Explore",
-    content: "Every Mecha you forge comes with a unique QR code. The Battle Hub is your gateway to interacting with other Mechas. Challenge them by clicking their QR code, scanning it in real life, or manually entering their Serial #. You can also test your skills against AI-controlled HyperForge Sentinels."
+    title: "Battle Hub & Market Value",
+    content: "The Battle Hub is where you prove your Mecha's worth. Engage in simulated combat against AI-controlled Sentinels or other players' Mechas. Every battle, win or lose, increases your Mecha's Market Value, a key metric for your rank and for trading."
   },
   {
     value: "item-4",
     icon: <CandlestickChart className="text-accent" />,
     title: "The Marketplace: Master the Economy",
-    content: "The Marketplace is a live exchange where you can engage with the MechaSoul economy by buying and selling minted Mechas with other players. Set your price in VSD Lite and put your creation on the market for others to acquire, or browse listings to find your next champion."
+    content: "The Marketplace is a live exchange where you can buy and sell Mechas. Any Mecha you own can be listed for sale. Set your price in VSD Lite and put your creation on the market, or browse listings to find your next champion. Note that only minted, 'NFT' Mechas can be traded on future external marketplaces."
   },
   {
     value: "item-5",
     icon: <Trophy className="text-accent" />,
     title: "Championship & Rankings: Rise to Glory",
-    content: "The Championship system is where legends are made. The leaderboard ranks players based on the total 'Market Value' of their Mecha collection. Increase a Mecha's value with each battle—victories provide the largest boost, but even defeats grant experience and value."
+    content: "The Championship leaderboard ranks players based on the total 'Market Value' of their entire Mecha collection. Increase your Mechas' value through battle to climb the ranks and become a legend of the HyperForge Protocol."
   },
    {
     value: "item-6",
@@ -45,7 +45,7 @@ const howItWorksItems = [
     value: "item-7",
     icon: <ShieldCheck className="text-accent" />,
     title: "Conceptual NFTs: Ownership & Power",
-    content: "To demonstrate the principles of true digital ownership, you can 'mint' your Mechas of Rare or higher tier. This process simulates creating a unique, verifiable digital asset (an NFT), which enables trading on the marketplace and grants a permanent boost to the Mecha's Power and Armor stats."
+    content: "To demonstrate the principles of true digital ownership, you can 'mint' your Mechas of Rare or higher tier. This process simulates creating a unique, verifiable digital asset (an NFT), which grants a permanent boost to the Mecha's Power and Armor stats and signifies it as a premium asset on the marketplace."
   },
 ];
 

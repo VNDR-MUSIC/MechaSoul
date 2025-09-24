@@ -26,15 +26,15 @@ const timelineEvents = [
     ],
   },
   {
-    phase: "Phase 2: Lore & Engagement",
+    phase: "Phase 2: Lore & Engagement (Live)",
     icon: History,
     color: "text-blue-400",
     description: "Expanding the universe and community interaction.",
     features: [
       { name: "The HyperForge Legacy Storyline", status: "complete", icon: Award },
       { name: "Interactive 'How It Works' Guide", status: "complete", icon: Map },
-      { name: "AI Game Master Chatbot", status: "complete", icon: Users },
-      { name: "Faction & Corporate Rivalry System", status: "inprogress", icon: Users },
+      { name: "AI Game Master Chatbot (Symbi)", status: "complete", icon: Users },
+      { name: "Referral & Reward System", status: "complete", icon: Handshake },
       { name: "Pilot & Mecha Bond System", status: "inprogress", icon: Handshake },
     ],
   },
