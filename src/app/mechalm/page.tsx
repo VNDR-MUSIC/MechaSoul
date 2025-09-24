@@ -3,7 +3,7 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { BookOpen, Bot, Sparkles, Gamepad2, CandlestickChart, Handshake, ShieldCheck, Trophy, Trash2, Info } from 'lucide-react';
+import { BookOpen, Bot, Sparkles, Gamepad2, CandlestickChart, Handshake, ShieldCheck, Trophy, Trash2, Info, UserPlus, QrCode, Volume2, Coins, Gift } from 'lucide-react';
 import Link from 'next/link';
 
 const GuideSection = ({ icon, title, children }: { icon: React.ReactNode, title: string, children: React.ReactNode }) => (
@@ -41,13 +41,24 @@ export default function MechaLMPage() {
       </Card>
       
       <div className="space-y-16">
-        <GuideSection icon={<Sparkles className="h-6 w-6 text-primary" />} title="The Forge: Creation">
+        <GuideSection icon={<Sparkles className="h-6 w-6 text-primary" />} title="The Forge: Mecha Creation">
             <p>
-                The Forge is the heart of the game, where you bring Mechas and Pilots to life. You have two main options, both costing VSD Lite:
+                The Forge is the heart of the game, where you bring Mechas to life. You have two main options, both costing VSD Lite:
             </p>
             <ul>
-                <li><strong>Random Generation/Recruitment:</strong> For a low cost, the AI will generate a Mecha or recruit a Pilot with completely random attributes, appearance, and backstory. It's a game of chance—you might get a common unit or a legendary one!</li>
-                <li><strong>Custom Design:</strong> For a higher cost, you take control. You provide the AI with a detailed text prompt describing your ideal Mecha or Pilot. The more descriptive you are—mentioning colors, shapes, personality, weapon types—the closer the AI will get to your vision. This is the path to creating truly unique, personalized assets.</li>
+                <li><strong>Random Generation:</strong> For a low cost, the AI will generate a Mecha with completely random attributes, appearance, and backstory. It's a game of chance—you might get a common unit or a legendary one!</li>
+                <li><strong>Custom Design:</strong> For a higher cost, you take control. You provide the AI with a detailed text prompt describing your ideal Mecha. The more descriptive you are—mentioning colors, shapes, personality, weapon types—the closer the AI will get to your vision. This is the path to creating truly unique, personalized assets.</li>
+            </ul>
+        </GuideSection>
+        
+        <GuideSection icon={<UserPlus className="h-6 w-6 text-primary" />} title="The Hangar: Pilot Recruitment">
+            <p>
+                A Mecha is only as good as its pilot. The Pilot Hangar, accessible via the Forge page, is where you recruit skilled individuals to command your roster.
+            </p>
+            <ul>
+                <li><strong>Random Recruitment:</strong> For a minimal cost, you can put out a general call. The AI will generate a random pilot with a unique backstory, trait, and stat boost specialty.</li>
+                <li><strong>Custom Design:</strong> Describe your ideal ace. Specify their personality, species, gender, or background, and the AI will create a pilot that fits your description, complete with a fitting stat boost.</li>
+                <li><strong>Assigning Pilots:</strong> Once recruited, you can assign a pilot to any of your Mechas from the Mecha's detail page. This applies their unique stat boost, enhancing performance in battle.</li>
             </ul>
         </GuideSection>
 
@@ -56,8 +67,28 @@ export default function MechaLMPage() {
                 The Battle Hub is where you test your Mecha's might and increase its value. You can engage in simulated combat against two types of opponents:
             </p>
              <ul>
-                <li><strong>HyperForge Sentinels:</strong> These are AI-controlled practice bots. Fighting them is a great way to learn the ropes without risk. These are practice battles and will not affect your Mecha's Market Value.</li>
-                <li><strong>Other Players' Mechas:</strong> You can challenge any Mecha in the game by loading their Serial # or by scanning their QR code. Every battle, win or lose, increases your Mecha's Market Value, which is crucial for climbing the ranks.</li>
+                <li><strong>HyperForge Sentinels:</strong> These are AI-controlled practice bots. Fighting them is a great way to learn the ropes without risk, as these battles do not affect your Mecha's Market Value.</li>
+                <li><strong>Other Players' Mechas:</strong> Challenge any Mecha in the game by loading their Serial # or by scanning their QR code. Every battle, win or lose, increases your Mecha's Market Value, which is crucial for climbing the ranks.</li>
+            </ul>
+        </GuideSection>
+        
+        <GuideSection icon={<QrCode className="h-6 w-6 text-primary" />} title="QR Integration: Scan & Battle">
+            <p>
+                Every Mecha has a unique QR code. This system bridges the gap between the digital and real world, creating interactive gameplay opportunities.
+            </p>
+             <ul>
+                <li><strong>View Profiles:</strong> Scanning a Mecha's QR code (e.g., from another player's screen) will take you directly to its public profile page.</li>
+                <li><strong>Initiate Challenges:</strong> In the Battle Hub, you can use the scanner to load an opponent instantly by scanning their Mecha's QR code, making it easy to challenge friends or rivals.</li>
+            </ul>
+        </GuideSection>
+        
+        <GuideSection icon={<Volume2 className="h-6 w-6 text-primary" />} title="Audio Immersion: AI-Generated Sound">
+            <p>
+               Bring your assets to life with unique audio generated by AI. This feature adds a layer of personality and immersion to your collection.
+            </p>
+             <ul>
+                <li><strong>Pilot Narratives:</strong> From a pilot's detail page, you can generate a unique, first-person narrative monologue. The AI creates a short speech reflecting the pilot's personality and backstory, then synthesizes it into playable audio with a fitting voice.</li>
+                <li><strong>Mecha SFX:</strong> Soon, you'll be able to generate custom sound effects for your Mecha's weapons and movements, making each one sound as unique as it looks.</li>
             </ul>
         </GuideSection>
 
@@ -67,16 +98,16 @@ export default function MechaLMPage() {
             </p>
              <ul>
                 <li><strong>Listing an Asset:</strong> From a Mecha's detail page, if it's minted and you are the owner, you can set a price in VSD Lite and list it for sale.</li>
-                <li><strong>Buying an Asset:</strong> Browse the listings and purchase any Mecha you can afford. The ownership will be transferred to you instantly. A small platform fee is deducted from the seller's proceeds on a successful sale.</li>
+                <li><strong>Buying an Asset:</strong> Browse the listings and purchase any Mecha you can afford. The ownership will be transferred to you instantly.</li>
             </ul>
         </GuideSection>
         
          <GuideSection icon={<Handshake className="h-6 w-6 text-primary" />} title="Peer-to-Peer (P2P) Trading">
             <p>
-                P2P Trading allows for more complex bartering beyond the simple buy/sell mechanics of the marketplace. You can propose direct trades with other players.
+                Want to acquire a Mecha that isn't for sale? You can make a direct P2P offer to the owner. This system allows for more complex bartering.
             </p>
              <ul>
-                <li><strong>Making an Offer:</strong> On any Mecha's detail page that is NOT listed on the marketplace, you can click "Make an Offer". This opens a screen where you can offer a combination of your VSD Lite and your own Mechas in exchange for theirs.</li>
+                <li><strong>Making an Offer:</strong> On any Mecha's detail page (that isn't listed on the marketplace), you can click "Make an Offer" to propose a price. The owner will be notified and can accept, reject, or ignore your offer.</li>
                 <li><strong>Managing Trades:</strong> The <Link href="/trades" className="underline hover:text-accent">Trades Page</Link> is your hub for managing all P2P offers. You can view incoming offers (to accept or reject) and outgoing offers (which you can cancel before they are accepted).</li>
             </ul>
         </GuideSection>
@@ -87,7 +118,17 @@ export default function MechaLMPage() {
             </p>
              <ul>
                 <li><strong>Benefits:</strong> Minting provides a permanent stat boost to your Mecha's Power and Armor. More importantly, <strong className="text-foreground">only minted Mechas can be sold on the marketplace.</strong></li>
-                <li><strong>The Process:</strong> Minting costs a small VSD Lite fee. From the Mecha's detail page, you can initiate the (simulated) minting process, which will assign it a unique Token ID and other blockchain-related data.</li>
+                <li><strong>The Process:</strong> Minting costs a small VSD Lite fee. From the Mecha's detail page, you can initiate the (simulated) minting process, which will assign it a unique Token ID and other blockchain-related data. You must have a crypto wallet linked to your profile to do this.</li>
+            </ul>
+        </GuideSection>
+        
+        <GuideSection icon={<Coins className="h-6 w-6 text-primary" />} title="Economy: VSD vs. VSD Lite">
+            <p>
+                The game uses a dual-token system to provide a safe and educational economic experience.
+            </p>
+             <ul>
+                <li><strong>VSD Lite:</strong> This is the <strong className="text-foreground">in-game, simulated currency</strong>. You earn it and spend it for all activities inside MechaSoul. It has no real-world value and is your training ground for digital economies.</li>
+                 <li><strong>VSD (Virtual System Dollar):</strong> This is the <strong className="text-accent">official, real-world ERC-20 token</strong> of the VSD Network. While MechaSoul currently uses VSD Lite for gameplay, the long-term vision is to integrate the real VSD token, allowing for true on-chain ownership and trading. Linking your wallet is the first step toward this future.</li>
             </ul>
         </GuideSection>
 
@@ -98,6 +139,16 @@ export default function MechaLMPage() {
              <ul>
                 <li><strong>The Return:</strong> When you scrap a Mecha, you are instantly credited with 30% of its current Market Value in VSD Lite. This is a quick way to liquidate an unwanted asset to fund a new forge attempt or a marketplace purchase.</li>
                 <li><strong>Restriction:</strong> You cannot scrap a Mecha that is currently listed for sale on the marketplace.</li>
+            </ul>
+        </GuideSection>
+        
+         <GuideSection icon={<Gift className="h-6 w-6 text-primary" />} title="Daily Bounty: A Chance for Glory">
+            <p>
+                The Daily Bounty is a mini-game that rewards consistent play. Once per day, you can spend a small amount of VSD Lite to "Hunt for a Bounty."
+            </p>
+             <ul>
+                <li><strong>Prizes:</strong> You have a chance to win a variety of prizes, including a large sum of VSD Lite or even a completely new, randomly generated Mecha added directly to your hangar!</li>
+                <li><strong>Daily Reset:</strong> The bounty can be claimed once every 24 hours. It's a great way to potentially grow your collection or boost your funds.</li>
             </ul>
         </GuideSection>
 
