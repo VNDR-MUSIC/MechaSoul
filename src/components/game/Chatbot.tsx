@@ -5,7 +5,7 @@ import { useState, useRef, useEffect, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Bot, MessageSquare, Send, X, Loader2, User } from 'lucide-react';
+import { Bot, MessageSquare, Send, X, Loader2, User, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
@@ -15,6 +15,12 @@ import { collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, limit,
 import Image from 'next/image';
 import { askSymbi } from '@/lib/actions';
 import type { ChatMessage } from '@/lib/types';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 
 interface ChatbotProps {
@@ -103,6 +109,16 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || isSending || !sessionId) return;
+    
+    if (!user) {
+        toast({
+            variant: 'destructive',
+            title: 'Authentication Required',
+            description: 'Please sign in to chat with Symbi.',
+            action: <AlertTriangle />
+        });
+        return;
+    }
 
     const userMessage: ChatMessage = {
       id: uuidv4(),
@@ -165,25 +181,32 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
   
 
   return (
-    <>
+    <TooltipProvider>
       <div className="fixed bottom-6 right-6 z-50">
-        <button 
-          onClick={handleToggle} 
-          className="group relative w-20 h-20 rounded-2xl bg-primary hover:bg-primary/90 shadow-lg flex items-center justify-center overflow-hidden border-2 border-accent transition-transform duration-200 ease-out hover:scale-105"
-          aria-label="Toggle Chatbot"
-        >
-           <video
-            ref={videoRef}
-            src={effectiveVideoUrl}
-            key={effectiveVideoUrl}
-            autoPlay
-            loop
-            muted
-            playsInline
-            className="absolute w-full h-full object-cover"
-          />
-           <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-primary transform rotate-45 group-hover:bg-primary/90 transition-colors duration-200" />
-        </button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button 
+              onClick={handleToggle} 
+              className="group relative w-20 h-20 rounded-2xl bg-primary hover:bg-primary/90 shadow-lg flex items-center justify-center overflow-hidden border-2 border-accent transition-transform duration-200 ease-out hover:scale-105"
+              aria-label="Toggle Chatbot"
+            >
+              <video
+                ref={videoRef}
+                src={effectiveVideoUrl}
+                key={effectiveVideoUrl}
+                autoPlay
+                loop
+                muted
+                playsInline
+                className="absolute w-full h-full object-cover"
+              />
+              <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-primary transform rotate-45 group-hover:bg-primary/90 transition-colors duration-200" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="left">
+            <p>Chat with Symbi</p>
+          </TooltipContent>
+        </Tooltip>
       </div>
 
       <div
@@ -271,10 +294,10 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
             <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={"Ask Symbi anything..."}
+              placeholder={user ? "Ask Symbi anything..." : "Please sign in to chat."}
               className="flex-grow resize-none min-h-0 bg-background/70"
               rows={1}
-              disabled={isSending || !sessionId}
+              disabled={isSending || !sessionId || !user}
               onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
@@ -282,12 +305,12 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
                   }
               }}
             />
-            <Button type="submit" size="icon" disabled={isSending || !input.trim() || !sessionId}>
+            <Button type="submit" size="icon" disabled={isSending || !input.trim() || !sessionId || !user}>
               <Send className="h-4 w-4" />
             </Button>
           </form>
         </footer>
       </div>
-    </>
+    </TooltipProvider>
   );
 }
