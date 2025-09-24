@@ -20,7 +20,7 @@ import { createBattleAnimation } from '@/lib/actions';
 import { logRevenueEvent } from '@/lib/revenue-actions';
 
 const BATTLE_REPLAYS_COLLECTION_NAME = 'mechasoulv1p_db_battle_replays';
-const REPLAYS_LIMIT = 50;
+const REPLAYS_LIMIT = 100; // Increased limit
 const ANIMATION_COST = 10; // VSD Lite
 
 const toDate = (ts: any): string | null => {
@@ -133,29 +133,29 @@ export default function ReplaysPage() {
   const StatusDisplay = ({ replay }: { replay: BattleReplay }) => {
     if (replay.videoUrl) {
       return (
-        <Button asChild variant="outline" size="sm">
+        <Button asChild variant="outline" size="lg">
           <a href={replay.videoUrl} target="_blank" rel="noopener noreferrer">
-            <PlayCircle className="mr-2 h-4 w-4"/> Watch
+            <PlayCircle className="mr-2 h-5 w-5"/> Watch
           </a>
         </Button>
       );
     }
 
     if (isAnimating && animatingReplayId === replay.replayId) {
-        return <Badge variant="outline" className="text-blue-400 border-blue-500/50 animate-pulse"><Loader2 className="mr-1 h-3 w-3 animate-spin" /> Processing</Badge>;
+        return <Badge variant="outline" className="text-blue-400 border-blue-500/50 animate-pulse text-lg py-2 px-4"><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Processing</Badge>;
     }
 
     switch (replay.videoGenerationStatus) {
       case 'processing':
-        return <Badge variant="outline" className="text-blue-400 border-blue-500/50 animate-pulse"><Loader2 className="mr-1 h-3 w-3 animate-spin" /> Processing</Badge>;
+        return <Badge variant="outline" className="text-blue-400 border-blue-500/50 animate-pulse text-lg py-2 px-4"><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Processing</Badge>;
       case 'failed':
-        return <Badge variant="destructive">Failed</Badge>;
+        return <Badge variant="destructive" className="text-lg py-2 px-4">Failed</Badge>;
       case 'pending':
       default:
         return (
-          <Button onClick={() => handleAnimateBattle(replay)} variant="outline" size="sm" className="text-white border-white/50 hover:bg-white/10 hover:text-white">
-             <Wand2 className="mr-2 h-4 w-4" /> Animate ({ANIMATION_COST}
-             <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="inline-block h-4 w-4 relative -top-px mx-1" data-ai-hint="token currency"/>
+          <Button onClick={() => handleAnimateBattle(replay)} variant="outline" size="lg" className="text-white border-white/50 hover:bg-white/10 hover:text-white text-md">
+             <Wand2 className="mr-2 h-5 w-5" /> Animate ({ANIMATION_COST}
+             <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="inline-block h-5 w-5 relative -top-px mx-1" data-ai-hint="token currency"/>
              )
           </Button>
         );
@@ -164,15 +164,15 @@ export default function ReplaysPage() {
   
   const WinnerDisplay = ({ replay }: { replay: BattleReplay }) => {
     if (replay.result === 'Draw') {
-      return <Badge variant="secondary">Draw</Badge>;
+      return <Badge variant="secondary" className="text-lg py-2 px-4">Draw</Badge>;
     }
     const winnerName = replay.result === 'Victory' ? replay.playerMechaName : replay.opponentMechaName;
     const isPlayerWinner = replay.result === 'Victory';
     
     return (
-        <div className="flex items-center gap-1.5 justify-center">
-            <Crown className={`h-4 w-4 ${isPlayerWinner ? 'text-blue-400' : 'text-red-400'}`} />
-            <span className={`font-semibold truncate ${isPlayerWinner ? 'text-blue-300' : 'text-red-300'}`}>{winnerName}</span>
+        <div className="flex items-center gap-2 justify-center">
+            <Crown className={`h-6 w-6 ${isPlayerWinner ? 'text-blue-400' : 'text-red-400'}`} />
+            <span className={`font-semibold truncate text-xl ${isPlayerWinner ? 'text-blue-300' : 'text-red-300'}`}>{winnerName}</span>
         </div>
     );
   }
@@ -206,51 +206,42 @@ export default function ReplaysPage() {
                <p>No battle replays have been recorded yet.</p>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Combatants</TableHead>
-                  <TableHead className="text-center">Winner</TableHead>
-                  <TableHead className="text-center hidden md:table-cell">Animation</TableHead>
-                  <TableHead className="text-right">Date</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {replays.map(replay => (
-                  <TableRow key={replay.replayId}>
-                    <TableCell>
-                      <div className="flex items-center gap-2 sm:gap-4">
-                        <div className="flex items-center gap-2">
-                           <div className="relative w-10 h-12 rounded-md overflow-hidden border border-blue-500/50 flex-shrink-0">
-                                {replay.playerMechaImageUrl ? <Image src={replay.playerMechaImageUrl} alt={replay.playerMechaName} fill style={{objectFit:"cover"}} sizes="40px" /> : <ImagePlaceholder iconType="bot" />}
+            <div className="space-y-4">
+              {replays.map(replay => (
+                <Card key={replay.replayId} className="bg-card/50 backdrop-blur-sm p-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 items-center gap-4">
+                    <div className="md:col-span-1 flex justify-center items-center gap-4">
+                        <div className="flex flex-col items-center gap-2">
+                           <div className="relative w-24 h-32 rounded-lg overflow-hidden border-2 border-blue-500/70 shadow-lg">
+                                {replay.playerMechaImageUrl ? <Image src={replay.playerMechaImageUrl} alt={replay.playerMechaName} fill style={{objectFit:"cover"}} sizes="96px" /> : <ImagePlaceholder iconType="bot" />}
                             </div>
-                           <span className="font-medium text-blue-300 hidden sm:inline truncate max-w-[150px]">{replay.playerMechaName}</span>
+                           <span className="font-medium text-blue-300 text-center text-sm truncate max-w-[150px]">{replay.playerMechaName}</span>
                         </div>
-                        <span className="text-muted-foreground font-bold text-xs">vs</span>
-                         <div className="flex items-center gap-2">
-                           <span className="font-medium text-red-300 hidden sm:inline truncate max-w-[150px]">{replay.opponentMechaName}</span>
-                           <div className="relative w-10 h-12 rounded-md overflow-hidden border border-red-500/50 flex-shrink-0">
-                                {replay.opponentMechaImageUrl ? <Image src={replay.opponentMechaImageUrl} alt={replay.opponentMechaName} fill style={{objectFit:"cover"}} sizes="40px" /> : <ImagePlaceholder iconType="bot" />}
+                        <span className="text-muted-foreground font-bold text-xl">vs</span>
+                        <div className="flex flex-col items-center gap-2">
+                           <div className="relative w-24 h-32 rounded-lg overflow-hidden border-2 border-red-500/70 shadow-lg">
+                                {replay.opponentMechaImageUrl ? <Image src={replay.opponentMechaImageUrl} alt={replay.opponentMechaName} fill style={{objectFit:"cover"}} sizes="96px" /> : <ImagePlaceholder iconType="bot" />}
                             </div>
+                           <span className="font-medium text-red-300 text-center text-sm truncate max-w-[150px]">{replay.opponentMechaName}</span>
                         </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-center">
-                        <WinnerDisplay replay={replay} />
-                    </TableCell>
-                     <TableCell className="text-center hidden md:table-cell">
-                        <StatusDisplay replay={replay} />
-                    </TableCell>
-                    <TableCell className="text-right text-muted-foreground text-xs">
-                        {replay.battleTimestamp ? formatDistanceToNow(parseISO(replay.battleTimestamp as string), { addSuffix: true }) : 'N/A'}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                    </div>
+                    <div className="md:col-span-1 flex flex-col items-center justify-center gap-2 text-center">
+                       <WinnerDisplay replay={replay} />
+                       <p className="text-muted-foreground text-sm">
+                            {replay.battleTimestamp ? formatDistanceToNow(parseISO(replay.battleTimestamp as string), { addSuffix: true }) : 'N/A'}
+                       </p>
+                    </div>
+                    <div className="md:col-span-1 flex items-center justify-center">
+                       <StatusDisplay replay={replay} />
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
           )}
         </CardContent>
       </Card>
     </div>
   );
 }
+
