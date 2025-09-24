@@ -5,7 +5,7 @@ import { useState, useRef, useEffect, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Bot, MessageSquare, Send, X, Loader2, User, AlertTriangle } from 'lucide-react';
+import { Bot, MessageSquare, Send, X, Loader2, User, AlertTriangle, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
@@ -32,6 +32,14 @@ const CHAT_SESSIONS_COLLECTION = 'mechasoulv1p_db_chat_sessions';
 const MESSAGES_SUBCOLLECTION = 'messages';
 const MESSAGES_LIMIT = 50;
 const GUEST_SESSION_ID_KEY = 'mechasoul_guest_session_id';
+
+const commonQuestions = [
+    "How do I create a Mecha?",
+    "What is VSD Lite?",
+    "How does the Marketplace work?",
+    "What is NFT Minting?",
+    "How do I battle other players?",
+];
 
 
 export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
@@ -106,9 +114,10 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
     return () => unsubscribe();
   }, [isOpen, sessionId, toast]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent, predefinedQuestion?: string) => {
     e.preventDefault();
-    if (!input.trim() || isSending || !sessionId) return;
+    const messageContent = predefinedQuestion || input;
+    if (!messageContent.trim() || isSending || !sessionId) return;
     
     if (!user) {
         toast({
@@ -123,21 +132,22 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
     const userMessage: ChatMessage = {
       id: uuidv4(),
       role: 'user',
-      content: input,
+      content: messageContent,
       createdAt: new Date(),
     };
     
     // Optimistically update UI
     setMessages(prev => [...prev, userMessage]);
-    const currentInput = input;
-    setInput('');
+    if (!predefinedQuestion) {
+        setInput('');
+    }
     
     startSendingTransition(async () => {
         try {
             const userMessageRef = collection(db, CHAT_SESSIONS_COLLECTION, sessionId, MESSAGES_SUBCOLLECTION);
             await addDoc(userMessageRef, {
                 role: 'user',
-                content: currentInput,
+                content: messageContent,
                 createdAt: serverTimestamp(),
                 userId: sessionId, // Add userId for security rules
             });
@@ -145,7 +155,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
             // Get AI response
             const aiResponse = await askSymbi({
                 userId: sessionId, // Use session ID for both users and guests
-                message: currentInput,
+                message: messageContent,
                 history: [...messages, userMessage] // send history for context
             });
 
@@ -165,9 +175,16 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
                 description: `Your message could not be sent. ${(error as Error).message}`,
             });
             setMessages(prev => prev.filter(msg => msg.id !== userMessage.id));
-            setInput(currentInput);
+            if (!predefinedQuestion) {
+                setInput(messageContent);
+            }
         }
     });
+  };
+
+  const handlePredefinedQuestionClick = (question: string) => {
+    // We pass the question directly to handleSubmit
+    handleSubmit(new Event('submit') as unknown as React.FormEvent, question);
   };
   
   useEffect(() => {
@@ -241,41 +258,62 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
 
         <ScrollArea className="flex-grow p-4" ref={scrollAreaRef}>
           <div className="space-y-4">
-            {messages.map((message) => {
-              const isCurrentUser = message.role === 'user';
-              
-              return (
-                <div
-                  key={message.id}
-                  className={cn("flex items-start gap-3", isCurrentUser ? 'justify-end' : '')}
-                >
-                  {!isCurrentUser && (
-                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center border border-primary/50">
-                      <Bot className="h-5 w-5 text-primary" />
+            {messages.length === 0 && !isSending ? (
+                <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground p-4">
+                    <Sparkles className="h-10 w-10 text-primary mb-3" />
+                    <h4 className="font-semibold text-foreground mb-1">Welcome to the HyperForge!</h4>
+                    <p className="text-sm mb-4">I'm Symbi, your AI guide. Ask me anything, or start with one of these common questions.</p>
+                    <div className="w-full space-y-2">
+                        {commonQuestions.map((q) => (
+                            <Button 
+                                key={q} 
+                                variant="outline" 
+                                className="w-full justify-start text-left h-auto py-2"
+                                onClick={() => handlePredefinedQuestionClick(q)}
+                                disabled={isSending}
+                            >
+                                {q}
+                            </Button>
+                        ))}
                     </div>
-                  )}
-                  
-                  <div className={cn("flex flex-col", isCurrentUser ? "items-end" : "items-start")}>
-                     <div className={cn(
-                        "p-3 rounded-lg max-w-[250px] w-fit",
-                        isCurrentUser ? 'bg-primary text-primary-foreground rounded-br-none' : 'bg-muted/80 rounded-tl-none'
-                      )}>
-                      <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-                    </div>
-                  </div>
-                  
-                  {isCurrentUser && (
-                     <div className="flex-shrink-0 w-8 h-8 rounded-full bg-muted/50 flex items-center justify-center border border-border">
-                        {user?.photoURL ? 
-                           <Image src={user.photoURL} alt={user.displayName || 'User'} width={32} height={32} className="rounded-full" /> : 
-                           <User className="h-5 w-5 text-muted-foreground" />
-                        }
-                     </div>
-                  )}
-
                 </div>
-              );
-            })}
+            ) : (
+                messages.map((message) => {
+                  const isCurrentUser = message.role === 'user';
+                  
+                  return (
+                    <div
+                      key={message.id}
+                      className={cn("flex items-start gap-3", isCurrentUser ? 'justify-end' : '')}
+                    >
+                      {!isCurrentUser && (
+                        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center border border-primary/50">
+                          <Bot className="h-5 w-5 text-primary" />
+                        </div>
+                      )}
+                      
+                      <div className={cn("flex flex-col", isCurrentUser ? "items-end" : "items-start")}>
+                         <div className={cn(
+                            "p-3 rounded-lg max-w-[250px] w-fit",
+                            isCurrentUser ? 'bg-primary text-primary-foreground rounded-br-none' : 'bg-muted/80 rounded-tl-none'
+                          )}>
+                          <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                        </div>
+                      </div>
+                      
+                      {isCurrentUser && (
+                         <div className="flex-shrink-0 w-8 h-8 rounded-full bg-muted/50 flex items-center justify-center border border-border">
+                            {user?.photoURL ? 
+                               <Image src={user.photoURL} alt={user.displayName || 'User'} width={32} height={32} className="rounded-full" /> : 
+                               <User className="h-5 w-5 text-muted-foreground" />
+                            }
+                         </div>
+                      )}
+
+                    </div>
+                  );
+                })
+            )}
              {isSending && (
                 <div className="flex items-start gap-3 justify-start">
                      <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center border border-primary/50">
