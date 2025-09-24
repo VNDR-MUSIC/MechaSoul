@@ -211,8 +211,8 @@ export default function ReplaysPage() {
               {replays.map(replay => (
                 <AccordionItem key={replay.replayId} value={replay.replayId} className="bg-card/50 backdrop-blur-sm p-4 rounded-lg border-b-0">
                   <div className="grid grid-cols-1 md:grid-cols-3 items-center gap-4 w-full">
-                    <AccordionTrigger asChild>
-                        <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 items-center gap-4 w-full cursor-pointer">
+                    <AccordionTrigger className="md:col-span-2 w-full p-0 hover:no-underline">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 items-center gap-4 w-full cursor-pointer">
                             <div className="flex justify-center items-center gap-4">
                                 <div className="flex flex-col items-center gap-2">
                                 <div className="relative w-24 h-32 rounded-lg overflow-hidden border-2 border-blue-500/70 shadow-lg">
