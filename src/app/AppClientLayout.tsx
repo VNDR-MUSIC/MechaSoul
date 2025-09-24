@@ -18,7 +18,7 @@ import { WebSeriesTeaserModal } from '@/components/game/WebSeriesTeaserModal';
 const defaultVideoUrl = "https://adilo.bigcommand.com/fc15064d-6ca6-428c-bbf0-053a4cf2e70a.mp4";
 
 function AppContent({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, gameConfig } = useAuth();
   const [theme, setTheme] = useState<ThemeSettings | null>(null);
   const [isLoadingTheme, setIsLoadingTheme] = useState(true);
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -50,23 +50,32 @@ function AppContent({ children }: { children: React.ReactNode }) {
   
   useEffect(() => {
     if (!loading && user) {
-        const hasSeenOnboarding = localStorage.getItem('mechasoul_onboarding_seen');
-        if (!hasSeenOnboarding) {
-            setShowOnboarding(true);
+        // We check for the profile's createdAt to infer if it's a "new" user.
+        // This is more reliable than localStorage for first-time session logic.
+        const joinDate = user.metadata.creationTime ? new Date(user.metadata.creationTime) : new Date();
+        const now = new Date();
+        // If account is less than 5 minutes old, show onboarding.
+        if (now.getTime() - joinDate.getTime() < 5 * 60 * 1000) {
+            const hasSeenOnboarding = localStorage.getItem('mechasoul_onboarding_seen');
+            if (!hasSeenOnboarding) {
+                setShowOnboarding(true);
+            }
         }
     }
   }, [user, loading]);
 
   useEffect(() => {
-    const hasSeenTeaser = localStorage.getItem('mechasoul_webseries_teaser_seen');
-    if (hasSeenTeaser !== 'true') {
-        const timer = setTimeout(() => {
-            setShowWebSeriesTeaser(true);
-        }, 20000); // 20 seconds
+    if (gameConfig?.isPromoActive) {
+        const hasSeenTeaser = localStorage.getItem('mechasoul_webseries_teaser_seen');
+        if (hasSeenTeaser !== 'true') {
+            const timer = setTimeout(() => {
+                setShowWebSeriesTeaser(true);
+            }, 20000); // 20 seconds
 
-        return () => clearTimeout(timer);
+            return () => clearTimeout(timer);
+        }
     }
-  }, []);
+  }, [gameConfig]);
 
 
   const handleOnboardingComplete = (neverShowAgain: boolean) => {
@@ -114,7 +123,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
           >
             Your browser does not support the video tag.
           </video>
-          <div className="fixed inset-0 bg-black/80 -z-10" />
+          <div key={`${pathname}-overlay`} className="fixed inset-0 bg-page-transition-overlay -z-10 animate-color-pulse" />
           <MainLayout className="relative z-0">
              {/* Apply the page transition animation here using the pathname as a key */}
             <div key={pathname} className="animate-page-transition">

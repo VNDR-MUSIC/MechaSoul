@@ -82,8 +82,16 @@ body {
 }
 
 @layer utilities {
+  .bg-page-transition-overlay {
+    background-color: hsla(0, 0%, 7%, 0.8); /* Start with a dark overlay */
+  }
+
   .animate-page-transition {
     animation: slide-up-fade-in 0.7s cubic-bezier(0.390, 0.575, 0.565, 1.000) both;
+  }
+
+  .animate-color-pulse {
+    animation: background-color-pulse 0.7s ease-in-out forwards;
   }
 
   @keyframes slide-up-fade-in {
@@ -96,6 +104,21 @@ body {
       opacity: 1;
       transform: translateY(0);
       filter: blur(0) brightness(1);
+    }
+  }
+
+  @keyframes background-color-pulse {
+    0% {
+      background-color: hsla(var(--primary), 0.3);
+      backdrop-filter: blur(8px);
+    }
+    50% {
+        background-color: hsla(var(--accent), 0.3);
+        backdrop-filter: blur(12px);
+    }
+    100% {
+      background-color: hsla(0, 0%, 7%, 0.8); /* End with the standard dark overlay */
+      backdrop-filter: blur(8px);
     }
   }
 
