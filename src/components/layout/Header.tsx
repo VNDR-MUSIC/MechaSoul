@@ -97,7 +97,7 @@ export default function Header() {
                       src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" 
                       alt="VSD Lite" 
                       width={48} 
-                      height={48}
+                      height={48} 
                       className="h-7 w-7 rounded-full"
                       data-ai-hint="token currency"
                   />
@@ -118,7 +118,7 @@ export default function Header() {
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent border-l border-border/50">
-                <div className="absolute inset-0 -z-10 bg-gradient-to-br from-primary to-accent opacity-20 backdrop-blur-md" />
+                <div className="absolute inset-0 -z-10 bg-gradient-to-br from-primary/15 to-accent/15 backdrop-blur-md" />
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
                    <SheetClose asChild>
                     <Link href="/" className="flex items-center space-x-2">
