@@ -22,7 +22,7 @@ interface ChatbotProps {
 }
 
 const defaultChatbotVideoUrl = "https://adilo.bigcommand.com/a72bb922-ffa8-44d9-9d44-6ca122d078fc.mp4";
-const CHAT_SESSIONS_COLLECTION = 'mechasoul_chat_sessions';
+const CHAT_SESSIONS_COLLECTION = 'mechasoulv1p_db_chat_sessions';
 const MESSAGES_SUBCOLLECTION = 'messages';
 const MESSAGES_LIMIT = 50;
 const GUEST_SESSION_ID_KEY = 'mechasoul_guest_session_id';
@@ -123,6 +123,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
                 role: 'user',
                 content: currentInput,
                 createdAt: serverTimestamp(),
+                userId: sessionId, // Add userId for security rules
             });
 
             // Get AI response
@@ -137,6 +138,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
                 role: 'model',
                 content: aiResponse.response,
                 createdAt: serverTimestamp(),
+                userId: 'symbi_ai', // The AI doesn't need to match session ID
             });
 
         } catch (error) {
