@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import Link from 'next/link';
 
 
 interface OrderBookProps {
@@ -58,7 +59,9 @@ export function OrderBook({ listings, assetPairSymbol, onSelectListing, selected
                 </DialogContent>
             </Dialog>
            <div className="truncate">
-             <p className="truncate font-medium">{listing.mechaName}</p>
+             <Link href={`/mechas/${listing.mechaId}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:underline hover:text-primary transition-colors">
+                {listing.mechaName}
+             </Link>
              <p className="text-muted-foreground text-[0.65rem] truncate">{listing.mechaCoreClass}</p>
               {isPlatformOwned && <Badge variant="secondary" className="text-[0.6rem] h-auto p-0.5 px-1.5 mt-0.5">Platform</Badge>}
            </div>
