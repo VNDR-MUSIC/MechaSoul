@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { getAdminDashboardData, addVsdLiteToUser, toggleUserAccountStatus, type RevenueStats, toggleMarketplaceListingStatus, deleteMarketplaceListing, toggleMechaStatus, deleteMecha } from './actions';
-import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus } from '@/lib/types';
+import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus, Species, PilotSex } from '@/lib/types';
 import Image from 'next/image';
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotCard } from '@/components/game/PilotCard';
@@ -39,10 +39,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent as DialogContentPrimitive } from '@/components/ui/dialog';
+import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 
 
 const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com']; 
-const MECHAS_PER_PAGE = 10;
+const ITEMS_PER_PAGE = 10;
 
 export default function SuperAdminPage() {
   const { user, loading: authLoading } = useAuth();
@@ -53,7 +55,7 @@ export default function SuperAdminPage() {
   const [dashboardData, setDashboardData] = useState<{
     users: UserProfileData[];
     allMechas: Mecha[];
-    recentPilots: Pilot[];
+    allPilots: Pilot[];
     admins: string[];
     revenueStats: RevenueStats;
     allRevenueEvents: RevenueEvent[];
@@ -76,24 +78,20 @@ export default function SuperAdminPage() {
   const [rarityFilter, setRarityFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [mintedFilter, setMintedFilter] = useState('All');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [mechaCurrentPage, setMechaCurrentPage] = useState(1);
+
+  // State for Pilot filters and pagination
+  const [pilotSearch, setPilotSearch] = useState('');
+  const [pilotSpeciesFilter, setPilotSpeciesFilter] = useState('All');
+  const [pilotSexFilter, setPilotSexFilter] = useState('All');
+  const [pilotCurrentPage, setPilotCurrentPage] = useState(1);
 
   const filteredMechas = useMemo(() => {
     if (!dashboardData) return [];
-    
     let mechas = dashboardData.allMechas;
-
-    if (rarityFilter !== 'All') {
-        mechas = mechas.filter(m => m.rarity === rarityFilter);
-    }
-    if (statusFilter !== 'All') {
-        mechas = mechas.filter(m => (m.status || 'active') === statusFilter.toLowerCase());
-    }
-    if (mintedFilter !== 'All') {
-        const isMinted = mintedFilter === 'Minted';
-        mechas = mechas.filter(m => !!m.minted === isMinted);
-    }
-    
+    if (rarityFilter !== 'All') mechas = mechas.filter(m => m.rarity === rarityFilter);
+    if (statusFilter !== 'All') mechas = mechas.filter(m => (m.status || 'active') === statusFilter.toLowerCase());
+    if (mintedFilter !== 'All') mechas = mechas.filter(m => !!m.minted === (mintedFilter === 'Minted'));
     if (mechaSearch) {
         mechas = mechas.filter(m => 
             m.name.toLowerCase().includes(mechaSearch.toLowerCase()) ||
@@ -101,19 +99,44 @@ export default function SuperAdminPage() {
             m.userId?.toLowerCase().includes(mechaSearch.toLowerCase())
         );
     }
-
     return mechas;
   }, [dashboardData, mechaSearch, rarityFilter, statusFilter, mintedFilter]);
 
-  const totalPages = Math.ceil(filteredMechas.length / MECHAS_PER_PAGE);
+  const mechaTotalPages = Math.ceil(filteredMechas.length / ITEMS_PER_PAGE);
   const paginatedMechas = useMemo(() => {
-    const startIndex = (currentPage - 1) * MECHAS_PER_PAGE;
-    return filteredMechas.slice(startIndex, startIndex + MECHAS_PER_PAGE);
-  }, [filteredMechas, currentPage]);
+    const startIndex = (mechaCurrentPage - 1) * ITEMS_PER_PAGE;
+    return filteredMechas.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredMechas, mechaCurrentPage]);
+
+  const filteredPilots = useMemo(() => {
+    if (!dashboardData) return [];
+    let pilots = dashboardData.allPilots;
+    if (pilotSpeciesFilter !== 'All') pilots = pilots.filter(p => p.species === pilotSpeciesFilter);
+    if (pilotSexFilter !== 'All') pilots = pilots.filter(p => p.sex === pilotSexFilter);
+    if (pilotSearch) {
+        pilots = pilots.filter(p =>
+            p.name.toLowerCase().includes(pilotSearch.toLowerCase()) ||
+            p.id.toLowerCase().includes(pilotSearch.toLowerCase()) ||
+            p.userId?.toLowerCase().includes(pilotSearch.toLowerCase())
+        );
+    }
+    return pilots;
+  }, [dashboardData, pilotSearch, pilotSpeciesFilter, pilotSexFilter]);
+  
+  const pilotTotalPages = Math.ceil(filteredPilots.length / ITEMS_PER_PAGE);
+  const paginatedPilots = useMemo(() => {
+      const startIndex = (pilotCurrentPage - 1) * ITEMS_PER_PAGE;
+      return filteredPilots.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredPilots, pilotCurrentPage]);
+
   
   useEffect(() => {
-    setCurrentPage(1); // Reset to first page whenever filters change
+    setMechaCurrentPage(1);
   }, [mechaSearch, rarityFilter, statusFilter, mintedFilter]);
+  
+  useEffect(() => {
+    setPilotCurrentPage(1);
+  }, [pilotSearch, pilotSpeciesFilter, pilotSexFilter]);
 
 
   const getIdToken = async (): Promise<string> => {
@@ -163,7 +186,7 @@ export default function SuperAdminPage() {
           title: 'VSD Lite Added',
           description: `Successfully added ${vsdAmount} VSD Lite. New balance: ${result.newBalance}`,
         });
-        fetchDashboardData(); // Refresh data
+        fetchDashboardData();
       } else {
         throw new Error(result.message || 'Failed to add VSD Lite.');
       }
@@ -602,6 +625,7 @@ export default function SuperAdminPage() {
                  <Table>
                     <TableHeader>
                         <TableRow>
+                            <TableHead>Image</TableHead>
                             <TableHead>Name</TableHead>
                             <TableHead>Owner UID</TableHead>
                             <TableHead>Rarity</TableHead>
@@ -612,6 +636,26 @@ export default function SuperAdminPage() {
                     <TableBody>
                         {paginatedMechas.map(mecha => (
                             <TableRow key={mecha.id}>
+                                <TableCell>
+                                    <Dialog>
+                                        <DialogTrigger asChild>
+                                            <div className="w-10 h-10 rounded-md overflow-hidden flex-shrink-0 relative cursor-pointer">
+                                                {mecha.imageUrl ? 
+                                                <Image src={mecha.imageUrl} alt={mecha.name} layout="fill" objectFit="cover" data-ai-hint="mecha" /> :
+                                                <ImagePlaceholder iconType="mecha" className="w-full h-full" data-ai-hint="mecha" />
+                                                }
+                                            </div>
+                                        </DialogTrigger>
+                                        <DialogContentPrimitive className="p-0 border-0 max-w-lg bg-transparent">
+                                            <div className="relative aspect-[3/4] w-full">
+                                                {mecha.imageUrl ? 
+                                                <Image src={mecha.imageUrl} alt={mecha.name} layout="fill" objectFit="cover" className="rounded-lg" data-ai-hint="mecha" /> :
+                                                <ImagePlaceholder iconType="mecha" className="w-full h-full rounded-lg" data-ai-hint="mecha" />
+                                                }
+                                            </div>
+                                        </DialogContentPrimitive>
+                                    </Dialog>
+                                </TableCell>
                                 <TableCell className="font-medium">{mecha.name}</TableCell>
                                 <TableCell className="text-xs font-mono text-muted-foreground">{mecha.userId || 'N/A'}</TableCell>
                                 <TableCell><Badge variant="outline">{mecha.rarity}</Badge></TableCell>
@@ -662,23 +706,113 @@ export default function SuperAdminPage() {
                     <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                        disabled={currentPage === 1}
+                        onClick={() => setMechaCurrentPage(prev => Math.max(1, prev - 1))}
+                        disabled={mechaCurrentPage === 1}
                     >
                         <ChevronLeft className="h-4 w-4 mr-1"/>
                         Previous
                     </Button>
                      <span className="text-sm text-muted-foreground">
-                        Page {currentPage} of {totalPages}
+                        Page {mechaCurrentPage} of {mechaTotalPages}
                     </span>
                     <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                        disabled={currentPage === totalPages}
+                        onClick={() => setMechaCurrentPage(prev => Math.min(mechaTotalPages, prev + 1))}
+                        disabled={mechaCurrentPage === mechaTotalPages}
                     >
                         Next
                         <ChevronRight className="h-4 w-4 ml-1"/>
+                    </Button>
+                </div>
+            </CardContent>
+          </Card>
+
+            <Card>
+            <CardHeader>
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div>
+                  <CardTitle className="flex items-center gap-2"><UserCircle /> Pilot Management</CardTitle>
+                  <CardDescription>View and manage all Pilots in the game ({filteredPilots.length} of {dashboardData?.allPilots.length} showing).</CardDescription>
+                </div>
+                <div className="w-full md:w-auto flex flex-col sm:flex-row gap-2">
+                    <div className="relative w-full md:w-48">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
+                        <Input placeholder="Search name/ID/owner..." value={pilotSearch} onChange={e => setPilotSearch(e.target.value)} className="w-full pl-10" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 w-full">
+                        <Select value={pilotSpeciesFilter} onValueChange={setPilotSpeciesFilter}>
+                            <SelectTrigger><SelectValue/></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="All">All Species</SelectItem>
+                                <SelectItem value="Human">Human</SelectItem>
+                                <SelectItem value="Alien Humanoid">Alien Humanoid</SelectItem>
+                                <SelectItem value="AI Construct">AI Construct</SelectItem>
+                            </SelectContent>
+                        </Select>
+                         <Select value={pilotSexFilter} onValueChange={setPilotSexFilter}>
+                            <SelectTrigger><SelectValue/></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="All">All Genders</SelectItem>
+                                <SelectItem value="Male">Male</SelectItem>
+                                <SelectItem value="Female">Female</SelectItem>
+                                <SelectItem value="Non-binary">Non-binary</SelectItem>
+                                <SelectItem value="Unspecified">Unspecified</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+                 <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Image</TableHead>
+                            <TableHead>Name</TableHead>
+                            <TableHead>Owner UID</TableHead>
+                            <TableHead>Species</TableHead>
+                            <TableHead>Sex</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {paginatedPilots.map(pilot => (
+                            <TableRow key={pilot.id}>
+                               <TableCell>
+                                    <Dialog>
+                                        <DialogTrigger asChild>
+                                            <div className="w-10 h-12 rounded-md overflow-hidden flex-shrink-0 relative cursor-pointer">
+                                                {pilot.avatarUrl ? 
+                                                <Image src={pilot.avatarUrl} alt={pilot.name} layout="fill" objectFit="cover" data-ai-hint="pilot" /> :
+                                                <ImagePlaceholder iconType="pilot" className="w-full h-full" data-ai-hint="pilot" />
+                                                }
+                                            </div>
+                                        </DialogTrigger>
+                                        <DialogContentPrimitive className="p-0 border-0 max-w-md bg-transparent">
+                                            <div className="relative aspect-[3/4] w-full">
+                                                {pilot.avatarUrl ? 
+                                                <Image src={pilot.avatarUrl} alt={pilot.name} layout="fill" objectFit="cover" className="rounded-lg" data-ai-hint="pilot" /> :
+                                                <ImagePlaceholder iconType="pilot" className="w-full h-full rounded-lg" data-ai-hint="pilot" />
+                                                }
+                                            </div>
+                                        </DialogContentPrimitive>
+                                    </Dialog>
+                                </TableCell>
+                                <TableCell className="font-medium">{pilot.name}</TableCell>
+                                <TableCell className="text-xs font-mono text-muted-foreground">{pilot.userId || 'N/A'}</TableCell>
+                                <TableCell><Badge variant="outline">{pilot.species}</Badge></TableCell>
+                                <TableCell><Badge variant="secondary">{pilot.sex}</Badge></TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+                 <div className="flex items-center justify-end space-x-2 py-4">
+                    <Button variant="outline" size="sm" onClick={() => setPilotCurrentPage(prev => Math.max(1, prev - 1))} disabled={pilotCurrentPage === 1}>
+                        <ChevronLeft className="h-4 w-4 mr-1"/> Previous
+                    </Button>
+                     <span className="text-sm text-muted-foreground">Page {pilotCurrentPage} of {pilotTotalPages}</span>
+                    <Button variant="outline" size="sm" onClick={() => setPilotCurrentPage(prev => Math.min(pilotTotalPages, prev + 1))} disabled={pilotCurrentPage === pilotTotalPages}>
+                        Next <ChevronRight className="h-4 w-4 ml-1"/>
                     </Button>
                 </div>
             </CardContent>
@@ -710,7 +844,7 @@ export default function SuperAdminPage() {
                     <CardDescription>Last 5 pilots recruited.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                    {dashboardData?.recentPilots.map(pilot => (
+                    {dashboardData?.allPilots.slice(0,5).map(pilot => (
                         <div key={pilot.id} className="flex items-center gap-2 text-sm p-1 rounded-md hover:bg-muted/30">
                             <Image src={pilot.avatarUrl || '/default-avatar.png'} alt={pilot.name} width={32} height={40} className="rounded-sm object-cover w-8 h-10" data-ai-hint="pilot avatar" />
                             <div>

@@ -54,10 +54,10 @@ export interface RevenueStats {
 export async function getAdminDashboardData(idToken: string): Promise<{
   users: UserProfileData[];
   allMechas: Mecha[];
-  recentPilots: Pilot[];
+  allPilots: Pilot[];
   admins: string[];
   revenueStats: RevenueStats;
-  allRevenueEvents: RevenueEvent[]; // Changed from recentRevenueEvents
+  allRevenueEvents: RevenueEvent[];
   marketplaceListings: MarketplaceListing[];
 }> {
   await verifySuperAdmin(idToken);
@@ -114,9 +114,9 @@ export async function getAdminDashboardData(idToken: string): Promise<{
     } as Mecha;
   });
 
-  // Fetch recent pilots
-  const pilotsSnapshot = await adminDb.collection(PILOT_COLLECTION_NAME).orderBy('createdAt', 'desc').limit(5).get();
-  const recentPilots = pilotsSnapshot.docs.map(doc => {
+  // Fetch all pilots
+  const pilotsSnapshot = await adminDb.collection(PILOT_COLLECTION_NAME).orderBy('createdAt', 'desc').get();
+  const allPilots = pilotsSnapshot.docs.map(doc => {
       const data = doc.data();
       return { 
           id: doc.id, 
@@ -166,7 +166,7 @@ export async function getAdminDashboardData(idToken: string): Promise<{
   return {
     users,
     allMechas,
-    recentPilots,
+    allPilots,
     admins: SUPER_ADMINS,
     revenueStats,
     allRevenueEvents,
