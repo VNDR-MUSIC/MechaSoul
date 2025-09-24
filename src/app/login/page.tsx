@@ -196,10 +196,11 @@ export default function LoginPage() {
                   {isSubmittingEmail ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <LogIn className="mr-2 h-5 w-5" />}
                   Sign In
                 </Button>
-                <Button onClick={form.handleSubmit(handleEmailSignUp)} className="w-full" variant="secondary" disabled={isSubmittingEmail || isSubmittingGoogle}>
-                  {isSubmittingEmail ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
-                  Create Account
-                </Button>
+                 <div className="text-center">
+                    <Button onClick={form.handleSubmit(handleEmailSignUp)} variant="link" className="text-sm font-normal text-white hover:text-accent" disabled={isSubmittingEmail || isSubmittingGoogle}>
+                        Create Account
+                    </Button>
+                </div>
               </div>
             </form>
           </Form>
@@ -226,3 +227,5 @@ export default function LoginPage() {
     </div>
   );
 }
+
+    
