@@ -81,7 +81,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
   }, [user]);
   
    useEffect(() => {
-    if (!db || !isOpen || !sessionId) {
+    if (!db || !isOpen || !sessionId || !user) { // Only fetch messages if user is logged in
         setMessages([]); 
         return;
     };
@@ -112,7 +112,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
     });
 
     return () => unsubscribe();
-  }, [isOpen, sessionId, toast]);
+  }, [isOpen, sessionId, toast, user]);
 
   const handleSubmit = async (e: React.FormEvent, predefinedQuestion?: string) => {
     e.preventDefault();
@@ -269,7 +269,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
                                 key={q} 
                                 variant="outline"
                                 className="w-full justify-start text-left h-auto py-2 bg-transparent border-border/30 hover:bg-primary/10 hover:border-primary/50"
-                                onClick={() => handlePredefinedQuestionClick(q)}
+                                onClick={(e) => handlePredefinedQuestionClick(q)}
                                 disabled={isSending}
                             >
                                 {q}

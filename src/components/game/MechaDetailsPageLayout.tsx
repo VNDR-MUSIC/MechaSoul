@@ -10,7 +10,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { PageTitle } from './PageTitle';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, EyeOff, Eye, Handshake, Bot } from 'lucide-react';
+import { Bot, Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, EyeOff, Eye, Handshake } from 'lucide-react';
 import { useState, useTransition, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { NftMintControls } from './NftMintControls';
@@ -59,6 +59,34 @@ const rarityColors: Record<Mecha['rarity'], string> = {
   Oni: 'bg-black text-red-400 border border-red-500',
   "Founder's Legacy": 'bg-gradient-to-br from-yellow-400 via-amber-500 to-yellow-600 text-background border-2 border-yellow-200/50 shadow-lg',
 };
+
+const mechaClassLegend = [
+    { name: "Juggernaut", description: "Heavy armor, tank-like, frontline defense." },
+    { name: "Scout", description: "Fast, agile, built for reconnaissance." },
+    { name: "Aetherblade", description: "Swift close-combat specialist with energy blades." },
+    { name: "Sniper", description: "Long-range precision marksman." },
+    { name: "Infiltrator", description: "Stealth-based unit for sabotage and espionage." },
+    { name: "Artillery", description: "Long-range bombardment with heavy weapons." },
+    { name: "Support", description: "Provides repairs, shields, and buffs to allies." },
+    { name: "Versatile Frame", description: "A balanced, all-rounder unit." },
+    { name: "Royal Vanguard", description: "Founder's Legacy defensive champion." },
+    { name: "Celestial Striker", description: "Founder's Legacy aerial superiority fighter." },
+    { name: "Apex Juggernaut", description: "Founder's Legacy ultimate siege unit." },
+];
+
+const MechaClassTooltip = () => (
+    <TooltipContent className="p-4 bg-background border-primary/50 shadow-lg max-w-xs">
+        <h4 className="font-headline text-lg text-primary mb-2">Mecha Class Legend</h4>
+        <div className="space-y-1.5">
+            {mechaClassLegend.map(c => (
+                <div key={c.name} className="text-xs">
+                    <span className="font-bold text-foreground">{c.name}:</span>
+                    <span className="text-muted-foreground ml-1">{c.description}</span>
+                </div>
+            ))}
+        </div>
+    </TooltipContent>
+);
 
 const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
     if (!rarity) return 50;
@@ -215,7 +243,20 @@ export function MechaDetailsPageLayout({ mecha: initialMecha, onUpdate }: MechaD
       <div className="space-y-8">
         <PageTitle
             title={currentMecha.name}
-            subtitle={`Details for ${currentMecha.coreClass} class Mecha`}
+            subtitle={
+                <div className="flex items-center gap-2">
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                           <Badge variant="secondary" className="cursor-help text-sm">
+                             <Cpu size={14} className="mr-1.5" />
+                             {currentMecha.coreClass}
+                           </Badge>
+                        </TooltipTrigger>
+                        <MechaClassTooltip />
+                    </Tooltip>
+                    <span>class Mecha</span>
+                </div>
+            }
             icon={<Bot size={36} />}
         />
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
