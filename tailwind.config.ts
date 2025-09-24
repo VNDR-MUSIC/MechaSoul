@@ -75,7 +75,7 @@ export default {
       },
       backgroundImage: {
         'menu-gradient': 'linear-gradient(-45deg, hsl(var(--background)), hsl(var(--primary)/0.15), hsl(var(--accent)/0.15), hsl(var(--background)))',
-        'menu-card-gradient': 'linear-gradient(-75deg, hsl(var(--background)) 20%, hsl(var(--primary)/0.4), hsl(var(--accent)/0.4), hsl(var(--background)) 80%)',
+        'menu-card-gradient': 'linear-gradient(135deg, var(--tw-gradient-stops))',
       },
       textShadow: {
         'glow-white': '0 0 10px rgba(255, 255, 255, 0.7), 0 0 20px rgba(255, 255, 255, 0.5)',
