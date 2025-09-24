@@ -7,22 +7,15 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Crown, Shield, Star, TrendingUp, ListChecks } from 'lucide-react'; // Added ListChecks for empty state
 import { Card, CardContent } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogTrigger } from '@/components/ui/dialog';
 import { useState } from 'react';
 import Link from 'next/link';
+import { TierExplanationDialog } from './TierExplanationDialog';
 
 
 interface LeaderboardProps {
   entries: LeaderboardEntry[];
 }
-
-const tierInfo = [
-    { name: 'Oni Class', points: '1,000+', icon: <Crown size={20} className="text-red-500" />, color: 'bg-red-700/70 border-red-600', description: 'The pinnacle of achievement. Reserved for the most elite and valuable hangars.' },
-    { name: 'Platinum', points: '500 - 999', icon: <Shield size={20} className="text-blue-400" />, color: 'bg-blue-600/70 border-blue-500', description: 'A legendary pilot with a formidable collection of Mechas.' },
-    { name: 'Gold', points: '250 - 499', icon: <Star size={20} className="text-yellow-400" />, color: 'bg-yellow-500/70 border-yellow-400 text-yellow-950', description: 'A veteran player with a high-value hangar.' },
-    { name: 'Silver', points: '100 - 249', icon: <Star size={20} className="text-gray-400" />, color: 'bg-gray-500/70 border-gray-400', description: 'An accomplished pilot with a respectable collection.' },
-    { name: 'Bronze', points: '0 - 99', icon: <Star size={20} className="text-yellow-600" />, color: 'bg-yellow-700/70 border-yellow-600', description: 'A rising star beginning their journey in the HyperForge.' },
-];
 
 const tierIconMap: { [key: string]: React.ReactNode } = {
   'Bronze': <Star size={16} className="text-yellow-600" />,
@@ -39,29 +32,6 @@ const tierColorMap: { [key: string]: string } = {
   'Platinum': 'bg-blue-600/70 border-blue-500',
   'Oni Class': 'bg-red-700/70 border-red-600',
 }
-
-const TierExplanationDialog = () => (
-    <DialogContent>
-        <DialogHeader>
-            <DialogTitle className="font-headline text-2xl text-primary">Championship Tiers</DialogTitle>
-            <DialogDescription>
-                Your tier is determined by the total Market Value of all Mechas you own. Climb the ranks to prove your worth!
-            </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4 pt-4">
-            {tierInfo.map((tier) => (
-                <div key={tier.name} className="flex items-start gap-4">
-                    <div className="p-2 bg-muted rounded-md">{tier.icon}</div>
-                    <div>
-                        <h4 className="font-semibold text-foreground">{tier.name}</h4>
-                        <p className="text-sm text-muted-foreground"><span className="font-semibold">{tier.points} Points</span> - {tier.description}</p>
-                    </div>
-                </div>
-            ))}
-        </div>
-    </DialogContent>
-);
-
 
 export function Leaderboard({ entries }: LeaderboardProps) {
   if (!entries || entries.length === 0) {
