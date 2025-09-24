@@ -262,7 +262,7 @@ export async function deleteMarketplaceListing(
     if (!listingId) return { success: false, message: 'Invalid listing ID.' };
 
     const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(listingId);
-    const mechaRef = adminDb.collection(MECHA_COLLECTION_NAME).doc(listingId);
+    const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(listingId);
 
     try {
         const batch = adminDb.batch();
