@@ -4,7 +4,7 @@
 
 import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
+import { onAuthStateChanged, type User, updateProfile as updateFirebaseProfile } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
 import { Loader2, AlertTriangle, CheckCircle } from 'lucide-react';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp, increment } from 'firebase/firestore';
@@ -26,6 +26,7 @@ interface AuthContextType {
   addVsdLite: (amount: number, silent?: boolean) => Promise<void>;
   spendVsdLite: (amount: number) => Promise<boolean>;
   linkWallet: (walletAddress: string, signature: string) => Promise<void>;
+  updateUserProfileImage: (imageUrl: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -295,6 +296,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const updateUserProfileImage = async (imageUrl: string) => {
+    if (!user || !db) {
+      throw new Error("You must be logged in to update your profile image.");
+    }
+    
+    setLoading(true);
+    try {
+      // Update Firebase Auth user profile
+      await updateFirebaseProfile(user, { photoURL: imageUrl });
+      
+      // Update Firestore user profile document
+      const profileDocRef = doc(db, USER_PROFILES_COLLECTION, user.uid);
+      await updateDoc(profileDocRef, {
+        photoURL: imageUrl,
+        updatedAt: serverTimestamp(),
+      });
+
+      // Optimistically update local state for immediate UI feedback
+      setUser(prevUser => prevUser ? { ...prevUser, photoURL: imageUrl } as User : null);
+      setUserProfile(prevProfile => prevProfile ? { ...prevProfile, photoURL: imageUrl } : null);
+
+    } catch (error) {
+      console.error("Error updating profile image:", error);
+      throw new Error("Failed to update profile image. Please ensure the URL is valid.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
 
   if (dbError) {
     return <MissingConfigError />;
@@ -314,7 +344,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, userProfile, vsdLiteBalance, gameConfig, fetchUserProfile, addVsdLite, spendVsdLite, linkWallet }}>
+    <AuthContext.Provider value={{ user, loading, userProfile, vsdLiteBalance, gameConfig, fetchUserProfile, addVsdLite, spendVsdLite, linkWallet, updateUserProfileImage }}>
       {children}
     </AuthContext.Provider>
   );

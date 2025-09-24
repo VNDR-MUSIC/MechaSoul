@@ -6,7 +6,7 @@ import { PageTitle } from '@/components/game/PageTitle';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { QrCode, User, DownloadCloud, Loader2, Info, AlertTriangle, Wallet, CheckCircle, UploadCloud, Gift, Send, History, LogIn } from 'lucide-react';
+import { QrCode, User, DownloadCloud, Loader2, Info, AlertTriangle, Wallet, CheckCircle, UploadCloud, Gift, Send, History, LogIn, Save, Image as ImageIcon } from 'lucide-react';
 import Image from 'next/image';
 import type { Mecha, Pilot, HangarData, SanitizedMecha, SanitizedPilot, UserProfileData, RevenueEvent } from '@/lib/types';
 import { db } from '@/lib/firebase';
@@ -50,7 +50,7 @@ export default function ProfilePage() {
   const [isGeneratingQr, setIsGeneratingQr] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [totalItems, setTotalItems] = useState(0);
-  const { user, userProfile, linkWallet, addVsdLite, loading: authLoading } = useAuth();
+  const { user, userProfile, linkWallet, addVsdLite, loading: authLoading, updateUserProfileImage } = useAuth();
   const { toast } = useToast();
 
   const [isLinkingWallet, setIsLinkingWallet] = useState(false);
@@ -61,6 +61,9 @@ export default function ProfilePage() {
   
   const [revenueEvents, setRevenueEvents] = useState<RevenueEvent[]>([]);
   const [isLoadingActivity, setIsLoadingActivity] = useState(false);
+  
+  const [newAvatarUrl, setNewAvatarUrl] = useState('');
+  const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
 
 
   useEffect(() => {
@@ -250,6 +253,23 @@ export default function ProfilePage() {
         setRevenueEvents([]);
     }
   }, [isClient, user, loadUserActivity]);
+  
+  const handleUpdateAvatar = async () => {
+      if (!newAvatarUrl.trim()) {
+          toast({ variant: 'destructive', title: 'Invalid URL', description: 'Please enter a valid image URL.' });
+          return;
+      }
+      setIsUpdatingAvatar(true);
+      try {
+          await updateUserProfileImage(newAvatarUrl);
+          toast({ title: 'Avatar Updated!', description: 'Your profile image has been successfully changed.' });
+          setNewAvatarUrl('');
+      } catch (error) {
+          toast({ variant: 'destructive', title: 'Update Failed', description: (error as Error).message });
+      } finally {
+          setIsUpdatingAvatar(false);
+      }
+  };
 
 
   if (authLoading) {
@@ -291,6 +311,25 @@ export default function ProfilePage() {
 
         <div className="grid lg:grid-cols-3 gap-8 items-start">
             <div className="lg:col-span-1 space-y-8">
+                 <Card className="bg-card/80 backdrop-blur-sm">
+                    <CardHeader>
+                        <CardTitle className="font-headline text-xl flex items-center"><ImageIcon className="mr-2 h-6 w-6 text-primary" /> Profile Image</CardTitle>
+                        <CardDescription>Update your public avatar.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <div className="flex items-center gap-4">
+                            <Image src={userProfile?.photoURL || '/default-avatar.png'} alt="Current Avatar" width={64} height={64} className="rounded-full border-2 border-primary" data-ai-hint="user avatar" />
+                            <div className="flex-grow space-y-1">
+                                 <Label htmlFor="avatar-url">New Avatar URL</Label>
+                                 <Input id="avatar-url" type="url" placeholder="https://example.com/image.png" value={newAvatarUrl} onChange={(e) => setNewAvatarUrl(e.target.value)} disabled={isUpdatingAvatar} />
+                            </div>
+                        </div>
+                        <Button onClick={handleUpdateAvatar} disabled={isUpdatingAvatar || !newAvatarUrl} className="w-full">
+                            {isUpdatingAvatar ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                            Save Avatar
+                        </Button>
+                    </CardContent>
+                </Card>
                 <Card className="bg-card/80 backdrop-blur-sm">
                     <CardHeader>
                     <CardTitle className="font-headline text-xl flex items-center">
