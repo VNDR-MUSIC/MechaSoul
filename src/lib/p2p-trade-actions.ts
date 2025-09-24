@@ -46,7 +46,7 @@ export async function createP2PTradeOffer(
     if (!receiverDoc.exists) return { success: false, error: 'The other player\'s profile could not be found.' };
     
     const initiatorData = initiatorDoc.data() as UserProfileData;
-    if (initiatorData.vsdLiteBalance < offeredVsd) {
+    if ((initiatorData.vsdLiteBalance || 0) < offeredVsd) {
         return { success: false, error: 'You do not have enough VSD Lite to make this offer.' };
     }
 
@@ -185,7 +185,7 @@ export async function acceptP2PTrade(tradeId: string, acceptingUserId: string): 
             
             // VSD transfers
             transaction.update(initiatorProfileRef, { vsdLiteBalance: FieldValue.increment(tradeData.requestedVsd - tradeData.offeredVsd) });
-            transaction.update(receiverProfileRef, { vsdLiteBalance: FieldValue.increment(tradeData.offeredVsd - tradeData.requestedVsd - platformFee) });
+            transaction.update(receiverProfileRef, { vsdLiteBalance: FieldValue.increment(tradeData.offeredVsd - tradeData.requestedVsd) });
 
             // Mecha transfers
             for (const mecha of tradeData.offeredMechas) {
@@ -197,20 +197,23 @@ export async function acceptP2PTrade(tradeId: string, acceptingUserId: string): 
             
             // Finalize trade
             transaction.update(tradeRef, { status: 'completed' });
+            
+            // Log revenue event inside the transaction
+            if (totalVsdExchanged > 0) {
+                 const fee = Math.floor(totalVsdExchanged * PLATFORM_FEE_PERCENTAGE);
+                 if (fee > 0) {
+                    const revenueEventRef = adminDb.collection('mechasoulv1p_db_revenue_events').doc();
+                    transaction.set(revenueEventRef, {
+                        userId: 'platform',
+                        eventType: 'trade_fee',
+                        amount: fee,
+                        details: `7% fee from P2P trade ID: ${tradeId}`,
+                        createdAt: FieldValue.serverTimestamp(),
+                    });
+                 }
+            }
+
         });
-        
-        // Log revenue event after successful transaction
-        const tradeData = (await tradeRef.get()).data() as P2PTrade;
-        const totalVsdExchanged = tradeData.offeredVsd + tradeData.requestedVsd;
-        if (totalVsdExchanged > 0) {
-            const platformFee = Math.floor(totalVsdExchanged * PLATFORM_FEE_PERCENTAGE);
-            await logRevenueEvent({
-                userId: 'platform',
-                eventType: 'trade_fee',
-                amount: platformFee,
-                details: `7% tx fee from P2P trade ID: ${tradeId}`,
-            });
-        }
         
         return { success: true };
     } catch (error) {
