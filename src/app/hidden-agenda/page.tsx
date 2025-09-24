@@ -68,19 +68,19 @@ export default function HiddenAgendaPage() {
             
             <KataCard
                 icon={<CandlestickChart size={24} />}
-                title="Kata 2: The Marketplace"
+                title="Kata 2: The Marketplace & P2P Trades"
                 description="The Lesson of Market Dynamics"
             >
                 <div className="grid md:grid-cols-2 gap-6 items-center">
                      <ImagePlaceholder iconType="trophy" dataAiHint="marketplace economics" aspectRatio="aspect-video" className="rounded-lg shadow-md order-last md:order-first" />
                     <div className="space-y-2">
                       <p>
-                        Listing your Mecha for sale or browsing for a new one feels like a game. But you're actually engaging with core financial concepts:
+                        Listing your Mecha for sale, or making a direct P2P offer, feels like a game. But you're actually engaging with core financial concepts:
                       </p>
                        <ul className="list-disc list-inside space-y-2 pl-2">
-                          <li><strong className="text-foreground">Asset Valuation:</strong> What makes a standard Mecha different from a premium, minted 'NFT' Mecha? You learn to assess rarity, stats, and the value of digital scarcity.</li>
-                          <li><strong className="text-foreground">Supply & Demand:</strong> You see how the availability of certain Mecha types or rarities affects their price on the open market.</li>
-                          <li><strong className="text-foreground">Risk & Reward:</strong> Do you sell now for a quick profit or hold for a potentially higher value later?</li>
+                          <li><strong className="text-foreground">Asset Valuation & Negotiation:</strong> What's a fair price? When you make a P2P offer, you're learning to value an asset and negotiate its price directly.</li>
+                          <li><strong className="text-foreground">Supply & Demand:</strong> You see how the availability of certain Mecha types or rarities affects their price on the open market and influences private offers.</li>
+                          <li><strong className="text-foreground">Risk & Reward:</strong> Do you sell now for a quick profit or hold for a potentially higher value later? Do you accept a P2P offer or wait for a better one?</li>
                         </ul>
                     </div>
                 </div>
@@ -98,7 +98,7 @@ export default function HiddenAgendaPage() {
                         </p>
                         <ul className="list-disc list-inside space-y-2 pl-2">
                             <li><strong className="text-foreground">Tokenomics 101:</strong> You use <strong className="text-accent">VSD Lite</strong> as a utility token to perform actions, understanding how a digital currency powers an ecosystem. This is a sandbox for understanding how a real on-chain token, like the official <strong className="text-primary">VSD</strong>, works.</li>
-                            <li><strong className="text-foreground">Digital Scarcity & Premium Assets:</strong> You learn that minting makes an asset a premium 'NFT' version with better stats, differentiating it from standard units and making it more valuable.</li>
+                            <li><strong className="text-foreground">Digital Scarcity & Premium Assets:</strong> You learn that minting makes an asset a premium 'NFT' version with better stats, differentiating it from standard units and making it more valuable and sellable.</li>
                         </ul>
                     </div>
                     <ImagePlaceholder iconType="qr-code" dataAiHint="digital asset" aspectRatio="aspect-video" className="rounded-lg shadow-md" />

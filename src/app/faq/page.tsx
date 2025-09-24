@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/accordion";
 import { HelpCircle } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
 
 const faqItems = [
   {
@@ -32,7 +33,7 @@ const faqItems = [
   },
   {
     question: "What is 'Minting' and why would I do it?",
-    answer: "Minting is the process of paying a small VSD Lite fee to upgrade your Mecha, simulating its creation as a unique digital asset (like an NFT). Both minted ('NFT') and standard ('unminted') Mechas can be traded on the in-game Marketplace. However, minting provides several key benefits: 1) Stat Boost: Minting your Mecha grants it a permanent increase in its Power and Armor stats. 2) Premium Status: Minted Mechas are visually marked as premium 'NFT' assets, signaling their enhanced value. 3) Scarcity & Future-Proofing: Only minted Mechas will be eligible for trading on future, real-world marketplaces that use the official VSD token."
+    answer: "Minting is the process of paying a small VSD Lite fee to upgrade your Mecha of 'Rare' or higher tier, simulating its creation as a unique digital asset (like an NFT). Both minted ('NFT') and standard ('unminted') Mechas can exist, but only minted Mechas can be sold on the marketplace. Minting also provides a permanent boost to the Mecha's Power and Armor stats and signals its premium value."
   },
   {
     question: "How does the Championship system work?",
@@ -40,7 +41,15 @@ const faqItems = [
   },
   {
     question: "How do I trade my Mechas?",
-    answer: "You can list any Mecha you own for sale, whether it's minted or not. Go to that Mecha's detail page (from 'My Mechas') and choose to 'Sell on Marketplace'. Set your price in VSD Lite, and other players will be able to purchase it. You can also browse the Marketplace to buy powerful Mechas from other users."
+    answer: (
+        <span>
+            There are two primary ways to trade:
+             <ul className="list-disc list-inside space-y-2 mt-2 pl-2">
+                <li><strong className="text-foreground">Public Marketplace:</strong> You can list any of your MINTED Mechas for sale on the marketplace for a price you set. Go to the Mecha's detail page and select 'Sell on Marketplace'.</li>
+                <li><strong className="text-foreground">Peer-to-Peer (P2P) Offers:</strong> For any Mecha that is NOT currently listed on the marketplace, you can make a direct offer to its owner. View the Mecha's details and use the 'Make an Offer' button. You can manage your incoming and outgoing offers on the <Link href="/trades" className="underline hover:text-primary">Trades</Link> page.</li>
+            </ul>
+        </span>
+    )
   },
   {
     question: "What is the 'Ghost in the Shell' (GITS) style you mention?",

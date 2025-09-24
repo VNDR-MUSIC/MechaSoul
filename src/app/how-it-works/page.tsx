@@ -1,7 +1,7 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Info, Sparkles, CandlestickChart, Trophy, ShieldCheck, UserPlus, Gamepad2, QrCode, Trash2, Coins } from 'lucide-react';
+import { Info, Sparkles, CandlestickChart, Trophy, ShieldCheck, UserPlus, Gamepad2, QrCode, Trash2, Coins, Handshake } from 'lucide-react';
 import Image from 'next/image';
 
 const howItWorksItems = [
@@ -33,13 +33,19 @@ const howItWorksItems = [
     value: "item-4",
     icon: <CandlestickChart className="text-accent" />,
     title: "The Marketplace: Master the Economy",
-    content: "The Marketplace is a live exchange where you can buy and sell Mechas. Any Mecha you own, whether it's a standard unit or a minted NFT, can be listed for sale. Set your price in VSD Lite and put your creation on the market, or browse listings to find your next champion."
+    content: "The Marketplace is a live exchange where you can buy and sell minted Mechas. Any minted Mecha you own can be listed for sale. Set your price in VSD Lite and put your creation on the market, or browse listings to find your next champion."
+  },
+  {
+      value: "item-9",
+      icon: <Handshake className="text-accent" />,
+      title: "Peer-to-Peer (P2P) Trading",
+      content: "Want to acquire a Mecha that isn't listed for sale? You can make a direct P2P offer to the owner. Navigate to a Mecha's detail page and use the 'Make an Offer' button to propose a price. The owner will be notified and can accept, reject, or ignore your offer. Manage all your trades from the 'Trades' page."
   },
   {
     value: "item-7",
     icon: <ShieldCheck className="text-accent" />,
     title: "Minting for Premium Status (NFTs)",
-    content: "To gain an edge and signify true ownership, you can 'mint' your Mechas of Rare or higher tier. This process simulates creating a unique, verifiable digital asset (an NFT). Minting grants a permanent boost to the Mecha's Power and Armor stats and marks it as a premium asset on the marketplace, increasing its desirability and value. Only minted Mechas will be eligible for future trading on real-world marketplaces."
+    content: "To gain an edge and enable trading, you can 'mint' your Mechas of Rare or higher tier. This process simulates creating a unique, verifiable digital asset (an NFT). Minting grants a permanent boost to the Mecha's Power and Armor stats and is required to sell a Mecha on the marketplace. Only minted Mechas will be eligible for future trading on real-world marketplaces."
   },
   {
     value: "item-5",
