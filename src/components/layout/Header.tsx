@@ -111,14 +111,14 @@ export default function Header() {
               <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent border-l border-border/50 backdrop-blur-2xl">
                 <div className="absolute inset-0 -z-10 bg-gradient-to-br from-gray-900/20 via-background to-slate-900/20" />
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
-                  <SheetTitle>
-                     <Link href="/" className="flex items-center space-x-2">
+                  <SheetClose asChild>
+                    <Link href="/" className="flex items-center space-x-2">
                         <MechaSoulLogo className="h-8 w-auto text-primary" />
                         <span className="font-headline text-2xl font-bold text-glow-white-extreme">MechaSoul Forge</span>
                     </Link>
-                  </SheetTitle>
+                  </SheetClose>
                    <SheetClose asChild>
-                      <Button variant="ghost" size="icon"><Menu className="h-6 w-6" /></Button>
+                      <Button variant="ghost" size="icon"><X className="h-6 w-6" /></Button>
                    </SheetClose>
                 </SheetHeader>
                 <ScrollArea className="flex-grow">
