@@ -43,15 +43,9 @@ const ensurePilotDataIntegrity = (pilot: Pilot): Pilot => ({
   lastPilotedMechaId: pilot.lastPilotedMechaId || null,
 });
 
-const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => {
+const ensureMechaDataIntegrity = (mechaData: any, pilot?: Pilot | null): Mecha => {
   const mecha = { ...mechaData } as Mecha;
-  let resolvedPilot: Pilot | null = null;
-  if (mecha.pilotId) {
-    const foundPilot = allPilots.find(p => p.id === mecha.pilotId);
-    if (foundPilot) {
-      resolvedPilot = ensurePilotDataIntegrity(foundPilot);
-    }
-  }
+  const resolvedPilot = pilot ? ensurePilotDataIntegrity(pilot) : null;
   
   const toDate = (ts: any): string | null => {
     if (!ts) return null;
@@ -63,7 +57,7 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
   return {
     ...mecha,
     pilot: resolvedPilot,
-    pilotId: resolvedPilot ? resolvedPilot.id : null,
+    pilotId: resolvedPilot ? resolvedPilot.id : mecha.pilotId || null,
     backstory: mecha.backstory || "No detailed backstory available.",
     designPhilosophy: mecha.designPhilosophy || "Standard HyperForge construction.",
     battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
@@ -75,19 +69,6 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
     updatedAt: toDate(mecha.updatedAt),
   };
 };
-
-// Simplified pilot fetching for this page; more robust user-specific fetching in MyMechas
-const getAllPilotsForMechaDetail = async (): Promise<Pilot[]> => {
-    if (!db) return [];
-    try {
-        const pilotsSnapshot = await getDocs(collection(db, PILOT_COLLECTION_NAME));
-        return pilotsSnapshot.docs.map(doc => ensurePilotDataIntegrity({id: doc.id, ...doc.data()} as Pilot));
-    } catch (e) {
-        console.error("Error fetching all pilots for detail page:", e);
-        return [];
-    }
-}
-
 
 export default function MechaDetailPage() {
   const router = useRouter();
@@ -122,10 +103,18 @@ export default function MechaDetailPage() {
         const mechaDocSnap = await getDoc(mechaDocRef);
 
         if (mechaDocSnap.exists()) {
-          const allPilots = await getAllPilotsForMechaDetail(); // Fetch all pilots to resolve potential assignment
-          const mechaData = ensureMechaDataIntegrity({ id: mechaDocSnap.id, ...mechaDocSnap.data() }, allPilots);
-          setSelectedMecha(mechaData);
-          setIsSheetOpen(true); // Open sheet once data is loaded
+          const mechaData = mechaDocSnap.data();
+          let pilot: Pilot | null = null;
+          if (mechaData.pilotId) {
+            const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, mechaData.pilotId);
+            const pilotDocSnap = await getDoc(pilotDocRef);
+            if (pilotDocSnap.exists()) {
+              pilot = { id: pilotDocSnap.id, ...pilotDocSnap.data() } as Pilot;
+            }
+          }
+          const finalMecha = ensureMechaDataIntegrity({ id: mechaDocSnap.id, ...mechaData }, pilot);
+          setSelectedMecha(finalMecha);
+          setIsSheetOpen(true);
         } else {
           setError(`Mecha with Serial # "${mechaId}" could not be found.`);
           setSelectedMecha(null);
@@ -141,20 +130,32 @@ export default function MechaDetailPage() {
       } finally {
         setIsLoading(false);
       }
-  }, [isClient, mechaId, user, isOnline]); 
+  }, [isClient, mechaId, isOnline]); 
 
   useEffect(() => {
     loadMecha();
   }, [loadMecha]);
 
-  const handleSheetOpenChange = (open: boolean, updatedMecha?: Mecha) => {
+  const handleSheetOpenChange = async (open: boolean, updatedMecha?: Mecha) => {
     setIsSheetOpen(open);
     if (!open) {
-      router.push('/my-mechas');
+      // Go back to the previous page or a default page if history is not available
+      if (window.history.length > 1) {
+        router.back();
+      } else {
+        router.push('/my-mechas');
+      }
     } else if (updatedMecha) {
-        getAllPilotsForMechaDetail().then(allPilots => {
-            setSelectedMecha(ensureMechaDataIntegrity(updatedMecha, allPilots));
-        });
+        // If sheet provides an update, re-process it to be safe
+        let pilot: Pilot | null = null;
+        if (updatedMecha.pilotId) {
+            const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, updatedMecha.pilotId);
+            const pilotDocSnap = await getDoc(pilotDocRef);
+            if (pilotDocSnap.exists()) {
+                pilot = { id: pilotDocSnap.id, ...pilotDocSnap.data() } as Pilot;
+            }
+        }
+        setSelectedMecha(ensureMechaDataIntegrity(updatedMecha, pilot));
     }
   };
 

@@ -100,7 +100,7 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
     backstory: mecha.backstory || "No detailed backstory available.",
     designPhilosophy: mecha.designPhilosophy || "Standard HyperForge construction.",
     pilot: resolvedPilot,
-    pilotId: resolvedPilot ? resolvedPilot.id : null,
+    pilotId: resolvedPilot ? resolvedPilot.id : mecha.pilotId || null,
     createdAt: toDate(mecha.createdAt),
     updatedAt: toDate(mecha.updatedAt),
   };

@@ -106,92 +106,56 @@ const mechaBotDesignFlow = ai.defineFlow(
 
     let botImage: string | null = null;
     let actionVideoUrl: string | null = null;
-
-    if (rarity === 'Oni') {
-        // Generate a video for Oni rarity
-        const videoPromptText = `A cinematic, ultra-detailed, 8K resolution video of a Mecha named '${actualBotName}'. Key characteristics: "${textOutput.description}". Emphasize realistic metallic sheen, intricate mechanical details, and cinematic lighting. Style: Ghost in the Shell (GITS) Japanese animation aesthetic, cyberpunk, visually striking.`;
-        try {
-            console.log(`[MECHA VIDEO GEN - AI FLOW] Calling Veo for video generation for Oni Mecha: ${actualBotName}`);
-            let { operation } = await ai.generate({
-                model: googleAI.model('veo-2.0-generate-001'),
-                prompt: videoPromptText,
-                config: { durationSeconds: 5, aspectRatio: '9:16' },
-            });
-
-            if (!operation) throw new Error('Expected video generation to return an operation.');
-
-            while (!operation.done) {
-                await new Promise(resolve => setTimeout(resolve, 5000));
-                operation = await ai.checkOperation(operation);
-            }
-
-            if (operation.error) throw new Error(`Video generation failed: ${operation.error.message}`);
-            
-            const videoPart = operation.output?.message?.content.find(p => p.media && p.media.contentType === 'video/mp4');
-            if (!videoPart || !videoPart.media?.url) throw new Error('No video content found in operation result.');
-            
-            const videoFileName = `mechas/videos/${uuidv4()}.mp4`;
-            actionVideoUrl = await uploadVideoToFirebase(videoPart.media.url, videoFileName);
-            console.log(`[MECHA VIDEO GEN - AI FLOW] Video successfully generated and uploaded: ${actionVideoUrl}`);
-            botImage = null; // Don't generate a static image if we have a video
-
-        } catch (videoError: any) {
-            console.error(`[MECHA VIDEO GEN - AI FLOW] Error during Veo video generation for ${actualBotName}:`, videoError.message || videoError);
-            actionVideoUrl = null;
-        }
-    }
     
-    // Generate a static image if no video was created
-    if (!actionVideoUrl) {
-        const imagePromptText = `An ultra-detailed, photorealistic, 8K resolution digital illustration of a Mecha named '${actualBotName}'. Key characteristics: "${textOutput.description}". Emphasize realistic metallic sheen, intricate mechanical details, and cinematic lighting. Style: Ghost in the Shell (GITS) Japanese animation aesthetic, cyberpunk, visually striking. Vertical portrait.`;
-        try {
-            console.log(`[MECHA IMAGE GEN - AI FLOW] Calling Gemini for image generation...`);
-            const { media } = await ai.generate({
-                model: 'googleai/gemini-2.5-flash-image-preview',
-                prompt: imagePromptText,
-                config: {
-                    responseModalities: ['TEXT', 'IMAGE'],
-                    safetySettings: [
-                        { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
-                        { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
-                        { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-                        { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-                    ],
-                },
-            });
+    // Generate a static image for all Mechas
+    const imagePromptText = `An ultra-detailed, photorealistic, 8K resolution digital illustration of a Mecha named '${actualBotName}'. Key characteristics: "${textOutput.description}". Emphasize realistic metallic sheen, intricate mechanical details, and cinematic lighting. Style: Ghost in the Shell (GITS) Japanese animation aesthetic, cyberpunk, visually striking. Vertical portrait.`;
+    try {
+        console.log(`[MECHA IMAGE GEN - AI FLOW] Calling Gemini for image generation...`);
+        const { media } = await ai.generate({
+            model: 'googleai/gemini-2.5-flash-image-preview',
+            prompt: imagePromptText,
+            config: {
+                responseModalities: ['TEXT', 'IMAGE'],
+                safetySettings: [
+                    { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+                    { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+                    { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+                    { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+                ],
+            },
+        });
 
-            if (media?.url && media.url.startsWith('data:image')) {
-                const imageDataUri = media.url;
-                if (adminStorage) {
-                    try {
-                        const matches = imageDataUri.match(/^data:(image\/(.+));base64,(.*)$/);
-                        if (matches && matches.length === 4) {
-                            const [, mimeType, fileExtension, base64Data] = matches;
-                            const buffer = Buffer.from(base64Data, 'base64');
-                            const uniqueFilenamePart = uuidv4();
-                            const fileName = `mechas/${actualBotName.replace(/\s+/g, '_')}_${uniqueFilenamePart}.${fileExtension}`;
-                            const file = adminStorage.bucket().file(fileName);
-                            await file.save(buffer, { metadata: { contentType: mimeType } });
-                            await file.makePublic();
-                            botImage = file.publicUrl();
-                            console.log(`[MECHA IMAGE GEN - AI FLOW] Image successfully uploaded: ${botImage}`);
-                        } else {
-                             botImage = null;
-                        }
-                    } catch (uploadError: any) {
-                        console.error(`[MECHA IMAGE GEN - AI FLOW] Firebase Storage upload FAILED:`, uploadError.message || uploadError);
-                        botImage = null;
+        if (media?.url && media.url.startsWith('data:image')) {
+            const imageDataUri = media.url;
+            if (adminStorage) {
+                try {
+                    const matches = imageDataUri.match(/^data:(image\/(.+));base64,(.*)$/);
+                    if (matches && matches.length === 4) {
+                        const [, mimeType, fileExtension, base64Data] = matches;
+                        const buffer = Buffer.from(base64Data, 'base64');
+                        const uniqueFilenamePart = uuidv4();
+                        const fileName = `mechas/${actualBotName.replace(/\s+/g, '_')}_${uniqueFilenamePart}.${fileExtension}`;
+                        const file = adminStorage.bucket().file(fileName);
+                        await file.save(buffer, { metadata: { contentType: mimeType } });
+                        await file.makePublic();
+                        botImage = file.publicUrl();
+                        console.log(`[MECHA IMAGE GEN - AI FLOW] Image successfully uploaded: ${botImage}`);
+                    } else {
+                         botImage = null;
                     }
-                } else {
-                     botImage = null;
+                } catch (uploadError: any) {
+                    console.error(`[MECHA IMAGE GEN - AI FLOW] Firebase Storage upload FAILED:`, uploadError.message || uploadError);
+                    botImage = null;
                 }
             } else {
-                botImage = null;
+                 botImage = null;
             }
-        } catch (error: any) {
-            console.error(`[MECHA IMAGE GEN - AI FLOW] Error during Gemini image generation:`, error.message || error);
+        } else {
             botImage = null;
         }
+    } catch (error: any) {
+        console.error(`[MECHA IMAGE GEN - AI FLOW] Error during Gemini image generation:`, error.message || error);
+        botImage = null;
     }
 
 
@@ -204,5 +168,4 @@ const mechaBotDesignFlow = ai.defineFlow(
     };
   }
 );
-
     
