@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import type { Mecha, Pilot, MechaStats } from '@/lib/types';
-import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
+import { MechaDetailsPageLayout } from '@/components/game/MechaDetailsPageLayout';
 import { PageTitle } from '@/components/game/PageTitle';
 import { Bot, AlertTriangle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -77,18 +77,17 @@ export default function MechaDetailPage() {
   const { user } = useAuth();
   const isOnline = useNetworkStatus();
 
-  const [selectedMecha, setSelectedMecha] = useState<Mecha | null>(null);
+  const [mecha, setMecha] = useState<Mecha | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
     setIsClient(true);
   }, []);
 
-  const loadMecha = useCallback(async () => {
-     if (!isClient || !mechaId || !db) return;
+  const loadMecha = useCallback(async (id: string) => {
+     if (!isClient || !id || !db) return;
       setIsLoading(true);
       setError(null);
 
@@ -99,7 +98,7 @@ export default function MechaDetailPage() {
       }
 
       try {
-        const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, mechaId);
+        const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, id);
         const mechaDocSnap = await getDoc(mechaDocRef);
 
         if (mechaDocSnap.exists()) {
@@ -113,11 +112,10 @@ export default function MechaDetailPage() {
             }
           }
           const finalMecha = ensureMechaDataIntegrity({ id: mechaDocSnap.id, ...mechaData }, pilot);
-          setSelectedMecha(finalMecha);
-          setIsSheetOpen(true);
+          setMecha(finalMecha);
         } else {
-          setError(`Mecha with Serial # "${mechaId}" could not be found.`);
-          setSelectedMecha(null);
+          setError(`Mecha with Serial # "${id}" could not be found.`);
+          setMecha(null);
         }
       } catch (error: any) {
         console.error("Error fetching Mecha from Firestore:", error);
@@ -126,38 +124,18 @@ export default function MechaDetailPage() {
         } else {
              setError("An error occurred while fetching Mecha details.");
         }
-        setSelectedMecha(null);
+        setMecha(null);
       } finally {
         setIsLoading(false);
       }
-  }, [isClient, mechaId, isOnline]); 
+  }, [isClient, isOnline]); 
 
   useEffect(() => {
-    loadMecha();
-  }, [loadMecha]);
-
-  const handleSheetOpenChange = async (open: boolean, updatedMecha?: Mecha) => {
-    setIsSheetOpen(open);
-    if (!open) {
-      // Go back to the previous page or a default page if history is not available
-      if (window.history.length > 1) {
-        router.back();
-      } else {
-        router.push('/my-mechas');
-      }
-    } else if (updatedMecha) {
-        // If sheet provides an update, re-process it to be safe
-        let pilot: Pilot | null = null;
-        if (updatedMecha.pilotId) {
-            const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, updatedMecha.pilotId);
-            const pilotDocSnap = await getDoc(pilotDocRef);
-            if (pilotDocSnap.exists()) {
-                pilot = { id: pilotDocSnap.id, ...pilotDocSnap.data() } as Pilot;
-            }
-        }
-        setSelectedMecha(ensureMechaDataIntegrity(updatedMecha, pilot));
+    if(mechaId) {
+        loadMecha(mechaId);
     }
-  };
+  }, [mechaId, loadMecha]);
+  
 
   if (!isClient || isLoading) {
     return (
@@ -168,7 +146,7 @@ export default function MechaDetailPage() {
     );
   }
 
-  if (error || !selectedMecha) {
+  if (error || !mecha) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[calc(100vh-200px)] text-center">
         <PageTitle title="Error Loading Mecha" icon={<AlertTriangle size={36} className="text-destructive" />} />
@@ -187,22 +165,9 @@ export default function MechaDetailPage() {
   }
 
   return (
-    <div>
-      <PageTitle
-        title={selectedMecha.name}
-        subtitle={`Details for ${selectedMecha.coreClass} class Mecha (Serial #: ${selectedMecha.id})`}
-        icon={<Bot size={36} />}
-      />
-      <MechaDetailsSheet
-        mecha={selectedMecha}
-        isOpen={isSheetOpen}
-        onOpenChange={handleSheetOpenChange}
-      />
-      {isSheetOpen && (
-        <div className="mt-8 text-center text-muted-foreground/70 italic">
-          <p>Viewing details for {selectedMecha.name}. Close the side panel to return to the previous page.</p>
-        </div>
-      )}
-    </div>
+    <MechaDetailsPageLayout 
+        mecha={mecha} 
+        onUpdate={(updatedMecha) => setMecha(updatedMecha)} 
+    />
   );
 }
