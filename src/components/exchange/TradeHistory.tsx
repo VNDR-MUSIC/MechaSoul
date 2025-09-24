@@ -18,7 +18,7 @@ export function TradeHistory({ trades, assetPairSymbol }: TradeHistoryProps) {
   return (
     <Card className="bg-card/70 backdrop-blur-md">
       <CardHeader className="p-3">
-        <CardTitle className="text-base font-semibold text-foreground/90">Trade History</CardTitle>
+        <CardTitle className="text-base font-semibold text-foreground/90">Live Trades</CardTitle>
       </CardHeader>
       <CardContent className="p-0">
         <ScrollArea className="h-[200px]"> {/* Adjust height as needed */}
@@ -31,15 +31,23 @@ export function TradeHistory({ trades, assetPairSymbol }: TradeHistoryProps) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {trades.map((trade) => (
-                <TableRow key={trade.id} className="hover:bg-muted/10 h-6">
-                  <TableCell className={`p-1 font-medium ${trade.side === 'buy' ? 'text-green-400' : 'text-red-400'}`}>
-                    {trade.price.toFixed(2)}
+              {trades.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
+                    Awaiting live trade data...
                   </TableCell>
-                  <TableCell className="p-1 text-right text-foreground/80">{trade.size.toFixed(4)}</TableCell>
-                  <TableCell className="p-1 text-right text-muted-foreground">{format(new Date(trade.time), 'HH:mm:ss')}</TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                trades.map((trade) => (
+                  <TableRow key={trade.id} className="hover:bg-muted/10 h-6">
+                    <TableCell className={`p-1 font-medium ${trade.side === 'buy' ? 'text-green-400' : 'text-red-400'}`}>
+                      {trade.price.toFixed(2)}
+                    </TableCell>
+                    <TableCell className="p-1 text-right text-foreground/80">{trade.size.toFixed(4)}</TableCell>
+                    <TableCell className="p-1 text-right text-muted-foreground">{format(new Date(trade.time), 'HH:mm:ss')}</TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </ScrollArea>
@@ -47,4 +55,3 @@ export function TradeHistory({ trades, assetPairSymbol }: TradeHistoryProps) {
     </Card>
   );
 }
-

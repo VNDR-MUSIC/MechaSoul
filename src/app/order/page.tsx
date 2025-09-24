@@ -8,7 +8,6 @@ import { PriceChartPlaceholder } from '@/components/exchange/PriceChartPlacehold
 import { OrderForm } from '@/components/exchange/OrderForm';
 import { OrderBook } from '@/components/exchange/OrderBook';
 import { TradeHistory } from '@/components/exchange/TradeHistory';
-import { OpenOrdersTable } from '@/components/exchange/OpenOrdersTable';
 import type { AssetPair, OrderBookEntry, TradeEntry, OpenOrderEntry, AssetBalance, Mecha, MarketplaceListing } from '@/lib/types';
 import { CandlestickChart, RefreshCw, Bot, Search, PlusCircle, HelpCircle, Info, LogIn, Handshake, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -32,6 +31,7 @@ const P2P_BANNER_DISMISSED_KEY = 'mechasoul_p2p_banner_dismissed';
 export default function OrderPage() {
   const [assetPair, setAssetPair] = useState<AssetPair | null>(null);
   const [orderBook, setOrderBook] = useState<MarketplaceListing[]>([]);
+  const [tradeHistory, setTradeHistory] = useState<TradeEntry[]>([]);
   const [selectedListing, setSelectedListing] = useState<MarketplaceListing | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -83,11 +83,9 @@ export default function OrderPage() {
         ...doc.data()
       } as MarketplaceListing));
       
-      // Sort by price on the client side
       const sortedListings = firestoreListings.sort((a, b) => a.price - b.price);
       setOrderBook(sortedListings);
 
-      // Update asset pair info based on listings
       if (sortedListings.length > 0) {
         const prices = sortedListings.map(l => l.price);
         const high24h = Math.max(...prices);
@@ -105,6 +103,29 @@ export default function OrderPage() {
 
     return () => unsubscribe();
   }, [toast]);
+  
+   // Mock live trade history feed
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTradeHistory(prev => {
+        const lastPrice = assetPair?.lastPrice || 100;
+        const price = lastPrice * (1 + (Math.random() - 0.5) * 0.02); // +/- 1% of last price
+        const size = Math.random() * 0.1;
+        const newTrade: TradeEntry = {
+          id: Date.now().toString(),
+          price,
+          size,
+          time: new Date().toISOString(),
+          side: Math.random() > 0.5 ? 'buy' : 'sell',
+        };
+        // Keep the list to a manageable size, e.g., 50
+        return [newTrade, ...prev.slice(0, 49)];
+      });
+    }, 3000); // Add a new trade every 3 seconds
+
+    return () => clearInterval(interval);
+  }, [assetPair]);
+
 
   const filteredOrderBook = useMemo(() => {
     if (!searchTerm) return orderBook;
@@ -256,7 +277,7 @@ export default function OrderPage() {
             selectedListingId={selectedListing?.listingId || null}
             currentUserId={user?.uid || null}
           />
-          <TradeHistory trades={[]} assetPairSymbol={assetPair.symbol} />
+          <TradeHistory trades={tradeHistory} assetPairSymbol={assetPair.symbol} />
         </div>
       </div>
     </div>
