@@ -122,7 +122,7 @@ export default function OrderPage() {
         // Keep the list to a manageable size, e.g., 50
         return [newTrade, ...prev.slice(0, 49)];
       });
-    }, 3000); // Add a new trade every 3 seconds
+    }, 9000); // Add a new trade every 9 seconds
 
     return () => clearInterval(interval);
   }, [assetPair]);
