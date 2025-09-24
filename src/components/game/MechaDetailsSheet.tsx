@@ -1,7 +1,7 @@
 
 "use client";
 
-import type { Mecha, BattleRecord, Pilot } from '@/lib/types';
+import type { Mecha, BattleRecord, Pilot, P2PTrade } from '@/lib/types';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -9,7 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, EyeOff, Eye } from 'lucide-react';
+import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, EyeOff, Eye, Handshake } from 'lucide-react';
 import { useState, useTransition, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { NftMintControls } from './NftMintControls';
@@ -40,6 +40,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { P2PTradeOfferModal } from './P2PTradeOfferModal';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -109,6 +110,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
   const { toast } = useToast();
   const [isPilotModalOpen, setIsPilotModalOpen] = useState(false);
   const [isSellModalOpen, setIsSellModalOpen] = useState(false);
+  const [isTradeModalOpen, setIsTradeModalOpen] = useState(false);
   const [isScrapping, setIsScrapping] = useState(false);
   const { user } = useAuth();
   const router = useRouter();
@@ -458,7 +460,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
 
             <Separator />
             
-            {isOwner && (
+            {isOwner ? (
                  <div>
                     <h4 className="font-semibold text-lg mb-3 text-foreground">Hangar Actions</h4>
                     <div className="p-4 rounded-lg bg-muted/30 border border-border/50 space-y-4">
@@ -516,6 +518,15 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                         )}
                     </div>
                  </div>
+            ) : (
+                user && !currentMecha.isListed && (
+                    <div>
+                        <h4 className="font-semibold text-lg mb-3 text-foreground">Trade Actions</h4>
+                         <Button onClick={() => setIsTradeModalOpen(true)} className="w-full">
+                            <Handshake className="mr-2 h-4 w-4" /> Make an Offer
+                        </Button>
+                    </div>
+                )
             )}
 
 
@@ -628,6 +639,13 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
             mecha={currentMecha}
             onListingUpdate={onListingUpdate}
         />
+    )}
+    {currentMecha && user && !isOwner && (
+      <P2PTradeOfferModal
+        isOpen={isTradeModalOpen}
+        onOpenChange={setIsTradeModalOpen}
+        mecha={currentMecha}
+      />
     )}
     </TooltipProvider>
   );

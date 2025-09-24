@@ -15,7 +15,7 @@ import { Separator } from '../ui/separator';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 
-const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com', 'studiodala@gmail.com'];
+const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com', 'studiodala@gmail.com']; 
 
 const MenuCard = ({ href, title, description, icon, className, bgColor }: { href: string; title: string; description: string; icon: React.ReactNode; className?: string; bgColor?: string; }) => (
     <SheetClose asChild>
@@ -124,11 +124,11 @@ export default function Header() {
                 <ScrollArea className="flex-grow">
                   <div className="p-4 md:p-6">
                       <div className="w-full max-w-4xl mx-auto space-y-8">
-                         <div className="mb-8 md:hidden">
+                         <div className="md:hidden">
                             <WalletConnectButton />
                          </div>
                          {user && (
-                            <div className="mb-8">
+                            <div className="md:hidden">
                                 <div className="flex items-center justify-between p-3 rounded-md bg-black/30 border border-border/50 max-w-sm mx-auto">
                                     <div className="flex items-center space-x-3">
                                         <Image 
@@ -193,5 +193,3 @@ export default function Header() {
     </>
   );
 }
-
-    
