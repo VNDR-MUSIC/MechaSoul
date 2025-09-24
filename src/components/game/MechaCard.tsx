@@ -222,12 +222,13 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, className }
             <TooltipContent><p>Unique Serial Number</p></TooltipContent>
         </Tooltip>
         <Tooltip>
-          <TooltipTrigger asChild>
-              <CardDescription className="text-sm text-muted-foreground flex items-center gap-2 mt-1 cursor-help">
-                <Cpu size={14} /> {mecha.coreClass}
-              </CardDescription>
-          </TooltipTrigger>
-          <MechaClassTooltip />
+            <TooltipTrigger asChild>
+                <Badge variant="secondary" className="cursor-help mt-1 text-xs">
+                    <Cpu size={14} className="mr-1.5" />
+                    {mecha.coreClass}
+                </Badge>
+            </TooltipTrigger>
+            <MechaClassTooltip />
         </Tooltip>
 
          {mecha.pilot && (
