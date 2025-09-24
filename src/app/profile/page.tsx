@@ -6,7 +6,7 @@ import { PageTitle } from '@/components/game/PageTitle';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { QrCode, User, DownloadCloud, Loader2, Info, AlertTriangle, Wallet, CheckCircle, UploadCloud, Gift, Send, History } from 'lucide-react';
+import { QrCode, User, DownloadCloud, Loader2, Info, AlertTriangle, Wallet, CheckCircle, UploadCloud, Gift, Send, History, LogIn } from 'lucide-react';
 import Image from 'next/image';
 import type { Mecha, Pilot, HangarData, SanitizedMecha, SanitizedPilot, UserProfileData, RevenueEvent } from '@/lib/types';
 import { db } from '@/lib/firebase';
@@ -21,6 +21,7 @@ import { getRevenueEventsForUser } from '@/lib/revenue-actions';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import Link from 'next/link';
 
 
 const QR_CODE_DATA_PREFIX = "MechaSoulHangarData::";
@@ -251,12 +252,31 @@ export default function ProfilePage() {
   }, [isClient, user, loadUserActivity]);
 
 
-  if (!isClient || authLoading) {
+  if (authLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[calc(100vh-200px)]">
         <Loader2 className="h-16 w-16 animate-spin text-primary" />
         <p className="mt-4 text-xl text-muted-foreground">Loading Profile...</p>
       </div>
+    );
+  }
+
+  if (!user) {
+    return (
+        <div className="space-y-8">
+            <PageTitle
+                title="My Profile & Dashboard"
+                subtitle="Manage your MechaSoul identity and view your activity."
+                icon={<User size={36} />}
+            />
+            <Alert variant="default" className="border-accent/30 bg-accent/10">
+                <LogIn className="h-5 w-5 text-accent" />
+                <AlertTitle className="text-accent">Authentication Required</AlertTitle>
+                <AlertDescription>
+                    You must be signed in to view your profile. Please <Link href="/login" className="font-semibold underline hover:text-accent-foreground">sign in</Link> to continue.
+                </AlertDescription>
+            </Alert>
+        </div>
     );
   }
 
@@ -269,15 +289,6 @@ export default function ProfilePage() {
         icon={<User size={36} />}
       />
 
-      {!user ? (
-        <Alert variant="default" className="border-accent/30 bg-accent/10">
-          <Info className="h-5 w-5 text-accent" />
-          <AlertTitle className="text-accent">Sign In Required</AlertTitle>
-          <AlertDescription>
-            Please sign in to view your profile, link your wallet, and manage your data.
-          </AlertDescription>
-        </Alert>
-      ) : (
         <div className="grid lg:grid-cols-3 gap-8 items-start">
             <div className="lg:col-span-1 space-y-8">
                 <Card className="bg-card/80 backdrop-blur-sm">
@@ -442,7 +453,6 @@ export default function ProfilePage() {
                 )}
             </div>
         </div>
-      )}
     </div>
     <QRScannerModal
         isOpen={isScannerOpen}

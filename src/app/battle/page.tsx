@@ -527,6 +527,33 @@ export default function BattlePage() {
     await saveBattleRecord(record, record.id);
     setCanStartBattle(false);
   };
+  
+  if (authLoading) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="space-y-8">
+        <PageTitle
+            title="Battle Hub"
+            subtitle="Identify your Mecha, then load an opponent to fight."
+            icon={<Swords size={36} />}
+        />
+        <Alert variant="default" className="border-accent/30 bg-accent/10">
+            <LogIn className="h-5 w-5 text-accent" />
+            <AlertTitle className="text-accent">Authentication Required</AlertTitle>
+            <AlertDescription>
+            You must be signed in to access the Battle Hub. Please <Link href="/login" className="font-semibold underline hover:text-accent-foreground">sign in</Link> to continue.
+            </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
 
   const playerDisplayMecha = playerMecha || { name: "Identify Your Mecha", imageUrl: null, coreClass: "Unknown", marketValue: 0, id: '', rarity: 'Common', description: '', stats: defaultStats, qrCodeUrl: '' };
   const playerEffectiveDisplayStats = playerMecha ? calculateBoostedStats(playerMecha.stats, playerMecha.pilot) : playerDisplayMecha.stats;
@@ -549,16 +576,6 @@ export default function BattlePage() {
           <AlertDescription>
             Functionality is limited. You cannot load new player or opponent data.
           </AlertDescription>
-        </Alert>
-      )}
-      
-      {!user && !authLoading && (
-         <Alert variant="default" className="border-primary/30 bg-primary/10">
-            <Info className="h-5 w-5 text-primary" />
-            <AlertTitle className="text-primary">Sign In to Battle</AlertTitle>
-            <AlertDescription>
-                Please sign in to load your Mecha and participate in battles.
-            </AlertDescription>
         </Alert>
       )}
 

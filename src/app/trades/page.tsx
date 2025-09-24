@@ -7,12 +7,14 @@ import { useToast } from '@/hooks/use-toast';
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Handshake, Loader2, AlertTriangle, ArrowRightLeft, Check, X, Hourglass, Trash2 } from 'lucide-react';
+import { Handshake, Loader2, AlertTriangle, ArrowRightLeft, Check, X, Hourglass, Trash2, LogIn } from 'lucide-react';
 import type { P2PTrade } from '@/lib/types';
 import { getTradesForUser, acceptP2PTrade, rejectP2PTrade, cancelP2PTrade } from '@/lib/p2p-trade-actions';
 import Image from 'next/image';
 import { formatDistanceToNow } from 'date-fns';
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import Link from 'next/link';
 
 export default function TradesPage() {
   const { user, loading: authLoading } = useAuth();
@@ -23,6 +25,7 @@ export default function TradesPage() {
 
   const fetchTrades = useCallback(async () => {
     if (!user) {
+      setTrades([]);
       setIsLoading(false);
       return;
     }
@@ -39,8 +42,10 @@ export default function TradesPage() {
   }, [user, toast]);
 
   useEffect(() => {
-    fetchTrades();
-  }, [fetchTrades]);
+    if (!authLoading) {
+      fetchTrades();
+    }
+  }, [fetchTrades, authLoading]);
 
   const handleAccept = async (tradeId: string) => {
     if (!user) return;
@@ -96,6 +101,29 @@ export default function TradesPage() {
     }
   };
 
+  if (authLoading) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="space-y-8">
+        <PageTitle title="Peer-to-Peer Trades" subtitle="Directly make offers on Mechas owned by other players." icon={<Handshake size={36} />} />
+        <Alert variant="default" className="border-accent/30 bg-accent/10">
+            <LogIn className="h-5 w-5 text-accent" />
+            <AlertTitle className="text-accent">Authentication Required</AlertTitle>
+            <AlertDescription>
+                You must be signed in to manage your trades. Please <Link href="/login" className="font-semibold underline hover:text-accent-foreground">sign in</Link> to continue.
+            </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+
   const incomingTrades = trades.filter(t => t.sellerId === user?.uid && t.status === 'pending');
   const outgoingTrades = trades.filter(t => t.initiatorId === user?.uid && t.status === 'pending');
   const completedTrades = trades.filter(t => t.status === 'completed' || t.status === 'rejected' || t.status === 'cancelled');
@@ -107,7 +135,7 @@ export default function TradesPage() {
         <CardContent className="p-4 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-16 h-20 relative rounded-md overflow-hidden border">
-              {trade.mechaImageUrl ? <Image src={trade.mechaImageUrl} alt={trade.mechaName} fill style={{ objectFit: 'cover' }} sizes="64px" data-ai-hint="mecha portrait"/> : <ImagePlaceholder iconType="mecha" dataAiHint="mecha portrait" />}
+              {trade.mechaImageUrl ? <Image src={trade.mechaImageUrl} alt={trade.mechaName} fill style={{ objectFit: 'cover' }} sizes="64px" data-ai-hint="mecha portrait"/> : <ImagePlaceholder iconType="mecha" data-ai-hint="mecha portrait" />}
             </div>
             <div>
               <p className="font-semibold text-foreground">{trade.mechaName}</p>
@@ -133,28 +161,6 @@ export default function TradesPage() {
       </Card>
     );
   };
-
-
-  if (authLoading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <>
-        <PageTitle title="Peer-to-Peer Trades" subtitle="Directly make offers on Mechas owned by other players." icon={<Handshake size={36} />} />
-        <Card className="mt-8">
-            <CardContent className="p-6 text-center">
-                <p className="text-muted-foreground">Please sign in to view and manage your trades.</p>
-            </CardContent>
-        </Card>
-      </>
-    );
-  }
 
   return (
     <div className="space-y-8">

@@ -4,7 +4,7 @@
 import { useState, useTransition, useEffect, useCallback, useRef } from 'react';
 import { Tabs, TabsContent } from '@/components/ui/tabs'; 
 import { PageTitle } from '@/components/game/PageTitle';
-import { Sparkles, Dices, Bot, User, UserPlus, UserRoundPlus, Loader2, Volume2, Eye, PlayCircle, HelpCircle, GalleryHorizontal, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
+import { Sparkles, Dices, Bot, User, UserPlus, UserRoundPlus, Loader2, Volume2, Eye, PlayCircle, HelpCircle, GalleryHorizontal, ChevronLeft, ChevronRight, ArrowRight, LogIn } from 'lucide-react';
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotCard } from '@/components/game/PilotCard'; 
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
@@ -25,6 +25,9 @@ import { db } from '@/lib/firebase';
 import { collection, query, orderBy, limit, getDocs, doc, updateDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import type { Timestamp } from 'firebase/firestore';
 import Link from 'next/link';
+import { useAuth } from '@/contexts/AuthContext';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -68,6 +71,8 @@ export default function ForgePage() {
   const [galleryItems, setGalleryItems] = useState<(Mecha | Pilot)[]>([]);
   const [isClient, setIsClient] = useState(false);
   const [isLoadingGallery, setIsLoadingGallery] = useState(true);
+  
+  const { user, loading: authLoading } = useAuth();
 
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
@@ -252,6 +257,13 @@ export default function ForgePage() {
     </button>
   );
 
+  if (authLoading) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -260,98 +272,110 @@ export default function ForgePage() {
         subtitle={getForgeSubtitle()}
         icon={getForgeIcon()}
       />
-
-      <div className="flex justify-center items-center space-x-4 md:space-x-6 mb-10">
-        <ForgeTypeButton type="mecha" label="Mecha" icon={<Bot className="h-10 w-10 md:h-12 md:w-12" />} activeType={forgeType} colorClass="bg-gradient-to-br from-primary to-blue-700 border-primary" />
-        <ForgeTypeButton type="pilot" label="Pilot" icon={<User className="h-10 w-10 md:h-12 md:w-12" />} activeType={forgeType} colorClass="bg-gradient-to-br from-accent to-purple-700 border-accent" />
-      </div>
       
-      <div className="w-full md:w-3/4 lg:w-1/2 mx-auto grid grid-cols-2 gap-3 mb-8">
-        <SubForgeTypeButton type="random" label={forgeType === 'mecha' ? "Random Generation" : "Random Recruitment"} icon={forgeType === 'mecha' ? <Dices className="h-5 w-5" /> : <UserRoundPlus className="h-5 w-5" /> } activeType={subForgeType} baseColorClass={forgeType === 'mecha' ? "bg-primary border-primary/70" : "bg-accent border-accent/70"} />
-        <SubForgeTypeButton type="custom" label={forgeType === 'mecha' ? "Custom Forge" : "Custom Design"} icon={forgeType === 'mecha' ? <Sparkles className="h-5 w-5" /> : <UserPlus className="h-5 w-5" />} activeType={subForgeType} baseColorClass={forgeType === 'mecha' ? "bg-primary border-primary/70" : "bg-accent border-accent/70"} />
-      </div>
+      {!user ? (
+        <Alert variant="default" className="border-accent/30 bg-accent/10">
+          <LogIn className="h-5 w-5 text-accent" />
+          <AlertTitle className="text-accent">Authentication Required</AlertTitle>
+          <AlertDescription>
+            You must be signed in to use the Forge. Please <Link href="/login" className="font-semibold underline hover:text-accent-foreground">sign in</Link> to create Mechas and recruit Pilots.
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <>
+          <div className="flex justify-center items-center space-x-4 md:space-x-6 mb-10">
+            <ForgeTypeButton type="mecha" label="Mecha" icon={<Bot className="h-10 w-10 md:h-12 md:w-12" />} activeType={forgeType} colorClass="bg-gradient-to-br from-primary to-blue-700 border-primary" />
+            <ForgeTypeButton type="pilot" label="Pilot" icon={<User className="h-10 w-10 md:h-12 md:w-12" />} activeType={forgeType} colorClass="bg-gradient-to-br from-accent to-purple-700 border-accent" />
+          </div>
+          
+          <div className="w-full md:w-3/4 lg:w-1/2 mx-auto grid grid-cols-2 gap-3 mb-8">
+            <SubForgeTypeButton type="random" label={forgeType === 'mecha' ? "Random Generation" : "Random Recruitment"} icon={forgeType === 'mecha' ? <Dices className="h-5 w-5" /> : <UserRoundPlus className="h-5 w-5" /> } activeType={subForgeType} baseColorClass={forgeType === 'mecha' ? "bg-primary border-primary/70" : "bg-accent border-accent/70"} />
+            <SubForgeTypeButton type="custom" label={forgeType === 'mecha' ? "Custom Forge" : "Custom Design"} icon={forgeType === 'mecha' ? <Sparkles className="h-5 w-5" /> : <UserPlus className="h-5 w-5" />} activeType={subForgeType} baseColorClass={forgeType === 'mecha' ? "bg-primary border-primary/70" : "bg-accent border-accent/70"} />
+          </div>
 
 
-      <Tabs value={forgeType} className="w-full">
-        <TabsContent value="mecha" className={cn(forgeType === 'mecha' ? "block" : "hidden")}>
-            {subForgeType === 'random' && <RandomForgeSection onMechaGenerated={handleMechaGenerated} />}
-            {subForgeType === 'custom' && <ForgeForm onMechaGenerated={handleMechaGenerated} />}
-        </TabsContent>
+          <Tabs value={forgeType} className="w-full">
+            <TabsContent value="mecha" className={cn(forgeType === 'mecha' ? "block" : "hidden")}>
+                {subForgeType === 'random' && <RandomForgeSection onMechaGenerated={handleMechaGenerated} />}
+                {subForgeType === 'custom' && <ForgeForm onMechaGenerated={handleMechaGenerated} />}
+            </TabsContent>
 
-        <TabsContent value="pilot" className={cn(forgeType === 'pilot' ? "block" : "hidden")}>
-            {subForgeType === 'random' && <RandomPilotForgeSection onPilotGenerated={handlePilotGenerated} />}
-            {subForgeType === 'custom' && <CustomPilotForgeForm onPilotGenerated={handlePilotGenerated} />}
-        </TabsContent>
-      </Tabs>
+            <TabsContent value="pilot" className={cn(forgeType === 'pilot' ? "block" : "hidden")}>
+                {subForgeType === 'random' && <RandomPilotForgeSection onPilotGenerated={handlePilotGenerated} />}
+                {subForgeType === 'custom' && <CustomPilotForgeForm onPilotGenerated={handlePilotGenerated} />}
+            </TabsContent>
+          </Tabs>
 
-      {(lastGeneratedMecha || lastGeneratedPilot) && (
-        <section className="mt-12">
-          <h2 className="font-headline text-2xl md:text-3xl font-semibold mb-6 flex items-center">
-            {lastGeneratedMecha ? <Bot className="mr-3 h-7 w-7 text-primary" /> : <User className="mr-3 h-7 w-7 text-accent" />}
-            Last Generated {lastGeneratedMecha ? 'Mecha' : 'Pilot'}
-          </h2>
-          <div className="flex justify-center">
-            {lastGeneratedMecha && (
-              <MechaCard 
-                mecha={lastGeneratedMecha} 
-                onViewDetails={viewMechaDetails}
-                className="w-[280px] sm:w-[300px] md:w-[320px]"
-              />
-            )}
-            {lastGeneratedPilot && (
-              <Card className="w-[280px] sm:w-[300px] md:w-[350px] bg-card/80 backdrop-blur-sm p-4 space-y-3">
-                <CardHeader className="p-0 items-center">
-                   {lastGeneratedPilot.avatarUrl && (
-                    <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-3 w-full">
-                      <Image
-                        src={lastGeneratedPilot.avatarUrl}
-                        alt={lastGeneratedPilot.name}
-                        fill
-                        style={{objectFit:"cover"}}
-                        sizes="(max-width: 768px) 100vw, 33vw"
-                        data-ai-hint={`${lastGeneratedPilot.species.toLowerCase()} ${lastGeneratedPilot.sex.toLowerCase()} pilot GITS anime`}
-                      />
-                    </div>
-                  )}
-                  <CardTitle className="font-headline text-xl truncate text-accent">
-                    {lastGeneratedPilot.name}
-                  </CardTitle>
-                  <CardHeader className="text-sm text-muted-foreground p-0">
-                    {lastGeneratedPilot.species} - {lastGeneratedPilot.sex} {lastGeneratedPilot.pronouns ? `(${lastGeneratedPilot.pronouns})` : ''}
-                  </CardHeader>
-                </CardHeader>
-                <CardContent className="p-0 space-y-2">
-                  <p className="text-xs text-muted-foreground/90 italic line-clamp-2">
-                    Trait: {lastGeneratedPilot.pilotTrait}
-                  </p>
-                  <div className="flex flex-col space-y-2 pt-2 border-t border-border/50 mt-2">
-                    {!lastGeneratedPilot.voiceLines?.pilotNarrativeAudioUrl ? (
-                      <Button onClick={() => handleGeneratePilotVoices(lastGeneratedPilot)} disabled={isLoadingPilotVoices} className="w-full bg-accent/80 hover:bg-accent/70 text-accent-foreground text-xs py-2 h-auto" size="sm">
-                        {isLoadingPilotVoices ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
-                        Generate Narrative Audio
-                      </Button>
-                    ) : (
-                      <div className="text-xs space-y-1">
-                        <p><strong>Narrative Audio:</strong> <span className="text-muted-foreground italic">Ready</span></p>
-                         <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="w-full mt-1 text-xs py-1 h-auto border-accent/50 text-accent hover:bg-accent/10 hover:text-accent-foreground"
-                          onClick={() => playAudio(lastGeneratedPilot.voiceLines?.pilotNarrativeAudioUrl)}
-                         >
-                          <PlayCircle className="mr-1 h-3 w-3"/> Play Narrative
+          {(lastGeneratedMecha || lastGeneratedPilot) && (
+            <section className="mt-12">
+              <h2 className="font-headline text-2xl md:text-3xl font-semibold mb-6 flex items-center">
+                {lastGeneratedMecha ? <Bot className="mr-3 h-7 w-7 text-primary" /> : <User className="mr-3 h-7 w-7 text-accent" />}
+                Last Generated {lastGeneratedMecha ? 'Mecha' : 'Pilot'}
+              </h2>
+              <div className="flex justify-center">
+                {lastGeneratedMecha && (
+                  <MechaCard 
+                    mecha={lastGeneratedMecha} 
+                    onViewDetails={viewMechaDetails}
+                    className="w-[280px] sm:w-[300px] md:w-[320px]"
+                  />
+                )}
+                {lastGeneratedPilot && (
+                  <Card className="w-[280px] sm:w-[300px] md:w-[350px] bg-card/80 backdrop-blur-sm p-4 space-y-3">
+                    <CardHeader className="p-0 items-center">
+                      {lastGeneratedPilot.avatarUrl && (
+                        <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-3 w-full">
+                          <Image
+                            src={lastGeneratedPilot.avatarUrl}
+                            alt={lastGeneratedPilot.name}
+                            fill
+                            style={{objectFit:"cover"}}
+                            sizes="(max-width: 768px) 100vw, 33vw"
+                            data-ai-hint={`${lastGeneratedPilot.species.toLowerCase()} ${lastGeneratedPilot.sex.toLowerCase()} pilot GITS anime`}
+                          />
+                        </div>
+                      )}
+                      <CardTitle className="font-headline text-xl truncate text-accent">
+                        {lastGeneratedPilot.name}
+                      </CardTitle>
+                      <CardHeader className="text-sm text-muted-foreground p-0">
+                        {lastGeneratedPilot.species} - {lastGeneratedPilot.sex} {lastGeneratedPilot.pronouns ? `(${lastGeneratedPilot.pronouns})` : ''}
+                      </CardHeader>
+                    </CardHeader>
+                    <CardContent className="p-0 space-y-2">
+                      <p className="text-xs text-muted-foreground/90 italic line-clamp-2">
+                        Trait: {lastGeneratedPilot.pilotTrait}
+                      </p>
+                      <div className="flex flex-col space-y-2 pt-2 border-t border-border/50 mt-2">
+                        {!lastGeneratedPilot.voiceLines?.pilotNarrativeAudioUrl ? (
+                          <Button onClick={() => handleGeneratePilotVoices(lastGeneratedPilot)} disabled={isLoadingPilotVoices} className="w-full bg-accent/80 hover:bg-accent/70 text-accent-foreground text-xs py-2 h-auto" size="sm">
+                            {isLoadingPilotVoices ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
+                            Generate Narrative Audio
+                          </Button>
+                        ) : (
+                          <div className="text-xs space-y-1">
+                            <p><strong>Narrative Audio:</strong> <span className="text-muted-foreground italic">Ready</span></p>
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="w-full mt-1 text-xs py-1 h-auto border-accent/50 text-accent hover:bg-accent/10 hover:text-accent-foreground"
+                              onClick={() => playAudio(lastGeneratedPilot.voiceLines?.pilotNarrativeAudioUrl)}
+                            >
+                              <PlayCircle className="mr-1 h-3 w-3"/> Play Narrative
+                            </Button>
+                          </div>
+                        )}
+                        <Button variant="outline" size="sm" onClick={() => viewPilotDetails(lastGeneratedPilot!)} className="w-full text-xs py-2 h-auto">
+                            <Eye className="mr-2 h-4 w-4" /> View Full Details
                         </Button>
                       </div>
-                    )}
-                     <Button variant="outline" size="sm" onClick={() => viewPilotDetails(lastGeneratedPilot!)} className="w-full text-xs py-2 h-auto">
-                        <Eye className="mr-2 h-4 w-4" /> View Full Details
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-        </section>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            </section>
+          )}
+        </>
       )}
 
       {isClient && (
@@ -460,8 +484,3 @@ export default function ForgePage() {
     </div>
   );
 }
-    
-
-    
-
-
