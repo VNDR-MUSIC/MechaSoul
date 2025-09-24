@@ -185,7 +185,7 @@ export default function ReplaysPage() {
         icon={<History size={36} />}
       />
 
-      <Card>
+      <Card className="bg-card/80 backdrop-blur-sm border border-primary/20">
         <CardHeader>
           <CardTitle>Recent Engagements</CardTitle>
           <CardDescription>This log shows the most recent battles. You can generate a video replay for any battle.</CardDescription>
@@ -254,4 +254,3 @@ export default function ReplaysPage() {
     </div>
   );
 }
-
