@@ -131,7 +131,7 @@ export default {
         'pulse-ring': 'pulse-ring 2s infinite ease-in-out',
         'pulse-border-rare': 'pulse-border-rare 2.5s infinite ease-in-out',
         'pulse-border-founders': 'pulse-border-founders 2.5s infinite ease-in-out',
-        'menu-gradient': 'menu-gradient 8s ease infinite',
+        'menu-gradient': 'menu-gradient 8s ease',
       },
     },
   },
