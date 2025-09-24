@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import MainLayout from '@/components/layout/MainLayout';
 import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
@@ -21,6 +22,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
   const [isLoadingTheme, setIsLoadingTheme] = useState(true);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showWebSeriesTeaser, setShowWebSeriesTeaser] = useState(false);
+  const pathname = usePathname(); // Get current path to use as a key
 
   useEffect(() => {
     if (!db) {
@@ -106,7 +108,10 @@ function AppContent({ children }: { children: React.ReactNode }) {
           </video>
           <div className="fixed inset-0 bg-black/80 -z-10" />
           <MainLayout className="relative z-0">
-            {children}
+             {/* Apply the page transition animation here using the pathname as a key */}
+            <div key={pathname} className="animate-glitch">
+              {children}
+            </div>
           </MainLayout>
           <Toaster />
           <Chatbot chatbotVideoUrl={theme?.chatbotVideoUrl} />

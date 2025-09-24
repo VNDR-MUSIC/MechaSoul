@@ -28,6 +28,8 @@ body {
 
     --accent: 288 63% 50%; /* #A940D3 Lighter Electric Purple */
     --accent-foreground: 0 0% 100%; /* #FFFFFF */
+    
+    --metallic-silver: 0 0% 75%; /* New metallic silver color */
 
     --destructive: 0 72% 51%; /* A vibrant red for destructive actions */
     --destructive-foreground: 0 0% 100%;
@@ -72,5 +74,54 @@ body {
   /* Apply Space Grotesk to headings */
   h1, h2, h3, h4, h5, h6 {
     @apply font-headline;
+  }
+}
+
+@layer utilities {
+  @keyframes glitch {
+    0% {
+      clip-path: inset(10% 0 85% 0);
+      transform: none;
+      opacity: 1;
+    }
+    10% {
+      clip-path: inset(50% 0 10% 0);
+      transform: translate(-10px, 5px);
+    }
+    20% {
+      clip-path: inset(80% 0 5% 0);
+      transform: translate(10px, -5px);
+    }
+    30% {
+      clip-path: inset(25% 0 60% 0);
+      transform: translate(-5px, 10px);
+    }
+    40% {
+      clip-path: inset(5% 0 90% 0);
+      transform: translate(5px, -10px);
+    }
+    50% {
+      clip-path: inset(60% 0 30% 0);
+      transform: translate(0, 0);
+      opacity: 0.8;
+    }
+    60% {
+      clip-path: inset(30% 0 50% 0);
+      transform: skewX(10deg);
+    }
+    70% {
+      clip-path: inset(0 0 0 0);
+      transform: none;
+      opacity: 1;
+    }
+    100% {
+      clip-path: inset(0 0 0 0);
+      transform: none;
+      opacity: 1;
+    }
+  }
+
+  .animate-glitch {
+    animation: glitch 2s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
   }
 }
