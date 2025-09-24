@@ -90,33 +90,30 @@ const mechaBotDesignFlow = ai.defineFlow(
   },
   async (input) => {
     console.log('[MECHA GEN - AI FLOW] Received input:', JSON.stringify(input));
-    const actualBotNameBase = input.botName || `Unit-${String(Date.now()).slice(-4) + String(Math.floor(Math.random()*900)+100)}`;
-
+    
     // 1. Generate Mecha Text Details
     const { output: textOutput } = await mechaBotDesignPrompt(input);
     if (!textOutput) {
       console.error('[MECHA GEN - AI FLOW] Failed to generate Mecha text details from prompt.');
       throw new Error('Failed to generate Mecha text details.');
     }
-    const actualBotName = textOutput.botName || actualBotNameBase;
+    const actualBotName = textOutput.botName || `Unit-${String(Date.now()).slice(-4) + String(Math.floor(Math.random()*900)+100)}`;
     console.log(`[MECHA GEN - AI FLOW] Generated text details for: ${actualBotName}`);
 
-    // Determine rarity to decide if we should generate a video
-    const rarity = textOutput.description.toLowerCase().includes('oni') ? 'Oni' : 'Common'; // Simplified for example
-
     let botImage: string | null = null;
-    let actionVideoUrl: string | null = null;
+    let actionVideoUrl: string | null = null; 
     
     // Generate a static image for all Mechas
     const imagePromptText = `An ultra-detailed, photorealistic, 8K resolution digital illustration of a Mecha named '${actualBotName}'. Key characteristics: "${textOutput.description}". Emphasize realistic metallic sheen, intricate mechanical details, and cinematic lighting. Style: Ghost in the Shell (GITS) Japanese animation aesthetic, cyberpunk, visually striking. Vertical portrait.`;
+
     try {
-        console.log(`[MECHA IMAGE GEN - AI FLOW] Calling Gemini for image generation...`);
+        console.log(`[MECHA IMAGE GEN - AI FLOW] Calling image generation model...`);
         const { media } = await ai.generate({
-            model: 'googleai/gemini-2.5-flash-image-preview',
+            model: googleAI.model('gemini-2.5-flash-image-preview'),
             prompt: imagePromptText,
             config: {
                 responseModalities: ['TEXT', 'IMAGE'],
-                safetySettings: [
+                 safetySettings: [
                     { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
                     { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
                     { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
@@ -127,34 +124,41 @@ const mechaBotDesignFlow = ai.defineFlow(
 
         if (media?.url && media.url.startsWith('data:image')) {
             const imageDataUri = media.url;
+            console.log(`[MECHA IMAGE GEN - AI FLOW] Image data URI received. Length: ${imageDataUri.length}`);
+
             if (adminStorage) {
+                console.log(`[MECHA IMAGE GEN - AI FLOW] adminStorage is available. Attempting Firebase Storage upload.`);
                 try {
                     const matches = imageDataUri.match(/^data:(image\/(.+));base64,(.*)$/);
-                    if (matches && matches.length === 4) {
-                        const [, mimeType, fileExtension, base64Data] = matches;
-                        const buffer = Buffer.from(base64Data, 'base64');
-                        const uniqueFilenamePart = uuidv4();
-                        const fileName = `mechas/${actualBotName.replace(/\s+/g, '_')}_${uniqueFilenamePart}.${fileExtension}`;
-                        const file = adminStorage.bucket().file(fileName);
-                        await file.save(buffer, { metadata: { contentType: mimeType } });
-                        await file.makePublic();
-                        botImage = file.publicUrl();
-                        console.log(`[MECHA IMAGE GEN - AI FLOW] Image successfully uploaded: ${botImage}`);
-                    } else {
-                         botImage = null;
+                    if (!matches || matches.length !== 4) {
+                        throw new Error("Could not parse image data URI.");
                     }
+                    
+                    const [, mimeType, fileExtension, base64Data] = matches;
+                    const buffer = Buffer.from(base64Data, 'base64');
+                    const uniqueFilenamePart = uuidv4();
+                    const fileName = `mechas/${actualBotName.replace(/\s+/g, '_')}_${uniqueFilenamePart}.${fileExtension}`;
+                    const file = adminStorage.bucket().file(fileName);
+
+                    console.log(`[MECHA IMAGE GEN - AI FLOW] Uploading ${fileName} to Firebase Storage...`);
+                    await file.save(buffer, { metadata: { contentType: mimeType } });
+                    await file.makePublic();
+                    botImage = file.publicUrl();
+                    console.log(`[MECHA IMAGE GEN - AI FLOW] Image successfully uploaded to Firebase Storage: ${botImage}`);
                 } catch (uploadError: any) {
-                    console.error(`[MECHA IMAGE GEN - AI FLOW] Firebase Storage upload FAILED:`, uploadError.message || uploadError);
-                    botImage = null;
+                    console.error(`[MECHA IMAGE GEN - AI FLOW] Firebase Storage upload FAILED:`, uploadError);
+                    botImage = null; // Set to null on upload failure
                 }
             } else {
-                 botImage = null;
+                 console.warn(`[MECHA IMAGE GEN - AI FLOW] adminStorage not configured. Skipping Firebase Storage upload.`);
+                 botImage = null; // Or keep the data URI if you want to handle it on the client
             }
         } else {
+            console.warn(`[MECHA IMAGE GEN - AI FLOW] Image generation did NOT return a valid data URI.`);
             botImage = null;
         }
     } catch (error: any) {
-        console.error(`[MECHA IMAGE GEN - AI FLOW] Error during Gemini image generation:`, error.message || error);
+        console.error(`[MECHA IMAGE GEN - AI FLOW] Error during image generation:`, error);
         botImage = null;
     }
 
@@ -168,4 +172,6 @@ const mechaBotDesignFlow = ai.defineFlow(
     };
   }
 );
+    
+
     

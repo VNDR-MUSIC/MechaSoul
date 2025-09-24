@@ -2,7 +2,7 @@
 "use client";
 
 import type { LucideProps } from 'lucide-react';
-import { Bot, UserCircle, ImageIcon, Image as LucideImage, BookOpen, Users, QrCode as LucideQrCode, Trophy as LucideTrophy, Package as LucidePackage, Camera as LucideCamera } from 'lucide-react';
+import { Bot, UserCircle, LucideImage, BookOpen, Users, QrCode as LucideQrCode, Trophy as LucideTrophy, Package as LucidePackage, Camera as LucideCamera } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface ImagePlaceholderProps {
@@ -72,3 +72,5 @@ export function ImagePlaceholder({
     </div>
   );
 }
+
+    
