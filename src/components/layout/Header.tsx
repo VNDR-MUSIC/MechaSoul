@@ -18,23 +18,21 @@ import { ScrollArea } from '../ui/scroll-area';
 const SUPER_ADMINS = ['support@vndrmusic.com'];
 
 const MenuCard = ({ href, title, description, icon, imageUrl }: { href: string; title: string; description: string; icon: React.ReactNode; imageUrl: string; }) => (
-    <SheetClose asChild>
-        <Link href={href} className="group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-36">
-            <Image 
-                src={imageUrl} 
-                alt={title} 
-                fill 
-                className="object-cover transition-transform duration-300 group-hover:scale-105" 
-                data-ai-hint="menu background"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent" />
-            <div className="relative flex flex-col justify-end h-full p-4 text-white">
-                <div className="mb-2 text-primary group-hover:text-accent transition-colors duration-300">{icon}</div>
-                <h4 className="font-headline text-lg font-semibold">{title}</h4>
-                <p className="text-xs text-white/70 group-hover:text-white/90 transition-colors duration-300">{description}</p>
-            </div>
-        </Link>
-    </SheetClose>
+    <Link href={href} className="group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-36">
+        <Image 
+            src={imageUrl} 
+            alt={title} 
+            fill 
+            className="object-cover transition-transform duration-300 group-hover:scale-105" 
+            data-ai-hint="menu background"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent" />
+        <div className="relative flex flex-col justify-end h-full p-4 text-white">
+            <div className="mb-2 text-primary group-hover:text-accent transition-colors duration-300">{icon}</div>
+            <h4 className="font-headline text-lg font-semibold">{title}</h4>
+            <p className="text-xs text-white/70 group-hover:text-white/90 transition-colors duration-300">{description}</p>
+        </div>
+    </Link>
 );
 
 const gameplayNavItems = [
@@ -114,19 +112,18 @@ export default function Header() {
               )}>
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between">
                   <SheetTitle>
-                     <SheetClose asChild>
-                         <Link href="/" className="flex items-center space-x-2">
-                            <MechaSoulLogo className="h-8 w-auto text-primary" />
-                            <span className="font-headline text-xl font-bold">MechaSoul Forge</span>
-                        </Link>
-                     </SheetClose>
+                     <Link href="/" className="flex items-center space-x-2">
+                        <MechaSoulLogo className="h-8 w-auto text-primary" />
+                        <span className="font-headline text-xl font-bold">MechaSoul Forge</span>
+                    </Link>
                   </SheetTitle>
                    <SheetClose asChild>
                       <Button variant="ghost" size="icon"><Menu className="h-6 w-6" /></Button>
                    </SheetClose>
                 </SheetHeader>
                 <ScrollArea className="flex-grow">
-                    <div className="p-4 md:p-6 space-y-8">
+                    <div className="flex flex-col items-center justify-center p-4 md:p-6 min-h-full">
+                      <div className="w-full max-w-7xl mx-auto space-y-8">
                         <div>
                             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">Gameplay</h3>
                             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
@@ -154,6 +151,7 @@ export default function Header() {
                                 </div>
                             </div>
                         )}
+                      </div>
                   </div>
                 </ScrollArea>
                 <div className="p-4 border-t border-white/10 mt-auto">
