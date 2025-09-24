@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb } from '@/ai/firebase-admin';
@@ -169,7 +170,7 @@ export async function acceptP2PTrade(tradeId: string, acceptingUserId: string): 
                         throw new Error(`Mecha '${mecha.name}' is no longer owned by the correct user.`);
                     }
                      if (mechaDoc.data()?.isListed) {
-                        throw new Error(`Mecha '${mecha.name}' is listed on the marketplace and cannot be traded.`);
+                        throw new Error(`Mecha '${mecha.name}' is listed on the marketplace and cannot be traded directly.`);
                     }
                 }
             };

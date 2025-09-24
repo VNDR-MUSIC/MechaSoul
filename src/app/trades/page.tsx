@@ -20,6 +20,7 @@ import { Separator } from '@/components/ui/separator';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where } from 'firebase/firestore';
@@ -34,7 +35,7 @@ type AssetWithSelection = (P2PAsset & { selected?: boolean });
 export default function TradesPage() {
   const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState('create');
+  const [activeTab, setActiveTab] = useState('incoming');
   const [trades, setTrades] = useState<P2PTrade[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
@@ -305,7 +306,7 @@ export default function TradesPage() {
             <CardHeader className="p-4 border-b">
                  <p className="text-xs text-muted-foreground">
                     {type === 'incoming' ? `From: ${trade.initiatorId.substring(0,8)}...` : `To: ${trade.receiverId.substring(0,8)}...`}
-                    <span className="float-right">{formatDistanceToNow(parseISO(trade.createdAt as string), { addSuffix: true })}</span>
+                    <span className="float-right">{trade.createdAt ? formatDistanceToNow(parseISO(trade.createdAt as string), { addSuffix: true }) : ''}</span>
                 </p>
             </CardHeader>
             <CardContent className="p-4 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center justify-between gap-4">
