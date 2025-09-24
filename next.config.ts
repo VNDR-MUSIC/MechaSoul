@@ -13,7 +13,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'storage.googleapis.com',
+        hostname: 'vsd-public-bucket.storage.googleapis.com',
       },
        {
         protocol: 'https',
