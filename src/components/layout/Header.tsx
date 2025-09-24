@@ -19,7 +19,7 @@ const SUPER_ADMINS = ['support@vndrmusic.com'];
 
 const MenuCard = ({ href, title, description, icon, imageUrl }: { href: string; title: string; description: string; icon: React.ReactNode; imageUrl: string; }) => (
     <SheetClose asChild>
-        <Link href={href} className="group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg">
+        <Link href={href} className="group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-36">
             <Image 
                 src={imageUrl} 
                 alt={title} 
