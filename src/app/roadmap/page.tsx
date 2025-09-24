@@ -98,7 +98,7 @@ export default function RoadmapPage() {
             <div className="absolute left-[-21px] top-[calc(1.5rem+4px)] md:top-[calc(1.5rem+6px)] -translate-y-1/2 w-10 h-10 rounded-full bg-background border-4 border-primary flex items-center justify-center">
               <event.icon className={cn("w-5 h-5", event.color)} />
             </div>
-            <div className="relative">
+            <div className="relative p-6 rounded-lg bg-gradient-to-br from-primary/10 to-accent/10 border border-border/30">
               <h2 className="font-headline text-2xl md:text-3xl font-semibold">{event.phase}</h2>
               <p className="text-muted-foreground mt-1 mb-4">{event.description}</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

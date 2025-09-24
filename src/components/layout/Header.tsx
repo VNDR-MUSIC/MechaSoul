@@ -36,30 +36,30 @@ const MenuCard = ({ href, title, description, icon, className, bgColor }: { href
 
 const gameplayNavItems = [
   { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={24} />, bgColor: 'bg-metallic-silver' },
-  { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={24} />, className: 'md:col-span-2', bgColor: 'bg-metallic-silver' },
+  { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={24} />, className: 'md:col-span-2', bgColor: 'bg-menu-gradient' },
   { href: '/my-pilots', title: 'Pilot Roster', description: 'View your recruited pilots.', icon: <UserIcon size={24} />, bgColor: 'bg-metallic-silver' },
   { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={24} />, bgColor: 'bg-metallic-silver' },
   { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={24} />, bgColor: 'bg-metallic-silver' },
-  { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, className: 'md:col-span-2', bgColor: 'bg-metallic-silver' },
+  { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, className: 'md:col-span-2', bgColor: 'bg-menu-gradient' },
   { href: '/replays', title: 'Battle Replays', description: 'Watch past battles.', icon: <History size={24} />, bgColor: 'bg-metallic-silver' },
 ];
 
 const universeNavItems = [
   { href: '/web-series', title: 'Web Series', description: 'Coming Soon.', icon: <Theater size={24} />, bgColor: 'bg-metallic-silver' },
-  { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, className: 'md:col-span-2', bgColor: 'bg-metallic-silver' },
+  { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, className: 'md:col-span-2', bgColor: 'bg-menu-gradient' },
   { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={24} />, bgColor: 'bg-metallic-silver' },
 ];
 
 const userNavItems = [
   { href: '/profile', title: 'Profile & Data', description: 'Manage your account.', icon: <UserIcon size={24} />, bgColor: 'bg-metallic-silver' },
   { href: '/faq', title: 'FAQ', description: 'Find answers.', icon: <HelpCircle size={24} />, bgColor: 'bg-metallic-silver' },
-  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} />, className: 'md:col-span-2', bgColor: 'bg-metallic-silver' },
+  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} />, className: 'md:col-span-2', bgColor: 'bg-menu-gradient' },
 ];
 
 const adminNavItems = [
   { href: '/super-admin', title: 'Super Admin', description: 'Manage users and platform.', icon: <ShieldCheck size={24} />, bgColor: 'bg-metallic-silver' },
   { href: '/theme-studio', title: 'Theme Studio', description: 'Customize app visuals.', icon: <Wand2 size={24} />, bgColor: 'bg-metallic-silver' },
-  { href: '/test-generating', title: 'AI Testbed', description: 'Test generation functions.', icon: <FlaskConical size={24} />, className: 'md:col-span-2', bgColor: 'bg-metallic-silver' },
+  { href: '/test-generating', title: 'AI Testbed', description: 'Test generation functions.', icon: <FlaskConical size={24} />, className: 'md:col-span-2', bgColor: 'bg-menu-gradient' },
 ];
 
 
@@ -107,7 +107,7 @@ export default function Header() {
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent backdrop-blur-xl border-l border-border/50">
-                <div className="absolute inset-0 -z-10 opacity-[0.45]">
+                <div className="absolute inset-0 -z-10 opacity-[0.3]">
                     <div className="absolute inset-0 bg-menu-gradient animate-menu-gradient" />
                 </div>
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
