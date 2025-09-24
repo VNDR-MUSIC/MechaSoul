@@ -33,12 +33,14 @@ import type {
     TextToSpeechInput,
     TextToSpeechOutput,
     AskSymbiInput,
-    AskSymbiOutput
+    AskSymbiOutput,
+    DailyBountyResult
 } from './types';
 
 import { adminDb } from '@/ai/firebase-admin';
 import type { FieldValue } from 'firebase-admin/firestore';
-
+import { logRevenueEvent } from './revenue-actions';
+import { v4 as uuidv4 } from 'uuid';
 
 // Placeholder for IPFS CID - in a real scenario this would come from an IPFS upload service
 let lastUploadedImageCID: string | null = "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"; // Example IPFS CID
@@ -258,4 +260,127 @@ export async function getGameConfig() {
     };
 }
 
-    
+
+const randomPromptThemes = [
+  "A nimble scout Mecha, built for speed and reconnaissance, GITS anime style.",
+  "A heavily armored siege Mecha, designed to break enemy lines, GITS anime style.",
+  "An elegant sniper Mecha, with advanced optics and energy camouflage, GITS anime style.",
+  "A versatile all-rounder Mecha, balanced for various combat scenarios, GITS anime style.",
+  "A mysterious, alien-tech inspired Mecha with bio-luminescent parts, GITS anime style."
+];
+
+const determineRarityFromAI = (description: string, designPhilosophy: string): Mecha['rarity'] => {
+    const descLower = description?.toLowerCase() || "";
+    const philosophyLower = designPhilosophy?.toLowerCase() || "";
+    if (!descLower && !philosophyLower) return 'Common';
+    if (descLower.includes("oni") || philosophyLower.includes("oni")) return 'Oni';
+    if (descLower.includes("prototype") || descLower.includes("experimental") || philosophyLower.includes("unstable power") || descLower.includes("mythic")) return 'Mythic';
+    if (descLower.includes("legendary") || descLower.includes("ancient tech") || philosophyLower.includes("unparalleled")) return 'Legendary';
+    if (descLower.includes("advanced alloy") || descLower.includes("elite unit") || philosophyLower.includes("superior design") || descLower.includes("epic")) return 'Epic';
+    if (descLower.includes("reinforced plating") || descLower.includes("veteran") || philosophyLower.includes("reliable") || descLower.includes("rare")) return 'Rare';
+    return 'Common';
+};
+
+const assignCoreClassFromAI = (description: string): string => {
+    const descLower = description?.toLowerCase() || "";
+    if (!descLower) return 'Versatile Frame';
+    if (descLower.includes("heavy armor") || descLower.includes("tank") || descLower.includes("fortress")) return 'Juggernaut';
+    if (descLower.includes("fast") || descLower.includes("agile") || descLower.includes("scout")) return 'Scout';
+    if (descLower.includes("energy blade") || descLower.includes("swift strikes") || descLower.includes("close combat")) return 'Aetherblade';
+    if (descLower.includes("long range") || descLower.includes("sniper") || descLower.includes("precision rifle")) return 'Sniper';
+    if (descLower.includes("stealth") || descLower.includes("cloak") || descLower.includes("infiltrator")) return 'Infiltrator';
+    if (descLower.includes("artillery") || descLower.includes("bombardment") || descLower.includes("missiles")) return 'Artillery';
+    if (descLower.includes("support") || descLower.includes("repair") || descLower.includes("shielding allies")) return 'Support';
+    return 'Versatile Frame';
+};
+
+const getInitialMarketValueByRarity = (rarity: Mecha['rarity']): number => {
+  switch (rarity) {
+    case 'Common': return 50;
+    case 'Rare': return 75;
+    case 'Epic': return 120;
+    case 'Legendary': return 200;
+    case 'Mythic': return 300;
+    case 'Oni': return 500;
+    case "Founder's Legacy": return 250;
+    default: return 50;
+  }
+};
+
+export async function claimDailyBounty(userId: string, bountyCost: number): Promise<DailyBountyResult> {
+    if (!adminDb) {
+        throw new Error('Database not initialized');
+    }
+
+    const userProfileRef = adminDb.collection('mechasoulv1p_db_user_profiles').doc(userId);
+    const configRef = adminDb.collection('mechasoulv1p_db_game_config').doc('main');
+
+    try {
+        return await adminDb.runTransaction(async (transaction) => {
+            const [userDoc, configDoc] = await Promise.all([
+                transaction.get(userProfileRef),
+                transaction.get(configRef)
+            ]);
+
+            if (!userDoc.exists) throw new Error("User profile not found.");
+
+            const userData = userDoc.data()!;
+            const configData = configDoc.exists ? configDoc.data()! : await getGameConfig(); // fallback
+
+            if (!configData.isBountyEnabled) throw new Error("The Daily Bounty is currently disabled.");
+
+            const lastClaim = userData.lastBountyClaim ? (userData.lastBountyClaim as Timestamp).toDate() : null;
+            const now = new Date();
+            if (lastClaim && now.getFullYear() === lastClaim.getFullYear() && now.getMonth() === lastClaim.getMonth() && now.getDate() === lastClaim.getDate()) {
+                throw new Error("Daily bounty has already been claimed today.");
+            }
+
+            if ((userData.vsdLiteBalance || 0) < bountyCost) throw new Error("Insufficient VSD Lite balance.");
+
+            // Deduct cost and update claim timestamp
+            transaction.update(userProfileRef, { 
+                vsdLiteBalance: FieldValue.increment(-bountyCost),
+                lastBountyClaim: FieldValue.serverTimestamp()
+            });
+
+            // Determine prize
+            if (Math.random() < configData.bountyWinChance) {
+                // User wins a Mecha
+                const randomTheme = randomPromptThemes[Math.floor(Math.random() * randomPromptThemes.length)];
+                const result = await generateMechaBot({ designPrompt: `Generate a random Mecha based on the theme: "${randomTheme}". Surprise me.` });
+
+                const mechaId = `mecha-${uuidv4()}`;
+                const rarity = determineRarityFromAI(result.description, result.designPhilosophy);
+                const newMecha: Mecha = {
+                    id: mechaId,
+                    name: result.botName,
+                    coreClass: assignCoreClassFromAI(result.description),
+                    rarity: rarity,
+                    description: result.description,
+                    backstory: result.backstory,
+                    designPhilosophy: result.designPhilosophy,
+                    imageUrl: result.botImage,
+                    qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`,
+                    stats: { power: 40, armor: 40, speed: 40, syncRate: 40, luck: 40 },
+                    marketValue: getInitialMarketValueByRarity(rarity),
+                    userId: userId,
+                    createdAt: FieldValue.serverTimestamp() as any,
+                    updatedAt: FieldValue.serverTimestamp() as any,
+                };
+
+                transaction.set(adminDb.collection('mechasoulv1p_db_mechas').doc(mechaId), newMecha);
+                await logRevenueEvent({ userId, eventType: 'daily_bounty_won_mecha', amount: 0, details: `Won Mecha: ${newMecha.name}` });
+                return { success: true, result: { type: 'mecha', value: newMecha } };
+            } else {
+                // User wins VSD
+                const vsdWinAmount = Math.floor(Math.random() * 40) + 10; // 10-50 VSD
+                transaction.update(userProfileRef, { vsdLiteBalance: FieldValue.increment(vsdWinAmount) });
+                await logRevenueEvent({ userId, eventType: 'daily_bounty_won_vsd', amount: vsdWinAmount, details: 'Won VSD from daily bounty' });
+                return { success: true, result: { type: 'vsd', value: vsdWinAmount } };
+            }
+        });
+    } catch (error) {
+        console.error("Error in claimDailyBounty:", error);
+        return { success: false, error: (error as Error).message };
+    }
+}

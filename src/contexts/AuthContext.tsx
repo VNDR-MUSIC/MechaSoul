@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import type { ReactNode } from 'react';
@@ -7,11 +8,12 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
 import { Loader2, AlertTriangle, CheckCircle } from 'lucide-react';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp, increment } from 'firebase/firestore';
-import type { UserProfileData } from '@/lib/types';
+import type { UserProfileData, GameConfig } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { PageTitle } from '@/components/game/PageTitle';
 
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
+const GAME_CONFIG_COLLECTION = 'mechasoulv1p_db_game_config';
 const DEFAULT_VSD_LITE_BALANCE = 50;
 
 interface AuthContextType {
@@ -19,6 +21,8 @@ interface AuthContextType {
   loading: boolean;
   userProfile: UserProfileData | null;
   vsdLiteBalance: number;
+  gameConfig: GameConfig | null;
+  fetchUserProfile: (currentUser: User) => Promise<void>;
   addVsdLite: (amount: number, silent?: boolean) => Promise<void>;
   spendVsdLite: (amount: number) => Promise<boolean>;
   linkWallet: (walletAddress: string, signature: string) => Promise<void>;
@@ -83,12 +87,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfileData | null>(null);
   const [vsdLiteBalance, setVsdLiteBalance] = useState<number>(0);
+  const [gameConfig, setGameConfig] = useState<GameConfig | null>(null);
   const [loading, setLoading] = useState(true);
   const [dbError, setDbError] = useState(false);
   const [isSuspended, setIsSuspended] = useState(false);
   const { toast } = useToast();
 
-  const fetchOrCreateUserProfile = useCallback(async (currentUser: User) => {
+  const fetchGameConfig = useCallback(async () => {
+    if (!db) {
+        console.error("Cannot fetch game config, DB not available.");
+        return;
+    }
+    try {
+        const configDocRef = doc(db, GAME_CONFIG_COLLECTION, 'main');
+        const docSnap = await getDoc(configDocRef);
+        if (docSnap.exists()) {
+            setGameConfig(docSnap.data() as GameConfig);
+        } else {
+            console.warn("Game config document not found. Using default values.");
+            setGameConfig({ isBountyEnabled: false, bountyCost: 10, bountyWinChance: 0.1, bountyVsdWinChance: 0.7, promoMessage: '', isPromoActive: false });
+        }
+    } catch(e) {
+        console.error("Failed to fetch game config:", e);
+    }
+  }, []);
+
+  const fetchUserProfile = useCallback(async (currentUser: User) => {
     if (!db) {
         setDbError(true);
         return;
@@ -158,6 +182,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   useEffect(() => {
+    fetchGameConfig();
+
     if (!db) {
       if (process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
         console.error("Critical Error: Firestore DB object is null, but app is configured to use emulators. Ensure emulators are running and firebase.ts is correct.");
@@ -174,7 +200,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsSuspended(false); // Reset suspended state on auth change
       if (currentUser) {
         setUser(currentUser);
-        await fetchOrCreateUserProfile(currentUser);
+        await fetchUserProfile(currentUser);
       } else {
         setUser(null);
         setUserProfile(null);
@@ -183,7 +209,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
     return () => unsubscribe();
-  }, [fetchOrCreateUserProfile]);
+  }, [fetchUserProfile, fetchGameConfig]);
 
   const addVsdLite = async (amount: number, silent: boolean = false) => {
     if (!user || !db || amount <= 0) return;
@@ -288,7 +314,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, userProfile, vsdLiteBalance, addVsdLite, spendVsdLite, linkWallet }}>
+    <AuthContext.Provider value={{ user, loading, userProfile, vsdLiteBalance, gameConfig, fetchUserProfile, addVsdLite, spendVsdLite, linkWallet }}>
       {children}
     </AuthContext.Provider>
   );
@@ -301,5 +327,3 @@ export function useAuth() {
   }
   return context;
 }
-
-    

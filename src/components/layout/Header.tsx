@@ -2,7 +2,7 @@
 "use client";
 
 import Link from 'next/link';
-import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map, Briefcase, Theater, Lightbulb, FlaskConical, Award, Wand2, Settings, History, Handshake, Gavel, X, BookOpen } from 'lucide-react';
+import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map, Briefcase, Theater, Lightbulb, FlaskConical, Award, Wand2, Settings, History, Handshake, Gavel, X, BookOpen, Gift } from 'lucide-react';
 import WalletConnectButton from '@/components/game/WalletConnectButton';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
@@ -14,6 +14,7 @@ import Image from 'next/image';
 import { Separator } from '../ui/separator';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
+import { DailyBountyModal } from '@/components/game/DailyBountyModal';
 
 const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com', 'studiodala@gmail.com']; 
 
@@ -67,10 +68,12 @@ const adminNavItems = [
 
 
 export default function Header() {
-  const { user, vsdLiteBalance } = useAuth();
+  const { user, vsdLiteBalance, gameConfig } = useAuth();
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
+  const [isBountyModalOpen, setIsBountyModalOpen] = useState(false);
   
   const isSuperAdmin = user?.email && SUPER_ADMINS.includes(user.email);
+  const isBountyEnabled = gameConfig?.isBountyEnabled;
 
   return (
     <>
@@ -85,6 +88,11 @@ export default function Header() {
             <div className="hidden md:flex items-center gap-4">
               {user && (
                 <div className="flex items-center space-x-2 p-2 rounded-md bg-card/50 border border-border/30">
+                   {isBountyEnabled && (
+                    <Button variant="outline" size="sm" className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white border-yellow-400/80 hover:opacity-90" onClick={() => setIsBountyModalOpen(true)}>
+                      <Gift className="mr-2 h-4 w-4"/> Daily Bounty
+                    </Button>
+                   )}
                   <Image 
                       src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" 
                       alt="VSD Lite" 
@@ -203,10 +211,18 @@ export default function Header() {
         </div>
       </header>
       {user && (
-        <VsdLitePurchaseModal
-          isOpen={isPurchaseModalOpen}
-          onOpenChange={setIsPurchaseModalOpen}
-        />
+        <>
+          <VsdLitePurchaseModal
+            isOpen={isPurchaseModalOpen}
+            onOpenChange={setIsPurchaseModalOpen}
+          />
+          {isBountyEnabled && (
+             <DailyBountyModal 
+                isOpen={isBountyModalOpen}
+                onOpenChange={setIsBountyModalOpen}
+             />
+          )}
+        </>
       )}
     </>
   );
