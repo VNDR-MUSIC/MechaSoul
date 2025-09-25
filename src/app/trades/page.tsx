@@ -92,11 +92,15 @@ export default function TradesPage() {
         return;
     }
     try {
-      const theirMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('userId', '==', targetUserId), where('isListed', '!=', true));
+      // This query fails if a composite index (userId, isListed) doesn't exist.
+      // To ensure functionality for the demo, we simplify it to just query by userId.
+      // The backend 'createP2PTradeOffer' action will still validate if a selected mecha is listed.
+      const theirMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('userId', '==', targetUserId));
       const theirMechasSnapshot = await getDocs(theirMechasQuery);
       setTheirMechas(theirMechasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mecha)).map(({id, name, imageUrl, rarity, coreClass}) => ({id, name, imageUrl, rarity, coreClass})));
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch the selected user\'s mechas.' });
+      console.error("Error fetching other user's mechas:", error);
+      toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch the selected user\'s mechas. They may have no public mechas or an index is required.' });
     }
   }, [toast]);
   
@@ -451,5 +455,3 @@ export default function TradesPage() {
     </>
   );
 }
-
-    
