@@ -16,6 +16,10 @@ const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
 const GAME_CONFIG_COLLECTION = 'mechasoulv1p_db_game_config';
 const DEFAULT_VSD_LITE_BALANCE = 50;
 
+// --- DEVELOPMENT ONLY: Set this to true to bypass login and simulate a user ---
+const SIMULATE_LOGIN = true;
+// --------------------------------------------------------------------------
+
 interface AuthContextType {
   user: User | null;
   loading: boolean;
@@ -134,7 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsSuspended(false);
         
         // Sync profile info on login, in case the user changed their Google display name/photo
-        if (currentUser.providerData[0].providerId === 'google.com' && (profileData.displayName !== currentUser.displayName || profileData.photoURL !== currentUser.photoURL)) {
+        if (currentUser.providerData[0]?.providerId === 'google.com' && (profileData.displayName !== currentUser.displayName || profileData.photoURL !== currentUser.photoURL)) {
             await updateDoc(profileDocRef, {
                 displayName: currentUser.displayName,
                 photoURL: currentUser.photoURL,
@@ -182,8 +186,65 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [toast]);
 
+  const simulateLogin = useCallback(() => {
+    console.warn("--- SIMULATING LOGIN --- This should only be enabled for development.");
+    const mockUser = {
+        uid: 'dev-user-001',
+        email: 'dev@mechasoul.io',
+        displayName: 'Dev Pilot',
+        photoURL: 'https://i.pravatar.cc/150?u=dev-user-001',
+        // --- Add other required properties for the User type as needed ---
+        emailVerified: true,
+        isAnonymous: false,
+        metadata: {},
+        providerData: [],
+        providerId: 'password',
+        // --- Dummy async methods to match User type ---
+        delete: async () => {},
+        getIdToken: async () => 'mock-id-token',
+        getIdTokenResult: async () => ({ token: 'mock-id-token' } as any),
+        reload: async () => {},
+        toJSON: () => ({}),
+        getPhoneNumber: () => null,
+        reauthenticateWithCredential: async () => ({} as any),
+        reauthenticateWithPopup: async () => ({} as any),
+        reauthenticateWithRedirect: async () => ({} as any),
+        linkWithCredential: async () => ({} as any),
+        linkWithPopup: async () => ({} as any),
+        linkWithRedirect: async () => ({} as any),
+        unlink: async () => ({} as any),
+        updateEmail: async () => {},
+        updatePassword: async () => {},
+        updatePhoneNumber: async () => {},
+        updateProfile: async () => {},
+        verifyBeforeUpdateEmail: async () => ({} as any),
+    } as User;
+
+    const mockUserProfile: UserProfileData = {
+        uid: mockUser.uid,
+        displayName: mockUser.displayName,
+        email: mockUser.email,
+        photoURL: mockUser.photoURL,
+        vsdLiteBalance: 9999,
+        walletAddress: '0x1234...dEaD',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        status: 'active',
+    };
+    
+    setUser(mockUser);
+    setUserProfile(mockUserProfile);
+    setVsdLiteBalance(mockUserProfile.vsdLiteBalance);
+    setLoading(false);
+  }, []);
+
   useEffect(() => {
     fetchGameConfig();
+
+    if (SIMULATE_LOGIN) {
+      simulateLogin();
+      return;
+    }
 
     if (!db) {
       if (process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
@@ -210,11 +271,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
     return () => unsubscribe();
-  }, [fetchUserProfile, fetchGameConfig]);
+  }, [fetchUserProfile, fetchGameConfig, simulateLogin]);
 
   const addVsdLite = async (amount: number, silent: boolean = false) => {
     if (!user || !db || amount <= 0) return;
     
+    // In simulated mode, just update state
+    if(SIMULATE_LOGIN) {
+        setVsdLiteBalance(prev => prev + amount);
+        if (!silent) {
+            toast({ title: "VSD Lite Added (Simulated)!", description: `${amount.toLocaleString()} VSD Lite credited.`});
+        }
+        return;
+    }
+
     const profileDocRef = doc(db, USER_PROFILES_COLLECTION, user.uid);
     try {
       await updateDoc(profileDocRef, {
@@ -246,6 +316,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return false;
     }
     
+    // In simulated mode, just update state
+     if(SIMULATE_LOGIN) {
+        setVsdLiteBalance(prev => prev - amount);
+        return true;
+    }
+
     const profileDocRef = doc(db, USER_PROFILES_COLLECTION, user.uid);
     try {
         await updateDoc(profileDocRef, {
@@ -301,6 +377,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error("You must be logged in to update your profile image.");
     }
     
+    // In simulated mode, just update state
+    if (SIMULATE_LOGIN) {
+      setUser(prev => prev ? ({ ...prev, photoURL: imageUrl } as User) : null);
+      setUserProfile(prev => prev ? ({ ...prev, photoURL: imageUrl }) : null);
+      toast({ title: 'Avatar Updated (Simulated)!', description: 'Your profile image has been changed.' });
+      return;
+    }
+    
     setLoading(true);
     try {
       // Update Firebase Auth user profile
@@ -330,7 +414,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return <MissingConfigError />;
   }
 
-  if (loading) {
+  if (loading && !SIMULATE_LOGIN) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background text-foreground">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -357,3 +441,5 @@ export function useAuth() {
   }
   return context;
 }
+
+    
