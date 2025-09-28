@@ -19,38 +19,31 @@ const missingConfigKeys = Object.entries(firebaseConfig)
   .filter(([key, value]) => key !== 'measurementId' && !value) // measurementId is optional
   .map(([key]) => `NEXT_PUBLIC_FIREBASE_${key.replace(/([A-Z])/g, '_$1').toUpperCase()}`);
 
-if (missingConfigKeys.length > 0) {
-  const errorMessage = 
-    `CRITICAL Firebase Error: The following environment variables are missing: ` +
-    `${missingConfigKeys.join(', ')}. ` +
-    'Please ensure they are set in your .env file and that the Next.js development server was restarted after adding them. ' +
-    'The application will not function correctly with Firebase services until this is resolved.';
-  
-  console.error(errorMessage);
-}
-
 let app: FirebaseApp;
 let auth: ReturnType<typeof getAuth>;
 let storage: ReturnType<typeof getStorage>;
 let db: Firestore | null;
 
-// This flag ensures emulators are only connected once.
-let emulatorsConnected = false;
-
-if (getApps().length === 0) {
-  if (missingConfigKeys.length > 0) {
-    console.error("Firebase initialization skipped due to missing config.");
-    app = {} as FirebaseApp;
-    auth = {} as ReturnType<typeof getAuth>;
-    storage = {} as ReturnType<typeof getStorage>;
-    db = null;
-  } else {
-    app = initializeApp(firebaseConfig);
-    auth = getAuth(app);
-    storage = getStorage(app);
-    try {
-      db = getFirestore(app);
-      // Attempt to enable persistence, but don't block initialization if it fails.
+if (missingConfigKeys.length > 0) {
+  console.error(
+    `CRITICAL Firebase Error: The following environment variables are missing: ` +
+    `${missingConfigKeys.join(', ')}. ` +
+    'Please ensure they are set in your .env file and that the Next.js development server was restarted after adding them. ' +
+    'The application will not function correctly with Firebase services until this is resolved.'
+  );
+  // Assign dummy objects to prevent crashes on import
+  app = {} as FirebaseApp;
+  auth = {} as ReturnType<typeof getAuth>;
+  storage = {} as ReturnType<typeof getStorage>;
+  db = null;
+} else if (getApps().length === 0) {
+  app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  storage = getStorage(app);
+  try {
+    db = getFirestore(app);
+    // This function will only be executed in the browser
+    if (typeof window !== 'undefined') {
       enableIndexedDbPersistence(db).catch((err) => {
         if (err.code === 'failed-precondition') {
           console.warn('Firestore Persistence failed: Multiple tabs open or other persistence-related issue.');
@@ -58,48 +51,36 @@ if (getApps().length === 0) {
           console.warn('Firestore Persistence failed: Browser does not support persistence.');
         }
       });
-    } catch (e) {
-      console.error("Could not initialize Firestore.", e);
-      db = null;
     }
+  } catch (e) {
+    console.error("Could not initialize Firestore.", e);
+    db = null;
   }
+  
+  // Connect to emulators if in development mode (this block runs only once)
+  if (process.env.NODE_ENV === 'development') {
+    console.log("Development mode: Connecting to Firebase Emulators...");
+    try {
+        connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
+        console.log("Connected to Auth Emulator.");
+    } catch(e) { console.error("Auth Emulator connection failed:", e); }
+    try {
+        if(db) connectFirestoreEmulator(db, 'localhost', 8080);
+        console.log("Connected to Firestore Emulator.");
+    } catch(e) { console.error("Firestore Emulator connection failed:", e); }
+    try {
+        connectStorageEmulator(storage, 'localhost', 9199);
+        console.log("Connected to Storage Emulator.");
+    } catch(e) { console.error("Storage Emulator connection failed:", e); }
+  }
+
 } else {
+  // On HMR, the app is already initialized, so we just get the existing instances.
+  // The emulators will already be connected from the initial load.
   app = getApp();
   auth = getAuth(app);
   storage = getStorage(app);
   db = getFirestore(app);
-}
-
-// Connect to Emulators in development if not already connected.
-// This check is outside the main initialization block to handle HMR correctly.
-if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development' && !emulatorsConnected) {
-  console.log('Development mode detected, attempting to connect to Firebase Emulators.');
-  
-  try {
-    // Use 'localhost' instead of '127.0.0.1' to avoid potential cross-origin issues in some browser/OS configurations.
-    connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
-    console.log('Connected to Firebase Auth Emulator on http://localhost:9099');
-    
-    if (db) {
-      connectFirestoreEmulator(db, 'localhost', 8080);
-      console.log('Connected to Firebase Firestore Emulator on http://localhost:8080');
-    } else {
-      console.error('Firestore object is null, cannot connect to Firestore emulator.');
-    }
-    
-    connectStorageEmulator(storage, 'localhost', 9199);
-    console.log('Connected to Firebase Storage Emulator on http://localhost:9199');
-
-    emulatorsConnected = true; // Set flag to prevent re-connection
-  } catch (error: any) {
-    // We check for the specific 'already-started' error to suppress benign HMR-related errors.
-    if (error.code !== 'failed-precondition' && !error.message.includes('already been started')) {
-        console.error("Error connecting to Firebase emulators: ", error);
-    } else {
-        console.log("Emulators already connected or connection was previously attempted.");
-        emulatorsConnected = true; // Still set flag to avoid repeated attempts
-    }
-  }
 }
 
 const googleProvider = new GoogleAuthProvider();
