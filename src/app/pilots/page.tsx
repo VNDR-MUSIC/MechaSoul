@@ -45,14 +45,14 @@ export default function FindPilotsPage() {
       const usersSnapshot = await getDocs(usersQuery);
       const usersList = usersSnapshot.docs.map(doc => ({ ...doc.data() as UserProfileData, createdAt: toDate(doc.data().createdAt) }));
 
-      // Fetch all mechas to aggregate data
-      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME));
+      // Fetch all PUBLIC mechas to aggregate data
+      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('isPublic', '==', true));
       const mechasSnapshot = await getDocs(mechasQuery);
-      const allMechas = mechasSnapshot.docs.map(doc => doc.data() as Mecha);
+      const allPublicMechas = mechasSnapshot.docs.map(doc => doc.data() as Mecha);
 
-      // Create a map of user stats
+      // Create a map of user stats based on public mechas
       const userStats = new Map<string, { mechaCount: number; totalMarketValue: number }>();
-      allMechas.forEach(mecha => {
+      allPublicMechas.forEach(mecha => {
           if(mecha.userId) {
               const stats = userStats.get(mecha.userId) || { mechaCount: 0, totalMarketValue: 0 };
               stats.mechaCount += 1;
@@ -61,7 +61,7 @@ export default function FindPilotsPage() {
           }
       });
       
-      // Enrich user data
+      // Enrich user data with stats from their public mechas
       const enrichedUsers = usersList.map(u => ({
           ...u,
           mechaCount: userStats.get(u.uid)?.mechaCount || 0,
@@ -165,8 +165,8 @@ export default function FindPilotsPage() {
                     <p className="text-xs text-muted-foreground truncate w-full">{pilot.email}</p>
                     
                     <div className="mt-3 text-xs text-muted-foreground space-y-1 w-full text-left border-t pt-2">
-                        <div className="flex justify-between items-center"><span className="flex items-center gap-1.5"><Bot size={14}/>Mechas:</span> <span className="font-semibold text-foreground">{pilot.mechaCount || 0}</span></div>
-                        <div className="flex justify-between items-center"><span className="flex items-center gap-1.5"><BarChart size={14}/>Total Value:</span> <span className="font-semibold text-foreground">{(pilot.totalMarketValue || 0).toLocaleString()} VSD</span></div>
+                        <div className="flex justify-between items-center"><span className="flex items-center gap-1.5"><Bot size={14}/>Public Mechas:</span> <span className="font-semibold text-foreground">{pilot.mechaCount || 0}</span></div>
+                        <div className="flex justify-between items-center"><span className="flex items-center gap-1.5"><BarChart size={14}/>Public Value:</span> <span className="font-semibold text-foreground">{(pilot.totalMarketValue || 0).toLocaleString()} VSD</span></div>
                     </div>
 
                 </CardContent>

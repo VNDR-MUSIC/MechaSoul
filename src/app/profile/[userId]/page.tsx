@@ -80,91 +80,87 @@ export default function UserProfilePage() {
       </div>
     );
   }
-
-  if (error) {
-    return (
-      <div className="text-center">
-        <PageTitle title="Error" icon={<AlertTriangle className="text-destructive" />} />
-        <p className="text-muted-foreground">{error}</p>
-      </div>
-    );
-  }
-  
-  if (!profile) {
-    return (
-      <div className="text-center">
-        <PageTitle title="Profile Not Found" icon={<User className="text-muted-foreground" />} />
-        <p className="text-muted-foreground">The requested user profile does not exist.</p>
-      </div>
-    );
-  }
   
   const totalMarketValue = mechas.reduce((sum, mecha) => sum + (mecha.marketValue || 0), 0);
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row items-center gap-6">
-        <Avatar className="h-24 w-24 border-4 border-primary shadow-lg">
-          <AvatarImage src={profile.photoURL || undefined} alt={profile.displayName || 'User'} />
-          <AvatarFallback className="text-3xl">{profile.displayName?.substring(0, 2).toUpperCase()}</AvatarFallback>
-        </Avatar>
-        <div>
-          <h1 className="font-headline text-4xl font-bold text-foreground">{profile.displayName}</h1>
-          <p className="text-md text-muted-foreground">
-            Joined {profile.createdAt ? formatDistanceToNow(new Date(profile.createdAt as string), { addSuffix: true }) : 'recently'}
-          </p>
+      {error ? (
+        <div className="text-center">
+            <PageTitle title="Error" icon={<AlertTriangle className="text-destructive" />} />
+            <p className="text-muted-foreground">{error}</p>
         </div>
-      </div>
+      ) : !profile ? (
+        <div className="text-center">
+            <PageTitle title="Profile Not Found" icon={<User className="text-muted-foreground" />} />
+            <p className="text-muted-foreground">The requested user profile does not exist.</p>
+        </div>
+      ) : (
+        <>
+            <div className="flex flex-col sm:flex-row items-center gap-6">
+                <Avatar className="h-24 w-24 border-4 border-primary shadow-lg">
+                <AvatarImage src={profile.photoURL || undefined} alt={profile.displayName || 'User'} />
+                <AvatarFallback className="text-3xl">{profile.displayName?.substring(0, 2).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div>
+                <h1 className="font-headline text-4xl font-bold text-foreground">{profile.displayName}</h1>
+                <p className="text-md text-muted-foreground">
+                    Joined {profile.createdAt ? formatDistanceToNow(new Date(profile.createdAt as string), { addSuffix: true }) : 'recently'}
+                </p>
+                </div>
+            </div>
 
-       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-sm font-medium">Public Mecha Hangar</CardTitle>
-                    <Bot className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                    <div className="text-2xl font-bold">{mechas.length}</div>
-                    <p className="text-xs text-muted-foreground">publicly displayed Mechas</p>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-sm font-medium">Total Public Market Value</CardTitle>
-                    <BarChart className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                    <div className="text-2xl font-bold">{totalMarketValue.toLocaleString()} VSD Lite</div>
-                    <p className="text-xs text-muted-foreground">from public Mechas</p>
-                </CardContent>
-            </Card>
-        </div>
-      
-      <Tabs defaultValue="mechas" className="w-full">
-        <TabsList>
-            <TabsTrigger value="mechas"><Bot className="mr-2 h-4 w-4" /> Public Hangar</TabsTrigger>
-            <TabsTrigger value="friends"><Users className="mr-2 h-4 w-4" /> Friends</TabsTrigger>
-        </TabsList>
-        <TabsContent value="mechas" className="mt-6">
-            {mechas.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                {mechas.map(mecha => (
-                  <MechaCard key={mecha.id} mecha={mecha} onViewDetails={viewMechaDetails} onChallenge={handleChallengeMecha} />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-12 border border-dashed rounded-lg">
-                <p className="text-muted-foreground">This pilot has not made any of their Mechas public.</p>
-              </div>
-            )}
-        </TabsContent>
-        <TabsContent value="friends" className="mt-6">
-            <div className="text-center py-12 border border-dashed rounded-lg">
-                <MessageSquare className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-                <p className="font-semibold text-foreground">Friends List Coming Soon</p>
-                <p className="text-muted-foreground mt-1">This feature is under development. Soon you'll be able to add and manage friends here.</p>
-              </div>
-        </TabsContent>
-      </Tabs>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between pb-2">
+                        <CardTitle className="text-sm font-medium">Public Mecha Hangar</CardTitle>
+                        <Bot className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{mechas.length}</div>
+                        <p className="text-xs text-muted-foreground">publicly displayed Mechas</p>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between pb-2">
+                        <CardTitle className="text-sm font-medium">Total Public Market Value</CardTitle>
+                        <BarChart className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{totalMarketValue.toLocaleString()} VSD Lite</div>
+                        <p className="text-xs text-muted-foreground">from public Mechas</p>
+                    </CardContent>
+                </Card>
+            </div>
+            
+            <Tabs defaultValue="mechas" className="w-full">
+                <TabsList>
+                    <TabsTrigger value="mechas"><Bot className="mr-2 h-4 w-4" /> Public Hangar</TabsTrigger>
+                    <TabsTrigger value="friends"><Users className="mr-2 h-4 w-4" /> Friends</TabsTrigger>
+                </TabsList>
+                <TabsContent value="mechas" className="mt-6">
+                    {mechas.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                        {mechas.map(mecha => (
+                        <MechaCard key={mecha.id} mecha={mecha} onViewDetails={viewMechaDetails} onChallenge={handleChallengeMecha} />
+                        ))}
+                    </div>
+                    ) : (
+                    <div className="text-center py-12 border border-dashed rounded-lg">
+                        <p className="text-muted-foreground">This pilot has not made any of their Mechas public.</p>
+                    </div>
+                    )}
+                </TabsContent>
+                <TabsContent value="friends" className="mt-6">
+                    <div className="text-center py-12 border border-dashed rounded-lg">
+                        <MessageSquare className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+                        <p className="font-semibold text-foreground">Friends List Coming Soon</p>
+                        <p className="text-muted-foreground mt-1">This feature is under development. Soon you'll be able to add and manage friends here.</p>
+                    </div>
+                </TabsContent>
+            </Tabs>
+        </>
+      )}
 
 
       {selectedMecha && (
