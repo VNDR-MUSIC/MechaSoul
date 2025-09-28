@@ -57,12 +57,10 @@ if (missingConfigKeys.length > 0) {
     db = null;
   }
   
-  // Connect to emulators if in development mode (this block runs only once)
-  if (process.env.NODE_ENV === 'development') {
+  // Use a browser-accessible environment variable to connect to emulators
+  if (process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
     console.log("Development mode: Connecting to Firebase Emulators...");
     try {
-        // Correctly connect auth to the emulator.
-        // The check was inside getAuth() before, but should be a separate call.
         connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
         console.log("Connected to Auth Emulator.");
     } catch(e) { console.error("Auth Emulator connection failed:", e); }
@@ -78,7 +76,6 @@ if (missingConfigKeys.length > 0) {
 
 } else {
   // On HMR, the app is already initialized, so we just get the existing instances.
-  // The emulators will already be connected from the initial load.
   app = getApp();
   auth = getAuth(app);
   storage = getStorage(app);
