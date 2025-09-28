@@ -142,7 +142,7 @@ export default function Header() {
                     loop
                     muted
                     playsInline
-                    className="absolute top-0 left-0 w-full h-full object-cover -z-20"
+                    className="absolute top-1/2 left-1/2 w-full h-full min-w-full min-h-full object-cover -z-20 -translate-x-1/2 -translate-y-1/2"
                 />
                 <div className="absolute inset-0 bg-black/80 -z-10" />
 
@@ -273,3 +273,5 @@ export default function Header() {
     </>
   );
 }
+
+    
