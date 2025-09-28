@@ -26,21 +26,28 @@ const pilotNarrativePrompt = ai.definePrompt({
     name: 'pilotNarrativePrompt',
     input: {schema: PilotVoiceLinesInputSchema},
     output: {schema: PilotNarrativeTextOutputSchema},
-    prompt: `You are a writer for the game MechaSoul: HyperForge Protocol. The game features the HyperForge Grand Tournament.
-This tournament was founded by the legendary Johnson brothers: Brentwood, Trenton, and Maxwell, who are also the ultimate champions to beat. Their father, Dr. Preston Johnson, was the visionary who inspired it all. Pilots compete for glory, to test their skills, and to challenge these champions.
+    prompt: `You are a character writer and voice director for the game MechaSoul: HyperForge Protocol. The game's backstory centers on the HyperForge Grand Tournament, founded by the legendary Johnson brothers (Brentwood, Trenton, Maxwell) in honor of their father, Dr. Preston Johnson.
 
-Create a short, first-person narrative monologue (30-60 words) for a pilot competing in this tournament, and suggest a comms audio effect.
+Your task is to write a short, first-person narrative monologue (30-60 words) for a pilot and suggest a fitting comms audio effect. This monologue MUST be deeply rooted in the pilot's specific background and personality.
 
-Pilot Name: {{{pilotName}}}
-Pilot Species: {{{pilotSpecies}}}
-Pilot Sex/Gender: {{{pilotSex}}}
-Pilot Description/Backstory: {{{pilotDescription}}}
+**Pilot Dossier:**
+*   **Name:** {{{pilotName}}}
+*   **Species:** {{{pilotSpecies}}}
+*   **Sex/Gender:** {{{pilotSex}}}
+*   **Backstory & Persona:** {{{pilotDescription}}}
 
-Based on these details:
-1.  Narrative Text: Write a short monologue that reflects the pilot's personality and their perspective on the HyperForge Tournament. It could be about their ambition (e.g., to dethrone a Johnson brother like Brentwood, Trenton, or Maxwell; to prove their Mecha's superiority; to honor Dr. Johnson's vision), their thoughts before a match, or a reflection on the competition. They might even address one of the Johnsons directly (e.g., "Brentwood, your reign ends today!" or "Trenton, I'm coming for that sky title!"). It should sound like something they might say over comms or to themselves during the tournament.
-2.  Comms Effect Description: Briefly describe a fitting communications sound effect for this pilot (e.g., "Clear channel, professional tournament broadcast", "Slightly distorted, battle-worn comms from the arena", "Synthesized voice with a hint of echo, focused on strategy", "Alien dialect with subtle clicks, translated overlay, confident in their abilities").
+**Your Task:**
+1.  **Narrative Text:** Based *directly* on the pilot's backstory and persona, write their monologue.
+    *   If they are a grizzled veteran, their words should be cynical or world-weary.
+    *   If they are an ambitious rookie, they might boast or express a desire to challenge a champion like Brentwood.
+    *   If they are an AI, their speech might be logical, analytical, or perhaps question its own existence.
+    *   An Alien's speech might reflect their unique cultural perspective on combat or the tournament.
+    *   It should sound authentic to something they would say over the comms system before a match.
 
-IMPORTANT: Do not wrap your response in JSON or markdown. Return only the raw text for the narrative and comms effect description.
+2.  **Comms Effect Description:** Based on the character, describe a fitting sound effect for their voice transmission.
+    *   Examples: "Crystal clear, professional tournament broadcast", "Slightly distorted, battle-worn comms with occasional static", "Synthesized AI voice with a low electronic hum", "Alien dialect with subtle, non-human clicks under the translation".
+
+**CRITICAL:** Do NOT generate generic lines. The monologue must feel like it could ONLY come from this specific character.
 `
 });
 
@@ -55,29 +62,37 @@ const getVoiceName = (voices: string[]): string => {
 };
 
 const getPilotVoice = (species: Species, sex: PilotSex, description: string): string => {
+    // Prioritize AI voices for AI Constructs
+    if (species === 'AI Construct') {
+        // High chance for a neutral/synthetic voice
+        if (Math.random() < 0.8) { 
+            return getVoiceName(neutralVoices);
+        }
+    }
+
     if (sex === 'Female') {
         return getVoiceName(femaleVoices);
     }
     if (sex === 'Male') {
         return getVoiceName(maleVoices);
     }
-    // For AI, Non-binary, or Unspecified, prefer neutral voices but allow fallbacks.
-    if (species === 'AI Construct' || sex === 'Non-binary' || sex === 'Unspecified') {
-        if (Math.random() < 0.7) { // 70% chance for a neutral voice if available
+    
+    // For Non-binary or Unspecified, prefer neutral voices but allow fallbacks based on description.
+    if (sex === 'Non-binary' || sex === 'Unspecified') {
+        if (neutralVoices.length > 0 && Math.random() < 0.7) { // 70% chance for a neutral voice
             return getVoiceName(neutralVoices);
         }
-    }
-    
-    // Fallback logic for Human/Alien Humanoid if sex is Non-binary/Unspecified, or for AI constructs not getting a neutral voice
-    const lowerDescription = (description || '').toLowerCase();
-    if (lowerDescription.includes('female') || lowerDescription.includes('woman') || lowerDescription.includes('her')) {
-         return getVoiceName(femaleVoices);
-    }
-    if (lowerDescription.includes('male') || lowerDescription.includes('man') || lowerDescription.includes('him')) {
-         return getVoiceName(maleVoices);
+        // Fallback logic for Human/Alien Humanoid if sex is Non-binary/Unspecified
+        const lowerDescription = (description || '').toLowerCase();
+        if (lowerDescription.includes('female') || lowerDescription.includes('woman') || lowerDescription.includes('her')) {
+            return getVoiceName(femaleVoices);
+        }
+        if (lowerDescription.includes('male') || lowerDescription.includes('man') || lowerDescription.includes('him')) {
+            return getVoiceName(maleVoices);
+        }
     }
 
-    // Final fallback: if sex is Non-binary/Unspecified or no gendered words are found, pick from any voice.
+    // Final fallback: if no other condition is met, pick from any available voice.
     const allVoices = [...femaleVoices, ...maleVoices, ...neutralVoices];
     return getVoiceName(allVoices);
 };
@@ -117,5 +132,3 @@ const pilotNarrativeFlow = ai.defineFlow(
     }
   }
 );
-
-    
