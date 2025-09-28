@@ -1,0 +1,226 @@
+"use client";
+
+import { useState, useEffect, useCallback, useMemo, useTransition } from 'react';
+import { Button } from '@/components/ui/button';
+import { PageTitle } from '@/components/game/PageTitle';
+import { Swords, Loader2, ChevronsUpDown, Wand2, PlayCircle, AlertTriangle, LogIn } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import Image from 'next/image';
+import type { Mecha } from '@/lib/types';
+import { useToast } from '@/hooks/use-toast';
+import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
+import { db } from '@/lib/firebase';
+import { collection, query, where, getDocs } from 'firebase/firestore';
+import { useAuth } from '@/contexts/AuthContext';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { generateArenaBattle } from '@/ai/flows/arena-battle-flow';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import Link from 'next/link';
+
+const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
+
+export default function ArenaPage() {
+  const { toast } = useToast();
+  const { user, loading: authLoading } = useAuth();
+  const [isGenerating, startGenerationTransition] = useTransition();
+
+  const [playerMecha, setPlayerMecha] = useState<Mecha | null>(null);
+  const [opponentMecha, setOpponentMecha] = useState<Mecha | null>(null);
+  const [ownedMechas, setOwnedMechas] = useState<Mecha[]>([]);
+  const [generatedVideoUrl, setGeneratedVideoUrl] = useState<string | null>(null);
+  
+  const [isPlayerPopoverOpen, setIsPlayerPopoverOpen] = useState(false);
+  const [isOpponentPopoverOpen, setIsOpponentPopoverOpen] = useState(false);
+
+
+  const fetchOwnedMechas = useCallback(async () => {
+    if (!user || !db) {
+        setOwnedMechas([]);
+        return;
+    }
+    try {
+        const q = query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid));
+        const querySnapshot = await getDocs(q);
+        const mechas = querySnapshot.docs.map(doc => ({id: doc.id, ...doc.data()} as Mecha));
+        setOwnedMechas(mechas);
+    } catch (error) {
+        console.error("Failed to fetch owned mechas:", error);
+        toast({ variant: "destructive", title: "Load Failed", description: "Could not fetch your Mechas." });
+    }
+  }, [user, toast]);
+
+  useEffect(() => {
+    if (user) {
+        fetchOwnedMechas();
+    }
+  }, [user, fetchOwnedMechas]);
+
+  const handleSelectMecha = (mecha: Mecha, type: 'player' | 'opponent') => {
+    setGeneratedVideoUrl(null); // Clear video when selection changes
+    if (type === 'player') {
+        setPlayerMecha(mecha);
+        setIsPlayerPopoverOpen(false);
+        if (opponentMecha?.id === mecha.id) setOpponentMecha(null);
+    } else {
+        setOpponentMecha(mecha);
+        setIsOpponentPopoverOpen(false);
+        if (playerMecha?.id === mecha.id) setPlayerMecha(null);
+    }
+  };
+
+  const handleGenerateBattle = () => {
+    if (!playerMecha || !opponentMecha) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Please select both of your Mechas for the battle.'});
+        return;
+    }
+    if (!playerMecha.imageUrl || !opponentMecha.imageUrl) {
+        toast({ variant: 'destructive', title: 'Missing Image', description: 'Both Mechas must have an image to generate an animation.'});
+        return;
+    }
+
+    setGeneratedVideoUrl(null);
+    startGenerationTransition(async () => {
+        try {
+            const winner = Math.random() > 0.5 ? playerMecha : opponentMecha;
+            toast({ title: "Animation Queued", description: `The AI is generating a battle where ${winner.name} is the victor. This may take a minute.` });
+
+            const result = await generateArenaBattle({
+                playerMechaName: playerMecha.name,
+                playerMechaImageUrl: playerMecha.imageUrl!,
+                opponentMechaName: opponentMecha.name,
+                opponentMechaImageUrl: opponentMecha.imageUrl!,
+                winnerName: winner.name,
+            });
+
+            if (result.videoUrl) {
+                setGeneratedVideoUrl(result.videoUrl);
+                toast({ title: 'Animation Complete!', description: 'Your battle video is ready to view.' });
+            } else {
+                throw new Error("The AI flow did not return a video URL.");
+            }
+        } catch (err) {
+            toast({ variant: 'destructive', title: 'Animation Failed', description: (err as Error).message });
+        }
+    });
+  };
+
+  const MechaSelector = ({ type, selectedMecha, onSelect, popoverOpen, setPopoverOpen, disabledMechaId }: { type: 'player' | 'opponent', selectedMecha: Mecha | null, onSelect: (mecha: Mecha, type: 'player' | 'opponent') => void, popoverOpen: boolean, setPopoverOpen: (open: boolean) => void, disabledMechaId?: string | null }) => (
+    <div className="flex flex-col items-center text-center w-full sm:w-2/5">
+        <h3 className={`font-headline text-xl mb-2 ${type === 'player' ? 'text-blue-400' : 'text-red-400'}`}>{type === 'player' ? 'Your Mecha' : 'Opponent'}</h3>
+        <Card className="w-full max-w-[250px] bg-card/50">
+            <CardContent className="p-3">
+                 <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-2 bg-muted/30">
+                    {selectedMecha?.imageUrl ? <Image src={selectedMecha.imageUrl} alt={selectedMecha.name} fill style={{objectFit:"cover"}} sizes="250px"/> : <ImagePlaceholder iconType="mecha" />}
+                 </div>
+                 <p className="font-semibold truncate">{selectedMecha?.name || 'Not Selected'}</p>
+            </CardContent>
+        </Card>
+        <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
+            <PopoverTrigger asChild>
+                <Button variant="outline" role="combobox" className="w-full max-w-[250px] justify-between mt-2" disabled={authLoading || ownedMechas.length === 0}>
+                    {selectedMecha ? "Change Mecha" : "Select Mecha"}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[300px] p-0">
+                <Command>
+                    <CommandInput placeholder="Search your Mechas..." />
+                    <CommandList>
+                        <CommandEmpty>No Mechas found.</CommandEmpty>
+                        <CommandGroup>
+                            {ownedMechas.map((mecha) => (
+                                <CommandItem
+                                    key={mecha.id}
+                                    value={mecha.id}
+                                    onSelect={() => onSelect(mecha, type)}
+                                    disabled={mecha.id === disabledMechaId}
+                                    className="flex items-center gap-2"
+                                >
+                                    <Image src={mecha.imageUrl || "https://placehold.co/32x32.png"} alt={mecha.name} width={24} height={24} className="rounded-sm"/>
+                                    <span className="truncate">{mecha.name}</span>
+                                </CommandItem>
+                            ))}
+                        </CommandGroup>
+                    </CommandList>
+                </Command>
+            </PopoverContent>
+        </Popover>
+    </div>
+  );
+  
+  if (authLoading) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="space-y-8">
+        <PageTitle title="Experimental Arena" subtitle="Log in to test instant battle animations." icon={<Swords size={36} />} />
+        <Alert variant="default" className="border-accent/30 bg-accent/10">
+            <LogIn className="h-5 w-5 text-accent" />
+            <AlertTitle className="text-accent">Authentication Required</AlertTitle>
+            <AlertDescription>Please <Link href="/login" className="font-semibold underline hover:text-accent-foreground">sign in</Link> to access the Arena.</AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      <PageTitle title="Experimental Arena" subtitle="Select two of your Mechas and generate an instant battle animation." icon={<Swords size={36} />} />
+
+      <Card className="bg-card/80 backdrop-blur-sm">
+        <CardHeader>
+            <CardTitle className="font-headline text-2xl text-center">Prepare for Combat</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+            <div className="flex flex-col sm:flex-row items-start justify-around gap-4">
+                <MechaSelector type="player" selectedMecha={playerMecha} onSelect={handleSelectMecha} popoverOpen={isPlayerPopoverOpen} setPopoverOpen={setIsPlayerPopoverOpen} disabledMechaId={opponentMecha?.id} />
+                <p className="text-4xl font-bold text-primary animate-pulse pt-24">VS</p>
+                <MechaSelector type="opponent" selectedMecha={opponentMecha} onSelect={handleSelectMecha} popoverOpen={isOpponentPopoverOpen} setPopoverOpen={setIsOpponentPopoverOpen} disabledMechaId={playerMecha?.id} />
+            </div>
+
+            <div className="text-center pt-4">
+                <Button onClick={handleGenerateBattle} size="lg" disabled={isGenerating || !playerMecha || !opponentMecha}>
+                    {isGenerating ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Wand2 className="mr-2 h-5 w-5" />}
+                    Generate Battle Animation
+                </Button>
+            </div>
+        </CardContent>
+      </Card>
+
+      {(isGenerating || generatedVideoUrl) && (
+        <Card>
+            <CardHeader>
+                <CardTitle className="font-headline text-2xl text-center">Battle Outcome</CardTitle>
+            </CardHeader>
+            <CardContent className="flex justify-center">
+                {isGenerating ? (
+                    <div className="w-full max-w-lg aspect-video bg-muted rounded-lg flex flex-col items-center justify-center text-muted-foreground space-y-2">
+                        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                        <p>AI is generating your video...</p>
+                        <p className="text-xs">(This may take up to a minute)</p>
+                    </div>
+                ) : generatedVideoUrl ? (
+                    <video key={generatedVideoUrl} src={generatedVideoUrl} controls autoPlay loop playsInline className="w-full max-w-lg rounded-lg aspect-video bg-black" />
+                ) : null}
+            </CardContent>
+        </Card>
+      )}
+
+      <Alert variant="default" className="border-yellow-500/30 bg-yellow-500/10">
+        <AlertTriangle className="h-4 w-4 text-yellow-400" />
+        <AlertTitle className="text-yellow-300">Experimental Feature</AlertTitle>
+        <AlertDescription>
+          This page is a proof-of-concept. Video generation is a slow and expensive process. This feature is for demonstration purposes only and may be changed or removed.
+        </AlertDescription>
+      </Alert>
+
+    </div>
+  );
+}
