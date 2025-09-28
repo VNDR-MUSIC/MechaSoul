@@ -8,7 +8,7 @@ import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { Timestamp } from 'firebase-admin/firestore';
 import { toDate } from '@/lib/utils';
 
-const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com', 'studiodala@gmail.com']; 
+const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com']; 
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -72,7 +72,7 @@ export async function getAdminDashboardData(idToken: string): Promise<{
   });
 
   // Fetch all revenue events
-  const revenueEventsSnapshot = await adminDb.collection(REVENUE_EVENTS_COLlection).orderBy('createdAt', 'desc').get();
+  const revenueEventsSnapshot = await adminDb.collection(REVENUE_EVENTS_COLLECTION).orderBy('createdAt', 'desc').get();
   const allRevenueEvents = revenueEventsSnapshot.docs.map(doc => {
       const data = doc.data();
       const userProfile = userMap.get(data.userId);

@@ -41,7 +41,7 @@ import { Dialog, DialogContent as DialogContentPrimitive } from '@/components/ui
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 
 
-const SUPER_ADMINS = ['support@vndrmusic.com', 'prestoniphone@gmail.com', 'studiodala@gmail.com']; 
+const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com']; 
 const ITEMS_PER_PAGE = 10;
 
 export default function SuperAdminPage() {
