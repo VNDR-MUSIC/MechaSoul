@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -30,7 +31,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { getRandomMechaForBattle } from '@/app/super-admin/actions';
+import { getRandomMechaForBattle } from '@/app/admin-dashboard/actions';
 
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
@@ -77,11 +78,6 @@ const ensurePilotDataIntegrity = (pilot: Pilot): Pilot => ({
 
 const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => {
   const mecha = { ...mechaData } as Mecha;
-  let resolvedPilot: Pilot | null = null;
-  if (mecha.pilotId) {
-    const foundPilot = allPilots.find(p => p.id === mecha.pilotId);
-    if (foundPilot) resolvedPilot = ensurePilotDataIntegrity(foundPilot);
-  }
   
   const toDate = (ts: any): string | null => {
     if (!ts) return null;
@@ -100,8 +96,8 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
     stats: mecha.stats || defaultStats,
     backstory: mecha.backstory || "No detailed backstory available.",
     designPhilosophy: mecha.designPhilosophy || "Standard HyperForge construction.",
-    pilot: resolvedPilot,
-    pilotId: resolvedPilot ? resolvedPilot.id : mecha.pilotId || null,
+    pilots: mecha.pilotIds?.map(pid => allPilots.find(p => p.id === pid)).filter(Boolean) as Pilot[] || [],
+    pilotIds: mecha.pilotIds || [],
     createdAt: toDate(mecha.createdAt),
     updatedAt: toDate(mecha.updatedAt),
   };
@@ -208,26 +204,23 @@ export default function BattlePage() {
   const loadOpponent = useCallback(async (mechaToLoad: Mecha, source: OpponentInfo['type']) => {
     if (!mechaToLoad) return;
     
-    // We may need to fetch the opponent's pilot separately
-    let opponentPilot = mechaToLoad.pilot;
-    if (mechaToLoad.pilotId && !mechaToLoad.pilot) {
-        const pilots = await getAllPilotsFromFirestore([mechaToLoad.userId!]);
-        opponentPilot = pilots.find(p => p.id === mechaToLoad.pilotId) || null;
+    let opponentWithPilots = { ...mechaToLoad };
+    if (mechaToLoad.userId) {
+      const pilots = await getAllPilotsFromFirestore([mechaToLoad.userId]);
+      opponentWithPilots = ensureMechaDataIntegrity(mechaToLoad, pilots);
     }
     
-    const opponentWithPilot = { ...mechaToLoad, pilot: opponentPilot };
-
     setOpponentInfo({
-        name: opponentWithPilot.name,
+        name: opponentWithPilots.name,
         type: source,
-        id: opponentWithPilot.id,
-        mechaClass: opponentWithPilot.coreClass,
-        imageUrl: opponentWithPilot.imageUrl,
-        serialNumber: opponentWithPilot.id,
-        stats: opponentWithPilot.stats,
+        id: opponentWithPilots.id,
+        mechaClass: opponentWithPilots.coreClass,
+        imageUrl: opponentWithPilots.imageUrl,
+        serialNumber: opponentWithPilots.id,
+        stats: opponentWithPilots.stats,
     });
-    setBattleLog(prev => [...prev, `Opponent Mecha '${opponentWithPilot.name}' (Serial #: ${opponentWithPilot.id}) loaded. Identify your Mecha to battle.`]);
-    toast({ title: "Opponent Loaded", description: `${opponentWithPilot.name} is ready to face you.` });
+    setBattleLog(prev => [...prev, `Opponent Mecha '${opponentWithPilots.name}' (Serial #: ${opponentWithPilots.id}) loaded. Identify your Mecha to battle.`]);
+    toast({ title: "Opponent Loaded", description: `${opponentWithPilots.name} is ready to face you.` });
     if (playerMecha) setCanStartBattle(true);
     if (source === 'qr_mecha') router.replace('/battle', {scroll: false});
     setOpponentMechaIdOrName('');
@@ -456,7 +449,7 @@ export default function BattlePage() {
     setLastBattleResult(null); // Clear previous result
     setBattleLog(prev => [...prev, `--- Battle Start: ${playerMecha.name} (Serial #: ${playerMecha.id}) vs ${opponentInfo.name} (Serial #: ${opponentInfo.serialNumber || 'N/A'}) ---`]);
 
-    const playerEffectiveStats = calculateBoostedStats(playerMecha.stats, playerMecha.pilot);
+    const playerEffectiveStats = calculateBoostedStats(playerMecha.stats, playerMecha.pilots);
     const opponentEffectiveStats = opponentInfo.stats || defaultStats;
 
     let playerPower = playerEffectiveStats.power;
@@ -499,6 +492,7 @@ export default function BattlePage() {
 
     const record: BattleRecord = {
       id: uuidv4(),
+      opponentId: opponentInfo.id,
       opponentName: opponentInfo.name,
       opponentImageUrl: opponentInfo.imageUrl || undefined,
       opponentMechaClass: opponentInfo.mechaClass || 'Unknown Class',
@@ -568,7 +562,7 @@ export default function BattlePage() {
   }
 
   const playerDisplayMecha = playerMecha || { name: "Identify Your Mecha", imageUrl: null, coreClass: "Unknown", marketValue: 0, id: '', rarity: 'Common', description: '', stats: defaultStats, qrCodeUrl: '' };
-  const playerEffectiveDisplayStats = playerMecha ? calculateBoostedStats(playerMecha.stats, playerMecha.pilot) : playerDisplayMecha.stats;
+  const playerEffectiveDisplayStats = playerMecha ? calculateBoostedStats(playerMecha.stats, playerMecha.pilots) : playerDisplayMecha.stats;
   const playerShouldUsePlaceholder = !playerDisplayMecha.imageUrl || playerDisplayMecha.imageUrl.includes('placehold.co');
   const opponentShouldUsePlaceholder = !opponentInfo?.imageUrl || opponentInfo.imageUrl.includes('placehold.co');
 
@@ -657,7 +651,7 @@ export default function BattlePage() {
                   <AlertDescription>
                     Serial #: <span className="font-mono text-xs text-red-300">{playerMecha?.id}</span><br/>
                     Class: {playerMecha?.coreClass}. Value: {playerMecha?.marketValue} VSD Lite.
-                    {playerMecha?.pilot && ` Pilot: ${playerMecha.pilot.name}`}
+                    {playerMecha?.pilots && playerMecha.pilots.length > 0 && ` Pilot: ${playerMecha.pilots[0].name}`}
                   </AlertDescription>
                   <Button variant="outline" size="sm" onClick={handleChangeMecha} className="mt-3 w-full text-xs border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive-foreground" disabled={isProcessing}>
                     Change Mecha
@@ -797,7 +791,7 @@ export default function BattlePage() {
                 <p className="text-xs text-muted-foreground mt-0.5">
                   {playerDisplayMecha.coreClass} (Value: {playerDisplayMecha.marketValue} VSD Lite)
                   <br />
-                  {playerMecha?.pilot && `Pilot: ${playerMecha.pilot.name}`}
+                  {playerMecha?.pilots && playerMecha.pilots.length > 0 && `Pilot: ${playerMecha.pilots[0].name}`}
                 </p>
                 {playerMecha && playerEffectiveDisplayStats && (
                   <p className="text-[0.6rem] text-blue-300/70 mt-0.5">

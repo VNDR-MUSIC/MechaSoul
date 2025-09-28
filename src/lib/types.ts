@@ -69,6 +69,7 @@ export interface Pilot {
 
 export interface BattleRecord {
   id: string;
+  opponentId?: string | null; // Added to link to opponent profiles
   opponentName: string;
   opponentImageUrl?: string;
   opponentMechaClass?: string;

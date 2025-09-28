@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -24,6 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { ScrollArea } from '@/components/ui/scroll-area';
+import Link from 'next/link';
 
 export default function UserProfilePage() {
   const params = useParams();
@@ -236,8 +238,16 @@ export default function UserProfilePage() {
                                                 <TableCell>
                                                     <span className={`font-semibold ${record.result === 'Victory' ? 'text-green-400' : record.result === 'Defeat' ? 'text-red-400' : 'text-yellow-400'}`}>{record.result}</span>
                                                 </TableCell>
-                                                <TableCell>{record.mechaName}</TableCell>
-                                                <TableCell>{record.opponentName}</TableCell>
+                                                <TableCell>
+                                                    <Link href={`/mechas/${record.mechaId}`} className="hover:underline hover:text-primary">{record.mechaName}</Link>
+                                                </TableCell>
+                                                <TableCell>
+                                                    {record.opponentId && !record.opponentId.startsWith('SENTINEL-') ? (
+                                                        <Link href={`/mechas/${record.opponentId}`} className="hover:underline hover:text-primary">{record.opponentName}</Link>
+                                                    ) : (
+                                                        record.opponentName
+                                                    )}
+                                                </TableCell>
                                                 <TableCell className="text-right text-xs text-muted-foreground">{formatDistanceToNow(parseISO(record.date), { addSuffix: true })}</TableCell>
                                             </TableRow>
                                         ))}
