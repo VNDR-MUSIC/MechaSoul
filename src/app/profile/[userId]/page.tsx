@@ -5,15 +5,26 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { getUserPublicProfile } from './actions';
-import type { UserProfileData, Mecha } from '@/lib/types';
+import type { UserProfileData, Mecha, Pilot, BattleRecord } from '@/lib/types';
 import { PageTitle } from '@/components/game/PageTitle';
 import { MechaCard } from '@/components/game/MechaCard';
+import { PilotCard } from '@/components/game/PilotCard';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
+import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, AlertTriangle, User, Bot, BarChart, Users, Star, MessageSquare } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Loader2, AlertTriangle, User, Bot, BarChart, Users, Star, MessageSquare, Swords, Trophy, ShieldHalf, GitCommit } from 'lucide-react';
+import { formatDistanceToNow, parseISO } from 'date-fns';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 export default function UserProfilePage() {
   const params = useParams();
@@ -22,11 +33,15 @@ export default function UserProfilePage() {
 
   const [profile, setProfile] = useState<UserProfileData | null>(null);
   const [mechas, setMechas] = useState<Mecha[]>([]);
+  const [pilots, setPilots] = useState<Pilot[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   
   const [selectedMecha, setSelectedMecha] = useState<Mecha | null>(null);
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [isMechaSheetOpen, setIsMechaSheetOpen] = useState(false);
+  const [selectedPilot, setSelectedPilot] = useState<Pilot | null>(null);
+  const [isPilotSheetOpen, setIsPilotSheetOpen] = useState(false);
+
 
   useEffect(() => {
     if (!userId) {
@@ -39,12 +54,13 @@ export default function UserProfilePage() {
       setIsLoading(true);
       setError(null);
       try {
-        const { profileData, mechasData } = await getUserPublicProfile(userId);
+        const { profileData, mechasData, pilotsData } = await getUserPublicProfile(userId);
         if (!profileData) {
           setError("This user profile could not be found.");
         } else {
           setProfile(profileData);
           setMechas(mechasData);
+          setPilots(pilotsData);
         }
       } catch (err: any) {
         setError(err.message || "An error occurred while fetching the profile.");
@@ -58,19 +74,27 @@ export default function UserProfilePage() {
 
   const viewMechaDetails = (mecha: Mecha) => {
     setSelectedMecha(mecha);
-    setIsSheetOpen(true);
+    setIsMechaSheetOpen(true);
+  };
+   const viewPilotDetails = (pilot: Pilot) => {
+    setSelectedPilot(pilot);
+    setIsPilotSheetOpen(true);
   };
   
   const handleChallengeMecha = (mecha: Mecha) => {
     router.push(`/battle?challengeMechaId=${mecha.id}`);
   };
 
-  const handleSheetOpenChange = (isOpen: boolean) => {
-    setIsSheetOpen(isOpen);
-    if (!isOpen) {
-      setSelectedMecha(null);
-    }
+  const handleMechaSheetChange = (isOpen: boolean) => {
+    setIsMechaSheetOpen(isOpen);
+    if (!isOpen) setSelectedMecha(null);
   };
+  
+  const handlePilotSheetChange = (isOpen: boolean) => {
+    setIsPilotSheetOpen(isOpen);
+    if (!isOpen) setSelectedPilot(null);
+  };
+
 
   if (isLoading) {
     return (
@@ -81,7 +105,15 @@ export default function UserProfilePage() {
     );
   }
   
+  const allBattleHistory = mechas.flatMap(m => m.battleHistory || []);
+  const totalBattles = allBattleHistory.length;
+  const wins = allBattleHistory.filter(r => r.result === 'Victory').length;
+  const losses = allBattleHistory.filter(r => r.result === 'Defeat').length;
+  const draws = totalBattles - wins - losses;
+  const winRate = totalBattles > 0 ? ((wins / totalBattles) * 100).toFixed(1) : "0.0";
   const totalMarketValue = mechas.reduce((sum, mecha) => sum + (mecha.marketValue || 0), 0);
+  const recentBattles = allBattleHistory.sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime()).slice(0, 5);
+
 
   return (
     <div className="space-y-8">
@@ -110,7 +142,7 @@ export default function UserProfilePage() {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
                         <CardTitle className="text-sm font-medium">Public Mecha Hangar</CardTitle>
@@ -121,22 +153,43 @@ export default function UserProfilePage() {
                         <p className="text-xs text-muted-foreground">publicly displayed Mechas</p>
                     </CardContent>
                 </Card>
+                 <Card>
+                    <CardHeader className="flex flex-row items-center justify-between pb-2">
+                        <CardTitle className="text-sm font-medium">Pilot Roster</CardTitle>
+                        <Users className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{pilots.length}</div>
+                        <p className="text-xs text-muted-foreground">recruited pilots</p>
+                    </CardContent>
+                </Card>
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">Total Public Market Value</CardTitle>
+                        <CardTitle className="text-sm font-medium">Total Public Value</CardTitle>
                         <BarChart className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{totalMarketValue.toLocaleString()} VSD Lite</div>
+                        <div className="text-2xl font-bold">{totalMarketValue.toLocaleString()} VSD</div>
                         <p className="text-xs text-muted-foreground">from public Mechas</p>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader className="flex flex-row items-center justify-between pb-2">
+                        <CardTitle className="text-sm font-medium">Combat Record</CardTitle>
+                        <Swords className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{totalBattles} <span className="text-base font-normal">Battles</span></div>
+                        <p className="text-xs text-muted-foreground">{wins}W / {losses}L / {draws}D ({winRate}%)</p>
                     </CardContent>
                 </Card>
             </div>
             
             <Tabs defaultValue="mechas" className="w-full">
                 <TabsList>
-                    <TabsTrigger value="mechas"><Bot className="mr-2 h-4 w-4" /> Public Hangar</TabsTrigger>
-                    <TabsTrigger value="friends"><Users className="mr-2 h-4 w-4" /> Friends</TabsTrigger>
+                    <TabsTrigger value="mechas"><Bot className="mr-2 h-4 w-4" /> Public Hangar ({mechas.length})</TabsTrigger>
+                     <TabsTrigger value="pilots"><Users className="mr-2 h-4 w-4" /> Pilot Roster ({pilots.length})</TabsTrigger>
+                    <TabsTrigger value="activity"><History className="mr-2 h-4 w-4" /> Recent Activity</TabsTrigger>
                 </TabsList>
                 <TabsContent value="mechas" className="mt-6">
                     {mechas.length > 0 ? (
@@ -151,12 +204,53 @@ export default function UserProfilePage() {
                     </div>
                     )}
                 </TabsContent>
-                <TabsContent value="friends" className="mt-6">
-                    <div className="text-center py-12 border border-dashed rounded-lg">
-                        <MessageSquare className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-                        <p className="font-semibold text-foreground">Friends List Coming Soon</p>
-                        <p className="text-muted-foreground mt-1">This feature is under development. Soon you'll be able to add and manage friends here.</p>
-                    </div>
+                <TabsContent value="pilots" className="mt-6">
+                    {pilots.length > 0 ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                            {pilots.map(pilot => (
+                            <PilotCard key={pilot.id} pilot={pilot} onViewDetails={viewPilotDetails} />
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="text-center py-12 border border-dashed rounded-lg">
+                            <p className="text-muted-foreground">This pilot has not recruited any pilots yet.</p>
+                        </div>
+                    )}
+                </TabsContent>
+                <TabsContent value="activity" className="mt-6">
+                    {recentBattles.length > 0 ? (
+                        <Card>
+                            <CardHeader><CardTitle>Recent Battle Log</CardTitle></CardHeader>
+                            <CardContent>
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Outcome</TableHead>
+                                            <TableHead>Mecha</TableHead>
+                                            <TableHead>Opponent</TableHead>
+                                            <TableHead className="text-right">Date</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {recentBattles.map((record: BattleRecord) => (
+                                            <TableRow key={record.id}>
+                                                <TableCell>
+                                                    <span className={`font-semibold ${record.result === 'Victory' ? 'text-green-400' : record.result === 'Defeat' ? 'text-red-400' : 'text-yellow-400'}`}>{record.result}</span>
+                                                </TableCell>
+                                                <TableCell>{record.mechaName}</TableCell>
+                                                <TableCell>{record.opponentName}</TableCell>
+                                                <TableCell className="text-right text-xs text-muted-foreground">{formatDistanceToNow(parseISO(record.date), { addSuffix: true })}</TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </CardContent>
+                        </Card>
+                    ) : (
+                         <div className="text-center py-12 border border-dashed rounded-lg">
+                            <p className="text-muted-foreground">No recent battle activity to display.</p>
+                        </div>
+                    )}
                 </TabsContent>
             </Tabs>
         </>
@@ -166,8 +260,15 @@ export default function UserProfilePage() {
       {selectedMecha && (
         <MechaDetailsSheet
           mecha={selectedMecha}
-          isOpen={isSheetOpen}
-          onOpenChange={handleSheetOpenChange}
+          isOpen={isMechaSheetOpen}
+          onOpenChange={handleMechaSheetChange}
+        />
+      )}
+       {selectedPilot && (
+        <PilotDetailsSheet
+          pilot={selectedPilot}
+          isOpen={isPilotSheetOpen}
+          onOpenChange={handlePilotSheetChange}
         />
       )}
     </div>

@@ -2,13 +2,14 @@
 'use server';
 
 import { adminDb } from '@/ai/firebase-admin';
-import type { UserProfileData, Mecha } from '@/lib/types';
+import type { UserProfileData, Mecha, Pilot } from '@/lib/types';
 import { toDate } from '@/lib/utils';
 
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
+const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 
-export async function getUserPublicProfile(userId: string): Promise<{ profileData: UserProfileData | null; mechasData: Mecha[] }> {
+export async function getUserPublicProfile(userId: string): Promise<{ profileData: UserProfileData | null; mechasData: Mecha[], pilotsData: Pilot[] }> {
     if (!adminDb) {
         throw new Error('Firestore admin is not initialized.');
     }
@@ -21,7 +22,7 @@ export async function getUserPublicProfile(userId: string): Promise<{ profileDat
         const profileDoc = await profileDocRef.get();
 
         if (!profileDoc.exists) {
-            return { profileData: null, mechasData: [] };
+            return { profileData: null, mechasData: [], pilotsData: [] };
         }
 
         const profileData = {
@@ -30,9 +31,10 @@ export async function getUserPublicProfile(userId: string): Promise<{ profileDat
             updatedAt: toDate(profileDoc.data()?.updatedAt),
         } as UserProfileData;
         
+        // Fetch public Mechas
         const mechasQuery = adminDb.collection(MECHA_COLLECTION_NAME)
             .where('userId', '==', userId)
-            .where('isPublic', '==', true); // Only fetch mechas marked as public
+            .where('isPublic', '==', true); 
             
         const mechasSnapshot = await mechasQuery.get();
         const mechasData = mechasSnapshot.docs.map(doc => {
@@ -44,8 +46,22 @@ export async function getUserPublicProfile(userId: string): Promise<{ profileDat
                 updatedAt: toDate(data.updatedAt)
             } as Mecha;
         });
+        
+        // Fetch Pilots
+        const pilotsQuery = adminDb.collection(PILOT_COLLECTION_NAME).where('userId', '==', userId);
+        const pilotsSnapshot = await pilotsQuery.get();
+        const pilotsData = pilotsSnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                createdAt: toDate(data.createdAt),
+                updatedAt: toDate(data.updatedAt)
+            } as Pilot;
+        });
 
-        return { profileData, mechasData };
+
+        return { profileData, mechasData, pilotsData };
 
     } catch (error) {
         console.error("Error fetching user public profile:", error);
