@@ -122,12 +122,15 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
                         {guideTopics.map((topic) => (
                            <Link key={topic.title} href={topic.href} passHref>
                             <Button 
+                                asChild
                                 variant="outline"
                                 className="w-full justify-start text-left h-auto py-3 bg-transparent border-border/30 hover:bg-primary/10 hover:border-primary/50"
                                 onClick={() => setIsOpen(false)}
                             >
-                                <div className="text-primary mr-3">{topic.icon}</div>
-                                <span className="text-foreground">{topic.title}</span>
+                                <a>
+                                    <div className="text-primary mr-3">{topic.icon}</div>
+                                    <span className="text-foreground">{topic.title}</span>
+                                </a>
                             </Button>
                            </Link>
                         ))}
