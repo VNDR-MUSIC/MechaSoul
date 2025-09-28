@@ -3,7 +3,7 @@
 
 import '@/ai/firebase-admin'; // Ensure Firebase Admin is initialized
 import { adminDb } from '@/ai/firebase-admin';
-import type { MarketplaceListing, Mecha } from './types';
+import type { MarketplaceListing, Mecha, UserProfileData } from './types';
 import { logRevenueEvent } from './revenue-actions';
 import { FieldValue } from 'firebase-admin/firestore';
 
@@ -25,7 +25,8 @@ export async function listMechaForSale(
   }
 
   const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(mechaId);
-  const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(mechaId); // Use Mecha ID as Listing ID for uniqueness
+  const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(mechaId);
+  const sellerProfileRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(sellerUid);
   
   try {
     const mechaDoc = await mechaRef.get();
@@ -40,16 +41,19 @@ export async function listMechaForSale(
      if (mechaData.isListed) {
       return { success: false, error: 'This Mecha is already listed for sale.' };
     }
-    // Removed the minted check as per user request
-    // if (!mechaData.minted) {
-    //   return { success: false, error: 'Only minted Mechas can be listed on the marketplace.' };
-    // }
+    
+    const sellerProfileDoc = await sellerProfileRef.get();
+    if (!sellerProfileDoc.exists) {
+        return { success: false, error: 'Seller profile not found.' };
+    }
+    const sellerProfileData = sellerProfileDoc.data() as UserProfileData;
+
 
     const listingData: MarketplaceListing = {
         listingId: listingRef.id,
         mechaId: mechaId,
         sellerUid: sellerUid,
-        sellerWallet: mechaData.walletAddress || 'N/A', // Wallet address from Mecha data
+        sellerWallet: sellerProfileData.walletAddress || 'N/A', // Get wallet from user profile
         price: price,
         listedAt: FieldValue.serverTimestamp(),
         status: 'active',
@@ -107,7 +111,7 @@ export async function purchaseMecha(
             throw new Error("You cannot buy your own Mecha.");
         }
 
-        if (buyerData.vsdLiteBalance < listingData.price) {
+        if ((buyerData.vsdLiteBalance || 0) < listingData.price) {
             throw new Error('Insufficient VSD Lite balance.');
         }
 
