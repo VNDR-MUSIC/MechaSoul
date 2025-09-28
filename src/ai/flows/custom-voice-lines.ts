@@ -34,6 +34,8 @@ Mecha Description: {{{mechaDescription}}}
 
 Generate ONLY the following sound effect vocalization:
 1.  Weapon Sound Vocalization: A short, onomatopoeic sound the Mecha might make when firing its primary weapon or a characteristic combat sound. Examples: "VzzzzT!", "Clank-Boom!", "ShhHWWooOM!", "Pew-Pew!", "Klang!", "Metallic screech", "Hydraulic hiss". The sound should be fitting for a robot or battle sound effect.
+
+IMPORTANT: Do not wrap your response in JSON or markdown. Return only the raw text for the sound effect.
 `,
 });
 
@@ -71,3 +73,5 @@ const customVoiceLinesFlow = ai.defineFlow(
     };
   }
 );
+
+    
