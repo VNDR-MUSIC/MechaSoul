@@ -4,7 +4,6 @@
 import { useState, useEffect, useTransition } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { History, Loader2, Video, AlertTriangle, PlayCircle, Bot, User, Wand2, Coins, Crown, Fingerprint, Swords } from 'lucide-react';
 import { db } from '@/lib/firebase';
@@ -79,6 +78,10 @@ export default function ReplaysPage() {
         toast({ variant: "destructive", title: "Authentication Required", description: "You must be logged in to animate a battle." });
         return;
     }
+    if (user.uid !== replay.userId) {
+        toast({ variant: "destructive", title: "Authorization Failed", description: "Only a participant can generate the animation for this battle." });
+        return;
+    }
     if (vsdLiteBalance < ANIMATION_COST) {
         toast({ variant: "destructive", title: "Insufficient Funds", description: `You need ${ANIMATION_COST} VSD Lite to generate an animation.` });
         return;
@@ -104,12 +107,10 @@ export default function ReplaysPage() {
             });
             
             const replayDocRef = doc(db, BATTLE_REPLAYS_COLLECTION_NAME, replay.replayId);
-            await updateDoc(replayDocRef, { videoGenerationStatus: 'processing', videoGenerationRequested: true });
+            await updateDoc(replayDocRef, { videoGenerationStatus: 'processing' });
 
             toast({ title: "Animation Queued", description: "The AI is now generating your battle video. This may take a minute or two." });
 
-            // This is fire-and-forget on the client. A backend trigger would handle the rest.
-            // For this project, we'll call the server action directly.
             const result = await createBattleAnimation({
                 playerMechaName: replay.playerMechaName,
                 playerMechaImageUrl: replay.playerMechaImageUrl,
@@ -132,6 +133,9 @@ export default function ReplaysPage() {
   };
 
   const StatusDisplay = ({ replay }: { replay: BattleReplay }) => {
+    const isParticipant = user?.uid === replay.userId;
+    const isPracticeMatch = replay.opponentMechaId?.startsWith('SENTINEL-') || replay.opponentMechaId?.startsWith('LEGACY-');
+
     if (replay.videoUrl) {
       return (
         <Button asChild variant="outline" size="lg">
@@ -141,11 +145,15 @@ export default function ReplaysPage() {
         </Button>
       );
     }
-
+    
     if (isAnimating && animatingReplayId === replay.replayId) {
         return <Badge variant="outline" className="text-blue-400 border-blue-500/50 animate-pulse text-lg py-2 px-4"><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Processing</Badge>;
     }
 
+    if (isPracticeMatch) {
+        return <Badge variant="secondary" className="text-lg py-2 px-4">Practice Match</Badge>;
+    }
+    
     switch (replay.videoGenerationStatus) {
       case 'processing':
         return <Badge variant="outline" className="text-blue-400 border-blue-500/50 animate-pulse text-lg py-2 px-4"><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Processing</Badge>;
@@ -154,7 +162,7 @@ export default function ReplaysPage() {
       case 'pending':
       default:
         return (
-          <Button onClick={(e) => { e.stopPropagation(); handleAnimateBattle(replay); }} variant="outline" size="lg" className="text-white border-white/50 hover:bg-white/10 hover:text-white text-md">
+          <Button onClick={(e) => { e.stopPropagation(); handleAnimateBattle(replay); }} variant="outline" size="lg" className="text-white border-white/50 hover:bg-white/10 hover:text-white text-md" disabled={!isParticipant}>
              <Wand2 className="mr-2 h-5 w-5" /> Animate {ANIMATION_COST}
              <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="inline-block h-5 w-5 relative -top-px mx-1" data-ai-hint="token currency"/>
           </Button>
@@ -178,9 +186,8 @@ export default function ReplaysPage() {
   }
 
   const BattleDetails = ({ replay }: { replay: BattleReplay }) => {
-    // This logic reconstructs the battle context from the replay data
     let battleDescription = "A standard engagement occurred.";
-    if (replay.opponentMechaId?.startsWith('SENTINEL-')) {
+    if (replay.opponentMechaId?.startsWith('SENTINEL-') || replay.opponentMechaId?.startsWith('LEGACY-')) {
         battleDescription = `${replay.playerMechaName} engaged in a practice simulation against the HyperForge Sentinel, ${replay.opponentMechaName}.`;
     } else {
         battleDescription = `A challenge was issued between ${replay.playerMechaName} and ${replay.opponentMechaName}.`;
@@ -193,6 +200,7 @@ export default function ReplaysPage() {
             <div className="flex items-center gap-1"><Fingerprint size={12} /> <span className="font-medium text-foreground/80 mr-1">Player Mecha ID:</span> <span className="font-mono truncate">{replay.playerMechaId}</span></div>
             <div className="flex items-center gap-1"><Fingerprint size={12} /> <span className="font-medium text-foreground/80 mr-1">Opponent Mecha ID:</span> <span className="font-mono truncate">{replay.opponentMechaId}</span></div>
             <div className="flex items-center gap-1"><History size={12} /> <span className="font-medium text-foreground/80 mr-1">Replay ID:</span> <span className="font-mono truncate">{replay.replayId}</span></div>
+            {replay.userId && <div className="flex items-center gap-1"><User size={12} /> <span className="font-medium text-foreground/80 mr-1">Challenger:</span> <span className="font-mono truncate">{replay.userId}</span></div>}
         </div>
       </div>
     );
@@ -203,14 +211,14 @@ export default function ReplaysPage() {
     <div className="space-y-8">
       <PageTitle 
         title="Public Battle Replays"
-        subtitle="Review recent battle outcomes. Pay VSD Lite to generate a cinematic AI animation of the fight."
+        subtitle="Review recent battle outcomes. Battle participants can pay VSD Lite to generate a cinematic AI animation of the fight."
         icon={<History size={36} />}
       />
 
       <Card className="bg-gradient-to-br from-primary/10 to-accent/10 backdrop-blur-sm border border-primary/20">
         <CardHeader>
           <CardTitle>Recent Engagements</CardTitle>
-          <CardDescription>This log shows the most recent battles. You can generate a video replay for any battle.</CardDescription>
+          <CardDescription>This log shows the most recent battles. You can generate a video replay for any battle you participated in.</CardDescription>
         </CardHeader>
         <CardContent>
           {isLoading ? (
