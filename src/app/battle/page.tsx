@@ -262,7 +262,7 @@ export default function BattlePage() {
             setCanStartBattle(false);
         }
     } else {
-        loadOpponent(foundOpponentMecha, source);
+        loadOpponent(foundOpponentMecha, source as OpponentInfo['type']);
     }
     setIsProcessing(false);
   }, [isClient, user, toast, availableSentinels, isOnline, loadOpponent]);
