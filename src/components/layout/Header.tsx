@@ -80,7 +80,7 @@ export default function Header() {
   const isSuperAdmin = user?.email && SUPER_ADMINS.includes(user.email);
   const isBountyEnabled = gameConfig?.isBountyEnabled;
 
-  const menuVideoUrl = "https://adilo.bigcommand.com/a328d5bd-2d3e-410a-999f-9ec37bd1bf86.m3u8";
+  const menuVideoUrl = "https://adilo.bigcommand.com/a328d5bd-2d3e-410a-999f-9ec37bd1bf86.mp4";
 
   return (
     <>
