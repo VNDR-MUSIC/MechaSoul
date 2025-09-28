@@ -145,7 +145,7 @@ export interface Mecha {
   userId?: string | null;
   marketValue: number;
   voiceLines?: CustomVoiceLinesOutput;
-  status?: 'active' | 'suspended';
+  status?: 'active' | 'suspended' | 'archived';
   forgeMethod?: 'custom' | 'random';
 }
 
