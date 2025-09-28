@@ -115,8 +115,8 @@ export async function purchaseMecha(
         const sellerProfileRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(listingData.sellerUid);
         
         // Update balances
-        transaction.update(buyerProfileRef, { vsdLiteBalance: adminDb.FieldValue.increment(-listingData.price) });
-        transaction.update(sellerProfileRef, { vsdLiteBalance: adminDb.FieldValue.increment(listingData.price) });
+        transaction.update(buyerProfileRef, { vsdLiteBalance: FieldValue.increment(-listingData.price) });
+        transaction.update(sellerProfileRef, { vsdLiteBalance: FieldValue.increment(listingData.price) });
 
         // Update Mecha ownership
         transaction.update(mechaRef, { 
@@ -166,7 +166,7 @@ export async function scrapMecha(
             
             // Credit the user
             transaction.update(userProfileRef, {
-                vsdLiteBalance: adminDb.FieldValue.increment(calculatedVsdGained)
+                vsdLiteBalance: FieldValue.increment(calculatedVsdGained)
             });
             
             return calculatedVsdGained;
