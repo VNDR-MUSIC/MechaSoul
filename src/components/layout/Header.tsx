@@ -113,7 +113,9 @@ export default function Header() {
                 </div>
               )}
                <div className="hidden md:block">
-                  <WalletConnectButton />
+                  <SheetClose asChild>
+                    <WalletConnectButton />
+                  </SheetClose>
                </div>
             </div>
             
@@ -212,12 +214,12 @@ export default function Header() {
                     
                      <div className="p-4 mt-auto border-t border-white/10 flex-shrink-0">
                         <SheetTrigger asChild>
-                            <div 
-                                className="motion_popover md:col-span-1 col-span-2 h-32 md:h-36 rounded-lg cursor-pointer"
+                             <div 
+                                className="motion_popover md:col-span-1 col-span-2 rounded-lg cursor-pointer relative"
                                 loading='lazy' 
                                 data-id='oxjErUzO' 
                                 data-play-type='' 
-                                style={{width: '100%', height: '100%', position: 'relative'}} 
+                                style={{width: '100%', height: '0', paddingTop: '56.25%', position: 'relative'}}
                                 data-type='thumbnail'
                                 onClick={() => {
                                     // This is a workaround; ideally the click would bubble up to the trigger.
