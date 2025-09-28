@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { auth, googleProvider } from '@/lib/firebase';
-import { signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, connectAuthEmulator } from 'firebase/auth';
+import { signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -52,24 +52,6 @@ export default function LoginPage() {
     defaultValues: { displayName: "", email: "", password: "" },
   });
 
-  // This is the definitive fix for the emulator connection issue.
-  useEffect(() => {
-    if (process.env.NODE_ENV === 'development') {
-      try {
-        // Force connection to the local auth emulator on the client side.
-        connectAuthEmulator(auth, "http://localhost:9099", { disableWarnings: true });
-        console.log("Login page forcefully connected to Auth Emulator.");
-      } catch (e: any) {
-        // The emulator might already be connected, which throws an error.
-        // We can safely ignore this specific error.
-        if (e.code !== 'auth/emulator-config-failed') {
-          console.error("Error connecting to auth emulator from login page:", e);
-        }
-      }
-    }
-  }, []);
-
-
   useEffect(() => {
     if (!loading && user) {
       router.push('/my-mechas');
@@ -100,6 +82,9 @@ export default function LoginPage() {
               break;
           case 'auth/weak-password':
               description = "The password is too weak.";
+              break;
+          case 'auth/network-request-failed':
+              description = "Network error. Please check your connection and ensure Firebase emulators are running if in development.";
               break;
           default:
               description = error.message;
