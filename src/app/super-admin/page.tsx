@@ -904,5 +904,3 @@ export default function SuperAdminPage() {
     </TooltipProvider>
   );
 }
-
-    
