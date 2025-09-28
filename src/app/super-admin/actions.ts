@@ -6,6 +6,7 @@ import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, Ma
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { Timestamp } from 'firebase-admin/firestore';
 import { toDate } from '@/lib/utils';
+import { logRevenueEvent } from '@/lib/revenue-actions';
 
 const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com']; 
 
@@ -196,11 +197,12 @@ export async function addVsdLiteToUser(idToken: string, userId: string, amount: 
     });
 
     // Log this as a revenue event
+    const adminUser = await verifySuperAdmin(idToken);
     await logRevenueEvent({
         userId: userId,
         eventType: 'vsd_purchase', // We can categorize admin grants as a type of "purchase" for economic tracking
         amount: amount,
-        details: `Admin Grant by ${SUPER_ADMINS[0]}.`,
+        details: `Admin Grant by ${adminUser.email}.`,
     });
     
     // Fetch the document again to get the new balance

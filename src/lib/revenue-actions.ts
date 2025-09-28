@@ -47,7 +47,7 @@ async function updateEconomyStats(eventType: RevenueEventType, amount: number) {
                 currentStats = economyDoc.data() as EconomyStats;
             }
 
-            const updates: Partial<EconomyStats> = {};
+            const updates: { [key: string]: any } = {};
             const increment = adminDb.FieldValue.increment;
 
             switch (eventType) {
@@ -88,12 +88,17 @@ async function updateEconomyStats(eventType: RevenueEventType, amount: number) {
                  if (economyDoc.exists) {
                     transaction.update(economyStatsRef, updates);
                  } else {
-                    // If doc doesn't exist, create it with the calculated values
-                    transaction.set(economyStatsRef, {
-                        totalVsdInCirculation: updates.totalVsdInCirculation ? (updates.totalVsdInCirculation as any)._toLegacyValue().integerValue : 0,
-                        totalVsdCreated: updates.totalVsdCreated ? (updates.totalVsdCreated as any)._toLegacyValue().integerValue : 0,
-                        totalVsdBurned: updates.totalVsdBurned ? (updates.totalVsdBurned as any)._toLegacyValue().integerValue : 0,
-                    });
+                    // If doc doesn't exist, create it with the initial values from updates
+                    const initialStats: EconomyStats = {
+                        totalVsdInCirculation: 0,
+                        totalVsdCreated: 0,
+                        totalVsdBurned: 0,
+                    };
+                    if (updates.totalVsdInCirculation) initialStats.totalVsdInCirculation = amount;
+                    if (updates.totalVsdCreated) initialStats.totalVsdCreated = amount;
+                    if (updates.totalVsdBurned) initialStats.totalVsdBurned = amount;
+                    
+                    transaction.set(economyStatsRef, initialStats);
                  }
             }
         });
