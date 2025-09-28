@@ -1,92 +1,77 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helper function to check if the user is authenticated.
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-
-    // Helper function to check if the user owns the document.
-    function isOwner(userId) {
-      return request.auth.uid == userId;
-    }
-
-    // Helper function to check if the document owner is the same as the resource owner.
-    function isResourceOwner(resource) {
-      return request.auth.uid == resource.data.userId;
-    }
-
-    // Mechas Collection
-    match /mechasoulv1p_db_mechas/{mechaId} {
-      allow read: if true; // Publicly readable
-      allow create: if isAuthenticated() && isResourceOwner(request.resource);
-      allow update: if isAuthenticated() && isResourceOwner(resource);
-      allow delete: if isAuthenticated() && isResourceOwner(resource);
+    
+    // PUBLIC READ collections
+    // Theme, user profiles, mechas, and pilots are public for viewing leaderboards, profiles, etc.
+    match /mechasoulv1p_db_theme_settings/{document=**} {
+      allow read: if true;
+      allow write: if false; // Managed by admin actions
     }
     
-    // Mechas Collection - for list queries by user
-    match /mechasoulv1p_db_mechas/{mechaId} {
-      allow list: if isAuthenticated() && request.query.where.userId == request.auth.uid;
-    }
-
-    // Pilots Collection
-    match /mechasoulv1p_db_pilots/{pilotId} {
-      allow read: if true; // Publicly readable
-      allow create: if isAuthenticated() && isResourceOwner(request.resource);
-      allow update: if isAuthenticated() && isResourceOwner(resource);
-      allow delete: if isAuthenticated() && isResourceOwner(resource);
-    }
-    
-    // Pilots Collection - for list queries by user
-    match /mechasoulv1p_db_pilots/{pilotId} {
-        allow list: if isAuthenticated() && request.query.where.userId == request.auth.uid;
-    }
-
-    // User Profiles Collection
     match /mechasoulv1p_db_user_profiles/{userId} {
-      allow read: if true; // Publicly readable
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
-    }
-
-    // Revenue Events Collection (Server-side access only)
-    match /mechasoulv1p_db_revenue_events/{eventId} {
-      allow read, write: if false; // No client access
-    }
-
-    // Game Config Collection
-    match /mechasoulv1p_db_game_config/{configId} {
       allow read: if true;
-      allow write: if false; // Admin SDK only
+      allow create: if request.auth.uid == userId;
+      allow update: if request.auth.uid == userId;
     }
 
-    // Marketplace Listings
-    match /mechasoulv1p_db_marketplace_listings/{listingId} {
+    match /mechasoulv1p_db_mechas/{mechaId} {
+        allow read: if true;
+        allow create: if request.auth.uid == request.resource.data.userId;
+        allow update: if request.auth.uid == resource.data.userId;
+        allow delete: if request.auth.uid == resource.data.userId; // Allow owner to delete
+    }
+
+    match /mechasoulv1p_db_pilots/{pilotId} {
+        allow read: if true;
+        allow create: if request.auth.uid == request.resource.data.userId;
+        allow update: if request.auth.uid == resource.data.userId;
+    }
+
+    // BATTLE REPLAYS are public to read
+    match /mechasoulv1p_db_battle_replays/{replayId} {
       allow read: if true;
-      allow create, update: if isAuthenticated() && isResourceOwner(request.resource);
-      allow delete: if isAuthenticated() && isResourceOwner(resource);
+      allow create: if request.auth.uid == request.resource.data.userId;
+      allow update: if request.auth.uid == resource.data.userId || resource.data.userId == request.auth.uid; // Allow updates by owner
     }
     
-    // Battle Replays
-    match /mechasoulv1p_db_battle_replays/{replayId} {
+    // MARKETPLACE is public to read
+    match /mechasoulv1p_db_marketplace_listings/{listingId} {
         allow read: if true;
-        allow create: if isAuthenticated();
-        allow update: if isAuthenticated() && isResourceOwner(resource);
+        allow create, update: if request.auth.uid == resource.data.sellerUid;
+        allow delete: if false; // Deletions handled by server actions
     }
-
-    // Notifications
-    match /mechasoulv1p_db_notifications/{notificationId} {
-      allow read, update: if isAuthenticated() && isResourceOwner(resource);
-      allow create: if isAuthenticated(); // Can be created by server or user action
+    
+    // REVENUE EVENTS are private
+    match /mechasoulv1p_db_revenue_events/{eventId} {
+        allow read, write: if false; // Should only be accessed by admin server actions
     }
-
-    // P2P Trades
+    
+    // P2P TRADES are private between participants
     match /mechasoulv1p_db_p2p_trades/{tradeId} {
-      allow read, update: if isAuthenticated() && (resource.data.initiatorId == request.auth.uid || resource.data.receiverId == request.auth.uid);
-      allow create: if isAuthenticated() && request.resource.data.initiatorId == request.auth.uid;
+        allow read, update: if request.auth.uid == resource.data.initiatorId || request.auth.uid == resource.data.receiverId;
+        allow create: if request.auth.uid == request.resource.data.initiatorId;
     }
+
+     // NOTIFICATIONS are private to the user
+    match /mechasoulv1p_db_notifications/{notificationId} {
+      allow read, update: if request.auth.uid == resource.data.userId;
+      allow create: if request.auth.uid != null; // Creatable by server actions for a user
+    }
+
+    // GAME CONFIG is public read
+    match /mechasoulv1p_db_game_config/{configId} {
+        allow read: if true;
+        allow write: if false; // Managed by admin actions
+    }
+    
+     // ECONOMY STATS are public read
+    match /mechasoulv1p_db_economy_stats/{statId} {
+        allow read: if true;
+        allow write: if false; // Managed by admin actions
+    }
+
   }
 }
