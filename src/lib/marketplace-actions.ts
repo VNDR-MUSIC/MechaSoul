@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import '@/ai/firebase-admin'; // Ensure Firebase Admin is initialized
@@ -159,9 +158,15 @@ export async function scrapMecha(
 
             const calculatedVsdGained = Math.floor(mechaData.marketValue * 0.3);
 
-            // Delete the Mecha itself
-            transaction.delete(mechaRef);
-            // Also delete its marketplace listing, just in case it exists.
+            // Archive the Mecha instead of deleting it
+            transaction.update(mechaRef, {
+                userId: null, // Un-assign from the user
+                status: 'archived',
+                isListed: false, // Ensure it's not listed
+                updatedAt: FieldValue.serverTimestamp()
+            });
+
+            // Also delete its marketplace listing, just in case one exists in an inconsistent state.
             transaction.delete(listingRef);
             
             // Credit the user
