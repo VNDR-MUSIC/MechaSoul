@@ -15,6 +15,8 @@ import { Separator } from '../ui/separator';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 import { DailyBountyModal } from '@/components/game/DailyBountyModal';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+
 
 const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io']; 
 
@@ -136,76 +138,80 @@ export default function Header() {
                    </SheetClose>
                   <SheetTitle className="sr-only">Main Menu</SheetTitle>
                 </SheetHeader>
-                <ScrollArea className="flex-grow">
-                  <div className="p-4 md:p-6">
-                      <div className="w-full max-w-4xl mx-auto space-y-8">
-                         <div className="md:hidden">
+                
+                <div className="flex-grow flex flex-col min-h-0">
+                  <div className="p-4 flex-shrink-0">
+                    <div className="md:hidden mb-4">
+                        <SheetClose asChild>
+                            <WalletConnectButton />
+                        </SheetClose>
+                    </div>
+                    {user && (
+                      <div className="md:hidden p-3 rounded-md bg-black/30 border border-border/50 max-w-sm mx-auto">
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center space-x-3">
+                                <Image 
+                                    src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" 
+                                    alt="VSD Lite" 
+                                    width={48} 
+                                    height={48} 
+                                    className="h-8 w-8 rounded-full"
+                                    data-ai-hint="token currency"
+                                />
+                                <span className="text-lg font-semibold text-foreground">{vsdLiteBalance.toLocaleString()} VSD Lite</span>
+                            </div>
                             <SheetClose asChild>
-                                <div>
-                                    <WalletConnectButton />
-                                </div>
+                              <Button variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10" onClick={() => setIsPurchaseModalOpen(true)}>
+                                Get More
+                              </Button>
                             </SheetClose>
-                         </div>
-                         {user && (
-                            <div className="md:hidden">
-                                <div className="flex items-center justify-between p-3 rounded-md bg-black/30 border border-border/50 max-w-sm mx-auto">
-                                    <div className="flex items-center space-x-3">
-                                        <Image 
-                                            src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" 
-                                            alt="VSD Lite" 
-                                            width={48} 
-                                            height={48} 
-                                            className="h-8 w-8 rounded-full"
-                                            data-ai-hint="token currency"
-                                        />
-                                        <span className="text-lg font-semibold text-foreground">{vsdLiteBalance.toLocaleString()} VSD Lite</span>
-                                    </div>
-                                    <SheetClose asChild>
-                                      <Button variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10" onClick={() => setIsPurchaseModalOpen(true)}>
-                                        Get More
-                                      </Button>
-                                    </SheetClose>
-                                </div>
-                            </div>
-                          )}
-                        <div>
-                            <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Gameplay</h3>
-                            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                {gameplayNavItems.map(item => <MenuCard key={item.title} {...item} />)}
-                            </div>
                         </div>
-                        <div>
-                            <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Universe & Lore</h3>
-                             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                <div 
-                                    className="motion_popover md:col-span-1 col-span-2 h-32 md:h-36 rounded-lg"
-                                    loading='lazy' 
-                                    data-id='oxjErUzO' 
-                                    data-play-type='' 
-                                    style={{width: '100%', position: 'relative'}} 
-                                    data-type='thumbnail'
-                                ></div>
-                                {universeNavItems.map(item => <MenuCard key={item.title} {...item} />)}
-                            </div>
-                        </div>
-                        <div>
-                            <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Account & Info</h3>
-                             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                {userNavItems.map(item => <MenuCard key={item.title} {...item} />)}
-                            </div>
-                        </div>
-                        
-                        {isSuperAdmin && (
-                             <div>
-                                <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Admin Area</h3>
-                                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                {adminNavItems.map(item => <MenuCard key={item.title} {...item} />)}
-                                </div>
-                            </div>
-                        )}
                       </div>
+                    )}
                   </div>
-                </ScrollArea>
+                  
+                   <Tabs defaultValue="gameplay" className="w-full flex-grow flex flex-col min-h-0">
+                        <TabsList className="grid w-full grid-cols-3 mx-auto max-w-md">
+                            <TabsTrigger value="gameplay">Gameplay</TabsTrigger>
+                            <TabsTrigger value="universe">Universe</TabsTrigger>
+                            <TabsTrigger value="account">Account</TabsTrigger>
+                        </TabsList>
+                        <ScrollArea className="flex-grow mt-4">
+                            <div className="p-4">
+                                <TabsContent value="gameplay">
+                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                        {gameplayNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+                                    </div>
+                                </TabsContent>
+                                <TabsContent value="universe">
+                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                         <div 
+                                            className="motion_popover md:col-span-1 col-span-2 h-32 md:h-36 rounded-lg"
+                                            loading='lazy' 
+                                            data-id='oxjErUzO' 
+                                            data-play-type='' 
+                                            style={{width: '100%', position: 'relative'}} 
+                                            data-type='thumbnail'
+                                        ></div>
+                                        {universeNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+                                    </div>
+                                </TabsContent>
+                                <TabsContent value="account">
+                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                        {userNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+                                    </div>
+                                </TabsContent>
+                                {isSuperAdmin && (
+                                     <TabsContent value="admin">
+                                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                            {adminNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+                                        </div>
+                                    </TabsContent>
+                                )}
+                            </div>
+                        </ScrollArea>
+                    </Tabs>
+                </div>
               </SheetContent>
             </Sheet>
           </div>
