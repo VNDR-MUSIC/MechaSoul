@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import Link from 'next/link';
@@ -81,6 +80,8 @@ export default function Header() {
   const isSuperAdmin = user?.email && SUPER_ADMINS.includes(user.email);
   const isBountyEnabled = gameConfig?.isBountyEnabled;
 
+  const menuVideoUrl = "https://adilo.bigcommand.com/a328d5bd-2d3e-410a-999f-9ec37bd1bf86.m3u8";
+
   return (
     <>
       <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -133,7 +134,18 @@ export default function Header() {
                   <span className="sr-only">Toggle Menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-menu-gradient animate-menu-gradient border-l border-border/50">
+              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-background border-l border-border/50">
+                <video
+                    src={menuVideoUrl}
+                    key={menuVideoUrl}
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    className="absolute top-0 left-0 w-full h-full object-cover -z-20"
+                />
+                <div className="absolute inset-0 bg-black/80 -z-10" />
+
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
                    <SheetClose asChild>
                     <Link href="/" className="flex items-center space-x-2">
@@ -185,7 +197,7 @@ export default function Header() {
                     </div>
                   
                    <Tabs defaultValue="gameplay" className="w-full flex-grow flex flex-col min-h-0">
-                        <TabsList className="grid w-full grid-cols-3 mx-auto max-w-md">
+                        <TabsList className="grid w-full grid-cols-3 mx-auto max-w-md bg-black/30 text-muted-foreground border border-border/50">
                             <TabsTrigger value="gameplay">Gameplay</TabsTrigger>
                             <TabsTrigger value="universe">Universe</TabsTrigger>
                             <TabsTrigger value="account">Account</TabsTrigger>
