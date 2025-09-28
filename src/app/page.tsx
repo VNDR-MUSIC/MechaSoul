@@ -11,7 +11,7 @@ import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { TopLeaderboardCard } from '@/components/game/TopLeaderboardCard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { Sparkles, Gamepad2, Trophy, ShieldCheck, CandlestickChart, Users, Bot, UserCircle, Loader2, PlayCircle, Info, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2 } from 'lucide-react';
+import { Sparkles, Gamepad2, Trophy, ShieldCheck, CandlestickChart, Users, Bot, UserCircle, Loader2, PlayCircle, Info, FileText, BookOpen, Twitter, ClipboardCopy, History as HistoryIcon, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, Download } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 import { db } from '@/lib/firebase';
@@ -21,6 +21,8 @@ import type { Timestamp } from 'firebase/firestore';
 import { generatePilotVoiceLines } from '@/lib/actions';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toDate } from '@/lib/utils';
+import { DownloadAssetModal } from '@/components/game/DownloadAssetModal';
+
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -323,7 +325,7 @@ export default function HomePage() {
                     <ImagePlaceholder 
                         iconType="pilot" 
                         dataAiHint={`${(featuredPilot.species || 'unknown').toLowerCase()} ${(featuredPilot.sex || 'unknown').toLowerCase()} pilot GITS anime`} 
-                        className="w-full md:w-1/3 lg:w-1/4 flex-shrink-0 self-center md:self-start shadow-md"
+                        className="w-full md:w-1/3 lg:w-1/4 flex-shrink-0 self-center md:self-start shadow-md pointer-events-none"
                         aspectRatio="aspect-[3/4]"
                     />
                 ) : (
@@ -345,7 +347,7 @@ export default function HomePage() {
                       {featuredPilot.name}
                     </CardTitle>
                     <CardDescription className="text-md text-muted-foreground">
-                      {featuredPilot.species} - {featuredPilot.sex || 'N/A'} {featuredPilot.pronouns ? `(${featuredPilot.pronouns})` : ''}
+                      {featuredPilot.species} - {featuredPilot.sex} {featuredPilot.pronouns ? `(${featuredPilot.pronouns})` : ''}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="p-2 flex-grow">

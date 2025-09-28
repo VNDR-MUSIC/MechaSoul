@@ -3,7 +3,7 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { BookOpen, Bot, Sparkles, Gamepad2, CandlestickChart, Handshake, ShieldCheck, Trophy, Trash2, Info, UserPlus, QrCode, Volume2, Coins, Gift, Map, Wrench, Swords } from 'lucide-react';
+import { BookOpen, Bot, Sparkles, Gamepad2, CandlestickChart, Handshake, ShieldCheck, Trophy, Trash2, Info, UserPlus, QrCode, Volume2, Coins, Gift, Map, Wrench, Swords, History as HistoryIcon } from 'lucide-react';
 import Link from 'next/link';
 
 const GuideSection = ({ id, icon, title, children }: { id: string, icon: React.ReactNode, title: string, children: React.ReactNode }) => (
@@ -134,7 +134,7 @@ export default function MechaLMPage() {
             </ul>
         </GuideSection>
 
-        <GuideSection id="battle-replays" icon={<History className="h-6 w-6 text-primary" />} title="Battle Replays">
+        <GuideSection id="battle-replays" icon={<HistoryIcon className="h-6 w-6 text-primary" />} title="Battle Replays">
             <p>
                Every battle on the platform is recorded in the <Link href="/replays" className="hover:text-primary underline">Battle Replays</Link> log. This feature allows you to:
             </p>

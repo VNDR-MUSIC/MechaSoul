@@ -2,7 +2,7 @@
 "use client";
 
 import { PageTitle } from '@/components/game/PageTitle';
-import { Map, Milestone, FlaskConical, Users, ShieldCheck, Gamepad2, Handshake, Landmark, Rocket, Award, History, Trophy, Gavel, MessageSquare, Gift } from 'lucide-react';
+import { Map, Milestone, FlaskConical, Users, ShieldCheck, Gamepad2, Handshake, Landmark, Rocket, Award, History as HistoryIcon, Trophy, Gavel, MessageSquare, Gift } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { MechaCard } from '@/components/game/MechaCard';
@@ -27,7 +27,7 @@ const timelineEvents = [
   },
   {
     phase: "Phase 2: Lore & Engagement (Live)",
-    icon: History,
+    icon: HistoryIcon,
     color: "text-blue-400",
     description: "Expanding the universe and community interaction.",
     features: [

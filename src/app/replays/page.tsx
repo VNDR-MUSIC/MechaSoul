@@ -5,7 +5,7 @@ import { useState, useEffect, useTransition } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { History, Loader2, Video, AlertTriangle, PlayCircle, Bot, User, Wand2, Coins, Crown, Fingerprint, Swords } from 'lucide-react';
+import { History as HistoryIcon, Loader2, Video, AlertTriangle, PlayCircle, Bot, User, Wand2, Coins, Crown, Fingerprint, Swords } from 'lucide-react';
 import { db } from '@/lib/firebase';
 import { collection, query, orderBy, limit, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import type { BattleReplay } from '@/lib/types';
@@ -198,7 +198,7 @@ export default function ReplaysPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-xs pt-2 border-t border-border/50">
             <div className="flex items-center gap-1"><Fingerprint size={12} /> <span className="font-medium text-foreground/80 mr-1">Player Mecha ID:</span> <span className="font-mono truncate">{replay.playerMechaId}</span></div>
             <div className="flex items-center gap-1"><Fingerprint size={12} /> <span className="font-medium text-foreground/80 mr-1">Opponent Mecha ID:</span> <span className="font-mono truncate">{replay.opponentMechaId}</span></div>
-            <div className="flex items-center gap-1"><History size={12} /> <span className="font-medium text-foreground/80 mr-1">Replay ID:</span> <span className="font-mono truncate">{replay.replayId}</span></div>
+            <div className="flex items-center gap-1"><HistoryIcon size={12} /> <span className="font-medium text-foreground/80 mr-1">Replay ID:</span> <span className="font-mono truncate">{replay.replayId}</span></div>
             {replay.userId && <div className="flex items-center gap-1"><User size={12} /> <span className="font-medium text-foreground/80 mr-1">Challenger:</span> <span className="font-mono truncate">{replay.userId}</span></div>}
         </div>
       </div>
@@ -211,7 +211,7 @@ export default function ReplaysPage() {
       <PageTitle 
         title="Public Battle Replays"
         subtitle="Review recent battle outcomes. Battle participants can pay VSD Lite to generate a cinematic AI animation of the fight."
-        icon={<History size={36} />}
+        icon={<HistoryIcon size={36} />}
       />
 
       <Card className="bg-gradient-to-br from-primary/10 to-accent/10 backdrop-blur-sm border border-primary/20">
@@ -231,7 +231,7 @@ export default function ReplaysPage() {
             </div>
           ) : replays.length === 0 ? (
              <div className="flex justify-center items-center py-20 text-muted-foreground min-h-[300px]">
-               <History className="h-8 w-8 mr-4" />
+               <HistoryIcon className="h-8 w-8 mr-4" />
                <p>No battle replays have been recorded yet.</p>
             </div>
           ) : (
@@ -279,5 +279,3 @@ export default function ReplaysPage() {
     </div>
   );
 }
-
-    
