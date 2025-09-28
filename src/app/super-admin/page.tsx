@@ -338,7 +338,7 @@ export default function SuperAdminPage() {
   if (error) {
     return (
       <div className="space-y-8">
-        <PageTitle title="Super Admin Area" icon={<ShieldCheck size={36} />} />
+        <PageTitle title="Super Admin Dashboard" icon={<ShieldCheck size={36} />} />
         <Card className="bg-destructive/10 border-destructive">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><AlertTriangle /> Access Denied</CardTitle>
@@ -654,6 +654,7 @@ export default function SuperAdminPage() {
                                 <SelectItem value="All">All Statuses</SelectItem>
                                 <SelectItem value="Active">Active</SelectItem>
                                 <SelectItem value="Suspended">Suspended</SelectItem>
+                                <SelectItem value="Archived">Archived</SelectItem>
                             </SelectContent>
                         </Select>
                          <Select value={mintedFilter} onValueChange={setMintedFilter}>
@@ -707,7 +708,7 @@ export default function SuperAdminPage() {
                                 <TableCell className="text-xs font-mono text-muted-foreground">{mecha.userId || 'N/A'}</TableCell>
                                 <TableCell><Badge variant="outline">{mecha.rarity}</Badge></TableCell>
                                 <TableCell>
-                                    <Badge variant={mecha.status === 'active' || !mecha.status ? 'default' : 'outline'} className={cn(mecha.status === 'suspended' && 'text-yellow-400 border-yellow-500/50')}>
+                                    <Badge variant={mecha.status === 'active' || !mecha.status ? 'default' : 'outline'} className={cn(mecha.status === 'suspended' && 'text-yellow-400 border-yellow-500/50', mecha.status === 'archived' && 'text-gray-400 border-gray-500/50')}>
                                         {mecha.status || 'active'}
                                     </Badge>
                                 </TableCell>
@@ -941,3 +942,4 @@ export default function SuperAdminPage() {
     </TooltipProvider>
   );
 }
+

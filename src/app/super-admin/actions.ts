@@ -299,7 +299,7 @@ export async function toggleMechaStatus(idToken: string, mechaId: string, curren
     if (!mechaId) return { success: false, message: 'Invalid Mecha ID.' };
 
     const newStatus = (currentStatus === 'active' || !currentStatus) ? 'suspended' : 'active';
-    const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(mechaId);
+    const mechaRef = adminDb.collection(MECHA_COLLECTION_NAME).doc(mechaId);
 
     try {
         await mechaRef.update({ status: newStatus });
