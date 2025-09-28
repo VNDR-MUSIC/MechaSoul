@@ -1,102 +1,82 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Helper function to check ownership
+    
     function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
+      return request.auth.uid == userId;
     }
 
-    // USER PROFILES
+    // Default deny all access to prevent unauthorized reads/writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // User Profiles: Allow public read for all profiles and listings, but only owners can write.
     match /mechasoulv1p_db_user_profiles/{userId} {
-      // Anyone can read a user's public profile
-      allow read;
-      // Only the owner can create or update their own profile
-      allow create, update: if isOwner(userId);
+      allow read: if true;
+      allow write: if isOwner(userId);
     }
-    
-    // MECHAS
+
+    // Mechas: Allow reading public mechas. Allow writing only by owner.
+    // List permission is needed for the leaderboard to calculate total market values across all users.
     match /mechasoulv1p_db_mechas/{mechaId} {
-      // Allow read if the mecha is marked as public, or if the user is the owner
       allow read: if resource.data.isPublic == true || isOwner(resource.data.userId);
-      // Allow create and update only for the owner
-      allow create, update: if isOwner(request.resource.data.userId);
-      // Allow delete only for the owner
-      allow delete: if isOwner(resource.data.userId);
+      allow list: if request.auth != null; // Allow logged-in users to list mechas for features like leaderboards.
+      allow write: if isOwner(resource.data.userId);
     }
-
-    // PILOTS
+    
+    // Pilots: Allow reading pilots owned by the user. Allow writing only by owner.
+    // Listing is also needed for pages like "Find a Pilot".
     match /mechasoulv1p_db_pilots/{pilotId} {
-      // Pilots are generally linked to a user, read access can be open or restricted.
-      // For simplicity and public profiles, we'll allow reads.
-      allow read;
-      // Only owner can create/update/delete their pilots
-      allow create, update, delete: if isOwner(request.resource.data.userId) || isOwner(resource.data.userId);
+      allow read: if isOwner(resource.data.userId);
+      allow list: if request.auth != null;
+      allow write: if isOwner(resource.data.userId);
     }
-    
-    // MARKETPLACE LISTINGS
+
+    // Marketplace Listings: Publicly readable, but only the seller can create/update/delete.
+    // Note: Creating a listing is handled by a backend function for security. This allows reading the list.
     match /mechasoulv1p_db_marketplace_listings/{listingId} {
-      // Everyone can read marketplace listings
-      allow read;
-      // Only the owner of the mecha can create the listing
-      // We check the incoming resource's sellerUid against the authenticated user
-      allow create: if isOwner(request.resource.data.sellerUid);
-      // Only the original seller can update (e.g., delist) or an admin role (not implemented here)
-      allow update: if isOwner(resource.data.sellerUid);
-      // Deleting listings should be handled by an update to 'status', but we'll secure delete as well
-      allow delete: if isOwner(resource.data.sellerUid);
+      allow read: if true;
+      // Write rules are handled by backend actions for security. Client-side writes are disallowed.
+      allow write: if false; 
     }
 
-    // P2P TRADES
+    // P2P Trades: A user can read trades where they are either the initiator or receiver.
     match /mechasoulv1p_db_p2p_trades/{tradeId} {
-      // Only the initiator or receiver of the trade can read it
-      allow read: if request.auth != null && (isOwner(resource.data.initiatorId) || isOwner(resource.data.receiverId));
-      // Only the initiator can create a trade
-      allow create: if isOwner(request.resource.data.initiatorId);
-      // Only the receiver can accept/reject (update status)
-      allow update: if isOwner(resource.data.receiverId) || isOwner(request.resource.data.initiatorId);
-    }
-
-    // BATTLE REPLAYS
-    match /mechasoulv1p_db_battle_replays/{replayId} {
-        // Anyone can read battle replays
-        allow read;
-        // The system (or involved users) can create replays
-        allow create: if request.auth != null;
-        // Only the user involved or a server process should update (e.g., with video URL)
-        allow update: if isOwner(resource.data.userId);
+      allow read: if request.auth.uid == resource.data.initiatorId || request.auth.uid == resource.data.receiverId;
+      // Creating is done via a server action. Updates (accept/reject) are also via server action.
+      allow write: if request.auth.uid == resource.data.initiatorId || request.auth.uid == resource.data.receiverId;
     }
     
-    // NOTIFICATIONS
+    // Notifications: Users can only read and update their own notifications.
     match /mechasoulv1p_db_notifications/{notificationId} {
-      // A user can only read their own notifications
-      allow read, update, delete: if isOwner(resource.data.userId);
-      allow create: if request.auth != null;
+        allow read, write: if isOwner(resource.data.userId);
+    }
+    
+    // Battle Replays: Logged-in users can read all replays, but only create/update their own.
+    match /mechasoulv1p_db_battle_replays/{replayId} {
+        allow read: if request.auth != null;
+        allow write: if isOwner(resource.data.userId);
     }
 
-    // REVENUE EVENTS (Write-only from server/trusted client)
-    match /mechasoulv1p_db_revenue_events/{eventId} {
-      // Generally, clients shouldn't read all revenue events directly
-      allow read: if false; // Or restrict to admins
-      allow write: if request.auth != null; // Server actions are authenticated
-    }
-
-    // GAME CONFIG & THEME SETTINGS (Read-only for clients)
+    // Game Config & Theme Settings: Publicly readable, but should only be written by admins (via backend).
     match /mechasoulv1p_db_game_config/{docId} {
-      allow read;
-      allow write: if false; // Only manageable by admins/server
+      allow read: if true;
+      allow write: if false; // Managed by Admin SDK
     }
     match /mechasoulv1p_db_theme_settings/{docId} {
-      allow read;
-      allow write: if false; // Only manageable by admins/server
+        allow read: if true;
+        allow write: if false; // Managed by Admin SDK
     }
-    
-     // ECONOMY STATS (Read-only for clients if needed, otherwise private)
+
+    // Revenue Events & Economy Stats: Write-only from backend, no client access.
+    match /mechasoulv1p_db_revenue_events/{docId} {
+        allow read, write: if false; // Managed by Admin SDK
+    }
     match /mechasoulv1p_db_economy_stats/{docId} {
-      allow read; // Allow clients to read stats for display
-      allow write: if false; // Only updated by server
+        allow read: if true; // Allow reading for potential display
+        allow write: if false; // Managed by Admin SDK
     }
   }
 }
