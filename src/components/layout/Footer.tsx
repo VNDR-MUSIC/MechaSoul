@@ -91,6 +91,10 @@ export default function Footer() {
              {' | '}
              <Link href="/roadmap" className="font-medium underline underline-offset-4 hover:text-primary">
                 Roadmap
+             </Link>
+             {' | '}
+             <Link href="/safety" className="font-medium underline underline-offset-4 hover:text-primary">
+                Community Safety
              </Link>.
             </p>
              {isSuperAdmin && (
@@ -148,5 +152,3 @@ export default function Footer() {
     </footer>
   );
 }
-
-    
