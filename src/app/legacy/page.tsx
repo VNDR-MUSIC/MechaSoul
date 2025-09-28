@@ -29,7 +29,7 @@ const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
 };
 
 // Define the raw data structure first
-const founderMechasRawData: Array<Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'createdAt' | 'updatedAt' | 'pilot' | 'pilotId' | 'minted' | 'owner' | 'userId' | 'voiceLines' | 'battleHistory' | 'marketValue'>> = [
+const founderMechasRawData: Array<Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'createdAt' | 'updatedAt' | 'pilot' | 'pilotIds' | 'pilots' | 'minted' | 'owner' | 'userId' | 'voiceLines' | 'battleHistory' | 'marketValue'>> = [
   {
     id: 'LEGACY-BRENTWOOD-001',
     name: "Brentwood's Aegis Prime", 
