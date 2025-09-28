@@ -3,7 +3,7 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { BookOpen, Bot, Sparkles, Gamepad2, CandlestickChart, Handshake, ShieldCheck, Trophy, Trash2, Info, UserPlus, QrCode, Volume2, Coins, Gift, Map, Wrench } from 'lucide-react';
+import { BookOpen, Bot, Sparkles, Gamepad2, CandlestickChart, Handshake, ShieldCheck, Trophy, Trash2, Info, UserPlus, QrCode, Volume2, Coins, Gift, Map, Wrench, Swords } from 'lucide-react';
 import Link from 'next/link';
 
 const GuideSection = ({ id, icon, title, children }: { id: string, icon: React.ReactNode, title: string, children: React.ReactNode }) => (
@@ -50,6 +50,7 @@ export default function MechaLMPage() {
                 <li><strong><Link href="/my-mechas" className="hover:text-primary underline">Mecha Hangar</Link>:</strong> Go here to view your entire collection of Mechas. From this page, you can select any Mecha to view its detailed stats, assign a pilot, or manage it.</li>
                 <li><strong><Link href="/my-pilots" className="hover:text-primary underline">Pilot Roster</Link>:</strong> Similar to the Hangar, this is where you can view all the Pilots you've recruited.</li>
                 <li><strong><Link href="/battle" className="hover:text-primary underline">Battle Hub</Link>:</strong> The arena for all combat. Visit this page to challenge AI Sentinels or other players' Mechas by scanning their QR code or entering their serial number.</li>
+                 <li><strong><Link href="/arena" className="hover:text-primary underline">Experimental Arena</Link>:</strong> A special zone to test cutting-edge features. Currently, you can generate cinematic AI battle animations between two of your own Mechas.</li>
                 <li><strong><Link href="/order" className="hover:text-primary underline">Marketplace</Link>:</strong> The central trading exchange. Here you can browse all publicly listed Mechas for sale and purchase them using your VSD Lite.</li>
                 <li><strong><Link href="/trades" className="hover:text-primary underline">P2P Trading</Link>:</strong> This page is your hub for direct negotiations. You can create new offers to other players, and view or respond to incoming offers you've received.</li>
                 <li><strong><Link href="/championship" className="hover:text-primary underline">Championship</Link>:</strong> View the global leaderboard, see the top players, and check your own ranking based on the total Mecha market value.</li>
@@ -60,6 +61,7 @@ export default function MechaLMPage() {
                 <li><strong><Link href="/how-it-works" className="hover:text-primary underline">How It Works</Link>:</strong> A quick-start guide to the core concepts of the game.</li>
                 <li><strong><Link href="/mechalm" className="hover:text-primary underline">MechaPedia</Link>:</strong> You are here! The all-encompassing guide to every feature.</li>
                 <li><strong><Link href="/profile" className="hover:text-primary underline">Profile &amp; Data</Link>:</strong> Manage your account, link your crypto wallet (for future on-chain features), and export/import your hangar data via QR code.</li>
+                <li><strong><Link href="/pilots" className="hover:text-primary underline">Find a Pilot</Link>:</strong> A directory to search for other players in the game.</li>
                 <li><strong><Link href="/faq" className="hover:text-primary underline">FAQ</Link>:</strong> Find answers to frequently asked questions about the game and its mechanics.</li>
                 <li><strong><Link href="/hidden-agenda" className="hover:text-primary underline">The Vision</Link>:</strong> Read about the educational philosophy and long-term vision behind the MechaSoul project.</li>
             </ul>
@@ -86,6 +88,7 @@ export default function MechaLMPage() {
              <ul>
                 <li><strong>HyperForge Sentinels:</strong> These are AI-controlled practice bots. Fighting them is a great way to learn the ropes and does <strong className="text-foreground">not</strong> affect your Mecha's Market Value.</li>
                 <li><strong>Player Mechas:</strong> Challenge any Mecha in the game by loading their Serial # or by scanning their QR code. Every ranked battle increases your Mecha's Market Value (Victory: <strong className="text-foreground">+10</strong>, Draw: <strong className="text-foreground">+5</strong>, Defeat: <strong className="text-foreground">+2</strong>).</li>
+                <li><strong>Random Battle:</strong> Use the "Find Random Battle" button to be matched against another player's Mecha from the global fleet.</li>
             </ul>
         </GuideSection>
 
@@ -121,6 +124,26 @@ export default function MechaLMPage() {
             </ul>
         </GuideSection>
         
+         <GuideSection id="experimental-arena" icon={<Swords className="h-6 w-6 text-primary" />} title="The Experimental Arena">
+            <p>
+               The <Link href="/arena" className="hover:text-primary underline">Experimental Arena</Link> is your sandbox for the future of MechaSoul. Here, we test cutting-edge features powered by AI. Currently, you can:
+            </p>
+             <ul>
+                <li><strong>Generate Instant Battle Animations:</strong> Select two of your own Mechas from your Hangar. The AI will generate a unique, short, cinematic video of them fighting, with a randomly chosen victor.</li>
+                <li><strong>This is a proof-of-concept.</strong> Video generation is a slow and computationally expensive process. This feature is for demonstration and entertainment purposes and is subject to change.</li>
+            </ul>
+        </GuideSection>
+
+        <GuideSection id="battle-replays" icon={<History className="h-6 w-6 text-primary" />} title="Battle Replays">
+            <p>
+               Every battle on the platform is recorded in the <Link href="/replays" className="hover:text-primary underline">Battle Replays</Link> log. This feature allows you to:
+            </p>
+             <ul>
+                <li><strong>Review Outcomes:</strong> See a public log of recent fights, including the participants and the victor.</li>
+                <li><strong>Generate Cinematic Replays:</strong> For any battle you participated in, you can spend <strong className="text-foreground">10 VSD Lite</strong> to have our AI generate a full cinematic video of the battle, based on the actual outcome. It's the ultimate way to immortalize your victories.</li>
+            </ul>
+        </GuideSection>
+
         <GuideSection id="qr-code-integration-scan-battle" icon={<QrCode className="h-6 w-6 text-primary" />} title="QR Integration: Scan & Battle">
             <p>
                 Every Mecha has a unique QR code. This system bridges the gap between the digital and real world, creating interactive gameplay opportunities.

@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { Sparkles, Gamepad2, CandlestickChart, Check, X, ArrowRight, ArrowLeft, Trophy, UserCheck, Bot, Users, Handshake } from 'lucide-react';
+import { Sparkles, Gamepad2, CandlestickChart, Check, X, ArrowRight, ArrowLeft, Trophy, UserCheck, Bot, Users, Handshake, Swords } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import Image from 'next/image';
 import { Progress } from '../ui/progress';
@@ -53,6 +53,11 @@ const onboardingSteps = [
     icon: <Users className="h-10 w-10 text-primary" />,
     title: "Step 6: Public Profiles",
     description: "Visit the Leaderboard and click on any player's name to view their public profile. You can manage which of your own Mechas are public from their details page in your Hangar.",
+  },
+  {
+    icon: <Swords className="h-10 w-10 text-primary" />,
+    title: "Step 7: The Arena",
+    description: "Head to the 'Arena (Experimental)' page to select two of your Mechas and watch our AI generate a unique cinematic battle between them.",
   },
   {
     icon: <Trophy className="h-10 w-10 text-primary" />,

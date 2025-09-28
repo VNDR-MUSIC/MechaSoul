@@ -171,7 +171,12 @@ export default function Header() {
                          ) : (
                            <div className="md:hidden">
                             <SheetClose asChild>
-                              <WalletConnectButton />
+                                <Button asChild variant="outline" className="w-full bg-white/10 backdrop-blur-md border-white/20 text-white hover:bg-white/20 hover:text-white">
+                                    <Link href="/login">
+                                        <Wallet className="mr-2 h-5 w-5" />
+                                        Sign In / Connect
+                                    </Link>
+                                </Button>
                             </SheetClose>
                            </div>
                          )}

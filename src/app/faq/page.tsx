@@ -58,7 +58,7 @@ const faqItems = [
             There are two primary ways to trade:
              <ul className="list-disc list-inside space-y-2 mt-2 pl-2">
                 <li><strong className="text-foreground">Public Marketplace:</strong> You can list any of your MINTED Mechas for sale on the marketplace for a price you set. Go to the Mecha's detail page and select 'Sell on Marketplace'.</li>
-                <li><strong className="text-foreground">Peer-to-Peer (P2P) Offers:</strong> For any Mecha that is NOT currently listed on the marketplace, you can make a direct offer to its owner. Visit the <Link href="/trades" className="hover:text-primary underline">'Trades'</Link> page to create new offers and manage incoming/outgoing proposals.</li>
+                <li><strong className="text-foreground">Peer-to-Peer (P2P) Offers:</strong> For any Mecha that is NOT currently listed on the marketplace, you can make a direct offer to its owner. Navigate to the <Link href="/trades" className="hover:text-primary underline">'Trades'</Link> page to create a new, complex offer or simply click the 'Make an Offer' button on a Mecha's public details page for a simple VSD-for-Mecha trade.</li>
             </ul>
         </span>
     )
@@ -68,6 +68,14 @@ const faqItems = [
     answer: (
       <span>
         The Daily Bounty is a feature that rewards regular play. Once every 24 hours, you can spend a small amount of VSD Lite to "Hunt for a Bounty." This gives you a chance to win a variety of prizes, including a large sum of VSD Lite or even a brand new, randomly generated Mecha if you're lucky! You can access it from the main menu button in the header.
+      </span>
+    )
+  },
+  {
+    question: "What is the Experimental Arena?",
+    answer: (
+      <span>
+        The <Link href="/arena" className="hover:text-primary underline">Experimental Arena</Link> is a special page where you can test out our cutting-edge AI video generation features. Select two of your Mechas and our AI will generate a unique, short battle animation of them fighting. It's a proof-of-concept for the future of dynamic content in MechaSoul.
       </span>
     )
   },

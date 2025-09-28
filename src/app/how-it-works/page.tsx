@@ -1,7 +1,7 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Info, Sparkles, CandlestickChart, Trophy, ShieldCheck, UserPlus, Gamepad2, QrCode, Trash2, Coins, Handshake, Gift } from 'lucide-react';
+import { Info, Sparkles, CandlestickChart, Trophy, ShieldCheck, UserPlus, Gamepad2, QrCode, Trash2, Coins, Handshake, Gift, Swords } from 'lucide-react';
 import Image from 'next/image';
 
 const howItWorksItems = [
@@ -28,6 +28,12 @@ const howItWorksItems = [
     icon: <Gamepad2 className="text-accent" />,
     title: "Battle Hub & Market Value",
     content: "The Battle Hub is where you prove your Mecha's worth. Engage in simulated combat against AI-controlled Sentinels or other players' Mechas. Every battle, win or lose, increases your Mecha's Market Value, a key metric for your rank and for trading."
+  },
+  {
+    value: "item-11",
+    icon: <Swords className="text-accent" />,
+    title: "Experimental Arena: AI Cinematics",
+    content: "Visit the Experimental Arena to witness the power of generative AI. Select two of your Mechas and watch as the AI creates a unique, short cinematic video of them in combat."
   },
   {
     value: "item-4",
