@@ -436,3 +436,18 @@ export interface DailyBountyResult {
         value: number | Mecha;
     }
 }
+
+// Arena Battle Flow Schemas
+export const ArenaBattleInputSchema = z.object({
+    playerMechaName: z.string(),
+    playerMechaImageUrl: z.string().url(),
+    opponentMechaName: z.string(),
+    opponentMechaImageUrl: z.string().url(),
+    winnerName: z.string(),
+});
+export type ArenaBattleInput = z.infer<typeof ArenaBattleInputSchema>;
+
+export const ArenaBattleOutputSchema = z.object({
+  videoUrl: z.string().url().describe('Public URL of the generated battle animation.'),
+});
+export type ArenaBattleOutput = z.infer<typeof ArenaBattleOutputSchema>;

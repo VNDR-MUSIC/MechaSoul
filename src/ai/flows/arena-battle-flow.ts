@@ -10,21 +10,7 @@ import { googleAI } from '@genkit-ai/googleai';
 import { adminStorage } from '@/ai/firebase-admin';
 import { v4 as uuidv4 } from 'uuid';
 import { z } from 'zod';
-
-// Define input and output schemas
-export const ArenaBattleInputSchema = z.object({
-    playerMechaName: z.string(),
-    playerMechaImageUrl: z.string().url(),
-    opponentMechaName: z.string(),
-    opponentMechaImageUrl: z.string().url(),
-    winnerName: z.string(),
-});
-export type ArenaBattleInput = z.infer<typeof ArenaBattleInputSchema>;
-
-export const ArenaBattleOutputSchema = z.object({
-  videoUrl: z.string().url().describe('Public URL of the generated battle animation.'),
-});
-export type ArenaBattleOutput = z.infer<typeof ArenaBattleOutputSchema>;
+import { ArenaBattleInputSchema, type ArenaBattleInput, ArenaBattleOutputSchema, type ArenaBattleOutput } from '@/lib/types';
 
 
 /**

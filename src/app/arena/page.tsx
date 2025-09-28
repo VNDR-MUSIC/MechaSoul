@@ -6,7 +6,7 @@ import { PageTitle } from '@/components/game/PageTitle';
 import { Swords, Loader2, ChevronsUpDown, Wand2, PlayCircle, AlertTriangle, LogIn } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import Image from 'next/image';
-import type { Mecha } from '@/lib/types';
+import type { Mecha, ArenaBattleInput } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 import { db } from '@/lib/firebase';
