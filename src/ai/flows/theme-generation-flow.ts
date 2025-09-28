@@ -27,18 +27,12 @@ export async function uploadVideoToFirebase(signedUrl: string, destinationPath: 
     if (!adminStorage) {
         throw new Error("Firebase Admin Storage is not configured. Cannot upload video.");
     }
-    // The GEMINI_API_KEY is required to authenticate the download from the signed URL.
-    if (!process.env.GEMINI_API_KEY) {
-        throw new Error("GEMINI_API_KEY environment variable is not set. Cannot download generated video.");
-    }
-
+    
     const nodeFetch = (await import('node-fetch')).default;
     
-    const downloadUrl = `${signedUrl}&key=${process.env.GEMINI_API_KEY}`;
+    console.log(`[VIDEO_UPLOAD_HELPER] Attempting to download from: ${signedUrl}`);
     
-    console.log(`[VIDEO_UPLOAD_HELPER] Attempting to download from: ${downloadUrl.split('&key=')[0]}&key=...`);
-    
-    const downloadResponse = await nodeFetch(downloadUrl);
+    const downloadResponse = await nodeFetch(signedUrl);
     
     if (!downloadResponse.ok || !downloadResponse.body) {
         console.error(`[VIDEO_UPLOAD_HELPER] Failed to download video. Status: ${downloadResponse.status}, StatusText: ${downloadResponse.statusText}`);
