@@ -148,17 +148,7 @@ export default function Header() {
                 <div className="flex-grow flex flex-col min-h-0">
                   <div className="p-4 flex-shrink-0">
                     <div className="md:hidden mb-4">
-                      {user ? (
-                        <WalletConnectButton />
-                      ) : (
-                        <SheetClose asChild>
-                          <Button asChild className="w-full">
-                            <Link href="/login">
-                              <Wallet className="mr-2 h-5 w-5" /> Sign In / Connect
-                            </Link>
-                          </Button>
-                        </SheetClose>
-                      )}
+                      <WalletConnectButton />
                     </div>
                     {user && (
                       <div className="md:hidden p-3 rounded-md bg-black/30 border border-border/50 max-w-sm mx-auto">
@@ -218,20 +208,17 @@ export default function Header() {
                         </ScrollArea>
                     </Tabs>
                     
-                     <div className="p-4 mt-auto border-t border-white/10 flex-shrink-0">
-                        {/* The SheetTrigger for the WebSeriesTeaserModal is inside AppClientLayout now */}
-                         <div id="web-series-teaser-trigger-placeholder" className="motion_popover md:col-span-1 col-span-2 rounded-lg cursor-pointer relative"
+                    <div className="p-4 mt-auto border-t border-white/10 flex-shrink-0">
+                       <SheetTrigger asChild>
+                           <div id="web-series-teaser-trigger-placeholder" className="motion_popover md:col-span-1 col-span-2 rounded-lg cursor-pointer relative"
                             loading='lazy' 
                             data-id='oxjErUzO' 
                             data-play-type='' 
                             style={{width: '100%', height: '0', paddingTop: '56.25%', position: 'relative'}}
                             data-type='thumbnail'
-                            onClick={() => {
-                                const trigger = document.getElementById('web-series-teaser-trigger');
-                                if (trigger) trigger.click();
-                            }}
-                         ></div>
-                     </div>
+                           ></div>
+                       </SheetTrigger>
+                    </div>
                 </div>
               </SheetContent>
             </Sheet>
