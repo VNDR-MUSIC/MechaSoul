@@ -227,6 +227,15 @@ export interface P2PTrade {
   }
 }
 
+export interface Notification {
+  id: string;
+  userId: string;
+  title: string;
+  message: string;
+  link: string;
+  isRead: boolean;
+  createdAt: Timestamp | FieldValue | string;
+}
 
 export interface AssetPair {
   baseAsset: string; // e.g., 'MECHA'

@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Link from 'next/link';
@@ -16,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 import { DailyBountyModal } from '@/components/game/DailyBountyModal';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { NotificationBell } from '../game/NotificationBell';
 
 
 const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io']; 
@@ -121,6 +123,8 @@ export default function Header() {
                     <Swords className="mr-2 h-4 w-4" /> To Battle!
                 </Link>
              </Button>
+
+            <NotificationBell />
 
             <Sheet>
               <SheetTrigger asChild>
