@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useTransition } from 'react';
@@ -6,29 +7,31 @@ import { PageTitle } from '@/components/game/PageTitle';
 import { Swords, Loader2, ChevronsUpDown, Wand2, PlayCircle, AlertTriangle, LogIn } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import Image from 'next/image';
-import type { Mecha, ArenaBattleInput } from '@/lib/types';
+import type { Mecha, ArenaBattleInput, BattleReplay } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { generateArenaBattle } from '@/ai/flows/arena-battle-flow';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
+const BATTLE_REPLAYS_COLLECTION_NAME = 'mechasoulv1p_db_battle_replays';
 
 export default function ArenaPage() {
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth();
   const [isGenerating, startGenerationTransition] = useTransition();
+  const router = useRouter();
 
   const [playerMecha, setPlayerMecha] = useState<Mecha | null>(null);
   const [opponentMecha, setOpponentMecha] = useState<Mecha | null>(null);
   const [ownedMechas, setOwnedMechas] = useState<Mecha[]>([]);
-  const [generatedVideoUrl, setGeneratedVideoUrl] = useState<string | null>(null);
   
   const [isPlayerPopoverOpen, setIsPlayerPopoverOpen] = useState(false);
   const [isOpponentPopoverOpen, setIsOpponentPopoverOpen] = useState(false);
@@ -57,7 +60,6 @@ export default function ArenaPage() {
   }, [user, fetchOwnedMechas]);
 
   const handleSelectMecha = (mecha: Mecha, type: 'player' | 'opponent') => {
-    setGeneratedVideoUrl(null); // Clear video when selection changes
     if (type === 'player') {
         setPlayerMecha(mecha);
         setIsPlayerPopoverOpen(false);
@@ -70,8 +72,8 @@ export default function ArenaPage() {
   };
 
   const handleGenerateBattle = () => {
-    if (!playerMecha || !opponentMecha) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Please select both of your Mechas for the battle.'});
+    if (!playerMecha || !opponentMecha || !user) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Please select both of your Mechas and be logged in.'});
         return;
     }
     if (!playerMecha.imageUrl || !opponentMecha.imageUrl) {
@@ -79,13 +81,32 @@ export default function ArenaPage() {
         return;
     }
 
-    setGeneratedVideoUrl(null);
     startGenerationTransition(async () => {
-        try {
-            const winner = Math.random() > 0.5 ? playerMecha : opponentMecha;
-            toast({ title: "Animation Queued", description: `The AI is generating a battle where ${winner.name} is the victor. This may take a minute.` });
+        const winner = Math.random() > 0.5 ? playerMecha : opponentMecha;
+        toast({ title: "Animation Queued", description: `The AI is generating a battle where ${winner.name} is the victor. You'll be redirected to the Replays page.` });
 
-            const result = await generateArenaBattle({
+        try {
+            // 1. Create a placeholder replay document in Firestore
+            const replayDocRef = await addDoc(collection(db, BATTLE_REPLAYS_COLLECTION_NAME), {
+                playerMechaId: playerMecha.id,
+                playerMechaName: playerMecha.name,
+                playerMechaImageUrl: playerMecha.imageUrl,
+                opponentMechaId: opponentMecha.id,
+                opponentMechaName: opponentMecha.name,
+                opponentMechaImageUrl: opponentMecha.imageUrl,
+                result: winner.id === playerMecha.id ? 'Victory' : 'Defeat',
+                battleTimestamp: serverTimestamp(),
+                videoGenerationStatus: 'processing', // Start as processing
+                userId: user.uid,
+                isArenaMatch: true, // Flag as an arena match
+            });
+            
+            // Redirect immediately
+            router.push('/replays');
+
+            // 2. Start the background generation process
+            await generateArenaBattle({
+                replayId: replayDocRef.id,
                 playerMechaName: playerMecha.name,
                 playerMechaImageUrl: playerMecha.imageUrl!,
                 opponentMechaName: opponentMecha.name,
@@ -93,14 +114,12 @@ export default function ArenaPage() {
                 winnerName: winner.name,
             });
 
-            if (result.videoUrl) {
-                setGeneratedVideoUrl(result.videoUrl);
-                toast({ title: 'Animation Complete!', description: 'Your battle video is ready to view.' });
-            } else {
-                throw new Error("The AI flow did not return a video URL.");
-            }
+            // No need to set local state, the flow updates Firestore directly.
+            // The user will see the update on the replays page.
+
         } catch (err) {
             toast({ variant: 'destructive', title: 'Animation Failed', description: (err as Error).message });
+             // Optionally, update the Firestore doc to 'failed' state here
         }
     });
   };
@@ -188,27 +207,23 @@ export default function ArenaPage() {
             <div className="text-center pt-4">
                 <Button onClick={handleGenerateBattle} size="lg" disabled={isGenerating || !playerMecha || !opponentMecha}>
                     {isGenerating ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Wand2 className="mr-2 h-5 w-5" />}
-                    Generate Battle Animation
+                    Generate Battle & View in Replays
                 </Button>
             </div>
         </CardContent>
       </Card>
 
-      {(isGenerating || generatedVideoUrl) && (
+      {isGenerating && (
         <Card>
             <CardHeader>
-                <CardTitle className="font-headline text-2xl text-center">Battle Outcome</CardTitle>
+                <CardTitle className="font-headline text-2xl text-center">Generation in Progress</CardTitle>
             </CardHeader>
             <CardContent className="flex justify-center">
-                {isGenerating ? (
-                    <div className="w-full max-w-lg aspect-video bg-muted rounded-lg flex flex-col items-center justify-center text-muted-foreground space-y-2">
-                        <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                        <p>AI is generating your video...</p>
-                        <p className="text-xs">(This may take up to a minute)</p>
-                    </div>
-                ) : generatedVideoUrl ? (
-                    <video key={generatedVideoUrl} src={generatedVideoUrl} controls autoPlay loop playsInline className="w-full max-w-lg rounded-lg aspect-video bg-black" />
-                ) : null}
+                <div className="w-full max-w-lg aspect-video bg-muted rounded-lg flex flex-col items-center justify-center text-muted-foreground space-y-2">
+                    <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                    <p>Redirecting to Replays page...</p>
+                    <p className="text-xs">(Your video will appear there shortly)</p>
+                </div>
             </CardContent>
         </Card>
       )}
@@ -217,7 +232,7 @@ export default function ArenaPage() {
         <AlertTriangle className="h-4 w-4 text-yellow-400" />
         <AlertTitle className="text-yellow-300">Experimental Feature</AlertTitle>
         <AlertDescription>
-          This page is a proof-of-concept. Video generation is a slow and expensive process. This feature is for demonstration purposes only and may be changed or removed.
+          This page is a proof-of-concept for on-demand video generation. The process may take up to a minute.
         </AlertDescription>
       </Alert>
 

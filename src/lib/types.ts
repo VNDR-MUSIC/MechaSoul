@@ -93,6 +93,7 @@ export interface BattleReplay {
     videoUrl?: string | null;
     videoGenerationStatus: 'pending' | 'processing' | 'complete' | 'failed';
     userId: string;
+    isArenaMatch?: boolean; // Flag to differentiate Arena matches
     videoGenerationRequested?: boolean; // To track if payment has been made
 }
 
@@ -440,6 +441,7 @@ export interface DailyBountyResult {
 
 // Arena Battle Flow Schemas
 export const ArenaBattleInputSchema = z.object({
+    replayId: z.string().describe("The ID of the Firestore document in the battle_replays collection."),
     playerMechaName: z.string(),
     playerMechaImageUrl: z.string().url(),
     opponentMechaName: z.string(),
