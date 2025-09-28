@@ -146,33 +146,36 @@ export default function Header() {
                 </SheetHeader>
                 
                 <div className="flex-grow flex flex-col min-h-0">
-                  <div className="p-4 flex-shrink-0">
-                    <div className="md:hidden mb-4">
-                      <WalletConnectButton />
-                    </div>
-                    {user && (
-                      <div className="md:hidden p-3 rounded-md bg-black/30 border border-border/50 max-w-sm mx-auto">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center space-x-3">
-                                <Image 
-                                    src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" 
-                                    alt="VSD Lite" 
-                                    width={48} 
-                                    height={48} 
-                                    className="h-8 w-8 rounded-full"
-                                    data-ai-hint="token currency"
-                                />
-                                <span className="text-lg font-semibold text-foreground">{vsdLiteBalance.toLocaleString()} VSD Lite</span>
-                            </div>
+                    <div className="p-4 flex-shrink-0">
+                         {user ? (
+                           <div className="md:hidden p-3 rounded-md bg-black/30 border border-border/50 max-w-sm mx-auto">
+                              <div className="flex items-center justify-between">
+                                  <div className="flex items-center space-x-3">
+                                      <Image 
+                                          src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" 
+                                          alt="VSD Lite" 
+                                          width={48} 
+                                          height={48} 
+                                          className="h-8 w-8 rounded-full"
+                                          data-ai-hint="token currency"
+                                      />
+                                      <span className="text-lg font-semibold text-foreground">{vsdLiteBalance.toLocaleString()} VSD Lite</span>
+                                  </div>
+                                  <SheetClose asChild>
+                                    <Button variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10" onClick={() => setIsPurchaseModalOpen(true)}>
+                                      Get More
+                                    </Button>
+                                  </SheetClose>
+                              </div>
+                           </div>
+                         ) : (
+                           <div className="md:hidden">
                             <SheetClose asChild>
-                              <Button variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10" onClick={() => setIsPurchaseModalOpen(true)}>
-                                Get More
-                              </Button>
+                              <WalletConnectButton />
                             </SheetClose>
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                           </div>
+                         )}
+                    </div>
                   
                    <Tabs defaultValue="gameplay" className="w-full flex-grow flex flex-col min-h-0">
                         <TabsList className="grid w-full grid-cols-3 mx-auto max-w-md">
