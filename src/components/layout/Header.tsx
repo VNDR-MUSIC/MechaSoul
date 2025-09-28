@@ -64,7 +64,7 @@ const userNavItems = [
 ];
 
 const adminNavItems = [
-  { href: '/super-admin', title: 'Super Admin', description: 'Manage users and platform.', icon: <ShieldCheck size={24} />, bgColor: 'bg-gradient-to-br from-stone-800 to-black' },
+  { href: '/admin-dashboard', title: 'Admin Dashboard', description: 'Manage users and platform.', icon: <ShieldCheck size={24} />, bgColor: 'bg-gradient-to-br from-stone-800 to-black' },
   { href: '/theme-studio', title: 'Theme Studio', description: 'Customize app visuals.', icon: <Wand2 size={24} />, bgColor: 'bg-gradient-to-br from-black to-slate-800' },
   { href: '/test-generating', title: 'AI Testbed', description: 'Test generation functions.', icon: <FlaskConical size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-zinc-800 to-black' },
 ];

@@ -1,0 +1,359 @@
+
+'use server';
+
+import { adminDb, admin } from '@/ai/firebase-admin';
+import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus, EconomyStats } from '@/lib/types';
+import type { DecodedIdToken } from 'firebase-admin/auth';
+import type { Timestamp } from 'firebase-admin/firestore';
+import { toDate } from '@/lib/utils';
+import { logRevenueEvent } from '@/lib/revenue-actions';
+
+const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io']; 
+
+const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
+const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
+const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
+const REVENUE_EVENTS_COLLECTION = 'mechasoulv1p_db_revenue_events';
+const MARKETPLACE_COLLECTION = 'mechasoulv1p_db_marketplace_listings';
+const ECONOMY_STATS_COLLECTION = 'mechasoulv1p_db_economy_stats';
+
+
+// Helper to verify if the caller is a Super Admin
+async function verifySuperAdmin(idToken: string): Promise<DecodedIdToken> {
+    if (!idToken) {
+        throw new Error('Unauthorized: No authentication token provided.');
+    }
+
+    if (!admin.apps.length) {
+        throw new Error('Firebase Admin SDK is not initialized on the server.');
+    }
+    
+    const decodedToken = await admin.auth().verifyIdToken(idToken);
+    
+    if (!decodedToken.email || !SUPER_ADMINS.includes(decodedToken.email)) {
+        throw new Error('Forbidden: User is not a super admin.');
+    }
+    
+    return decodedToken;
+}
+
+export interface RevenueStats {
+    totalRevenue: number;
+    revenueLast24h: number;
+    revenueLast7d: number;
+    revenueByType: { [key: string]: number };
+}
+
+export async function getAdminDashboardData(idToken: string): Promise<{
+  users: UserProfileData[];
+  allMechas: Mecha[];
+  allPilots: Pilot[];
+  admins: string[];
+  revenueStats: RevenueStats;
+  allRevenueEvents: RevenueEvent[];
+  marketplaceListings: MarketplaceListing[];
+  economyStats: EconomyStats | null;
+}> {
+  await verifySuperAdmin(idToken);
+  if (!adminDb) {
+    throw new Error('Firestore admin is not initialized.');
+  }
+
+  // Fetch all users first
+  const usersSnapshot = await adminDb.collection(USER_PROFILES_COLLECTION).orderBy('createdAt', 'desc').get();
+  const users: UserProfileData[] = usersSnapshot.docs.map(doc => {
+      const data = doc.data() as UserProfileData;
+      return {
+          ...data,
+          createdAt: toDate(data.createdAt),
+          updatedAt: toDate(data.updatedAt),
+      } as UserProfileData;
+  });
+
+  // Create a map for quick lookup
+  const userMap = new Map<string, UserProfileData>(users.map(u => [u.uid, u]));
+
+  // Fetch all revenue events
+  const revenueEventsSnapshot = await adminDb.collection(REVENUE_EVENTS_COLLECTION).orderBy('createdAt', 'desc').get();
+  const allRevenueEvents = revenueEventsSnapshot.docs.map(doc => {
+      const data = doc.data();
+      const userProfile = userMap.get(data.userId);
+      return {
+          ...data,
+          id: doc.id,
+          createdAt: toDate(data.createdAt),
+          userDisplayName: userProfile?.displayName || 'Unknown User',
+          userEmail: userProfile?.email || 'N/A'
+      } as RevenueEvent;
+  });
+
+  // Attach events to each user
+  const usersWithEvents = users.map(user => {
+      return {
+          ...user,
+          revenueEvents: allRevenueEvents.filter(event => event.userId === user.uid)
+      }
+  });
+  
+  // Fetch all mechas
+  const mechasSnapshot = await adminDb.collection(MECHA_COLLECTION_NAME).orderBy('createdAt', 'desc').get();
+  const allMechas = mechasSnapshot.docs.map(doc => {
+    const data = doc.data();
+    return { 
+        id: doc.id, 
+        ...data,
+        createdAt: toDate(data.createdAt),
+        updatedAt: toDate(data.updatedAt)
+    } as Mecha;
+  });
+
+  // Fetch all pilots
+  const pilotsSnapshot = await adminDb.collection(PILOT_COLLECTION_NAME).orderBy('createdAt', 'desc').get();
+  const allPilots = pilotsSnapshot.docs.map(doc => {
+      const data = doc.data();
+      return { 
+          id: doc.id, 
+          ...data,
+          createdAt: toDate(data.createdAt),
+          updatedAt: toDate(data.updatedAt)
+      } as Pilot;
+  });
+
+  // Fetch marketplace listings
+  const listingsSnapshot = await adminDb.collection(MARKETPLACE_COLLECTION).orderBy('listedAt', 'desc').get();
+  const marketplaceListings = listingsSnapshot.docs.map(doc => {
+    const data = doc.data();
+    return {
+        ...data,
+        listingId: doc.id,
+        listedAt: toDate(data.listedAt),
+    } as MarketplaceListing;
+  });
+  
+  // Fetch Economy Stats
+  const economyStatsDoc = await adminDb.collection(ECONOMY_STATS_COLLECTION).doc('main').get();
+  const economyStats = economyStatsDoc.exists ? economyStatsDoc.data() as EconomyStats : null;
+
+
+  const now = new Date();
+  const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+  const revenueStats: RevenueStats = {
+    totalRevenue: 0,
+    revenueLast24h: 0,
+    revenueLast7d: 0,
+    revenueByType: {},
+  };
+
+  for (const event of allRevenueEvents) {
+    if (event.eventType !== 'scrap_mecha' && event.eventType !== 'p2p_trade_sale') { // Exclude transfers/refunds
+        revenueStats.totalRevenue += event.amount;
+        if (event.createdAt) {
+            const eventDate = new Date(event.createdAt as string);
+            if (eventDate > twentyFourHoursAgo) {
+                revenueStats.revenueLast24h += event.amount;
+            }
+            if (eventDate > sevenDaysAgo) {
+                revenueStats.revenueLast7d += event.amount;
+            }
+        }
+    }
+    revenueStats.revenueByType[event.eventType] = (revenueStats.revenueByType[event.eventType] || 0) + event.amount;
+  }
+
+  return {
+    users: usersWithEvents,
+    allMechas,
+    allPilots,
+    admins: SUPER_ADMINS,
+    revenueStats,
+    allRevenueEvents,
+    marketplaceListings,
+    economyStats,
+  };
+}
+
+
+export async function addVsdLiteToUser(idToken: string, userId: string, amount: number): Promise<{ success: boolean; newBalance?: number; message?: string }> {
+  await verifySuperAdmin(idToken);
+  if (!adminDb) {
+    throw new Error('Firestore admin is not initialized.');
+  }
+  if (!userId || !amount || amount <= 0) {
+    return { success: false, message: 'Invalid user ID or amount.' };
+  }
+
+  const userProfileRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(userId);
+  
+  try {
+    const docSnap = await userProfileRef.get();
+    if (!docSnap.exists) {
+      return { success: false, message: 'User profile not found.' };
+    }
+
+    await userProfileRef.update({
+      vsdLiteBalance: adminDb.FieldValue.increment(amount)
+    });
+
+    // Log this as a revenue event
+    const adminUser = await verifySuperAdmin(idToken);
+    await logRevenueEvent({
+        userId: userId,
+        eventType: 'vsd_purchase', // We can categorize admin grants as a type of "purchase" for economic tracking
+        amount: amount,
+        details: `Admin Grant by ${adminUser.email}.`,
+    });
+    
+    // Fetch the document again to get the new balance
+    const updatedDoc = await userProfileRef.get();
+    const newBalance = updatedDoc.data()?.vsdLiteBalance;
+
+    return { success: true, newBalance };
+  } catch (error) {
+    console.error("Error adding VSD Lite:", error);
+    return { success: false, message: (error as Error).message };
+  }
+}
+
+export async function toggleUserAccountStatus(idToken: string, userId: string, newStatus: UserAccountStatus): Promise<{ success: boolean; message?: string }> {
+    await verifySuperAdmin(idToken);
+    if (!adminDb || !admin.apps.length) {
+        throw new Error('Server not initialized.');
+    }
+    if (!userId || !newStatus) {
+        return { success: false, message: 'Invalid user ID or status.' };
+    }
+
+    const userProfileRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(userId);
+
+    try {
+        await userProfileRef.update({
+            status: newStatus,
+            updatedAt: adminDb.FieldValue.serverTimestamp()
+        });
+
+        if (newStatus === 'suspended') {
+            await admin.auth().revokeRefreshTokens(userId);
+        }
+
+        return { success: true };
+    } catch (error) {
+        console.error(`Error updating user ${userId} status to ${newStatus}:`, error);
+        return { success: false, message: (error as Error).message };
+    }
+}
+
+
+export async function toggleMarketplaceListingStatus(
+    idToken: string,
+    listingId: string,
+    currentStatus: MarketplaceListingStatus
+): Promise<{ success: boolean; message?: string }> {
+    await verifySuperAdmin(idToken);
+    if (!adminDb) throw new Error('Server not initialized.');
+    if (!listingId || !currentStatus) return { success: false, message: 'Invalid listing ID or status.' };
+
+    const newStatus: MarketplaceListingStatus = currentStatus === 'active' ? 'suspended' : 'active';
+    const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(listingId);
+
+    try {
+        await listingRef.update({ status: newStatus });
+        return { success: true };
+    } catch (error) {
+        console.error(`Error toggling listing ${listingId} to ${newStatus}:`, error);
+        return { success: false, message: (error as Error).message };
+    }
+}
+
+export async function deleteMarketplaceListing(
+    idToken: string,
+    listingId: string, // This is also the mechaId
+): Promise<{ success: boolean; message?: string }> {
+    await verifySuperAdmin(idToken);
+    if (!adminDb) throw new Error('Server not initialized.');
+    if (!listingId) return { success: false, message: 'Invalid listing ID.' };
+
+    const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(listingId);
+    const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(listingId);
+
+    try {
+        const batch = adminDb.batch();
+        // Delete the listing from the marketplace
+        batch.delete(listingRef);
+        // Update the mecha to reflect it's no longer listed
+        batch.update(mechaRef, { isListed: false });
+
+        await batch.commit();
+        return { success: true };
+    } catch (error) {
+        console.error(`Error deleting listing ${listingId}:`, error);
+        return { success: false, message: (error as Error).message };
+    }
+}
+
+
+export async function toggleMechaStatus(idToken: string, mechaId: string, currentStatus: Mecha['status']): Promise<{ success: boolean; message?: string }> {
+    await verifySuperAdmin(idToken);
+    if (!adminDb) throw new Error('Server not initialized.');
+    if (!mechaId) return { success: false, message: 'Invalid Mecha ID.' };
+
+    const newStatus = (currentStatus === 'active' || !currentStatus) ? 'suspended' : 'active';
+    const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(mechaId);
+
+    try {
+        await mechaRef.update({ status: newStatus });
+        return { success: true };
+    } catch (error) {
+        console.error(`Error toggling Mecha ${mechaId} status to ${newStatus}:`, error);
+        return { success: false, message: (error as Error).message };
+    }
+}
+
+export async function deleteMecha(idToken: string, mechaId: string): Promise<{ success: boolean; message?: string }> {
+    await verifySuperAdmin(idToken);
+    if (!adminDb) throw new Error('Server not initialized.');
+    if (!mechaId) return { success: false, message: 'Invalid Mecha ID.' };
+
+    const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(mechaId);
+    const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(mechaId);
+
+    try {
+        const batch = adminDb.batch();
+        batch.delete(mechaRef);
+        // Also delete any existing marketplace listing for this mecha
+        batch.delete(listingRef);
+
+        await batch.commit();
+        return { success: true };
+    } catch (error) {
+        console.error(`Error deleting Mecha ${mechaId}:`, error);
+        return { success: false, message: (error as Error).message };
+    }
+}
+
+
+export async function getRandomMechaForBattle(currentUserId: string): Promise<Mecha | null> {
+  if (!adminDb) throw new Error('Firestore admin not initialized.');
+
+  try {
+    // This is not performant for large datasets. A real implementation
+    // would need a more scalable approach (e.g., counters, random document IDs).
+    const mechasSnapshot = await adminDb.collection(MECHA_COLLECTION_NAME).get();
+    
+    const allOtherMechas = mechasSnapshot.docs
+      .map(doc => ({ id: doc.id, ...doc.data() } as Mecha))
+      .filter(mecha => mecha.userId && mecha.userId !== currentUserId);
+
+    if (allOtherMechas.length === 0) {
+      return null;
+    }
+
+    const randomIndex = Math.floor(Math.random() * allOtherMechas.length);
+    return allOtherMechas[randomIndex];
+
+  } catch (error) {
+    console.error('Error fetching random mecha:', error);
+    throw new Error('Could not fetch a random opponent.');
+  }
+}
