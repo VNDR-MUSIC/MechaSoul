@@ -30,6 +30,7 @@ import { scrapMecha } from '@/lib/marketplace-actions';
 import { updateMechaVisibility } from '@/app/profile/[userId]/actions';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -237,7 +238,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     try {
       const result = await scrapMecha(currentMecha.id, user.uid);
       if (result.success) {
-        toast({ title: "Mecha Scrapped!", description: `You received ${result.vsdGained} VSD Lite.`});
+        toast({ title: "Mecha Scrapped!", description: `You received ${result.vsdGained} VSD Lite.` });
         onOpenChange(false);
       } else {
         throw new Error(result.error || "An unknown error occurred.");
@@ -471,14 +472,12 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                                 <AlertTriangle className="h-5 w-5 text-yellow-400" />
                                 <AlertTitle>Mecha is Listed for Sale</AlertTitle>
                                 <AlertDescription>
-                                    This Mecha is on the marketplace. To modify it, you must first delist it (feature coming soon).
+                                    To modify it, you must first delist it (feature coming soon).
                                 </AlertDescription>
                             </Alert>
                         ) : (
                             <div className="space-y-2">
-                                <Button onClick={() => setIsSellModalOpen(true)} className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:opacity-90 shadow-lg">
-                                    <DollarSign className="mr-2 h-4 w-4" /> Sell on Marketplace
-                                </Button>
+                                <Button onClick={() => setIsSellModalOpen(true)} className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:opacity-90 shadow-lg"><DollarSign className="mr-2 h-4 w-4" /> Sell on Marketplace</Button>
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
                                     <Button variant="destructive" className="w-full" disabled={isScrapping}>
