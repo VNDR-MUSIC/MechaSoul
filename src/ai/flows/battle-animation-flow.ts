@@ -28,12 +28,8 @@ async function uploadVideoToFirebase(signedUrl: string, destinationPath: string)
 
     const nodeFetch = (await import('node-fetch')).default;
     
-    // Append API key for authorization, as the signed URL is for access, not auth
-    const apiKey = process.env.GENAI_API_KEY || process.env.GOOGLE_API_KEY;
-    if (!apiKey) {
-      throw new Error("Google AI API key is not configured for video download.");
-    }
-    const downloadUrl = `${signedUrl}&key=${apiKey}`;
+    // The signedUrl from Google's Veo service is self-contained and does not need an API key.
+    const downloadUrl = signedUrl;
 
     const downloadResponse = await nodeFetch(downloadUrl);
     
