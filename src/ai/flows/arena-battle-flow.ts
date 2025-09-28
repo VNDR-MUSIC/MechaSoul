@@ -26,8 +26,8 @@ async function uploadVideoToFirebase(signedUrl: string, destinationPath: string)
 
     const nodeFetch = (await import('node-fetch')).default;
     
-    // Append API key if not already present in the signed URL. Veo URLs are self-contained.
-    const downloadUrl = signedUrl.includes('&key=') ? signedUrl : `${signedUrl}&key=${process.env.GOOGLE_API_KEY}`;
+    // The signed URL from Google's Veo service is self-contained and does not need an API key.
+    const downloadUrl = signedUrl;
     
     const downloadResponse = await nodeFetch(downloadUrl);
     
