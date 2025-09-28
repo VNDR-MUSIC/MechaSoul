@@ -1,14 +1,14 @@
 
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { QrCode, User, DownloadCloud, Loader2, Info, AlertTriangle, Wallet, CheckCircle, UploadCloud, Gift, Send, History, LogIn, Save, ImageIcon } from 'lucide-react';
+import { QrCode, User, DownloadCloud, Loader2, Info, AlertTriangle, Wallet, CheckCircle, UploadCloud, Gift, Send, History, LogIn, Save, ImageIcon, Search, Coins, FileText, Handshake, Trash2, ShieldCheck, Sparkles, UserPlus, Dices, Package } from 'lucide-react';
 import Image from 'next/image';
-import type { Mecha, Pilot, HangarData, SanitizedMecha, SanitizedPilot, UserProfileData, RevenueEvent } from '@/lib/types';
+import type { Mecha, Pilot, HangarData, SanitizedMecha, SanitizedPilot, UserProfileData, RevenueEvent, P2PAsset } from '@/lib/types';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
@@ -22,6 +22,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Link from 'next/link';
+import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 
 
 const QR_CODE_DATA_PREFIX = "MechaSoulHangarData::";
@@ -64,11 +65,36 @@ export default function ProfilePage() {
   
   const [newAvatarUrl, setNewAvatarUrl] = useState('');
   const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
+  
+  const [activitySearchTerm, setActivitySearchTerm] = useState('');
+  
+  // State to hold a map of asset IDs to their image URLs
+  const [assetImages, setAssetImages] = useState<Map<string, string | null>>(new Map());
 
 
   useEffect(() => {
     setIsClient(true);
   }, []);
+  
+  const fetchUserAssetsForThumbnails = useCallback(async () => {
+    if (!user || !db) return;
+    try {
+        const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid));
+        const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), where("userId", "==", user.uid));
+
+        const [mechaSnapshots, pilotSnapshots] = await Promise.all([
+            getDocs(mechasQuery),
+            getDocs(pilotsQuery)
+        ]);
+
+        const newAssetImages = new Map<string, string | null>();
+        mechaSnapshots.forEach(doc => newAssetImages.set(doc.id, doc.data().imageUrl || null));
+        pilotSnapshots.forEach(doc => newAssetImages.set(doc.id, doc.data().avatarUrl || null));
+        setAssetImages(newAssetImages);
+    } catch (e) {
+        console.error("Failed to fetch user assets for thumbnails:", e);
+    }
+  }, [user]);
 
   const gatherHangarData = async (): Promise<HangarData | null> => {
     if (!isClient || !db) return null;
@@ -231,12 +257,13 @@ export default function ProfilePage() {
     try {
         const events = await getRevenueEventsForUser(user.uid);
         setRevenueEvents(events);
+        await fetchUserAssetsForThumbnails(); // Fetch asset images after getting events
     } catch(e) {
         toast({ variant: 'destructive', title: "Activity Error", description: "Could not load your transaction history." });
     } finally {
         setIsLoadingActivity(false);
     }
-  }, [user, toast]);
+  }, [user, toast, fetchUserAssetsForThumbnails]);
 
   useEffect(() => {
     if (isClient && user) {
@@ -269,6 +296,51 @@ export default function ProfilePage() {
       } finally {
           setIsUpdatingAvatar(false);
       }
+  };
+  
+  const filteredActivity = useMemo(() => {
+    if (!activitySearchTerm) {
+      return revenueEvents;
+    }
+    return revenueEvents.filter(event => 
+        event.eventType.toLowerCase().includes(activitySearchTerm.toLowerCase()) ||
+        event.details.toLowerCase().includes(activitySearchTerm.toLowerCase())
+    );
+  }, [revenueEvents, activitySearchTerm]);
+
+  const parseAssetIdFromDetails = (details: string): { type: 'Mecha' | 'Pilot' | null, id: string | null } => {
+    const mechaMatch = details.match(/(?:Mecha|Mecha ID):.*?\((mecha-.*?)\)/i);
+    if (mechaMatch && mechaMatch[1]) {
+        return { type: 'Mecha', id: mechaMatch[1] };
+    }
+    const pilotMatch = details.match(/Pilot:.*?\((pilot-.*?)\)/i);
+    if (pilotMatch && pilotMatch[1]) {
+        return { type: 'Pilot', id: pilotMatch[1] };
+    }
+    return { type: null, id: null };
+  };
+  
+  const getIconForEventType = (type: RevenueEvent['eventType']) => {
+    switch (type) {
+        case 'custom_forge':
+        case 'random_forge':
+            return <Sparkles className="h-5 w-5 text-accent" />;
+        case 'custom_pilot':
+        case 'random_pilot':
+            return <UserPlus className="h-5 w-5 text-accent" />;
+        case 'vsd_purchase':
+            return <Coins className="h-5 w-5 text-green-400" />;
+        case 'nft_mint':
+            return <ShieldCheck className="h-5 w-5 text-blue-400" />;
+        case 'scrap_mecha':
+            return <Trash2 className="h-5 w-5 text-yellow-500" />;
+        case 'trade_fee':
+        case 'p2p_trade_purchase':
+        case 'p2p_trade_sale':
+            return <Handshake className="h-5 w-5 text-primary" />;
+        default:
+            return <Package className="h-5 w-5 text-muted-foreground" />;
+    }
   };
 
 
@@ -428,19 +500,24 @@ export default function ProfilePage() {
                             <History className="mr-2 h-6 w-6 text-primary" /> My VSD Lite Activity
                         </CardTitle>
                         <CardDescription>A log of your recent VSD Lite transactions.</CardDescription>
+                         <div className="relative pt-2">
+                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
+                          <Input placeholder="Filter activity..." value={activitySearchTerm} onChange={e => setActivitySearchTerm(e.target.value)} className="w-full pl-10"/>
+                        </div>
                     </CardHeader>
                     <CardContent>
                         {isLoadingActivity ? (
                             <div className="flex items-center justify-center py-10">
                                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
                             </div>
-                        ) : revenueEvents.length === 0 ? (
+                        ) : filteredActivity.length === 0 ? (
                             <p className="text-muted-foreground text-center py-10">No transaction history found.</p>
                         ) : (
                             <ScrollArea className="h-96">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
+                                            <TableHead className="w-[50px]">Asset</TableHead>
                                             <TableHead>Type</TableHead>
                                             <TableHead>Details</TableHead>
                                             <TableHead className="text-right">Amount</TableHead>
@@ -448,16 +525,31 @@ export default function ProfilePage() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {revenueEvents.map(event => (
-                                            <TableRow key={event.id} className="text-sm">
-                                                <TableCell className="font-medium capitalize">{event.eventType.replace(/_/g, ' ')}</TableCell>
-                                                <TableCell className="text-xs text-muted-foreground truncate max-w-[200px]">{event.details}</TableCell>
-                                                <TableCell className="text-right font-mono">{event.eventType.startsWith('scrap') || event.eventType === 'vsd_purchase' ? '+' : '-'}{event.amount}</TableCell>
-                                                <TableCell className="text-right text-xs text-muted-foreground">
-                                                     {event.createdAt ? formatDistanceToNow(parseISO(event.createdAt as string), { addSuffix: true }) : 'N/A'}
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
+                                        {filteredActivity.map(event => {
+                                            const assetInfo = parseAssetIdFromDetails(event.details);
+                                            const imageUrl = assetInfo.id ? assetImages.get(assetInfo.id) : null;
+                                            return (
+                                                <TableRow key={event.id} className="text-sm">
+                                                    <TableCell>
+                                                        <div className="w-10 h-10 rounded-md overflow-hidden flex items-center justify-center bg-muted/30 border border-border/50">
+                                                            {imageUrl ? (
+                                                                <Image src={imageUrl} alt="asset" width={40} height={40} className="object-cover" />
+                                                            ) : (
+                                                                <div className="p-2">{getIconForEventType(event.eventType)}</div>
+                                                            )}
+                                                        </div>
+                                                    </TableCell>
+                                                    <TableCell className="font-medium capitalize">{event.eventType.replace(/_/g, ' ')}</TableCell>
+                                                    <TableCell className="text-xs text-muted-foreground truncate max-w-[150px] sm:max-w-[200px]">{event.details}</TableCell>
+                                                    <TableCell className={`text-right font-mono ${event.eventType.startsWith('scrap') || event.eventType.includes('won_vsd') || event.eventType.includes('purchase') ? 'text-green-400' : 'text-red-400'}`}>
+                                                        {event.eventType.startsWith('scrap') || event.eventType.includes('won_vsd') || event.eventType.includes('purchase') ? '+' : '-'}{event.amount}
+                                                    </TableCell>
+                                                    <TableCell className="text-right text-xs text-muted-foreground">
+                                                        {event.createdAt ? formatDistanceToNow(parseISO(event.createdAt as string), { addSuffix: true }) : 'N/A'}
+                                                    </TableCell>
+                                                </TableRow>
+                                            )
+                                        })}
                                     </TableBody>
                                 </Table>
                             </ScrollArea>
@@ -502,3 +594,5 @@ export default function ProfilePage() {
     </TooltipProvider>
   );
 }
+
+    
