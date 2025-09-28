@@ -44,16 +44,18 @@ const commonQuestions = [
 
 const MessageContent = ({ content }: { content: string }) => {
   const parts = useMemo(() => {
+    if (!content) return [];
+    
     const markdownLinkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
-    const parts = [];
+    const result = [];
     let lastIndex = 0;
     let match;
 
     while ((match = markdownLinkRegex.exec(content)) !== null) {
       if (match.index > lastIndex) {
-        parts.push(content.substring(lastIndex, match.index));
+        result.push(content.substring(lastIndex, match.index));
       }
-      parts.push(
+      result.push(
         <Link
           key={match.index}
           href={match[2]}
@@ -68,9 +70,9 @@ const MessageContent = ({ content }: { content: string }) => {
     }
 
     if (lastIndex < content.length) {
-      parts.push(content.substring(lastIndex));
+      result.push(content.substring(lastIndex));
     }
-    return parts;
+    return result;
   }, [content]);
 
   return <p className="text-sm whitespace-pre-wrap">{parts.map((part, i) => <React.Fragment key={i}>{part}</React.Fragment>)}</p>;
