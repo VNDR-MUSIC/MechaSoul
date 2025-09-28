@@ -36,10 +36,10 @@ const sanitizePilotForExport = (pilot: Pilot): SanitizedPilot => {
 };
 
 const sanitizeMechaForExport = (mecha: Mecha): SanitizedMecha => {
-  const { imageUrl, qrCodeUrl, voiceLines, pilot, createdAt, updatedAt, userId, tokenId, contractAddress, transactionHash, tokenURI, statBoost, owner, walletAddress, ...rest } = mecha;
+  const { imageUrl, qrCodeUrl, voiceLines, pilots, pilotIds, createdAt, updatedAt, userId, tokenId, contractAddress, transactionHash, tokenURI, statBoost, owner, walletAddress, ...rest } = mecha;
   return {
     ...rest,
-    pilot: pilot ? sanitizePilotForExport(pilot) : undefined,
+    pilots: pilots ? pilots.map(sanitizePilotForExport) : [],
     minted: mecha.minted, // Keep minted status
   };
 };
@@ -486,7 +486,7 @@ export default function ProfilePage() {
                         />
                     </div>
                     <p className="text-xs text-muted-foreground mt-2 text-center">
-                        Scan this code. Note: Importing this data is simulated.
+                        Scan this code to export/import your hangar data.
                     </p>
                     </div>
                 )}

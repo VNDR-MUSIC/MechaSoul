@@ -19,10 +19,10 @@ const timelineEvents = [
     features: [
       { name: "AI Mecha & Pilot Forge", status: "complete", icon: FlaskConical },
       { name: "VSD Lite Economy", status: "complete", icon: Gamepad2 },
-      { name: "NFT Minting (Simulated)", status: "complete", icon: ShieldCheck },
       { name: "Public Marketplace", status: "complete", icon: Handshake },
       { name: "Championship Leaderboard", status: "complete", icon: Trophy },
       { name: "Super Admin Dashboard", status: "complete", icon: Users },
+      { name: "P2P Trading System", status: "complete", icon: Handshake },
     ],
   },
   {
@@ -34,8 +34,8 @@ const timelineEvents = [
       { name: "The HyperForge Legacy Storyline", status: "complete", icon: Award },
       { name: "AI Game Master Chatbot (Symbi)", status: "complete", icon: Users },
       { name: "Referral & Reward System", status: "complete", icon: Handshake },
-      { name: "Peer-to-Peer Trading System", status: "complete", icon: Handshake },
       { name: "Daily Bounty System", status: "complete", icon: Gift },
+      { name: "Trade Offer Notes/Messaging", status: "complete", icon: MessageSquare },
       { name: "Pilot & Mecha Bond System", status: "inprogress", icon: Handshake },
     ],
   },
@@ -45,12 +45,12 @@ const timelineEvents = [
     color: "text-purple-400",
     description: "Introducing real-time interaction and deeper economic systems.",
     features: [
-      { name: "Trade Offer Notes/Messaging", status: "complete", icon: MessageSquare },
+      { name: "On-Chain VSD Token & Mecha NFT Integration", status: "planned", icon: Landmark },
       { name: "Auction House (Beta)", status: "planned", icon: Gavel },
       { name: "Live PvP Battle Hub (POC)", status: "planned", icon: Gamepad2 },
-      { name: "On-Chain VSD Token Integration", status: "planned", icon: Landmark },
       { name: "Player-Driven Bounties & Missions", status: "planned", icon: Gamepad2 },
       { name: "Live Event Tournaments", status: "planned", icon: Trophy },
+      { name: "NFT Minting", status: "planned", icon: ShieldCheck },
     ],
   },
   {
