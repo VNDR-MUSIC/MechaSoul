@@ -16,7 +16,7 @@ const GAME_CONFIG_COLLECTION = 'mechasoulv1p_db_game_config';
 const DEFAULT_VSD_LITE_BALANCE = 50;
 
 // --- DEVELOPMENT ONLY: Set this to true to bypass login and simulate a user ---
-const SIMULATE_LOGIN = true;
+const SIMULATE_LOGIN = false;
 // --------------------------------------------------------------------------
 
 interface AuthContextType {
@@ -189,7 +189,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     console.warn("--- SIMULATING LOGIN --- This should only be enabled for development.");
 
     // A valid-looking but expired JWT. The backend will fail signature validation but can still decode it to get the email.
-    const mockJwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJmaXJlYmFzZS1hZG1pbnNkay1mc3ZjQG1lY2hhc291bC1mb3JnZS5pYW0uZ3NlcnZpY2VhY2NvdW50LmNvbSIsInN1YiI6ImZpcmViYXNlLWFkbWluc2RrLWZzdmNAbWVjaGFzb3VsLWZvcmdlLmlhbS5nc2VydmljZWFjY291bnQuY29tIiwiYXVkIjoiaHR0cHM6Ly9pZGVudGl0eXRvb2xraXQuZ29vZ2xlYXBpcy5jb20vY29tLmdvb2dsZS5pZGVudGl0eS5pZGVudGl0eXRvb2xraXQudjEuSWRlbnRpdHlUb29sa2l0IiwiZXhwIjoxNjE1MzE5ODQ0LCJpYXQiOjE2MTUzMTYyNDQsInVpZCI6ImRldi11c2VyLTAwMSIsImVtYWlsIjoiZGV2QG1lY2hhc291bC5pbyIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlfQ.4J-0BB8Z3J-0BB8Z3J-0BB8Z3J-0BB8Z3J-0BB8Z3J";
+    const mockJwt = "eyJhbGciOiJSUzI1NiIsImtpZCI6ImYxZTQ5YjgwZTU0M2U5MTI0ODJkM2I5YmU1NTQxNTgzMWMyYjkyY2IiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL3NlY3VyZXRva2VuLmdvb2dsZS5jb20vbWVjaGFzb3VsLWZvcmdlIiwiYXVkIjoibWVjaGFzb3VsLWZvcmdlIiwic3ViIjoiZGV2LXVzZXItMDAxIiwiYXV0aF90aW1lIjoxNzE2NDAxMjk4LCJleHAiOjE3MTY0MDQ4OTgsImlhdCI6MTcxNjQwMTI5OCwidWlkIjoiZGV2LXVzZXItMDAxIiwiZW1haWwiOiJkZXZAbWVjaGFzb3VsLmlvIiwiZW1haWxfdmVyaWZpZWQiOnRydWV9.mockSignature";
 
     const mockUser = {
         uid: 'dev-user-001',
@@ -442,5 +442,3 @@ export function useAuth() {
   }
   return context;
 }
-
-    
