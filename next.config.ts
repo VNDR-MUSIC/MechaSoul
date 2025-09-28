@@ -36,8 +36,7 @@ const nextConfig: NextConfig = {
         hostname: 'i.ibb.co',
       },
       {
-        protocol: 'https',
-        hostname: 'api.qrserver.com',
+        protocol: 'https('s://api.qrserver.com',
       },
     ],
   },
