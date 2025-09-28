@@ -26,11 +26,16 @@ async function uploadVideoToFirebase(signedUrl: string, destinationPath: string)
     if (!adminStorage) {
         throw new Error("Firebase Admin Storage is not configured. Cannot upload video.");
     }
+    if (!process.env.GEMINI_API_KEY) {
+        throw new Error("GEMINI_API_KEY environment variable is not set.");
+    }
 
     const nodeFetch = (await import('node-fetch')).default;
     
-    // The signedUrl from Google is self-contained and doesn't need an API key appended.
-    const downloadResponse = await nodeFetch(signedUrl);
+    // The signedUrl from Google's Veo service requires the API key for the download step.
+    const downloadUrl = `${signedUrl}&key=${process.env.GEMINI_API_KEY}`;
+    
+    const downloadResponse = await nodeFetch(downloadUrl);
     
     if (!downloadResponse.ok || !downloadResponse.body) {
         throw new Error(`Failed to download video from signed URL. Status: ${downloadResponse.status}`);
