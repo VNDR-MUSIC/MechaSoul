@@ -13,7 +13,7 @@ import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, AlertTriangle, User, Bot, BarChart, Users, Star, MessageSquare, Swords, Trophy, ShieldHalf, GitCommit } from 'lucide-react';
+import { Loader2, AlertTriangle, User, Bot, BarChart, Users, Star, MessageSquare, Swords, Trophy, ShieldHalf, GitCommit, History as HistoryIcon } from 'lucide-react';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -189,7 +189,7 @@ export default function UserProfilePage() {
                 <TabsList>
                     <TabsTrigger value="mechas"><Bot className="mr-2 h-4 w-4" /> Public Hangar ({mechas.length})</TabsTrigger>
                      <TabsTrigger value="pilots"><Users className="mr-2 h-4 w-4" /> Pilot Roster ({pilots.length})</TabsTrigger>
-                    <TabsTrigger value="activity"><History className="mr-2 h-4 w-4" /> Recent Activity</TabsTrigger>
+                    <TabsTrigger value="activity"><HistoryIcon className="mr-2 h-4 w-4" /> Recent Activity</TabsTrigger>
                 </TabsList>
                 <TabsContent value="mechas" className="mt-6">
                     {mechas.length > 0 ? (
