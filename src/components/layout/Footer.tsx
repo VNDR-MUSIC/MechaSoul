@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Wand2, ShieldCheck } from 'lucide-react'; // For Theme Studio and Admin link
 
-const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com']; 
+const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io']; 
 
 export default function Footer() {
   const [mechaCount, setMechaCount] = useState<number>(0);

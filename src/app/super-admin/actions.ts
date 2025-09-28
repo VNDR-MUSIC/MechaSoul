@@ -8,7 +8,7 @@ import type { Timestamp } from 'firebase-admin/firestore';
 import { toDate } from '@/lib/utils';
 import { logRevenueEvent } from '@/lib/revenue-actions';
 
-const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com']; 
+const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io']; 
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -275,7 +275,7 @@ export async function deleteMarketplaceListing(
     if (!listingId) return { success: false, message: 'Invalid listing ID.' };
 
     const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(listingId);
-    const mechaRef = adminDb.collection(MECHA_COLLECTION_NAME).doc(listingId);
+    const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(listingId);
 
     try {
         const batch = adminDb.batch();
@@ -299,7 +299,7 @@ export async function toggleMechaStatus(idToken: string, mechaId: string, curren
     if (!mechaId) return { success: false, message: 'Invalid Mecha ID.' };
 
     const newStatus = (currentStatus === 'active' || !currentStatus) ? 'suspended' : 'active';
-    const mechaRef = adminDb.collection(MECHA_COLLECTION_NAME).doc(mechaId);
+    const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(mechaId);
 
     try {
         await mechaRef.update({ status: newStatus });
@@ -315,7 +315,7 @@ export async function deleteMecha(idToken: string, mechaId: string): Promise<{ s
     if (!adminDb) throw new Error('Server not initialized.');
     if (!mechaId) return { success: false, message: 'Invalid Mecha ID.' };
 
-    const mechaRef = adminDb.collection(MECHA_COLLECTION_NAME).doc(mechaId);
+    const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(mechaId);
     const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(mechaId);
 
     try {

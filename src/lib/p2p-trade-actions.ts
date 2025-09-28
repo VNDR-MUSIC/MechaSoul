@@ -2,7 +2,7 @@
 'use server';
 
 import { adminDb } from '@/ai/firebase-admin';
-import type { P2PTrade, Mecha, Pilot, UserProfileData } from './types';
+import type { P2PTrade, Mecha, Pilot, UserProfileData, P2PAsset } from './types';
 import { FieldValue } from 'firebase-admin/firestore';
 import { logRevenueEvent } from './revenue-actions';
 

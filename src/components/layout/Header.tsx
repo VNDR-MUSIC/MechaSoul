@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 import { DailyBountyModal } from '@/components/game/DailyBountyModal';
 
-const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com']; 
+const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io']; 
 
 const MenuCard = ({ href, title, description, icon, className, bgColor, isExternal }: { href: string; title: string; description: string; icon: React.ReactNode; className?: string; bgColor?: string; isExternal?: boolean }) => (
     <SheetClose asChild>
