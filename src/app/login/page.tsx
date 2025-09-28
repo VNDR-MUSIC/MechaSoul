@@ -17,27 +17,41 @@ import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-const formSchema = z.object({
+const signInSchema = z.object({
   email: z.string().email({ message: "Please enter a valid email address." }),
   password: z.string().min(6, { message: "Password must be at least 6 characters." }),
 });
 
-type FormData = z.infer<typeof formSchema>;
+const signUpSchema = z.object({
+  displayName: z.string().min(3, { message: "Display name must be at least 3 characters." }).max(30, "Display name cannot exceed 30 characters."),
+  email: z.string().email({ message: "Please enter a valid email address." }),
+  password: z.string().min(6, { message: "Password must be at least 6 characters." }),
+});
+
+type SignInFormData = z.infer<typeof signInSchema>;
+type SignUpFormData = z.infer<typeof signUpSchema>;
 
 
 export default function LoginPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
-  const [isSubmittingEmail, setIsSubmittingEmail] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmittingGoogle, setIsSubmittingGoogle] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  const form = useForm<FormData>({
-    resolver: zodResolver(formSchema),
+  const signInForm = useForm<SignInFormData>({
+    resolver: zodResolver(signInSchema),
     defaultValues: { email: "", password: "" },
   });
+
+  const signUpForm = useForm<SignUpFormData>({
+    resolver: zodResolver(signUpSchema),
+    defaultValues: { displayName: "", email: "", password: "" },
+  });
+
 
   useEffect(() => {
     if (!loading && user) {
@@ -59,7 +73,7 @@ export default function LoginPage() {
               break;
           case 'auth/wrong-password':
           case 'auth/invalid-credential':
-              description = "Incorrect password. Please try again.";
+              description = "Incorrect email or password. Please try again.";
               break;
           case 'auth/email-already-in-use':
               description = "An account already exists with this email address.";
@@ -77,23 +91,22 @@ export default function LoginPage() {
       toast({ variant: "destructive", title: `${action} Failed`, description: description, duration: 9000 });
   }
 
-  const handleEmailSignUp: SubmitHandler<FormData> = async (data) => {
-    setIsSubmittingEmail(true);
+  const handleEmailSignUp: SubmitHandler<SignUpFormData> = async (data) => {
+    setIsSubmitting(true);
     setAuthError(null);
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
-      const displayName = data.email.split('@')[0];
-      await updateProfile(userCredential.user, { displayName });
+      await updateProfile(userCredential.user, { displayName: data.displayName });
       handleAuthSuccess('Sign Up');
     } catch (error: any) {
       handleAuthError(error, 'Sign Up');
     } finally {
-      setIsSubmittingEmail(false);
+      setIsSubmitting(false);
     }
   };
 
-  const handleEmailSignIn: SubmitHandler<FormData> = async (data) => {
-    setIsSubmittingEmail(true);
+  const handleEmailSignIn: SubmitHandler<SignInFormData> = async (data) => {
+    setIsSubmitting(true);
     setAuthError(null);
     try {
       await signInWithEmailAndPassword(auth, data.email, data.password);
@@ -101,7 +114,7 @@ export default function LoginPage() {
     } catch (error: any) {
       handleAuthError(error, 'Sign In');
     } finally {
-      setIsSubmittingEmail(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -149,83 +162,120 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <div className="p-8 space-y-6 bg-black/40 backdrop-blur-md rounded-xl border border-primary/20 shadow-2xl shadow-primary/30 animate-slideUp [animation-delay:200ms]">
-          <Form {...form}>
-            <form className="space-y-6">
-               <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem className="animate-slideUp [animation-delay:300ms]">
-                    <FormLabel className="text-muted-foreground">Pilot Email</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="email" 
-                        placeholder="pilot@mechasoul.io" 
-                        {...field} 
-                        disabled={isSubmittingEmail || isSubmittingGoogle} 
-                        className="bg-background/50 border-border/50 focus:border-accent focus:bg-background/70 transition-all"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem className="animate-slideUp [animation-delay:400ms]">
-                    <FormLabel className="text-muted-foreground">Access Code</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="password" 
-                        placeholder="••••••••" 
-                        {...field} 
-                        disabled={isSubmittingEmail || isSubmittingGoogle} 
-                        className="bg-background/50 border-border/50 focus:border-accent focus:bg-background/70 transition-all"
-                       />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+        <Tabs defaultValue="sign-in" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="sign-in">Sign In</TabsTrigger>
+                <TabsTrigger value="sign-up">Sign Up</TabsTrigger>
+            </TabsList>
+            <TabsContent value="sign-in">
+                <Card className="p-6 space-y-6 bg-black/40 backdrop-blur-md border border-primary/20 shadow-2xl shadow-primary/30">
+                    <Form {...signInForm}>
+                        <form onSubmit={signInForm.handleSubmit(handleEmailSignIn)} className="space-y-6">
+                            <FormField
+                                control={signInForm.control}
+                                name="email"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel className="text-muted-foreground">Pilot Email</FormLabel>
+                                    <FormControl>
+                                    <Input type="email" placeholder="pilot@mechasoul.io" {...field} disabled={isSubmitting || isSubmittingGoogle} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={signInForm.control}
+                                name="password"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel className="text-muted-foreground">Access Code</FormLabel>
+                                    <FormControl>
+                                    <Input type="password" placeholder="••••••••" {...field} disabled={isSubmitting || isSubmittingGoogle} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
+                            <Button type="submit" className="w-full text-lg py-6" disabled={isSubmitting || isSubmittingGoogle}>
+                                {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <LogIn className="mr-2 h-5 w-5" />}
+                                Sign In
+                            </Button>
+                        </form>
+                    </Form>
+                </Card>
+            </TabsContent>
+            <TabsContent value="sign-up">
+                 <Card className="p-6 space-y-6 bg-black/40 backdrop-blur-md border border-primary/20 shadow-2xl shadow-primary/30">
+                     <Form {...signUpForm}>
+                        <form onSubmit={signUpForm.handleSubmit(handleEmailSignUp)} className="space-y-6">
+                            <FormField
+                                control={signUpForm.control}
+                                name="displayName"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel className="text-muted-foreground">Pilot Display Name</FormLabel>
+                                    <FormControl>
+                                    <Input placeholder="YourPilotName" {...field} disabled={isSubmitting || isSubmittingGoogle} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
+                             <FormField
+                                control={signUpForm.control}
+                                name="email"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel className="text-muted-foreground">Email</FormLabel>
+                                    <FormControl>
+                                    <Input type="email" placeholder="pilot@mechasoul.io" {...field} disabled={isSubmitting || isSubmittingGoogle} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={signUpForm.control}
+                                name="password"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel className="text-muted-foreground">Password</FormLabel>
+                                    <FormControl>
+                                    <Input type="password" placeholder="••••••••" {...field} disabled={isSubmitting || isSubmittingGoogle} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
+                            <Button type="submit" className="w-full text-lg py-6" disabled={isSubmitting || isSubmittingGoogle}>
+                                {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <UserPlus className="mr-2 h-5 w-5" />}
+                                Create Account
+                            </Button>
+                        </form>
+                    </Form>
+                 </Card>
+            </TabsContent>
+        </Tabs>
 
-              <div className="flex flex-col space-y-3 pt-4 animate-slideUp [animation-delay:500ms]">
-                <Button onClick={form.handleSubmit(handleEmailSignIn)} className="w-full text-lg py-6 transition-all transform hover:scale-105" disabled={isSubmittingEmail || isSubmittingGoogle}>
-                  {isSubmittingEmail ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <LogIn className="mr-2 h-5 w-5" />}
-                  Sign In
-                </Button>
-                 <div className="text-center">
-                    <Button onClick={form.handleSubmit(handleEmailSignUp)} variant="link" className="text-sm font-normal text-white hover:text-accent" disabled={isSubmittingEmail || isSubmittingGoogle}>
-                        Create Account
-                    </Button>
-                </div>
-              </div>
-            </form>
-          </Form>
-
-          <div className="relative my-2 animate-slideUp [animation-delay:600ms]">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t border-border/50" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background/50 px-2 text-muted-foreground backdrop-blur-sm">Or</span>
-            </div>
-          </div>
-          
-           <div className="animate-slideUp [animation-delay:700ms]">
-            <Button onClick={handleGoogleSignIn} variant="outline" className="w-full text-md py-6 transition-all transform hover:scale-105 hover:bg-white/10" disabled={isSubmittingEmail || isSubmittingGoogle}>
-              {isSubmittingGoogle ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Image src="/google-logo.svg" alt="Google" width={24} height={24} className="mr-3 bg-white rounded-full p-0.5" data-ai-hint="google logo"/>}
-              Sign In with Google
-            </Button>
-          </div>
-
-          {authError && <p className="text-sm text-center text-destructive pt-2 animate-fadeIn">{authError}</p>}
+        <div className="relative my-2 animate-slideUp [animation-delay:300ms]">
+        <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t border-border/50" />
         </div>
+        <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-background/50 px-2 text-muted-foreground backdrop-blur-sm">Or</span>
+        </div>
+        </div>
+        
+        <div className="animate-slideUp [animation-delay:400ms]">
+        <Button onClick={handleGoogleSignIn} variant="outline" className="w-full text-md py-6 transition-all transform hover:scale-105 hover:bg-white/10" disabled={isSubmitting || isSubmittingGoogle}>
+            {isSubmittingGoogle ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Image src="/google-logo.svg" alt="Google" width={24} height={24} className="mr-3 bg-white rounded-full p-0.5" data-ai-hint="google logo"/>}
+            Continue with Google
+        </Button>
+        </div>
+
+        {authError && <p className="text-sm text-center text-destructive pt-2 animate-fadeIn">{authError}</p>}
       </div>
     </div>
   );
 }
-
-    
