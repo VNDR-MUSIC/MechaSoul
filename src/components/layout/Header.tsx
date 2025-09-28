@@ -59,7 +59,6 @@ const universeNavItems = [
 
 const userNavItems = [
   { href: '/profile', title: 'My Profile', description: 'Manage your account.', icon: <UserIcon size={24} />, bgColor: 'bg-gradient-to-br from-zinc-500 to-zinc-700' },
-  { href: '/pilots', title: 'Find a Pilot', description: 'Search for other players.', icon: <Users size={24} />, bgColor: 'bg-gradient-to-br from-neutral-500 to-neutral-700' },
   { href: '/faq', title: 'FAQ', description: 'Find answers.', icon: <HelpCircle size={24} />, bgColor: 'bg-gradient-to-br from-slate-500 to-slate-700' },
   { href: 'mailto:support@mechasoul-forge.com', title: 'Report a Bug', description: 'Help us improve the game.', icon: <Bug size={24} />, bgColor: 'bg-gradient-to-br from-red-800 to-red-900', isExternal: true },
   { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} />, className: 'col-span-2', bgColor: 'bg-gradient-to-br from-gray-500 to-gray-700' },
@@ -216,6 +215,15 @@ export default function Header() {
                         </ScrollArea>
                     </Tabs>
                     
+                    <div className="p-4 mt-auto flex-shrink-0 border-t border-white/10">
+                        <SheetClose asChild>
+                            <Link href="/pilots" className="group flex items-center justify-center p-3 rounded-lg bg-black/30 hover:bg-black/50 transition-colors">
+                                <Users className="h-6 w-6 text-accent mr-3" />
+                                <span className="font-semibold text-lg text-foreground group-hover:text-primary">Find a Pilot</span>
+                            </Link>
+                        </SheetClose>
+                    </div>
+
                     <div className="p-4 mt-auto border-t border-white/10 flex-shrink-0">
                        <SheetTrigger asChild>
                            <div id="web-series-teaser-trigger-placeholder" className="motion_popover md:col-span-1 col-span-2 rounded-lg cursor-pointer relative"
