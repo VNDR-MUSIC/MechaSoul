@@ -18,26 +18,32 @@ import { type GenerateVideoInput, type GenerateVideoOutput, GenerateVideoInputSc
 
 /**
  * Downloads a video from a Google-signed URL and uploads it to Firebase Storage.
+ * This is the consolidated, reliable helper function for all video uploads.
  * @param signedUrl The temporary signed URL from the video generation service.
  * @param destinationPath The path in Firebase Storage to save the video.
  * @returns The public URL of the uploaded video.
  */
-async function uploadVideoToFirebase(signedUrl: string, destinationPath: string): Promise<string> {
+export async function uploadVideoToFirebase(signedUrl: string, destinationPath: string): Promise<string> {
     if (!adminStorage) {
         throw new Error("Firebase Admin Storage is not configured. Cannot upload video.");
     }
+    // The GEMINI_API_KEY is required to authenticate the download from the signed URL.
     if (!process.env.GEMINI_API_KEY) {
-        throw new Error("GEMINI_API_KEY environment variable is not set.");
+        throw new Error("GEMINI_API_KEY environment variable is not set. Cannot download generated video.");
     }
 
     const nodeFetch = (await import('node-fetch')).default;
     
-    // The signedUrl from Google's Veo service requires the API key for the download step.
     const downloadUrl = `${signedUrl}&key=${process.env.GEMINI_API_KEY}`;
+    
+    console.log(`[VIDEO_UPLOAD_HELPER] Attempting to download from: ${downloadUrl.split('&key=')[0]}&key=...`);
     
     const downloadResponse = await nodeFetch(downloadUrl);
     
     if (!downloadResponse.ok || !downloadResponse.body) {
+        console.error(`[VIDEO_UPLOAD_HELPER] Failed to download video. Status: ${downloadResponse.status}, StatusText: ${downloadResponse.statusText}`);
+        const errorBody = await downloadResponse.text();
+        console.error(`[VIDEO_UPLOAD_HELPER] Error Body: ${errorBody}`);
         throw new Error(`Failed to download video from signed URL. Status: ${downloadResponse.status}`);
     }
 
@@ -169,5 +175,3 @@ export async function generateThemeVideo(input: GenerateVideoInput): Promise<Gen
 export async function generateThemeImage(input: GenerateImageInput): Promise<GenerateImageOutput> {
   return generateImageFlow(input);
 }
-
-    

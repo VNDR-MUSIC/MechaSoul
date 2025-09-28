@@ -9,57 +9,13 @@
 
 import { ai } from '@/ai/genkit';
 import { googleAI } from '@genkit-ai/googleai';
-import { adminStorage, adminDb } from '@/ai/firebase-admin';
+import { adminDb } from '@/ai/firebase-admin';
 import { v4 as uuidv4 } from 'uuid';
 import { z } from 'zod';
-import { ArenaBattleInputSchema, type ArenaBattleInput, ArenaBattleOutputSchema, type ArenaBattleOutput } from '@/lib/types';
+import { ArenaBattleInputSchema, type ArenaBattleInput } from '@/lib/types';
+import { uploadVideoToFirebase } from './theme-generation-flow'; // Use the consolidated helper
 
 const BATTLE_REPLAYS_COLLECTION_NAME = 'mechasoulv1p_db_battle_replays';
-
-/**
- * Helper to upload a video from a Google-signed URL to Firebase Storage.
- */
-async function uploadVideoToFirebase(signedUrl: string, destinationPath: string): Promise<string> {
-    if (!adminStorage) {
-        throw new Error("Firebase Admin Storage is not configured.");
-    }
-    if (!process.env.GEMINI_API_KEY) {
-        throw new Error("GEMINI_API_KEY environment variable is not set.");
-    }
-
-    const nodeFetch = (await import('node-fetch')).default;
-    
-    // The signed URL from Google's Veo service requires the API key for the download step.
-    const downloadUrl = `${signedUrl}&key=${process.env.GEMINI_API_KEY}`;
-    
-    const downloadResponse = await nodeFetch(downloadUrl);
-    
-    if (!downloadResponse.ok || !downloadResponse.body) {
-        throw new Error(`Failed to download video from signed URL. Status: ${downloadResponse.status}`);
-    }
-
-    const bucket = adminStorage.bucket();
-    const file = bucket.file(destinationPath);
-    const writeStream = file.createWriteStream({
-        metadata: { contentType: 'video/mp4' },
-    });
-
-    return new Promise((resolve, reject) => {
-        downloadResponse.body!.pipe(writeStream)
-            .on('finish', async () => {
-                try {
-                    await file.makePublic();
-                    resolve(file.publicUrl());
-                } catch (e) {
-                    reject(new Error(`Failed to make video public: ${(e as Error).message}`));
-                }
-            })
-            .on('error', (e) => {
-                reject(new Error(`Firebase Storage upload failed: ${(e as Error).message}`));
-            });
-    });
-}
-
 
 const generateArenaBattleFlow = ai.defineFlow(
   {

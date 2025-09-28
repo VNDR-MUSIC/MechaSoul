@@ -8,59 +8,9 @@
 
 import { ai } from '@/ai/genkit';
 import { googleAI } from '@genkit-ai/googleai';
-import { adminStorage } from '@/ai/firebase-admin';
 import { v4 as uuidv4 } from 'uuid';
-import { Readable } from 'stream';
-import { z } from 'zod';
 import { type BattleAnimationInput, BattleAnimationInputSchema, type BattleAnimationOutput, BattleAnimationOutputSchema } from '@/lib/types';
-
-
-/**
- * Downloads a video from a Google-signed URL and uploads it to Firebase Storage.
- * @param signedUrl The temporary signed URL from the video generation service.
- * @param destinationPath The path in Firebase Storage to save the video.
- * @returns The public URL of the uploaded video.
- */
-async function uploadVideoToFirebase(signedUrl: string, destinationPath: string): Promise<string> {
-    if (!adminStorage) {
-        throw new Error("Firebase Admin Storage is not configured. Cannot upload video.");
-    }
-    if (!process.env.GEMINI_API_KEY) {
-        throw new Error("GEMINI_API_KEY environment variable is not set.");
-    }
-
-    const nodeFetch = (await import('node-fetch')).default;
-    
-    // The signedUrl from Google's Veo service requires the API key for the download step.
-    const downloadUrl = `${signedUrl}&key=${process.env.GEMINI_API_KEY}`;
-
-    const downloadResponse = await nodeFetch(downloadUrl);
-    
-    if (!downloadResponse.ok || !downloadResponse.body) {
-        throw new Error(`Failed to download video from signed URL. Status: ${downloadResponse.status}`);
-    }
-
-    const bucket = adminStorage.bucket();
-    const file = bucket.file(destinationPath);
-    const writeStream = file.createWriteStream({
-        metadata: { contentType: 'video/mp4' },
-    });
-
-    return new Promise((resolve, reject) => {
-        downloadResponse.body!.pipe(writeStream)
-            .on('finish', async () => {
-                try {
-                    await file.makePublic();
-                    resolve(file.publicUrl());
-                } catch (e) {
-                    reject(new Error(`Failed to make video public: ${(e as Error).message}`));
-                }
-            })
-            .on('error', (e) => {
-                reject(new Error(`Firebase Storage upload failed: ${(e as Error).message}`));
-            });
-    });
-}
+import { uploadVideoToFirebase } from './theme-generation-flow'; // Use the consolidated helper
 
 const generateBattleAnimationFlow = ai.defineFlow(
   {
@@ -74,7 +24,7 @@ const generateBattleAnimationFlow = ai.defineFlow(
     const winnerName = input.battleResult === 'Victory' ? input.playerMechaName : input.opponentMechaName;
 
     const prompt = [
-        { text: `Create a short, dynamic, 5-second battle animation in a GITS anime style. The scene features two mechas: '${input.playerMechaName}' and '${input.opponentMechaName}'. The winner of the fight is ${winnerName}. The video should be cinematic and exciting.` },
+        { text: `Create a short, dynamic, 5-second battle animation in a "Ghost in the Shell" anime style. The scene features two mechas: '${input.playerMechaName}' and '${input.opponentMechaName}'. The winner of the fight is ${winnerName}. The video should be cinematic, exciting, and focus on the final winning blow.` },
         { media: { url: input.playerMechaImageUrl } },
         { media: { url: input.opponentMechaImageUrl } },
     ];
