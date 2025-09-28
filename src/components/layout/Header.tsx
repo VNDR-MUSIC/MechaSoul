@@ -110,7 +110,9 @@ export default function Header() {
                   </Button>
                 </div>
               )}
-              <WalletConnectButton />
+               <div className="hidden md:block">
+                  <WalletConnectButton />
+               </div>
             </div>
             
             <Sheet>
@@ -139,7 +141,9 @@ export default function Header() {
                       <div className="w-full max-w-4xl mx-auto space-y-8">
                          <div className="md:hidden">
                             <SheetClose asChild>
-                                <WalletConnectButton />
+                                <div>
+                                    <WalletConnectButton />
+                                </div>
                             </SheetClose>
                          </div>
                          {user && (
@@ -173,20 +177,14 @@ export default function Header() {
                         <div>
                             <h3 className="text-xl font-bold text-glow-white-extreme uppercase tracking-wider mb-4 px-1">Universe & Lore</h3>
                              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                <SheetClose asChild>
-                                    <Link href="/web-series" className="group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-32 md:h-36 md:col-span-1 col-span-2">
-                                        <div 
-                                            style={{ backgroundImage: `url('https://i.ibb.co/6rW8V0B/ezgif-1-12b339462d.gif')` }} 
-                                            className="absolute inset-0 z-0 bg-cover bg-center transition-transform duration-300 group-hover:scale-105"
-                                            aria-label="Web Series"
-                                        />
-                                        <div className="absolute inset-0 bg-black/70 z-0"/>
-                                        <div className="relative flex flex-col justify-end h-full p-4 text-white z-10">
-                                            <div className="mb-2 text-white/90 group-hover:text-white transition-colors duration-300"><Theater size={24} /></div>
-                                            <p className="text-xs text-white/70 group-hover:text-white/90 transition-colors duration-300">Explore the Animated Series</p>
-                                        </div>
-                                    </Link>
-                                </SheetClose>
+                                <div 
+                                    className="motion_popover md:col-span-1 col-span-2 h-32 md:h-36 rounded-lg"
+                                    loading='lazy' 
+                                    data-id='oxjErUzO' 
+                                    data-play-type='' 
+                                    style={{width: '100%', position: 'relative'}} 
+                                    data-type='thumbnail'
+                                ></div>
                                 {universeNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                             </div>
                         </div>
