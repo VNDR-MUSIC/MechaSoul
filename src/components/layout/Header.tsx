@@ -113,9 +113,7 @@ export default function Header() {
                 </div>
               )}
                <div className="hidden md:block">
-                  <SheetClose asChild>
-                    <WalletConnectButton />
-                  </SheetClose>
+                  <WalletConnectButton />
                </div>
             </div>
             
@@ -150,9 +148,17 @@ export default function Header() {
                 <div className="flex-grow flex flex-col min-h-0">
                   <div className="p-4 flex-shrink-0">
                     <div className="md:hidden mb-4">
+                      {user ? (
+                        <WalletConnectButton />
+                      ) : (
                         <SheetClose asChild>
-                            <WalletConnectButton />
+                          <Button asChild className="w-full">
+                            <Link href="/login">
+                              <Wallet className="mr-2 h-5 w-5" /> Sign In / Connect
+                            </Link>
+                          </Button>
                         </SheetClose>
+                      )}
                     </div>
                     {user && (
                       <div className="md:hidden p-3 rounded-md bg-black/30 border border-border/50 max-w-sm mx-auto">
