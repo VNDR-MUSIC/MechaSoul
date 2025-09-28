@@ -6,8 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { BookOpen, Bot, Sparkles, Gamepad2, CandlestickChart, Handshake, ShieldCheck, Trophy, Trash2, Info, UserPlus, QrCode, Volume2, Coins, Gift, Map, Wrench } from 'lucide-react';
 import Link from 'next/link';
 
-const GuideSection = ({ icon, title, children }: { icon: React.ReactNode, title: string, children: React.ReactNode }) => (
-    <div className="space-y-4 border-l-4 border-primary pl-6 py-4 relative">
+const GuideSection = ({ id, icon, title, children }: { id: string, icon: React.ReactNode, title: string, children: React.ReactNode }) => (
+    <div id={id} className="space-y-4 border-l-4 border-primary pl-6 py-4 relative scroll-mt-20">
         <div className="absolute -left-5 top-4 bg-background p-2 rounded-full border-2 border-primary">
             {icon}
         </div>
@@ -41,7 +41,7 @@ export default function MechaLMPage() {
       </Card>
       
       <div className="space-y-16">
-        <GuideSection icon={<Map className="h-6 w-6 text-primary" />} title="Navigating the Application">
+        <GuideSection id="navigating-the-application" icon={<Map className="h-6 w-6 text-primary" />} title="Navigating the Application">
             <p>
                 The main menu, accessible via the hamburger icon in the top-right corner, is your gateway to all features of the MechaSoul universe. Here's a breakdown of each section.
             </p>
@@ -65,7 +65,7 @@ export default function MechaLMPage() {
             </ul>
         </GuideSection>
 
-        <GuideSection icon={<Sparkles className="h-6 w-6 text-primary" />} title="The Forge & Hangar: Creation & Management">
+        <GuideSection id="the-forge-hangar-creation-management" icon={<Sparkles className="h-6 w-6 text-primary" />} title="The Forge & Hangar: Creation & Management">
             <p>
                 The <Link href="/forge" className="hover:text-primary underline">Forge</Link> and <Link href="/my-mechas" className="hover:text-primary underline">Hangar</Link> are the heart of your operation, where you create and manage your assets.
             </p>
@@ -74,12 +74,12 @@ export default function MechaLMPage() {
                 <li><strong>Mecha Forge (Custom Design):</strong> For <strong className="text-foreground">7 VSD Lite</strong>, you provide the AI with a detailed text prompt to create a unique, personalized Mecha.</li>
                 <li><strong>Pilot Recruitment (Random):</strong> For a cost of <strong className="text-foreground">1 VSD Lite</strong>, you can recruit a pilot with a randomly generated backstory, trait, and stat boost.</li>
                 <li><strong>Pilot Recruitment (Custom):</strong> For <strong className="text-foreground">3 VSD Lite</strong>, you can describe your ideal ace, and the AI will create a pilot that fits your vision.</li>
-                <li><strong>Assigning Pilots:</strong> From a Mecha's detail page in your <Link href="/my-mechas" className="hover:text-primary underline">Hangar</Link>, you can assign any available pilot. This applies their unique stat boost. Pilots have a 24-hour cooldown after being assigned to a *new* Mecha.</li>
+                <li><strong>Assigning Pilots:</strong> From a Mecha's detail page in your <Link href="/my-mechas" className="hover:text-primary underline">Hangar</Link>, you can assign any available pilot. Standard Mechas can have up to <strong className="text-foreground">2 pilots</strong>, while Custom-Forged Mechas can have up to <strong className="text-foreground">3</strong>. Each pilot's stat boost will stack. Pilots have a 24-hour cooldown after being assigned to a *new* Mecha.</li>
                  <li><strong>Weighted Rarity Logic:</strong> To keep the discovery process exciting, the rarity of randomly generated Mechas is not purely random. It follows a weighted system to make high-tier Mechas feel truly special. The approximate probabilities are: Common (~65%), Rare (~25%), Epic (~8%), and Legendary (~2%). The system determines the rarity *before* generating the Mecha, then instructs the AI to create a design that fits that rarity level.</li>
             </ul>
         </GuideSection>
 
-        <GuideSection icon={<Gamepad2 className="h-6 w-6 text-primary" />} title="The Battle Hub: Proving Ground">
+        <GuideSection id="the-battle-hub-proving-ground" icon={<Gamepad2 className="h-6 w-6 text-primary" />} title="The Battle Hub: Proving Ground">
             <p>
                 The <Link href="/battle" className="hover:text-primary underline">Battle Hub</Link> is where you test your Mecha's might and increase its value. Victories provide the biggest boost to Market Value, but even losses grant a small increase.
             </p>
@@ -89,7 +89,7 @@ export default function MechaLMPage() {
             </ul>
         </GuideSection>
 
-        <GuideSection icon={<Wrench className="h-6 w-6 text-primary" />} title="The Art of the Hangar: Customization & Economic Strategy">
+        <GuideSection id="the-art-of-the-hangar-customization-economic-strategy" icon={<Wrench className="h-6 w-6 text-primary" />} title="The Art of the Hangar: Customization & Economic Strategy">
             <p>
                 Simply owning a Mecha is just the first step. True legends of the HyperForge master the art of enhancing and leveraging their assets. Customization is not just about looks—it's about gaining a competitive edge and participating in the game's vibrant <Link href="/order" className="hover:text-primary underline">economy</Link>.
             </p>
@@ -121,7 +121,7 @@ export default function MechaLMPage() {
             </ul>
         </GuideSection>
         
-        <GuideSection icon={<QrCode className="h-6 w-6 text-primary" />} title="QR Integration: Scan & Battle">
+        <GuideSection id="qr-code-integration-scan-battle" icon={<QrCode className="h-6 w-6 text-primary" />} title="QR Integration: Scan & Battle">
             <p>
                 Every Mecha has a unique QR code. This system bridges the gap between the digital and real world, creating interactive gameplay opportunities.
             </p>
@@ -131,7 +131,7 @@ export default function MechaLMPage() {
             </ul>
         </GuideSection>
         
-        <GuideSection icon={<Volume2 className="h-6 w-6 text-primary" />} title="Audio Immersion: AI-Generated Sound">
+        <GuideSection id="audio-immersion-ai-generated-sound" icon={<Volume2 className="h-6 w-6 text-primary" />} title="Audio Immersion: AI-Generated Sound">
             <p>
                Bring your assets to life with unique audio generated by AI. This feature adds a layer of personality and immersion to your collection.
             </p>
@@ -141,7 +141,7 @@ export default function MechaLMPage() {
             </ul>
         </GuideSection>
 
-        <GuideSection icon={<CandlestickChart className="h-6 w-6 text-primary" />} title="The Marketplace & P2P Trading">
+        <GuideSection id="the-marketplace-p2p-trading" icon={<CandlestickChart className="h-6 w-6 text-primary" />} title="The Marketplace & P2P Trading">
             <p>
                 This is your training ground for understanding market dynamics.
             </p>
@@ -151,7 +151,7 @@ export default function MechaLMPage() {
             </ul>
         </GuideSection>
 
-        <GuideSection icon={<ShieldCheck className="h-6 w-6 text-primary" />} title="NFT Minting: Premium Status">
+        <GuideSection id="nft-minting-premium-status" icon={<ShieldCheck className="h-6 w-6 text-primary" />} title="NFT Minting: Premium Status">
             <p>
                 Minting simulates turning your in-game Mecha into a unique, verifiable digital asset (an NFT). Only Mechas of 'Rare' or higher tier can be minted.
             </p>
@@ -161,7 +161,7 @@ export default function MechaLMPage() {
             </ul>
         </GuideSection>
         
-        <GuideSection icon={<Coins className="h-6 w-6 text-primary" />} title="Economy: VSD vs. VSD Lite">
+        <GuideSection id="economy-vsd-vs-vsd-lite" icon={<Coins className="h-6 w-6 text-primary" />} title="Economy: VSD vs. VSD Lite">
             <p>
                 The game uses a dual-token system to provide a safe and educational economic experience. See the <Link href="/faq" className="hover:text-primary underline">FAQ</Link> for more details.
             </p>
@@ -171,7 +171,7 @@ export default function MechaLMPage() {
             </ul>
         </GuideSection>
 
-        <GuideSection icon={<Trash2 className="h-6 w-6 text-primary" />} title="Scrapping: Asset Liquidation">
+        <GuideSection id="scrapping-asset-liquidation" icon={<Trash2 className="h-6 w-6 text-primary" />} title="Scrapping: Asset Liquidation">
             <p>
                Don't want a Mecha anymore? You can "scrap" it from its detail page in your <Link href="/my-mechas" className="hover:text-primary underline">Hangar</Link>. This action is irreversible. 
             </p>
@@ -181,7 +181,7 @@ export default function MechaLMPage() {
             </ul>
         </GuideSection>
         
-         <GuideSection icon={<Gift className="h-6 w-6 text-primary" />} title="Daily Bounty: A Chance for Glory">
+         <GuideSection id="daily-bounty-a-chance-for-glory" icon={<Gift className="h-6 w-6 text-primary" />} title="Daily Bounty: A Chance for Glory">
             <p>
                 The Daily Bounty is a mini-game that rewards consistent play. Once per day, you can spend <strong className="text-foreground">10 VSD Lite</strong> to "Hunt for a Bounty."
             </p>
@@ -191,7 +191,7 @@ export default function MechaLMPage() {
             </ul>
         </GuideSection>
 
-        <GuideSection icon={<Trophy className="h-6 w-6 text-primary" />} title="The Championship: Path to Glory">
+        <GuideSection id="the-championship-path-to-glory" icon={<Trophy className="h-6 w-6 text-primary" />} title="The Championship: Path to Glory">
             <p>
                The ultimate goal for competitive players. The <Link href="/championship" className="hover:text-primary underline">Championship leaderboard</Link> ranks every player based on the total combined Market Value of all Mechas they own.
             </p>

@@ -1,20 +1,12 @@
 
 "use client";
 
-import { useState, useRef, useEffect, useTransition, useMemo } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Bot, MessageSquare, Send, X, Loader2, User, AlertTriangle, Sparkles } from 'lucide-react';
+import { Bot, X, Sparkles, Map, BookOpen, User, Gamepad2, CandlestickChart, Handshake, ShieldCheck, Trophy, Trash2, Coins, Gift, Wrench } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useToast } from '@/hooks/use-toast';
-import { v4 as uuidv4 } from 'uuid';
-import { useAuth } from '@/contexts/AuthContext';
-import { db } from '@/lib/firebase';
-import { collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, limit, type Timestamp } from 'firebase/firestore';
 import Image from 'next/image';
-import { askSymbi } from '@/lib/actions';
-import type { ChatMessage } from '@/lib/types';
 import Link from 'next/link';
 import {
   Tooltip,
@@ -29,68 +21,25 @@ interface ChatbotProps {
 }
 
 const defaultChatbotVideoUrl = "https://adilo.bigcommand.com/a72bb922-ffa8-44d9-9d44-6ca122d078fc.mp4";
-const CHAT_SESSIONS_COLLECTION = 'mechasoulv1p_db_chat_sessions';
-const MESSAGES_SUBCOLLECTION = 'messages';
-const MESSAGES_LIMIT = 50;
-const GUEST_SESSION_ID_KEY = 'mechasoul_guest_session_id';
 
-const commonQuestions = [
-    "How do I create a Mecha?",
-    "What is VSD Lite?",
-    "How does the Marketplace work?",
-    "What is NFT Minting?",
-    "How do I battle other players?",
+const guideTopics = [
+    { title: "Navigating the App", href: "/mechalm#navigating-the-application", icon: <Map className="h-5 w-5" /> },
+    { title: "The Forge & Hangar", href: "/mechalm#the-forge-hangar-creation-management", icon: <Sparkles className="h-5 w-5" /> },
+    { title: "The Battle Hub", href: "/mechalm#the-battle-hub-proving-ground", icon: <Gamepad2 className="h-5 w-5" /> },
+    { title: "Customization & Strategy", href: "/mechalm#the-art-of-the-hangar-customization-economic-strategy", icon: <Wrench className="h-5 w-5" /> },
+    { title: "Marketplace & P2P Trading", href: "/mechalm#the-marketplace-p2p-trading", icon: <CandlestickChart className="h-5 w-5" /> },
+    { title: "NFT Minting", href: "/mechalm#nft-minting-premium-status", icon: <ShieldCheck className="h-5 w-5" /> },
+    { title: "Championship & Tiers", href: "/mechalm#the-championship-path-to-glory", icon: <Trophy className="h-5 w-5" /> },
+    { title: "VSD & VSD Lite", href: "/mechalm#economy-vsd-vs-vsd-lite", icon: <Coins className="h-5 w-5" /> },
+    { title: "Scrapping Assets", href: "/mechalm#scrapping-asset-liquidation", icon: <Trash2 className="h-5 w-5" /> },
+    { title: "Daily Bounty", href: "/mechalm#daily-bounty-a-chance-for-glory", icon: <Gift className="h-5 w-5" /> },
 ];
-
-const MessageContent = ({ content }: { content: string }) => {
-  const parts = useMemo(() => {
-    if (!content) return [];
-    
-    const markdownLinkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
-    const result = [];
-    let lastIndex = 0;
-    let match;
-
-    while ((match = markdownLinkRegex.exec(content)) !== null) {
-      if (match.index > lastIndex) {
-        result.push(content.substring(lastIndex, match.index));
-      }
-      result.push(
-        <Link
-          key={match.index}
-          href={match[2]}
-          className="text-primary underline hover:text-accent font-semibold"
-          target={match[2].startsWith('/') ? '_self' : '_blank'}
-          rel="noopener noreferrer"
-        >
-          {match[1]}
-        </Link>
-      );
-      lastIndex = markdownLinkRegex.lastIndex;
-    }
-
-    if (lastIndex < content.length) {
-      result.push(content.substring(lastIndex));
-    }
-    return result;
-  }, [content]);
-
-  return <p className="text-sm whitespace-pre-wrap">{parts.map((part, i) => <React.Fragment key={i}>{part}</React.Fragment>)}</p>;
-};
 
 
 export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [input, setInput] = useState('');
-  const [isSending, startSendingTransition] = useTransition();
-  const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const { toast } = useToast();
   const videoRef = useRef<HTMLVideoElement>(null);
   const chatVideoRef = useRef<HTMLVideoElement>(null);
-  const { user } = useAuth();
-  const [sessionId, setSessionId] = useState<string | null>(null);
-
 
   const effectiveVideoUrl = chatbotVideoUrl || defaultChatbotVideoUrl;
 
@@ -104,126 +53,6 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
     }
   }, [isOpen]);
   
-   useEffect(() => {
-    if (user) {
-      setSessionId(user.uid);
-    } else {
-      let guestId = localStorage.getItem(GUEST_SESSION_ID_KEY);
-      if (!guestId) {
-        guestId = `guest_${uuidv4()}`;
-        localStorage.setItem(GUEST_SESSION_ID_KEY, guestId);
-      }
-      setSessionId(guestId);
-    }
-  }, [user]);
-  
-   useEffect(() => {
-    if (!db || !isOpen || !sessionId) {
-        setMessages([]); 
-        return;
-    };
-
-    const messagesQuery = query(
-      collection(db, CHAT_SESSIONS_COLLECTION, sessionId, MESSAGES_SUBCOLLECTION),
-      orderBy("createdAt", "asc"),
-      limit(MESSAGES_LIMIT)
-    );
-
-    const unsubscribe = onSnapshot(messagesQuery, (querySnapshot) => {
-      const msgs = querySnapshot.docs.map(doc => {
-          const data = doc.data();
-          return {
-              id: doc.id,
-              ...data,
-              createdAt: data.createdAt?.toDate() // Convert Firestore Timestamp to JS Date
-          } as ChatMessage
-      });
-      setMessages(msgs);
-    }, (error) => {
-      console.error("Error fetching chat messages: ", error);
-      toast({
-        variant: "destructive",
-        title: "Chat Error",
-        description: "Could not load messages. Check Firestore security rules.",
-      });
-    });
-
-    return () => unsubscribe();
-  }, [isOpen, sessionId, toast]);
-
-  const handleSubmit = async (e: React.FormEvent, predefinedQuestion?: string) => {
-    e.preventDefault();
-    const messageContent = predefinedQuestion || input;
-    if (!messageContent.trim() || isSending || !sessionId) return;
-    
-    const userMessage: ChatMessage = {
-      id: uuidv4(),
-      role: 'user',
-      content: messageContent,
-      createdAt: new Date(),
-    };
-    
-    // Optimistically update UI
-    setMessages(prev => [...prev, userMessage]);
-    if (!predefinedQuestion) {
-        setInput('');
-    }
-    
-    startSendingTransition(async () => {
-        try {
-            const userMessageRef = collection(db, CHAT_SESSIONS_COLLECTION, sessionId, MESSAGES_SUBCOLLECTION);
-            await addDoc(userMessageRef, {
-                role: 'user',
-                content: messageContent,
-                createdAt: serverTimestamp(),
-                userId: sessionId, // Add userId for security rules
-            });
-
-            // Get AI response
-            const aiResponse = await askSymbi({
-                userId: sessionId, // Use session ID for both users and guests
-                message: messageContent,
-                history: [...messages, userMessage] // send history for context
-            });
-
-            const aiMessageRef = collection(db, CHAT_SESSIONS_COLLECTION, sessionId, MESSAGES_SUBCOLLECTION);
-            await addDoc(aiMessageRef, {
-                role: 'model',
-                content: aiResponse.response,
-                createdAt: serverTimestamp(),
-                userId: 'symbi_ai', // The AI doesn't need to match session ID
-            });
-
-        } catch (error) {
-            console.error("Error sending message:", error);
-            toast({
-                variant: "destructive",
-                title: "Send Error",
-                description: `Your message could not be sent. ${(error as Error).message}`,
-            });
-            setMessages(prev => prev.filter(msg => msg.id !== userMessage.id));
-            if (!predefinedQuestion) {
-                setInput(messageContent);
-            }
-        }
-    });
-  };
-
-  const handlePredefinedQuestionClick = (question: string) => {
-    // We pass the question directly to handleSubmit
-    handleSubmit(new Event('submit') as unknown as React.FormEvent, question);
-  };
-  
-  useEffect(() => {
-    if (scrollAreaRef.current) {
-        const viewport = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
-        if (viewport) {
-            viewport.scrollTop = viewport.scrollHeight;
-        }
-    }
-  }, [messages, isSending]);
-  
-
   return (
     <TooltipProvider>
       <div className="fixed bottom-6 right-6 z-50">
@@ -248,7 +77,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
             </button>
           </TooltipTrigger>
           <TooltipContent side="left">
-            <p>Chat with Symbi</p>
+            <p>Ask Symbi</p>
           </TooltipContent>
         </Tooltip>
       </div>
@@ -276,105 +105,39 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
                 <Bot className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <h3 className="font-headline text-lg text-primary">Symbi</h3>
-              <p className="text-xs text-muted-foreground -mt-1">HyperForge Support</p>
+              <h3 className="font-headline text-lg text-primary">Symbi Guide</h3>
+              <p className="text-xs text-muted-foreground -mt-1">HyperForge Game Manual</p>
             </div>
           </div>
           <Button variant="ghost" size="icon" onClick={handleToggle}><X className="h-4 w-4" /></Button>
         </header>
 
-        <ScrollArea className="flex-grow p-4" ref={scrollAreaRef}>
+        <ScrollArea className="flex-grow p-4">
           <div className="space-y-4">
-            {messages.length === 0 && !isSending ? (
                 <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground p-4">
                     <Sparkles className="h-10 w-10 text-primary mb-3" />
                     <h4 className="font-semibold text-foreground mb-1">Welcome to the HyperForge!</h4>
-                    <p className="text-sm mb-4">I'm Symbi, your AI guide. Ask me anything, or start with one of these common questions.</p>
+                    <p className="text-sm mb-4">I'm Symbi, your guide. Select a topic below to jump directly to its section in the MechaPedia.</p>
                     <div className="w-full space-y-2">
-                        {commonQuestions.map((q) => (
+                        {guideTopics.map((topic) => (
+                           <Link key={topic.title} href={topic.href} passHref>
                             <Button 
-                                key={q} 
+                                asChild
                                 variant="outline"
-                                className="w-full justify-start text-left h-auto py-2 bg-transparent border-border/30 hover:bg-primary/10 hover:border-primary/50"
-                                onClick={(e) => handlePredefinedQuestionClick(q)}
-                                disabled={isSending}
+                                className="w-full justify-start text-left h-auto py-3 bg-transparent border-border/30 hover:bg-primary/10 hover:border-primary/50"
+                                onClick={() => setIsOpen(false)}
                             >
-                                {q}
+                                <a>
+                                    <div className="text-primary mr-3">{topic.icon}</div>
+                                    <span className="text-foreground">{topic.title}</span>
+                                </a>
                             </Button>
+                           </Link>
                         ))}
                     </div>
                 </div>
-            ) : (
-                messages.map((message) => {
-                  const isCurrentUser = message.role === 'user';
-                  
-                  return (
-                    <div
-                      key={message.id}
-                      className={cn("flex items-start gap-3", isCurrentUser ? 'justify-end' : '')}
-                    >
-                      {!isCurrentUser && (
-                        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center border border-primary/50">
-                          <Bot className="h-5 w-5 text-primary" />
-                        </div>
-                      )}
-                      
-                      <div className={cn("flex flex-col", isCurrentUser ? "items-end" : "items-start")}>
-                         <div className={cn(
-                            "p-3 rounded-lg max-w-[250px] w-fit",
-                            isCurrentUser ? 'bg-primary text-primary-foreground rounded-br-none' : 'bg-muted/80 rounded-tl-none'
-                          )}>
-                          <MessageContent content={message.content} />
-                        </div>
-                      </div>
-                      
-                      {isCurrentUser && (
-                         <div className="flex-shrink-0 w-8 h-8 rounded-full bg-muted/50 flex items-center justify-center border border-border">
-                            {user?.photoURL ? 
-                               <Image src={user.photoURL} alt={user.displayName || 'User'} width={32} height={32} className="rounded-full" /> : 
-                               <User className="h-5 w-5 text-muted-foreground" />
-                            }
-                         </div>
-                      )}
-
-                    </div>
-                  );
-                })
-            )}
-             {isSending && (
-                <div className="flex items-start gap-3 justify-start">
-                     <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center border border-primary/50">
-                      <Bot className="h-5 w-5 text-primary" />
-                    </div>
-                    <div className="bg-muted/80 p-3 rounded-lg rounded-tl-none">
-                        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                    </div>
-                </div>
-            )}
           </div>
         </ScrollArea>
-
-        <footer className="p-4 border-t bg-black/30">
-          <form onSubmit={handleSubmit} className="flex items-center gap-2">
-            <Textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={"Ask Symbi anything..."}
-              className="flex-grow resize-none min-h-0 bg-background/70"
-              rows={1}
-              disabled={isSending || !sessionId}
-              onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      handleSubmit(e);
-                  }
-              }}
-            />
-            <Button type="submit" size="icon" disabled={isSending || !input.trim() || !sessionId}>
-              <Send className="h-4 w-4" />
-            </Button>
-          </form>
-        </footer>
       </div>
     </TooltipProvider>
   );

@@ -7,7 +7,6 @@ import { generatePilotCharacter } from '@/ai/flows/pilot-generation-flow';
 import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-voice-lines-flow';
 import { generateThemeVideo as generateVideoFlow, generateThemeImage as generateImageFlow } from '@/ai/flows/theme-generation-flow';
 import { generateCustomVoiceLines } from '@/ai/flows/custom-voice-lines';
-import { askSymbiFlow } from '@/ai/flows/mecha-soul-chat-flow';
 import { generateBattleAnimation as generateBattleAnimationFlow } from '@/ai/flows/battle-animation-flow';
 
 
@@ -128,10 +127,6 @@ export async function generateThemeVideo(input: GenerateVideoInput): Promise<Gen
 }
 export async function generateThemeImage(input: GenerateImageInput): Promise<GenerateImageOutput> {
     return generateImageFlow(input);
-}
-
-export async function askSymbi(input: AskSymbiInput): Promise<AskSymbiOutput> {
-    return askSymbiFlow(input);
 }
 
 export async function createBattleAnimation(input: BattleAnimationInput): Promise<BattleAnimationOutput> {
@@ -370,6 +365,9 @@ export async function claimDailyBounty(userId: string, bountyCost: number): Prom
                     userId: userId,
                     createdAt: FieldValue.serverTimestamp() as any,
                     updatedAt: FieldValue.serverTimestamp() as any,
+                    forgeMethod: 'random',
+                    pilotIds: [],
+                    pilots: []
                 };
 
                 transaction.set(adminDb.collection('mechasoulv1p_db_mechas').doc(mechaId), newMecha);

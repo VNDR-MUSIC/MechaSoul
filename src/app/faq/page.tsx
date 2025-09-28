@@ -20,6 +20,18 @@ const faqItems = [
     answer: "You can acquire both Mechas and Pilots through the Forge. There are two primary methods: 1) Random Generation/Recruitment, where you spend a small amount of VSD Lite to receive an asset with randomly generated traits based on weighted probabilities. 2) Custom Design, where you provide a detailed text prompt to an AI, which then designs a unique Mecha or Pilot based on your description for a higher cost."
   },
   {
+    question: "What is the new multi-pilot system?",
+    answer: (
+      <span>
+        Mechas can now be assigned multiple pilots to stack their stat boosts, adding a new layer of strategy.
+        <ul className="list-disc list-inside space-y-2 mt-2 pl-2">
+          <li><strong className="text-foreground">Standard Mechas</strong> (randomly generated) can be assigned up to <strong className="text-accent">2 pilots</strong>.</li>
+          <li><strong className="text-foreground">Custom-Forged Mechas</strong> (created with a specific prompt) are elite units and can be assigned up to <strong className="text-primary">3 pilots</strong>, giving them a significant advantage.</li>
+        </ul>
+      </span>
+    )
+  },
+  {
     question: "What's the difference between VSD and VSD Lite?",
     answer: (
         <span>
