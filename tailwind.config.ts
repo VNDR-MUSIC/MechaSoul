@@ -77,6 +77,7 @@ export default {
       textShadow: {
         'glow-white': '0 0 10px rgba(255, 255, 255, 0.7), 0 0 20px rgba(255, 255, 0.5)',
         'glow-white-extreme': '0 0 12px rgba(255, 255, 255, 0.9), 0 0 24px rgba(255, 255, 255, 0.7)',
+        'glow-primary': '0 0 8px hsl(var(--primary)), 0 0 16px hsl(var(--primary) / 0.5)',
       },
       keyframes: {
         'accordion-down': {
@@ -121,10 +122,10 @@ export default {
         },
         'text-glow': {
           '0%, 100%': {
-            textShadow: '0 0 10px rgba(255, 255, 255, 0.7), 0 0 20px rgba(255, 255, 255, 0.5)',
+            textShadow: '0 0 8px hsl(var(--primary)), 0 0 16px hsl(var(--primary) / 0.5)',
           },
           '50%': {
-            textShadow: '0 0 20px rgba(255, 255, 255, 0.9), 0 0 40px rgba(255, 255, 255, 0.7)',
+            textShadow: '0 0 16px hsl(var(--primary)), 0 0 32px hsl(var(--primary) / 0.5)',
           },
         },
       },
@@ -137,7 +138,7 @@ export default {
         'pulse-ring': 'pulse-ring 2s infinite ease-in-out',
         'pulse-border-rare': 'pulse-border-rare 2.5s infinite ease-in-out',
         'pulse-border-founders': 'pulse-border-founders 2.5s infinite ease-in-out',
-        'text-glow': 'text-glow 3s ease-in-out infinite',
+        'text-glow': 'text-glow 2s ease-in-out infinite',
       },
     },
   },
@@ -152,7 +153,7 @@ export default {
           textShadow: '0 0 12px rgba(255, 255, 255, 0.9), 0 0 24px rgba(255, 255, 255, 0.7)',
         },
         '.animate-text-glow': {
-            animation: 'text-glow 3s ease-in-out infinite',
+            animation: 'text-glow 2s ease-in-out infinite',
         },
       };
       addUtilities(newUtilities, ['responsive', 'hover']);

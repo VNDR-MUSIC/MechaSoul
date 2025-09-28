@@ -13,6 +13,7 @@ import { formatDistanceToNowStrict } from 'date-fns';
 import { markNotificationAsRead } from '@/lib/notification-actions';
 import { useRouter } from 'next/navigation';
 import { ScrollArea } from '../ui/scroll-area';
+import { cn } from '@/lib/utils';
 
 const NOTIFICATIONS_COLLECTION = 'mechasoulv1p_db_notifications';
 
@@ -76,8 +77,11 @@ export function NotificationBell() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative text-foreground hover:bg-primary/10">
-          <Swords className="h-5 w-5" />
+        <Button variant="ghost" size="icon" className="relative text-foreground hover:bg-primary/10 w-16 h-16">
+          <Swords className={cn(
+              "h-12 w-12 transition-all",
+              unreadCount > 0 && "text-primary animate-text-glow"
+          )} />
           {unreadCount > 0 && (
             <span className="absolute top-1 right-1 flex h-4 w-4">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
