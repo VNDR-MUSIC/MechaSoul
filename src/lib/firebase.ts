@@ -82,6 +82,7 @@ if (missingConfigKeys.length > 0) {
   db = getFirestore(app);
 }
 
-const googleProvider = new GoogleAuthProvider();
+// googleProvider is no longer exported from here.
+// It will be created on-demand in the login page.
 
-export { app, auth, storage, googleProvider, db };
+export { app, auth, storage, db };
