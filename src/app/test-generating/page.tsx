@@ -22,8 +22,7 @@ import {
   generateMechaDesign,
   generatePilot,
   generateVoiceLines as generateMechaVoiceLines,
-  generatePilotVoiceLines,
-  testGoogleTTS
+  generatePilotVoiceLines
 } from '@/lib/actions';
 
 import type { 
@@ -138,7 +137,7 @@ export default function TestGeneratingPage() {
         <CardContent className="space-y-4">
           <Button 
             onClick={() => handleTest(async () => {
-                const mechaData = (results?.testName === "Mecha Design" && results.data) ? results.data as GenerateMechaBotOutput : { name: "TestMecha", description: "A generic test mecha with a big laser."};
+                const mechaData = (results?.testName === "Mecha Design" && results.data) ? results.data as GenerateMechaBotOutput : { botName: "TestMecha", description: "A generic test mecha with a big laser."};
                 return generateMechaVoiceLines({ mechaName: mechaData.botName, mechaDescription: mechaData.description });
             }, "Mecha SFX Audio")} 
             disabled={isLoading}

@@ -108,20 +108,6 @@ export async function generateVoiceLines(input: CustomVoiceLinesInput): Promise<
     return generateCustomVoiceLines(input);
 }
 
-
-// This function is for testing purposes from the test-generating page
-/**
- * @deprecated The `google-tts-helpers` flow has been removed. TTS is now directly integrated into the `generatePilotVoiceLines` and `generateCustomVoiceLines` flows which already use the Gemini TTS model. This function is no longer operational.
- */
-export async function testGoogleTTS(input: TextToSpeechInput): Promise<TextToSpeechOutput> {
-    console.warn("[ACTION - GOOGLE TTS TEST] This function is deprecated and should not be used. The test page should be updated.");
-    // The underlying helper was removed as TTS is now integrated into primary flows.
-    // Return an empty object to satisfy the type signature and avoid breaking the test page completely.
-    return {
-        audioDataUri: '',
-    };
-}
-
 export async function generateThemeVideo(input: GenerateVideoInput): Promise<GenerateVideoOutput> {
     return generateVideoFlow(input);
 }
