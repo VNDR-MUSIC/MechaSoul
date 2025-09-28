@@ -17,7 +17,6 @@ import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const signInSchema = z.object({
   email: z.string().email({ message: "Please enter a valid email address." }),
@@ -41,6 +40,7 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmittingGoogle, setIsSubmittingGoogle] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [formType, setFormType] = useState<'signin' | 'signup'>('signin');
 
   const signInForm = useForm<SignInFormData>({
     resolver: zodResolver(signInSchema),
@@ -161,102 +161,105 @@ export default function LoginPage() {
             Sign in or create your account to begin.
           </p>
         </div>
+        
+        <Card className="p-6 space-y-6 bg-black/40 backdrop-blur-md border border-primary/20 shadow-2xl shadow-primary/30">
+          {formType === 'signin' ? (
+             <Form {...signInForm}>
+              <form onSubmit={signInForm.handleSubmit(handleEmailSignIn)} className="space-y-6">
+                <FormField
+                    control={signInForm.control}
+                    name="email"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel className="text-muted-foreground">Pilot Email</FormLabel>
+                        <FormControl>
+                        <Input type="email" placeholder="pilot@mechasoul.io" {...field} disabled={isSubmitting || isSubmittingGoogle} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                <FormField
+                    control={signInForm.control}
+                    name="password"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel className="text-muted-foreground">Access Code</FormLabel>
+                        <FormControl>
+                        <Input type="password" placeholder="••••••••" {...field} disabled={isSubmitting || isSubmittingGoogle} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                <Button type="submit" className="w-full text-lg py-6" disabled={isSubmitting || isSubmittingGoogle}>
+                    {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <LogIn className="mr-2 h-5 w-5" />}
+                    Sign In
+                </Button>
+              </form>
+            </Form>
+          ) : (
+            <Form {...signUpForm}>
+              <form onSubmit={signUpForm.handleSubmit(handleEmailSignUp)} className="space-y-6">
+                 <FormField
+                    control={signUpForm.control}
+                    name="displayName"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel className="text-muted-foreground">Pilot Display Name</FormLabel>
+                        <FormControl>
+                        <Input placeholder="YourPilotName" {...field} disabled={isSubmitting || isSubmittingGoogle} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                 <FormField
+                    control={signUpForm.control}
+                    name="email"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel className="text-muted-foreground">Email</FormLabel>
+                        <FormControl>
+                        <Input type="email" placeholder="pilot@mechasoul.io" {...field} disabled={isSubmitting || isSubmittingGoogle} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                <FormField
+                    control={signUpForm.control}
+                    name="password"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel className="text-muted-foreground">Password</FormLabel>
+                        <FormControl>
+                        <Input type="password" placeholder="••••••••" {...field} disabled={isSubmitting || isSubmittingGoogle} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                <Button type="submit" className="w-full text-lg py-6" disabled={isSubmitting || isSubmittingGoogle}>
+                    {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <UserPlus className="mr-2 h-5 w-5" />}
+                    Create Account
+                </Button>
+              </form>
+            </Form>
+          )}
 
-        <Tabs defaultValue="sign-in" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="sign-in">Sign In</TabsTrigger>
-                <TabsTrigger value="sign-up">Sign Up</TabsTrigger>
-            </TabsList>
-            <TabsContent value="sign-in">
-                <Card className="p-6 space-y-6 bg-black/40 backdrop-blur-md border border-primary/20 shadow-2xl shadow-primary/30">
-                    <Form {...signInForm}>
-                        <form onSubmit={signInForm.handleSubmit(handleEmailSignIn)} className="space-y-6">
-                            <FormField
-                                control={signInForm.control}
-                                name="email"
-                                render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel className="text-muted-foreground">Pilot Email</FormLabel>
-                                    <FormControl>
-                                    <Input type="email" placeholder="pilot@mechasoul.io" {...field} disabled={isSubmitting || isSubmittingGoogle} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={signInForm.control}
-                                name="password"
-                                render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel className="text-muted-foreground">Access Code</FormLabel>
-                                    <FormControl>
-                                    <Input type="password" placeholder="••••••••" {...field} disabled={isSubmitting || isSubmittingGoogle} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                                )}
-                            />
-                            <Button type="submit" className="w-full text-lg py-6" disabled={isSubmitting || isSubmittingGoogle}>
-                                {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <LogIn className="mr-2 h-5 w-5" />}
-                                Sign In
-                            </Button>
-                        </form>
-                    </Form>
-                </Card>
-            </TabsContent>
-            <TabsContent value="sign-up">
-                 <Card className="p-6 space-y-6 bg-black/40 backdrop-blur-md border border-primary/20 shadow-2xl shadow-primary/30">
-                     <Form {...signUpForm}>
-                        <form onSubmit={signUpForm.handleSubmit(handleEmailSignUp)} className="space-y-6">
-                            <FormField
-                                control={signUpForm.control}
-                                name="displayName"
-                                render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel className="text-muted-foreground">Pilot Display Name</FormLabel>
-                                    <FormControl>
-                                    <Input placeholder="YourPilotName" {...field} disabled={isSubmitting || isSubmittingGoogle} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                                )}
-                            />
-                             <FormField
-                                control={signUpForm.control}
-                                name="email"
-                                render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel className="text-muted-foreground">Email</FormLabel>
-                                    <FormControl>
-                                    <Input type="email" placeholder="pilot@mechasoul.io" {...field} disabled={isSubmitting || isSubmittingGoogle} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={signUpForm.control}
-                                name="password"
-                                render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel className="text-muted-foreground">Password</FormLabel>
-                                    <FormControl>
-                                    <Input type="password" placeholder="••••••••" {...field} disabled={isSubmitting || isSubmittingGoogle} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                                )}
-                            />
-                            <Button type="submit" className="w-full text-lg py-6" disabled={isSubmitting || isSubmittingGoogle}>
-                                {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <UserPlus className="mr-2 h-5 w-5" />}
-                                Create Account
-                            </Button>
-                        </form>
-                    </Form>
-                 </Card>
-            </TabsContent>
-        </Tabs>
+           <p className="text-center text-sm text-muted-foreground">
+                {formType === 'signin' ? "Don't have an account?" : "Already have an account?"}
+                <Button variant="link" className="pl-1.5" onClick={() => {
+                    setFormType(formType === 'signin' ? 'signup' : 'signin');
+                    setAuthError(null);
+                    signInForm.reset();
+                    signUpForm.reset();
+                }}>
+                    {formType === 'signin' ? "Sign Up" : "Sign In"}
+                </Button>
+            </p>
+        </Card>
 
         <div className="relative my-2 animate-slideUp [animation-delay:300ms]">
         <div className="absolute inset-0 flex items-center">
@@ -279,3 +282,5 @@ export default function LoginPage() {
     </div>
   );
 }
+
+    
