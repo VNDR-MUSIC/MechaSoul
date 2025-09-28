@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview An experimental flow for generating instant battle animations.
@@ -23,16 +24,11 @@ async function uploadVideoToFirebase(signedUrl: string, destinationPath: string)
 
     const nodeFetch = (await import('node-fetch')).default;
     
-    const apiKey = process.env.GENAI_API_KEY || process.env.GOOGLE_API_KEY;
-    if (!apiKey) {
-      throw new Error("A Google AI API key (GENAI_API_KEY or GOOGLE_API_KEY) must be configured in your environment to download the generated video.");
-    }
-    const downloadUrl = `${signedUrl}&key=${apiKey}`;
-
-    const downloadResponse = await nodeFetch(downloadUrl);
+    // The signedUrl from Google is self-contained and doesn't need an API key appended.
+    const downloadResponse = await nodeFetch(signedUrl);
     
     if (!downloadResponse.ok || !downloadResponse.body) {
-        throw new Error(`Failed to download video. Status: ${downloadResponse.status}`);
+        throw new Error(`Failed to download video from signed URL. Status: ${downloadResponse.status}`);
     }
 
     const bucket = adminStorage.bucket();

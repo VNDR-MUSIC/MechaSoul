@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { Sparkles, Gamepad2, CandlestickChart, Check, X, ArrowRight, ArrowLeft, Trophy, UserCheck, Bot, Users, Handshake, Swords } from 'lucide-react';
+import { Sparkles, Gamepad2, CandlestickChart, Check, X, ArrowRight, ArrowLeft, Trophy, UserCheck, Bot, Users, Handshake, Swords, Coins } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import Image from 'next/image';
 import { Progress } from '../ui/progress';
@@ -23,6 +23,11 @@ const onboardingSteps = [
     icon: <Bot className="h-10 w-10 text-primary" />,
     title: "Welcome to the HyperForge Protocol!",
     description: "You're about to enter a world of AI-powered Mecha creation, strategic battles, and a simulated economy. This short guide will show you the ropes.",
+  },
+  {
+    icon: <Coins className="h-10 w-10 text-primary" />,
+    title: "Daily Login Bonus!",
+    description: "Every day you log in, you automatically receive a bonus of VSD Lite to fuel your journey. Consistent play is the key to building your empire!",
   },
   {
     icon: <Sparkles className="h-10 w-10 text-primary" />,
@@ -83,7 +88,7 @@ export function OnboardingModal({ isOpen, onOpenChange, onComplete }: Onboarding
   
   const handlePrev = () => {
       if (step > 0) {
-          setStep(prev => prev - 1);
+          setStep(prev => prev + 1);
       }
   }
 
