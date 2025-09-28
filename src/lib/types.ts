@@ -137,8 +137,8 @@ export interface Mecha {
   transactionHash?: string | null;
   isListed?: boolean;
   isPublic?: boolean;
-  pilotId?: string | null;
-  pilot?: Pilot | null;
+  pilotIds: string[];
+  pilots: Pilot[];
   battleHistory?: BattleRecord[];
   createdAt?: Timestamp | FieldValue | string;
   updatedAt?: Timestamp | FieldValue | string;
@@ -146,6 +146,7 @@ export interface Mecha {
   marketValue: number;
   voiceLines?: CustomVoiceLinesOutput;
   status?: 'active' | 'suspended';
+  forgeMethod?: 'custom' | 'random';
 }
 
 export interface MechaMetadata {
@@ -157,8 +158,8 @@ export interface MechaMetadata {
 }
 
 export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'voiceLines' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId'>;
-export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'pilot' | 'pilotId' | 'createdAt' | 'updatedAt' | 'userId' | 'tokenId' | 'contractAddress' | 'transactionHash' | 'tokenURI' | 'statBoost' | 'owner' | 'walletAddress' | 'actionVideoUrl'> & {
-  pilot?: SanitizedPilot;
+export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'pilots' | 'pilotIds' | 'createdAt' | 'updatedAt' | 'userId' | 'tokenId' | 'contractAddress' | 'transactionHash' | 'tokenURI' | 'statBoost' | 'owner' | 'walletAddress' | 'actionVideoUrl'> & {
+  pilots?: SanitizedPilot[];
   minted?: boolean;
 };
 

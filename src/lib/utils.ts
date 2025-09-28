@@ -1,4 +1,5 @@
 
+
 import { type ClassValue, clsx } from "clsx"
 import { twMerge } from "tailwind-merge"
 import type { Mecha, MechaStats, Pilot, StatBoostType } from './types';
@@ -29,20 +30,25 @@ export const toDate = (ts: any): string | null => {
 };
 
 
-export function calculateBoostedStats(baseStats: MechaStats, pilot?: Pilot | null): MechaStats {
-  if (!pilot || !pilot.boostType || pilot.boostType === 'None' || !pilot.boostAmount || pilot.boostAmount === 0) {
+export function calculateBoostedStats(baseStats: MechaStats, pilots: Pilot[] = []): MechaStats {
+  if (!pilots || pilots.length === 0) {
     return { ...baseStats };
   }
 
   const boostedStats = { ...baseStats };
-  const boostKey = pilot.boostType.toLowerCase() as keyof MechaStats;
 
-  if (boostKey in boostedStats) {
-    boostedStats[boostKey] = (boostedStats[boostKey] || 0) + (pilot.boostAmount || 0);
-  }
+  pilots.forEach(pilot => {
+    if (pilot && pilot.boostType && pilot.boostType !== 'None' && pilot.boostAmount) {
+      const boostKey = pilot.boostType.toLowerCase() as keyof MechaStats;
+      if (boostKey in boostedStats) {
+        boostedStats[boostKey] = (boostedStats[boostKey] || 0) + (pilot.boostAmount || 0);
+      }
+    }
+  });
 
   return boostedStats;
 }
+
 
 export function getStatBoostText(pilot: Pilot): string {
   if (pilot.boostType && pilot.boostType !== 'None' && pilot.boostAmount) {

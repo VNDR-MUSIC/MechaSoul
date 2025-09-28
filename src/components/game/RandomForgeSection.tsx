@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useTransition } from 'react';
@@ -131,6 +132,9 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
           marketValue: getInitialMarketValueByRarity(rarity),
           battleHistory: [],
           userId: user.uid,
+          pilotIds: [],
+          pilots: [],
+          forgeMethod: 'random',
         };
 
         const mechaToSave = {
