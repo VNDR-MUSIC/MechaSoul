@@ -867,55 +867,55 @@ export default function BattlePage() {
         </Card>
       </div>
 
-      <Card className="bg-card/80 backdrop-blur-sm mt-8">
-        <CardHeader>
-          <CardTitle className="font-headline text-xl flex items-center">
-            <ShieldCheck className="mr-2 h-6 w-6 text-green-400" /> Challenge a HyperForge Sentinel (AI)
-          </CardTitle>
-          <CardDescription>Hone your skills against AI-controlled Mechas. These are practice battles and will not affect your Mecha's Market Value.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {availableSentinels.length > 0 ? (
-            <ScrollArea className="w-full">
-              <div className="flex space-x-4 pb-4">
-                {availableSentinels.slice(0, 5).map(sentinel => {
-                  const sentinelShouldUsePlaceholder = !sentinel.imageUrl || sentinel.imageUrl.includes('placehold.co');
-                  return (
-                    <Card key={sentinel.id} className="w-[200px] flex-shrink-0 bg-muted/30 hover:shadow-lg">
-                      <CardHeader className="p-2">
-                         <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-2">
-                          {sentinelShouldUsePlaceholder ? (
-                            <ImagePlaceholder iconType="mecha" dataAiHint="sentinel mecha" className="w-full h-full" />
-                          ) : (
-                            <Image src={sentinel.imageUrl!} alt={sentinel.name} fill style={{objectFit: 'cover'}} sizes="200px" data-ai-hint="sentinel mecha"/>
-                          )}
-                        </div>
-                        <CardTitle className="text-sm font-semibold truncate">{sentinel.name}</CardTitle>
-                         <p className="text-[0.65rem] font-mono text-red-400/70 flex items-center gap-0.5" title="Serial Number">
-                            <Fingerprint size={10} />{sentinel.id}
-                         </p>
-                        <CardDescription className="text-xs mt-0.5">{sentinel.coreClass} - {sentinel.rarity}</CardDescription>
-                      </CardHeader>
-                      <CardContent className="p-2 pt-0">
-                        <Button size="sm" variant="outline" className="w-full text-xs" onClick={() => handleChallengeSentinel(sentinel)} disabled={isProcessing || !playerMecha}>
-                          <Bot className="mr-1.5 h-3 w-3" /> Challenge
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-            </ScrollArea>
-          ) : (
-             <Alert variant="default" className="border-yellow-500/30 bg-yellow-500/10">
-                <AlertTriangle className="h-5 w-5 text-yellow-400" />
-                <AlertTitle className="text-yellow-300">Sentinels Offline</AlertTitle>
-                <AlertDescription>
-                    No HyperForge Sentinels available for challenge currently. Check back later.
-                </AlertDescription>
-            </Alert>
-          )}
-        </CardContent>
+      <Card className="bg-gradient-to-br from-primary/20 to-accent/20 backdrop-blur-sm mt-8 p-0.5">
+        <Card className="bg-card/90">
+            <CardHeader>
+              <CardTitle className="font-headline text-xl flex items-center">
+                <ShieldCheck className="mr-2 h-6 w-6 text-green-400" /> Challenge a HyperForge Sentinel (AI)
+              </CardTitle>
+              <CardDescription>Hone your skills against AI-controlled Mechas. These are practice battles and will not affect your Mecha's Market Value.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {availableSentinels.length > 0 ? (
+                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {availableSentinels.map(sentinel => {
+                    const sentinelShouldUsePlaceholder = !sentinel.imageUrl || sentinel.imageUrl.includes('placehold.co');
+                    return (
+                        <Card key={sentinel.id} className="bg-muted/30 hover:shadow-lg flex flex-col">
+                        <CardHeader className="p-3">
+                            <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-2">
+                            {sentinelShouldUsePlaceholder ? (
+                                <ImagePlaceholder iconType="mecha" dataAiHint="sentinel mecha" className="w-full h-full" />
+                            ) : (
+                                <Image src={sentinel.imageUrl!} alt={sentinel.name} fill style={{objectFit: 'cover'}} sizes="200px" data-ai-hint="sentinel mecha"/>
+                            )}
+                            </div>
+                            <CardTitle className="text-base font-semibold truncate">{sentinel.name}</CardTitle>
+                            <p className="text-[0.65rem] font-mono text-red-400/70 flex items-center gap-0.5" title="Serial Number">
+                                <Fingerprint size={10} />{sentinel.id}
+                            </p>
+                            <CardDescription className="text-xs mt-0.5">{sentinel.coreClass} - {sentinel.rarity}</CardDescription>
+                        </CardHeader>
+                        <CardContent className="p-3 pt-0 mt-auto">
+                            <Button size="sm" variant="outline" className="w-full text-xs" onClick={() => handleChallengeSentinel(sentinel)} disabled={isProcessing || !playerMecha}>
+                            <Bot className="mr-1.5 h-3 w-3" /> Challenge
+                            </Button>
+                        </CardContent>
+                        </Card>
+                    );
+                    })}
+                </div>
+              ) : (
+                <Alert variant="default" className="border-yellow-500/30 bg-yellow-500/10">
+                    <AlertTriangle className="h-5 w-5 text-yellow-400" />
+                    <AlertTitle className="text-yellow-300">Sentinels Offline</AlertTitle>
+                    <AlertDescription>
+                        No HyperForge Sentinels available for challenge currently. Check back later.
+                    </AlertDescription>
+                </Alert>
+              )}
+            </CardContent>
+        </Card>
       </Card>
 
       <QRScannerModal
@@ -927,4 +927,3 @@ export default function BattlePage() {
   );
 }
 
-    
