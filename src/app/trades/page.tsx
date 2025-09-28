@@ -273,7 +273,11 @@ export default function TradesPage() {
                                 <CommandEmpty>No users found.</CommandEmpty>
                                 <CommandGroup>
                                     {usersList.map(u => (
-                                        <CommandItem key={u.uid} onSelect={() => { setSelectedUser(u); setIsUsersComboboxOpen(false); }}>
+                                        <CommandItem 
+                                            key={u.uid} 
+                                            value={u.displayName || u.uid}
+                                            onSelect={() => { setSelectedUser(u); setIsUsersComboboxOpen(false); }}
+                                        >
                                             {u.displayName}
                                         </CommandItem>
                                     ))}
