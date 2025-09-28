@@ -4,7 +4,7 @@
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Shield, MessageCircleWarning, UserX, AlertTriangle, Eye, ListChecks, HeartHandshake, Flag, ThumbsDown, Scale, DoNotDisturb } from 'lucide-react';
+import { Shield, MessageCircleWarning, UserX, AlertTriangle, Eye, ListChecks, HeartHandshake, Flag, ThumbsDown, Scale, Ban } from 'lucide-react';
 import Link from 'next/link';
 
 const communityRules = [
@@ -13,7 +13,7 @@ const communityRules = [
         rule: "Be Respectful: Treat all players with respect. Harassment, bullying, hate speech, and discriminatory language are strictly forbidden."
     },
     {
-        icon: <DoNotDisturb className="text-primary h-6 w-6" />,
+        icon: <Ban className="text-primary h-6 w-6" />,
         rule: "Keep it Clean: Do not use sexually explicit, graphically violent, or obscene language or imagery in any user-generated content."
     },
     {
