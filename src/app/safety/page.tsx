@@ -4,16 +4,30 @@
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Shield, MessageCircleWarning, UserX, AlertTriangle, Eye, ListChecks, HeartHandshake, Flag } from 'lucide-react';
+import { Shield, MessageCircleWarning, UserX, AlertTriangle, Eye, ListChecks, HeartHandshake, Flag, ThumbsDown, Scale, DoNotDisturb } from 'lucide-react';
 import Link from 'next/link';
 
 const communityRules = [
-    "Be Respectful: Treat all players with respect. Harassment, bullying, hate speech, and discriminatory language will not be tolerated.",
-    "Keep it Clean: Do not use sexually explicit, graphically violent, or obscene language or imagery.",
-    "No Personal Information: Never share your real name, address, phone number, school, or other personal details. Do not ask others for their personal information.",
-    "No Cheating: Play fair. Do not use exploits, cheats, or third-party software to gain an advantage.",
-    "No Impersonation: Do not pretend to be someone you are not, including other players or platform staff.",
-    "Report Suspicious Behavior: If you see something that makes you uncomfortable or violates these rules, report it immediately."
+    { 
+        icon: <HeartHandshake className="text-primary h-6 w-6" />,
+        rule: "Be Respectful: Treat all players with respect. Harassment, bullying, hate speech, and discriminatory language are strictly forbidden."
+    },
+    {
+        icon: <DoNotDisturb className="text-primary h-6 w-6" />,
+        rule: "Keep it Clean: Do not use sexually explicit, graphically violent, or obscene language or imagery in any user-generated content."
+    },
+    {
+        icon: <UserX className="text-primary h-6 w-6" />,
+        rule: "Protect Your Privacy: Never share personal information like your real name, address, phone number, or passwords. Do not ask others for their personal details."
+    },
+    {
+        icon: <Scale className="text-primary h-6 w-6" />,
+        rule: "Play Fair: Do not use exploits, cheats, or third-party software to gain an unfair advantage. Don't impersonate other players or platform staff."
+    },
+    {
+        icon: <ThumbsDown className="text-primary h-6 w-6" />,
+        rule: "No Scamming: Do not attempt to trick other players into unfair trades or into giving you their assets or account information."
+    }
 ];
 
 const warningSigns = [
@@ -23,18 +37,23 @@ const warningSigns = [
         icon: <UserX className="text-destructive" />
     },
     {
-        title: "Trying to Move the Conversation",
+        title: "Moving the Conversation Elsewhere",
         description: "Asking you to switch to a different, more private chat app (like Discord, Snapchat, or text messages).",
         icon: <MessageCircleWarning className="text-destructive" />
     },
     {
-        title: "Offering Gifts or Favors",
+        title: "Offering Gifts for Favors",
         description: "Promising free in-game items, currency, or real-world gifts in exchange for information or photos.",
         icon: <HeartHandshake className="text-destructive" />
     },
     {
+        title: "Making You Feel Uncomfortable",
+        description: "Pressuring you, making inappropriate jokes, or saying things that make you feel weird, sad, or scared.",
+        icon: <ThumbsDown className="text-destructive" />
+    },
+    {
         title: "Sharing Inappropriate Content",
-        description: "Sending you links or images that are explicit, violent, or make you feel uncomfortable.",
+        description: "Sending you links or images that are explicit, violent, or hateful.",
         icon: <AlertTriangle className="text-destructive" />
     },
     {
@@ -55,26 +74,36 @@ export default function SafetyPage() {
 
       <Card className="bg-card/80 backdrop-blur-md border border-border/50">
         <CardHeader>
+            <CardTitle className="flex items-center gap-3"><HeartHandshake className="text-primary"/>Our Commitment</CardTitle>
+            <CardDescription>We are dedicated to building a community where everyone feels safe, respected, and welcome. Safety is a shared responsibility. By following these guidelines and looking out for one another, we can keep the HyperForge a great place for everyone.</CardDescription>
+        </CardHeader>
+      </Card>
+      
+      <Card className="bg-card/80 backdrop-blur-md border border-border/50">
+        <CardHeader>
             <CardTitle className="flex items-center gap-3"><ListChecks className="text-primary"/>Community Rules</CardTitle>
-            <CardDescription>To ensure MechaSoul remains a fun and safe space, all players must adhere to these rules.</CardDescription>
+            <CardDescription>To ensure MechaSoul remains a fun and safe space, all players must adhere to these rules. Violations may result in account suspension.</CardDescription>
         </CardHeader>
         <CardContent>
-            <ul className="space-y-3 list-disc list-inside">
-                {communityRules.map((rule, index) => (
-                    <li key={index} className="text-foreground">{rule}</li>
+            <div className="space-y-4">
+                {communityRules.map((item, index) => (
+                    <div key={index} className="flex items-start gap-4">
+                        <div className="flex-shrink-0 mt-1">{item.icon}</div>
+                        <p className="text-foreground">{item.rule}</p>
+                    </div>
                 ))}
-            </ul>
+            </div>
         </CardContent>
       </Card>
 
       <Card className="border-destructive/50 bg-destructive/10">
         <CardHeader>
-          <CardTitle className="text-2xl text-destructive flex items-center gap-3"><AlertTriangle /> Protecting Our Younger Players</CardTitle>
-          <CardDescription className="text-destructive/80">Online games can be a target for adults who want to harm children. It's crucial for everyone—kids and parents—to recognize the warning signs.</CardDescription>
+          <CardTitle className="text-2xl text-destructive flex items-center gap-3"><AlertTriangle /> Recognizing & Reporting Inappropriate Behavior</CardTitle>
+          <CardDescription className="text-destructive/80">It's crucial for everyone—kids and parents—to recognize the warning signs of bad actors online. Trust your instincts. If someone's behavior makes you feel uncomfortable, report it.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
             <div>
-                <h3 className="font-headline text-xl text-foreground mb-4">Warning Signs of a Predator</h3>
+                <h3 className="font-headline text-xl text-foreground mb-4">Warning Signs to Watch For</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {warningSigns.map(sign => (
                         <div key={sign.title} className="flex items-start gap-4 p-3 rounded-lg bg-card/50">
@@ -87,23 +116,13 @@ export default function SafetyPage() {
                     ))}
                 </div>
             </div>
-
-             <div>
-                <h3 className="font-headline text-xl text-foreground mb-3">Keywords & Phrases to Watch For</h3>
-                <p className="text-sm text-muted-foreground mb-4">Predators often use specific language to test boundaries or manipulate. Be cautious if someone you don't know says things like:</p>
-                <div className="flex flex-wrap gap-2">
-                    {["Are your parents home?", "Don't tell anyone", "Send me a pic", "What's your real name?", "You're special", "I can help you", "Let's talk somewhere else"].map(phrase => (
-                        <Badge key={phrase} variant="destructive" className="text-base py-1">{phrase}</Badge>
-                    ))}
-                </div>
-            </div>
         </CardContent>
       </Card>
       
        <Card className="bg-card/80 backdrop-blur-md border-primary/50">
         <CardHeader>
-          <CardTitle className="text-2xl text-primary flex items-center gap-3"><Flag /> How to Report a Player</CardTitle>
-          <CardDescription>If you encounter anyone who violates the rules or makes you feel unsafe, please report them immediately. Your safety is our top priority.</CardDescription>
+          <CardTitle className="text-2xl text-primary flex items-center gap-3"><Flag /> Your Safety Tools: Report a Player</CardTitle>
+          <CardDescription>If you encounter anyone who violates the rules or makes you feel unsafe, please report them immediately. Your report is confidential and helps protect the entire community.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4 text-center">
             <p className="text-muted-foreground">
