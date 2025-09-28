@@ -18,6 +18,7 @@ interface MechaCardProps {
   onViewDetails?: (mecha: Mecha) => void;
   onScrap?: (mecha: Mecha) => void;
   onSell?: (mecha: Mecha) => void;
+  onChallenge?: (mecha: Mecha) => void;
   className?: string;
 }
 
@@ -85,7 +86,7 @@ const MechaClassTooltip = () => (
 );
 
 
-const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, className }: MechaCardProps) => {
+const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, onChallenge, className }: MechaCardProps) => {
 
   const holographicStyle = "relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent";
   const isRareOrHigher = ['Rare', 'Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"].includes(mecha.rarity);
@@ -146,6 +147,14 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, className }
       }
   }
 
+  const handleChallenge = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if(onChallenge) {
+        onChallenge(mecha);
+    }
+  }
+
 
   return (
      <TooltipProvider>
@@ -174,7 +183,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, className }
                 data-ai-hint={aiHint}
               />
             )}
-            <div className="absolute bottom-1 right-1 bg-black/60 text-white/80 text-[0.6rem] px-1.5 py-0.5 rounded-sm flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+             <div className="absolute bottom-1 right-1 bg-black/60 text-white/80 text-[0.6rem] px-1.5 py-0.5 rounded-sm flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                 <Swords size={10} /> To Battle Hub
             </div>
           </Link>
@@ -259,17 +268,15 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, className }
         )}
       </CardContent>
       <CardFooter className="p-4 pt-2 flex flex-col gap-2">
+        {onChallenge && (
+            <Button onClick={handleChallenge} variant="outline" size="sm" className="w-full bg-primary/10 border-primary/50 text-primary hover:bg-primary/20">
+                <Swords className="mr-2 h-4 w-4"/> Challenge
+            </Button>
+        )}
         {onSell && (
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <div className="w-full">
-                        <Button onClick={handleSell} variant="default" size="sm" className="w-full bg-green-600 hover:bg-green-700" disabled={!mecha.minted}>
-                            <DollarSign className="mr-2 h-4 w-4" /> Sell
-                        </Button>
-                    </div>
-                </TooltipTrigger>
-                {!mecha.minted && <TooltipContent><p>Only minted Mechas can be sold.</p></TooltipContent>}
-            </Tooltip>
+            <Button onClick={handleSell} variant="default" size="sm" className="w-full bg-green-600 hover:bg-green-700">
+                <DollarSign className="mr-2 h-4 w-4" /> Sell
+            </Button>
         )}
         <Button asChild variant="outline" size="sm" className="border-primary text-primary hover:bg-primary hover:text-primary-foreground w-full">
             <Link href={`/mechas/${mecha.id}`} onClick={onViewDetails ? handleViewDetails : undefined}>

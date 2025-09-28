@@ -1,8 +1,9 @@
 
+
 "use client";
 
 import { useState, useEffect } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { getUserPublicProfile } from './actions';
 import type { UserProfileData, Mecha } from '@/lib/types';
 import { PageTitle } from '@/components/game/PageTitle';
@@ -10,11 +11,13 @@ import { MechaCard } from '@/components/game/MechaCard';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, AlertTriangle, User, Bot, BarChart } from 'lucide-react';
+import { Loader2, AlertTriangle, User, Bot, BarChart, Users, Star, MessageSquare } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function UserProfilePage() {
   const params = useParams();
+  const router = useRouter();
   const userId = params.userId as string;
 
   const [profile, setProfile] = useState<UserProfileData | null>(null);
@@ -56,6 +59,10 @@ export default function UserProfilePage() {
   const viewMechaDetails = (mecha: Mecha) => {
     setSelectedMecha(mecha);
     setIsSheetOpen(true);
+  };
+  
+  const handleChallengeMecha = (mecha: Mecha) => {
+    router.push(`/battle?challengeMechaId=${mecha.id}`);
   };
 
   const handleSheetOpenChange = (isOpen: boolean) => {
@@ -131,21 +138,34 @@ export default function UserProfilePage() {
                 </CardContent>
             </Card>
         </div>
+      
+      <Tabs defaultValue="mechas" className="w-full">
+        <TabsList>
+            <TabsTrigger value="mechas"><Bot className="mr-2 h-4 w-4" /> Public Hangar</TabsTrigger>
+            <TabsTrigger value="friends"><Users className="mr-2 h-4 w-4" /> Friends</TabsTrigger>
+        </TabsList>
+        <TabsContent value="mechas" className="mt-6">
+            {mechas.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                {mechas.map(mecha => (
+                  <MechaCard key={mecha.id} mecha={mecha} onViewDetails={viewMechaDetails} onChallenge={handleChallengeMecha} />
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12 border border-dashed rounded-lg">
+                <p className="text-muted-foreground">This pilot has not made any of their Mechas public.</p>
+              </div>
+            )}
+        </TabsContent>
+        <TabsContent value="friends" className="mt-6">
+            <div className="text-center py-12 border border-dashed rounded-lg">
+                <MessageSquare className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+                <p className="font-semibold text-foreground">Friends List Coming Soon</p>
+                <p className="text-muted-foreground mt-1">This feature is under development. Soon you'll be able to add and manage friends here.</p>
+              </div>
+        </TabsContent>
+      </Tabs>
 
-      <div>
-        <h2 className="font-headline text-2xl font-semibold mb-4">Public Hangar</h2>
-        {mechas.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {mechas.map(mecha => (
-              <MechaCard key={mecha.id} mecha={mecha} onViewDetails={viewMechaDetails} />
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-12 border border-dashed rounded-lg">
-            <p className="text-muted-foreground">This pilot has not made any of their Mechas public.</p>
-          </div>
-        )}
-      </div>
 
       {selectedMecha && (
         <MechaDetailsSheet

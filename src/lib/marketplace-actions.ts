@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import '@/ai/firebase-admin'; // Ensure Firebase Admin is initialized
@@ -40,9 +41,10 @@ export async function listMechaForSale(
      if (mechaData.isListed) {
       return { success: false, error: 'This Mecha is already listed for sale.' };
     }
-    if (!mechaData.minted) {
-      return { success: false, error: 'Only minted Mechas can be listed on the marketplace.' };
-    }
+    // Removed the minted check as per user request
+    // if (!mechaData.minted) {
+    //   return { success: false, error: 'Only minted Mechas can be listed on the marketplace.' };
+    // }
 
     const listingData: MarketplaceListing = {
         listingId: listingRef.id,

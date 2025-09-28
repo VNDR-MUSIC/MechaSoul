@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import type { Mecha, MechaStats, MechaMetadata } from '@/lib/types';
@@ -38,8 +39,6 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
   const { toast } = useToast();
   const { user, userProfile, vsdLiteBalance, spendVsdLite } = useAuth();
 
-  const isCommonMecha = mecha.rarity === 'Common';
-
   const handleMint = () => {
     if (!user) {
       toast({ variant: "destructive", title: "Authentication Required", description: "Please sign in to mint an NFT." });
@@ -49,14 +48,7 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
       toast({ variant: "destructive", title: "Wallet Not Linked", description: "Please link your Polygon wallet in your profile to mint NFTs."});
       return;
     }
-    if (isCommonMecha) {
-      toast({
-        variant: "destructive",
-        title: "Minting Not Allowed",
-        description: "Common rarity Mechas cannot be minted as NFTs.",
-      });
-      return;
-    }
+    
     if (vsdLiteBalance < NFT_MINT_COST) {
       toast({ variant: "destructive", title: "Insufficient VSD Lite", description: `You need ${NFT_MINT_COST} VSD Lite to mint this Mecha. Your balance: ${vsdLiteBalance}.` });
       return;
@@ -150,7 +142,7 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
     });
   };
 
-  const canMint = user && userProfile?.walletAddress && !isCommonMecha && mecha.userId === user.uid;
+  const canMint = user && userProfile?.walletAddress && mecha.userId === user.uid;
 
   return (
     <div>
@@ -247,8 +239,7 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
                         <Info size={14} className="mr-1 text-orange-400"/>
                         {!user ? "Sign in to mint." :
                          mecha.userId !== user.uid ? "You are not the owner of this Mecha." :
-                         !userProfile?.walletAddress ? "Link your wallet in Profile to mint." :
-                         isCommonMecha ? "Common Mechas cannot be minted." : ""}
+                         !userProfile?.walletAddress ? "Link your wallet in Profile to mint." : ""}
                     </p>
                   </TooltipContent>
                 )}
@@ -275,15 +266,14 @@ export function NftMintControls({ mecha, onMintSuccess }: NftMintControlsProps) 
               <Info size={14} className="mr-1.5 text-orange-400 flex-shrink-0"/>
               {!user ? "Please sign in to enable NFT minting." :
                mecha.userId !== user.uid ? "You must be the owner to mint this Mecha." :
-               !userProfile?.walletAddress ? "Link your wallet in your Profile page to enable minting." :
-               isCommonMecha ? "Common Mechas are not eligible for NFT minting. Only Rare or higher tier Mechas can be minted." : ""}
+               !userProfile?.walletAddress ? "Link your wallet in your Profile page to enable minting." : ""}
             </p>
           )}
         </>
       )}
-      {!isCommonMecha && !mecha.minted && canMint && (
+      {canMint && !mecha.minted && (
         <p className="text-xs text-muted-foreground mt-2">
-          Minting provides simulated on-chain ownership, enables future trading, and gives a permanent stat increase. {NFT_MINT_COST} <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={12} height={12} className="inline-block h-3 w-3 relative -top-px mx-0.5" data-ai-hint="token currency" /> VSD Lite required.
+          Minting provides simulated on-chain ownership, enables marketplace selling, and gives a permanent stat increase. {NFT_MINT_COST} <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={12} height={12} className="inline-block h-3 w-3 relative -top-px mx-0.5" data-ai-hint="token currency" /> VSD Lite required.
         </p>
       )}
     </div>

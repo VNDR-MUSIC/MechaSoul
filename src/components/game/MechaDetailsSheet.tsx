@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import type { Mecha, BattleRecord, Pilot, P2PTrade } from '@/lib/types';
@@ -90,8 +91,9 @@ const ensureMechaDataIntegrityLocal = (mecha: Mecha): Mecha => {
   return {
     ...mecha,
     stats: mecha.stats || { power: 50, armor: 50, speed: 50, syncRate: 50, luck: 50 },
-    pilot: mecha.pilot ? ensurePilotDataIntegrityLocal(mecha.pilot) : null, 
-    pilotId: mecha.pilotId || null,
+    pilot: mecha.pilots && mecha.pilots.length > 0 ? ensurePilotDataIntegrityLocal(mecha.pilots[0]) : null, 
+    pilots: mecha.pilots ? mecha.pilots.map(ensurePilotDataIntegrityLocal) : [],
+    pilotIds: mecha.pilotIds || [],
     battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
     marketValue: typeof mecha.marketValue === 'number' ? mecha.marketValue : getInitialMarketValueByRarity(mecha.rarity),
     tokenId: mecha.tokenId || null,
@@ -161,73 +163,68 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
   const handleAssignPilot = async (pilotToAssign: Pilot) => {
     if (!currentMecha || !db) return;
 
+    const newPilotIds = [...currentMecha.pilotIds, pilotToAssign.id];
+    const newPilots = [...currentMecha.pilots, ensurePilotDataIntegrityLocal(pilotToAssign)];
+    
     const batch = writeBatch(db);
-
-    // Update the new pilot's assignment details
+    
+    // Update the pilot
     const assignedPilotRef = doc(db, PILOT_COLLECTION_NAME, pilotToAssign.id);
     batch.update(assignedPilotRef, {
       assignedMechaId: currentMecha.id,
-      lastPilotedTimestamp: new Date().toISOString(), // Use ISO string for consistency
+      lastPilotedTimestamp: new Date().toISOString(),
       lastPilotedMechaId: currentMecha.id,
       updatedAt: serverTimestamp()
     });
 
-    // If there was a previous pilot, detach them
-    if (currentMecha.pilotId && currentMecha.pilotId !== pilotToAssign.id) {
-      const previousPilotRef = doc(db, PILOT_COLLECTION_NAME, currentMecha.pilotId);
-      batch.update(previousPilotRef, {
-        assignedMechaId: null, // Detach
-        updatedAt: serverTimestamp()
-      });
-    }
-    
-    // Update the Mecha with the new pilot's ID
+    // Update the mecha
     const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, currentMecha.id);
     batch.update(mechaDocRef, {
-      pilotId: pilotToAssign.id,
+      pilotIds: newPilotIds,
       updatedAt: serverTimestamp()
     });
 
     try {
       await batch.commit();
-      const updatedMechaWithPilot = { ...currentMecha, pilotId: pilotToAssign.id, pilot: ensurePilotDataIntegrityLocal(pilotToAssign) };
-      setCurrentMecha(updatedMechaWithPilot);
-      toast({ title: "Pilot Assigned", description: `${pilotToAssign.name} is now piloting ${currentMecha.name}.` });
-      onOpenChange(isOpen, updatedMechaWithPilot); // Notify parent of update
+      const updatedMecha = { ...currentMecha, pilotIds: newPilotIds, pilots: newPilots };
+      setCurrentMecha(updatedMecha);
+      onUpdate(updatedMecha);
+      toast({ title: "Pilot Assigned", description: `${pilotToAssign.name} is now co-piloting ${currentMecha.name}.` });
     } catch (error) {
-      console.error("Error assigning pilot:", error);
       toast({ variant: "destructive", title: "Assignment Failed", description: "Could not assign pilot." });
     } finally {
       setIsPilotModalOpen(false);
     }
   };
 
-  const handleDetachPilot = async () => {
-    if (!currentMecha || !currentMecha.pilotId || !db) return;
+  const handleDetachPilot = async (pilotToDetach: Pilot) => {
+    if (!currentMecha || !db) return;
 
-    const pilotIdToDetach = currentMecha.pilotId;
+    const newPilotIds = currentMecha.pilotIds.filter(id => id !== pilotToDetach.id);
+    const newPilots = currentMecha.pilots.filter(p => p.id !== pilotToDetach.id);
+
     const batch = writeBatch(db);
-
-    // Update the pilot being detached
-    const pilotRef = doc(db, PILOT_COLLECTION_NAME, pilotIdToDetach);
+    
+    // Update the pilot
+    const pilotRef = doc(db, PILOT_COLLECTION_NAME, pilotToDetach.id);
     batch.update(pilotRef, {
-      assignedMechaId: null, // Detach
+      assignedMechaId: null,
       updatedAt: serverTimestamp()
     });
 
-    // Update the Mecha to remove pilot association
+    // Update the mecha
     const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, currentMecha.id);
     batch.update(mechaDocRef, {
-      pilotId: null, // Firestore null
+      pilotIds: newPilotIds,
       updatedAt: serverTimestamp()
     });
     
     try {
       await batch.commit();
-      const updatedMechaNoPilot = { ...currentMecha, pilotId: null, pilot: null };
-      setCurrentMecha(updatedMechaNoPilot);
-      toast({ title: "Pilot Detached", description: `Pilot has been detached from ${currentMecha.name}.` });
-      onOpenChange(isOpen, updatedMechaNoPilot); // Notify parent of update
+      const updatedMecha = { ...currentMecha, pilotIds: newPilotIds, pilots: newPilots };
+      setCurrentMecha(updatedMecha);
+      onUpdate(updatedMecha);
+      toast({ title: "Pilot Detached", description: `${pilotToDetach.name} has been detached from ${currentMecha.name}.` });
     } catch (error) {
       console.error("Error detaching pilot:", error);
       toast({ variant: "destructive", title: "Detach Failed", description: "Could not detach pilot." });
@@ -261,13 +258,8 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
 
     try {
       const result = await updateMechaVisibility(currentMecha.id, user.uid, isPublic);
-      if (!result.success) {
-        throw new Error(result.error || 'Failed to update visibility');
-      }
-      toast({
-        title: 'Visibility Updated',
-        description: `${currentMecha.name} is now ${isPublic ? 'Public' : 'Private'}.`,
-      });
+      if (!result.success) throw new Error(result.error || 'Failed to update visibility');
+      toast({ title: 'Visibility Updated', description: `${currentMecha.name} is now ${isPublic ? 'Public' : 'Private'}.` });
       onOpenChange(isOpen, { ...currentMecha, isPublic });
     } catch (error) {
       // Revert UI on error
@@ -293,10 +285,9 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
   const sortedBattleHistory = currentMecha.battleHistory?.sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime());
 
   const shouldUsePlaceholderImage = !currentMecha.imageUrl || currentMecha.imageUrl.includes('placehold.co');
-  const pilotShouldUsePlaceholder = !currentMecha.pilot?.avatarUrl || currentMecha.pilot.avatarUrl.includes('placehold.co');
-
-  const effectiveStats = calculateBoostedStats(currentMecha.stats, currentMecha.pilot);
-  const hasBoost = currentMecha.pilot && currentMecha.pilot.boostType !== 'None' && (currentMecha.pilot.boostAmount || 0) > 0;
+  
+  const effectiveStats = calculateBoostedStats(currentMecha.stats, currentMecha.pilots);
+  const hasBoost = currentMecha.pilots.some(p => p.boostType !== 'None' && (p.boostAmount || 0) > 0);
   
   const isOwner = user && user.uid === currentMecha.userId;
 
@@ -383,39 +374,34 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
             </Accordion>
 
             <Separator />
+            
              <div>
                 <h4 className="font-semibold text-lg mb-3 text-foreground flex items-center gap-2">
-                    <UserCircle size={20} className="text-accent" /> Pilot Assignment
+                    <UserCircle size={20} className="text-accent" /> Pilot Roster ({currentMecha.pilots.length} / {(currentMecha.forgeMethod === 'custom' ? 3 : 2)})
                 </h4>
-                {currentMecha.pilot ? (
-                    <div className="p-3 rounded-md bg-muted/50 border border-border space-y-3">
-                        <div className="flex items-start gap-3">
-                            <div className="relative w-16 h-20 rounded-md border overflow-hidden flex-shrink-0">
-                                {pilotShouldUsePlaceholder || !currentMecha.pilot.avatarUrl ? (
-                                    <ImagePlaceholder iconType="pilot" dataAiHint={`${currentMecha.pilot.species.toLowerCase().split(' ')[0]} pilot`} className="w-full h-full" aspectRatio="aspect-[4/5]" />
-                                ) : (
-                                    <Image src={currentMecha.pilot.avatarUrl} alt={currentMecha.pilot.name} fill style={{objectFit:"cover"}} sizes="64px" data-ai-hint={`${currentMecha.pilot.species.toLowerCase().split(' ')[0]} pilot`} />
+                {currentMecha.pilots.length > 0 ? (
+                    <div className="space-y-3">
+                        {currentMecha.pilots.map(pilot => (
+                             <div key={pilot.id} className="p-2 rounded-md bg-muted/50 border flex items-start gap-3">
+                                <div className="relative w-12 h-16 rounded-md border overflow-hidden flex-shrink-0">
+                                    {pilot.avatarUrl ? <Image src={pilot.avatarUrl} alt={pilot.name} fill style={{objectFit:"cover"}} sizes="48px"/> : <ImagePlaceholder iconType="pilot" className="w-full h-full" aspectRatio="aspect-[3/4]" />}
+                                </div>
+                                <div className="text-sm flex-grow">
+                                    <p className="font-semibold text-foreground">{pilot.name}</p>
+                                    <p className="text-xs text-muted-foreground">{pilot.species} - {pilot.pilotTrait}</p>
+                                    <p className="text-xs text-accent">{getStatBoostText(pilot)}</p>
+                                </div>
+                                {isOwner && (
+                                    <Button onClick={() => handleDetachPilot(pilot)} variant="ghost" size="icon" className="h-7 w-7 text-destructive/70 hover:text-destructive flex-shrink-0"><Unlink size={14}/></Button>
                                 )}
                             </div>
-                            <div className="text-sm">
-                                <p className="font-semibold text-foreground">{currentMecha.pilot.name}</p>
-                                <p className="text-xs text-muted-foreground">{currentMecha.pilot.species} - {currentMecha.pilot.pilotTrait}</p>
-                                <p className="text-xs text-accent">{getStatBoostText(currentMecha.pilot)}</p>
-                            </div>
-                        </div>
-                        {isOwner && (
-                            <Button onClick={handleDetachPilot} variant="outline" size="sm" className="w-full text-destructive border-destructive/50 hover:bg-destructive/10 hover:text-destructive-foreground">
-                                <Unlink className="mr-2 h-4 w-4" /> Detach Pilot
-                            </Button>
-                        )}
+                        ))}
                     </div>
-                ) : (
-                    <p className="text-sm text-muted-foreground mb-2">No pilot assigned to this Mecha.</p>
-                )}
-                {isOwner && (
+                ) : <p className="text-sm text-muted-foreground mb-2">No pilots assigned to this Mecha.</p>}
+                
+                {isOwner && currentMecha.pilots.length < (currentMecha.forgeMethod === 'custom' ? 3 : 2) && (
                     <Button onClick={() => setIsPilotModalOpen(true)} variant="default" size="sm" className="w-full mt-2 bg-primary hover:bg-primary/90">
-                       {currentMecha.pilot ? <UserCheck className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
-                       {currentMecha.pilot ? 'Change Pilot' : 'Assign Pilot'}
+                       <UserPlus className="mr-2 h-4 w-4" /> Assign Pilot
                     </Button>
                 )}
             </div>
@@ -426,13 +412,14 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                 <Separator />
                 <div>
                   <h4 className="font-semibold text-lg mb-3 text-foreground">
-                    {hasBoost ? "Effective Stats (with Pilot Boost)" : "Base Stats"}
+                    {hasBoost ? "Effective Stats (with Pilot Boosts)" : "Base Stats"}
                   </h4>
                   <div className="grid grid-cols-2 gap-x-4 gap-y-3">
                     {(['Power', 'Armor', 'Speed', 'SyncRate', 'Luck'] as const).map(statKey => {
                       const baseValue = currentMecha.stats[statKey.toLowerCase() as keyof Mecha['stats']];
                       const boostedValue = effectiveStats[statKey.toLowerCase() as keyof Mecha['stats']];
-                      const isBoosted = hasBoost && baseValue !== boostedValue;
+                      const boostAmount = boostedValue - baseValue;
+                      const isBoosted = hasBoost && boostAmount > 0;
                       return (
                          <Tooltip key={statKey}>
                           <TooltipTrigger asChild><div className="flex justify-between items-center text-sm cursor-help">
@@ -446,7 +433,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                               </span>
                               <span className="font-medium text-foreground">
                                 {boostedValue}
-                                {isBoosted && <span className="text-xs text-green-400 ml-1">(+{boostedValue - baseValue})</span>}
+                                {isBoosted && <span className="text-xs text-green-400 ml-1">(+{boostAmount})</span>}
                               </span>
                             </div></TooltipTrigger>
                           <TooltipContent><p>{statKey === 'SyncRate' ? 'Synchronization Rate with Pilot' : `Base ${statKey} Stat`}</p></TooltipContent>
@@ -468,7 +455,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                             <Label htmlFor="visibility-switch" className="flex flex-col space-y-1">
                                 <span className="font-medium text-foreground">Public Visibility</span>
                                 <span className="text-xs font-normal text-muted-foreground">
-                                    Allow this Mecha to be shown on your public profile.
+                                    Show this Mecha on your public profile.
                                 </span>
                             </Label>
                             <Switch
@@ -503,7 +490,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                                         <AlertDialogHeader>
                                             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                                             <AlertDialogDescription>
-                                            This action cannot be undone. This will permanently delete your Mecha. You will receive 30% of its market value ({Math.floor(currentMecha.marketValue * 0.3)} VSD Lite) in return.
+                                            This will permanently delete your Mecha. You will receive 30% of its market value ({Math.floor(currentMecha.marketValue * 0.3)} VSD Lite) in return.
                                             </AlertDialogDescription>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
@@ -624,7 +611,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
       </SheetContent>
     </Sheet>
     
-    {currentMecha && (
+    {currentMecha && isOwner && (
         <PilotAssignmentModal
             isOpen={isPilotModalOpen}
             onOpenChange={setIsPilotModalOpen}
