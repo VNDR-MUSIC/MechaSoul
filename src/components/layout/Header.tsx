@@ -133,17 +133,16 @@ export default function Header() {
                   <span className="sr-only">Toggle Menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent border-l border-border/50">
-                <div className="absolute inset-0 -z-10 bg-gradient-to-br from-primary/30 to-accent/30 backdrop-blur-xl" />
+              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-menu-gradient animate-menu-gradient border-l border-border/50">
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
                    <SheetClose asChild>
                     <Link href="/" className="flex items-center space-x-2">
-                        <MechaSoulLogo className="h-8 w-auto text-primary" />
-                        <span className="font-headline text-2xl font-bold text-glow-white-extreme">MechaSoul Forge</span>
+                        <MechaSoulLogo className="h-8 w-auto text-primary-foreground" />
+                        <span className="font-headline text-2xl font-bold text-white">MechaSoul Forge</span>
                     </Link>
                   </SheetClose>
                    <SheetClose asChild>
-                      <Button variant="ghost" size="icon"><X className="h-6 w-6" /></Button>
+                      <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 hover:text-white"><X className="h-6 w-6" /></Button>
                    </SheetClose>
                   <SheetTitle className="sr-only">Main Menu</SheetTitle>
                 </SheetHeader>
