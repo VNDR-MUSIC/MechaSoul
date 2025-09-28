@@ -77,10 +77,17 @@ export function NotificationBell() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative text-foreground hover:bg-primary/10 w-16 h-16">
+        <Button 
+            variant="ghost" 
+            size="icon" 
+            className={cn(
+                "relative text-foreground hover:bg-primary/10 transition-all duration-300 ease-in-out",
+                unreadCount > 0 ? "w-16 h-16" : "w-10 h-10"
+            )}
+        >
           <Swords className={cn(
-              "h-12 w-12 transition-all",
-              unreadCount > 0 && "text-primary animate-text-glow"
+              "transition-all duration-300",
+              unreadCount > 0 ? "h-12 w-12 text-primary animate-text-glow" : "h-6 w-6"
           )} />
           {unreadCount > 0 && (
             <span className="absolute top-1 right-1 flex h-4 w-4">
