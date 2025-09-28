@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import type { Mecha, BattleRecord, Pilot, P2PTrade } from '@/lib/types';
@@ -27,7 +26,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { SellMechaModal } from './SellMechaModal';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { scrapMecha } from '@/lib/marketplace-actions';
-import { updateMechaVisibility } from '@/app/profile/[userId]/actions';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -101,7 +99,7 @@ const ensureMechaDataIntegrityLocal = (mecha: Mecha): Mecha => {
     contractAddress: mecha.contractAddress || null,
     transactionHash: mecha.transactionHash || null,
     isListed: mecha.isListed || false,
-    isPublic: mecha.isPublic === undefined ? true : mecha.isPublic, // Default to public
+    isPublic: true, 
     actionVideoUrl: mecha.actionVideoUrl || null,
   };
 };
@@ -189,7 +187,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
       await batch.commit();
       const updatedMecha = { ...currentMecha, pilotIds: newPilotIds, pilots: newPilots };
       setCurrentMecha(updatedMecha);
-      onUpdate(updatedMecha);
+      onOpenChange(isOpen, updatedMecha);
       toast({ title: "Pilot Assigned", description: `${pilotToAssign.name} is now co-piloting ${currentMecha.name}.` });
     } catch (error) {
       toast({ variant: "destructive", title: "Assignment Failed", description: "Could not assign pilot." });
@@ -224,7 +222,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
       await batch.commit();
       const updatedMecha = { ...currentMecha, pilotIds: newPilotIds, pilots: newPilots };
       setCurrentMecha(updatedMecha);
-      onUpdate(updatedMecha);
+      onOpenChange(isOpen, updatedMecha);
       toast({ title: "Pilot Detached", description: `${pilotToDetach.name} has been detached from ${currentMecha.name}.` });
     } catch (error) {
       console.error("Error detaching pilot:", error);
@@ -240,6 +238,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
       if (result.success) {
         toast({ title: "Mecha Scrapped!", description: `You received ${result.vsdGained} VSD Lite.` });
         onOpenChange(false);
+        router.push('/my-mechas');
       } else {
         throw new Error(result.error || "An unknown error occurred.");
       }
@@ -250,34 +249,16 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     }
   };
 
-  const handleVisibilityChange = async (isPublic: boolean) => {
-    if (!currentMecha || !user || currentMecha.userId !== user.uid) return;
-
-    const originalVisibility = currentMecha.isPublic;
-    // Optimistically update UI
-    setCurrentMecha(prev => prev ? { ...prev, isPublic } : null);
-
-    try {
-      const result = await updateMechaVisibility(currentMecha.id, user.uid, isPublic);
-      if (!result.success) throw new Error(result.error || 'Failed to update visibility');
-      toast({ title: 'Visibility Updated', description: `${currentMecha.name} is now ${isPublic ? 'Public' : 'Private'}.` });
-      onOpenChange(isOpen, { ...currentMecha, isPublic });
-    } catch (error) {
-      // Revert UI on error
-      setCurrentMecha(prev => prev ? { ...prev, isPublic: originalVisibility } : null);
-      toast({ variant: 'destructive', title: 'Update Failed', description: (error as Error).message });
-    }
-  };
-
-
   const handleNftMinted = (mintedMecha: Mecha) => {
-    setCurrentMecha(ensureMechaDataIntegrityLocal(mintedMecha));
-    onOpenChange(isOpen, ensureMechaDataIntegrityLocal(mintedMecha)); // Pass updated mecha to parent
+    const updatedMecha = ensureMechaDataIntegrityLocal(mintedMecha);
+    setCurrentMecha(updatedMecha);
+    onOpenChange(isOpen, updatedMecha); // Pass updated mecha to parent
   };
   
   const onListingUpdate = (isListed: boolean) => {
-    setCurrentMecha(prev => prev ? {...prev, isListed} : null);
-    onOpenChange(isOpen, currentMecha ? {...currentMecha, isListed} : undefined);
+    const updatedMecha = { ...currentMecha, isListed };
+    setCurrentMecha(updatedMecha as Mecha);
+    onOpenChange(isOpen, updatedMecha as Mecha);
   }
 
 
@@ -452,53 +433,13 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                  <div>
                     <h4 className="font-semibold text-lg mb-3 text-foreground">Hangar Actions</h4>
                     <div className="p-4 rounded-lg bg-muted/30 border border-border/50 space-y-4">
-                        <div className="flex items-center justify-between">
-                            <Label htmlFor="visibility-switch" className="flex flex-col space-y-1">
-                                <span className="font-medium text-foreground">Public Visibility</span>
-                                <span className="text-xs font-normal text-muted-foreground">
-                                    Show this Mecha on your public profile.
-                                </span>
-                            </Label>
-                            <Switch
-                                id="visibility-switch"
-                                checked={currentMecha.isPublic}
-                                onCheckedChange={handleVisibilityChange}
-                                aria-readonly
-                            />
-                        </div>
-                        <Separator />
                         {currentMecha.isListed ? (
-                            <Alert variant="default" className="border-yellow-500/30 bg-yellow-500/10 text-yellow-300">
-                                <AlertTriangle className="h-5 w-5 text-yellow-400" />
-                                <AlertTitle>Mecha is Listed for Sale</AlertTitle>
-                                <AlertDescription>
-                                    To modify it, you must first delist it (feature coming soon).
-                                </AlertDescription>
-                            </Alert>
+                            <Alert variant="default" className="border-yellow-500/30 bg-yellow-500/10 text-yellow-300"><AlertTriangle className="h-5 w-5 text-yellow-400" /><AlertTitle>Mecha is Listed for Sale</AlertTitle><AlertDescription>To modify it, you must first delist it (feature coming soon).</AlertDescription></Alert>
                         ) : (
                             <div className="space-y-2">
                                 <Button onClick={() => setIsSellModalOpen(true)} className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:opacity-90 shadow-lg"><DollarSign className="mr-2 h-4 w-4" /> Sell on Marketplace</Button>
-                                <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                    <Button variant="destructive" className="w-full" disabled={isScrapping}>
-                                        {isScrapping ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
-                                        Scrap Mecha
-                                    </Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                                            <AlertDialogDescription>
-                                            This will permanently delete your Mecha. You will receive 30% of its market value ({Math.floor(currentMecha.marketValue * 0.3)} VSD Lite) in return.
-                                            </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                            <AlertDialogAction onClick={handleScrapMecha} className="bg-destructive hover:bg-destructive/90">
-                                                Confirm Scrap
-                                            </AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
+                                <AlertDialog><AlertDialogTrigger asChild><Button variant="destructive" className="w-full" disabled={isScrapping}>{isScrapping ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}Scrap Mecha</Button></AlertDialogTrigger>
+                                    <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Are you sure?</AlertDialogTitle><AlertDialogDescription>This will permanently delete your Mecha. You will receive 30% of its market value ({Math.floor(currentMecha.marketValue * 0.3)} VSD Lite).</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleScrapMecha} className="bg-destructive hover:bg-destructive/90">Confirm Scrap</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
                                 </AlertDialog>
                             </div>
                         )}

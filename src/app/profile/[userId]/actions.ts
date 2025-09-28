@@ -23,7 +23,7 @@ export async function getUserPublicProfile(userId: string): Promise<{ profileDat
         // Fetch all data in parallel
         const [profileDoc, mechasSnapshot, pilotsSnapshot] = await Promise.all([
             profileDocRef.get(),
-            adminDb.collection(MECHA_COLLECTION_NAME).where('userId', '==', userId).where('isPublic', '==', true).get(),
+            adminDb.collection(MECHA_COLLECTION_NAME).where('userId', '==', userId).get(),
             adminDb.collection(PILOT_COLLECTION_NAME).where('userId', '==', userId).get()
         ]);
 
@@ -65,34 +65,4 @@ export async function getUserPublicProfile(userId: string): Promise<{ profileDat
         console.error("Error fetching user public profile:", error);
         throw new Error("Could not retrieve user profile data.");
     }
-}
-
-
-export async function updateMechaVisibility(
-  mechaId: string, 
-  userId: string, 
-  isPublic: boolean
-): Promise<{ success: boolean; error?: string }> {
-  if (!adminDb) throw new Error('Firestore admin is not initialized.');
-  if (!mechaId || !userId) return { success: false, error: 'Invalid input.' };
-
-  const mechaRef = adminDb.collection(MECHA_COLLECTION_NAME).doc(mechaId);
-
-  try {
-    const mechaDoc = await mechaRef.get();
-    if (!mechaDoc.exists || mechaDoc.data()?.userId !== userId) {
-      return { success: false, error: 'Authorization failed. You do not own this Mecha.' };
-    }
-
-    await mechaRef.update({
-      isPublic: isPublic,
-      updatedAt: adminDb.FieldValue.serverTimestamp(),
-    });
-
-    return { success: true };
-
-  } catch (error) {
-    console.error("Error updating Mecha visibility:", error);
-    return { success: false, error: (error as Error).message };
-  }
 }

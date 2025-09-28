@@ -27,7 +27,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { SellMechaModal } from './SellMechaModal';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { scrapMecha } from '@/lib/marketplace-actions';
-import { updateMechaVisibility } from '@/app/profile/[userId]/actions';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import {
@@ -123,7 +122,7 @@ const ensureMechaDataIntegrityLocal = (mecha: Mecha): Mecha => {
     contractAddress: mecha.contractAddress || null,
     transactionHash: mecha.transactionHash || null,
     isListed: mecha.isListed || false,
-    isPublic: mecha.isPublic === undefined ? true : mecha.isPublic, // Default to public
+    isPublic: true, // Always public now
     actionVideoUrl: mecha.actionVideoUrl || null,
   };
 };
@@ -203,22 +202,6 @@ export function MechaDetailsPageLayout({ mecha: initialMecha, onUpdate }: MechaD
     }
   };
 
-  const handleVisibilityChange = async (isPublic: boolean) => {
-    if (!user || currentMecha.userId !== user.uid) return;
-    const originalVisibility = currentMecha.isPublic;
-    setCurrentMecha(prev => ({ ...prev, isPublic }));
-    onUpdate({ ...currentMecha, isPublic });
-    try {
-      const result = await updateMechaVisibility(currentMecha.id, user.uid, isPublic);
-      if (!result.success) throw new Error(result.error || 'Failed to update visibility');
-      toast({ title: 'Visibility Updated', description: `${currentMecha.name} is now ${isPublic ? 'Public' : 'Private'}.` });
-    } catch (error) {
-      setCurrentMecha(prev => ({ ...prev, isPublic: originalVisibility }));
-      onUpdate({ ...currentMecha, isPublic: originalVisibility });
-      toast({ variant: 'destructive', title: 'Update Failed', description: (error as Error).message });
-    }
-  };
-
   const handleNftMinted = (mintedMecha: Mecha) => {
     const updatedMecha = ensureMechaDataIntegrityLocal(mintedMecha);
     setCurrentMecha(updatedMecha);
@@ -234,7 +217,7 @@ export function MechaDetailsPageLayout({ mecha: initialMecha, onUpdate }: MechaD
   const sortedBattleHistory = [...(currentMecha.battleHistory || [])].sort((a, b) => parseISO(b.date).getTime() - parseISO(a.date).getTime());
   const shouldUsePlaceholderImage = !currentMecha.imageUrl || currentMecha.imageUrl.includes('placehold.co');
   const pilotShouldUsePlaceholder = !currentMecha.pilot?.avatarUrl || currentMecha.pilot.avatarUrl.includes('placehold.co');
-  const effectiveStats = calculateBoostedStats(currentMecha.stats, currentMecha.pilot);
+  const effectiveStats = calculateBoostedStats(currentMecha.stats, currentMecha.pilots);
   const hasBoost = currentMecha.pilot && currentMecha.pilot.boostType !== 'None' && (currentMecha.pilot.boostAmount || 0) > 0;
   const isOwner = user && user.uid === currentMecha.userId;
 
@@ -318,7 +301,6 @@ export function MechaDetailsPageLayout({ mecha: initialMecha, onUpdate }: MechaD
                 <Card>
                     <CardHeader><CardTitle className="flex items-center gap-2"><Handshake size={18}/> Hangar Actions</CardTitle></CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border"><Label htmlFor="visibility-switch" className="flex flex-col space-y-1"><span className="font-medium">Public Visibility</span><span className="text-xs font-normal text-muted-foreground">Show this Mecha on your public profile.</span></Label><Switch id="visibility-switch" checked={currentMecha.isPublic} onCheckedChange={handleVisibilityChange} /></div>
                         {currentMecha.isListed ? <Alert variant="default" className="border-yellow-500/30 bg-yellow-500/10 text-yellow-300"><AlertTriangle className="h-5 w-5 text-yellow-400" /><AlertTitle>Mecha is Listed for Sale</AlertTitle><AlertDescription>To modify it, you must first delist it.</AlertDescription></Alert> : (
                             <div className="space-y-2 pt-2">
                                 <Button onClick={() => setIsSellModalOpen(true)} className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:opacity-90 shadow-lg"><DollarSign className="mr-2 h-4 w-4" /> Sell on Marketplace</Button>
