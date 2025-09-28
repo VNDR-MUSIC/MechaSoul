@@ -82,7 +82,7 @@ export default function Header() {
         <div className="container flex h-16 max-w-screen-2xl items-center justify-between">
           <Link href="/" className="flex items-center space-x-2">
             <MechaSoulLogo className="h-8 w-auto text-primary" />
-            <span className="font-headline text-xl font-bold text-glow-white-extreme hidden sm:inline-block">MechaSoul Forge</span>
+            <span className="font-headline text-xl font-bold text-glow-white-extreme">MechaSoul Forge</span>
           </Link>
 
           <div className="flex items-center space-x-3">
