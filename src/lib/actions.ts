@@ -33,13 +33,17 @@ import type {
     TextToSpeechOutput,
     AskSymbiInput,
     AskSymbiOutput,
-    DailyBountyResult
+    DailyBountyResult,
+    DownloadAssetInput,
+    DownloadAssetOutput
 } from './types';
 
 import { adminDb } from '@/ai/firebase-admin';
 import type { FieldValue } from 'firebase-admin/firestore';
 import { logRevenueEvent } from './revenue-actions';
 import { v4 as uuidv4 } from 'uuid';
+
+const DOWNLOAD_ASSET_COST = 1; // VSD Lite
 
 // Placeholder for IPFS CID - in a real scenario this would come from an IPFS upload service
 let lastUploadedImageCID: string | null = "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"; // Example IPFS CID
@@ -371,4 +375,40 @@ export async function claimDailyBounty(userId: string, bountyCost: number): Prom
         console.error("Error in claimDailyBounty:", error);
         return { success: false, error: (error as Error).message };
     }
+}
+
+export async function processAssetDownload(input: DownloadAssetInput): Promise<DownloadAssetOutput> {
+  if (!adminDb) {
+    throw new Error('Database not initialized');
+  }
+
+  const userProfileRef = adminDb.collection('mechasoulv1p_db_user_profiles').doc(input.userId);
+
+  try {
+    await adminDb.runTransaction(async (transaction) => {
+      const userDoc = await transaction.get(userProfileRef);
+      if (!userDoc.exists) {
+        throw new Error('User profile not found.');
+      }
+      const userData = userDoc.data()!;
+      if ((userData.vsdLiteBalance || 0) < DOWNLOAD_ASSET_COST) {
+        throw new Error('Insufficient VSD Lite balance for download.');
+      }
+      transaction.update(userProfileRef, {
+        vsdLiteBalance: FieldValue.increment(-DOWNLOAD_ASSET_COST),
+      });
+    });
+
+    await logRevenueEvent({
+      userId: input.userId,
+      eventType: 'vsd_download',
+      amount: DOWNLOAD_ASSET_COST,
+      details: `Downloaded ${input.assetType} ID: ${input.assetId}`,
+    });
+
+    return { success: true };
+  } catch (error) {
+    console.error(`Error processing download for asset ${input.assetId}:`, error);
+    return { success: false, error: (error as Error).message };
+  }
 }

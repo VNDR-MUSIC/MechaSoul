@@ -12,7 +12,7 @@ export const PilotSexEnumSchema = z.enum(['Male', 'Female', 'Non-binary', 'Unspe
 export type StatBoostType = 'Power' | 'Armor' | 'Speed' | 'SyncRate' | 'Luck' | 'None';
 export const StatBoostTypeEnumSchema = z.enum(['Power', 'Armor', 'Speed', 'SyncRate', 'Luck', 'None']);
 
-export type RevenueEventType = 'custom_forge' | 'random_forge' | 'custom_pilot' | 'random_pilot' | 'nft_mint' | 'pick_a_fight' | 'vsd_purchase' | 'scrap_mecha' | 'battle_animation' | 'p2p_trade_purchase' | 'p2p_trade_sale' | 'trade_fee' | 'daily_bounty_won_vsd' | 'daily_bounty_won_mecha' | 'daily_bounty_cost';
+export type RevenueEventType = 'custom_forge' | 'random_forge' | 'custom_pilot' | 'random_pilot' | 'nft_mint' | 'pick_a_fight' | 'vsd_purchase' | 'scrap_mecha' | 'battle_animation' | 'p2p_trade_purchase' | 'p2p_trade_sale' | 'trade_fee' | 'daily_bounty_won_vsd' | 'daily_bounty_won_mecha' | 'daily_bounty_cost' | 'vsd_download';
 
 export type UserAccountStatus = 'active' | 'suspended';
 
@@ -463,3 +463,18 @@ export const ArenaBattleOutputSchema = z.object({
   videoUrl: z.string().url().describe('Public URL of the generated battle animation.'),
 });
 export type ArenaBattleOutput = z.infer<typeof ArenaBattleOutputSchema>;
+
+export type AssetType = 'Mecha' | 'Pilot';
+
+export const DownloadAssetInputSchema = z.object({
+  assetId: z.string(),
+  assetType: z.enum(['Mecha', 'Pilot']),
+  userId: z.string(),
+});
+export type DownloadAssetInput = z.infer<typeof DownloadAssetInputSchema>;
+
+export const DownloadAssetOutputSchema = z.object({
+  success: z.boolean(),
+  error: z.string().optional(),
+});
+export type DownloadAssetOutput = z.infer<typeof DownloadAssetOutputSchema>;
