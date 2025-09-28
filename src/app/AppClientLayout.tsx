@@ -93,14 +93,19 @@ function AppContent({ children }: { children: React.ReactNode }) {
   };
 
   const getEffectiveVideoUrl = () => {
-    // Specifically set the video for the /battle page
+    // Specifically set the video for the /battle page first to ensure it's prioritized.
     if (pathname === '/battle') {
         return "https://adilo.bigcommand.com/43383d9f-5ef1-4671-816a-6f1af666f0a4.m3u8";
     }
+    
     if (!theme) return defaultVideoUrl;
+    
+    // Then, check for any other page-specific overrides from the theme settings.
     if (theme.pageSpecificVideos && theme.pageSpecificVideos[pathname]) {
       return theme.pageSpecificVideos[pathname];
     }
+    
+    // Finally, fall back to the global default background video.
     return theme.backgroundVideoUrl || defaultVideoUrl;
   };
   
