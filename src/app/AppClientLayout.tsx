@@ -93,6 +93,10 @@ function AppContent({ children }: { children: React.ReactNode }) {
   };
 
   const getEffectiveVideoUrl = () => {
+    // Specifically set the video for the /battle page
+    if (pathname === '/battle') {
+        return "https://adilo.bigcommand.com/43383d9f-5ef1-4671-816a-6f1af666f0a4.m3u8";
+    }
     if (!theme) return defaultVideoUrl;
     if (theme.pageSpecificVideos && theme.pageSpecificVideos[pathname]) {
       return theme.pageSpecificVideos[pathname];
