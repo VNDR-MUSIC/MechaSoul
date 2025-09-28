@@ -57,8 +57,9 @@ if (missingConfigKeys.length > 0) {
     db = null;
   }
   
-  // Use a browser-accessible environment variable to connect to emulators
-  if (process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
+  // Robust check for development environment to connect to emulators.
+  // This will be true only when running `npm run dev` and NEXT_PUBLIC_USE_EMULATORS is set.
+  if (process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
     console.log("Development mode: Connecting to Firebase Emulators...");
     try {
         connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
