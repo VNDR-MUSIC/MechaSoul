@@ -2,7 +2,7 @@
 "use client";
 
 import Link from 'next/link';
-import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map, Briefcase, Theater, Lightbulb, FlaskConical, Award, Wand2, Settings, History, Handshake, Gavel, X, BookOpen, Gift } from 'lucide-react';
+import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map, Briefcase, Theater, Lightbulb, FlaskConical, Award, Wand2, Settings, History, Handshake, Gavel, X, BookOpen, Gift, Bug } from 'lucide-react';
 import WalletConnectButton from '@/components/game/WalletConnectButton';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
@@ -18,12 +18,12 @@ import { DailyBountyModal } from '@/components/game/DailyBountyModal';
 
 const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com']; 
 
-const MenuCard = ({ href, title, description, icon, className, bgColor }: { href: string; title: string; description: string; icon: React.ReactNode; className?: string; bgColor?: string; }) => (
+const MenuCard = ({ href, title, description, icon, className, bgColor, isExternal }: { href: string; title: string; description: string; icon: React.ReactNode; className?: string; bgColor?: string; isExternal?: boolean }) => (
     <SheetClose asChild>
         <Link href={href} className={cn(
             "group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-32 md:h-36",
             className
-        )}>
+        )} target={isExternal ? '_blank' : undefined} rel={isExternal ? 'noopener noreferrer' : undefined}>
             <div className={cn("absolute inset-0 transition-colors duration-300", bgColor || 'bg-gradient-to-br from-gray-700 to-gray-900 opacity-80 group-hover:opacity-100')} />
             <div className="absolute inset-0 bg-black/50 z-0"/>
             <div className="relative flex flex-col justify-end h-full p-4 text-white z-10">
@@ -57,7 +57,8 @@ const universeNavItems = [
 const userNavItems = [
   { href: '/profile', title: 'Profile & Data', description: 'Manage your account.', icon: <UserIcon size={24} />, bgColor: 'bg-gradient-to-br from-zinc-500 to-zinc-700' },
   { href: '/faq', title: 'FAQ', description: 'Find answers.', icon: <HelpCircle size={24} />, bgColor: 'bg-gradient-to-br from-slate-500 to-slate-700' },
-  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} />, className: 'col-span-2 md:col-span-3', bgColor: 'bg-gradient-to-br from-gray-500 to-gray-700' },
+  { href: 'mailto:support@mechasoul-forge.com', title: 'Report a Bug', description: 'Help us improve the game.', icon: <Bug size={24} />, bgColor: 'bg-gradient-to-br from-red-800 to-red-900', isExternal: true },
+  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} />, className: 'col-span-2', bgColor: 'bg-gradient-to-br from-gray-500 to-gray-700' },
 ];
 
 const adminNavItems = [

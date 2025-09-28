@@ -61,6 +61,8 @@ if (missingConfigKeys.length > 0) {
   if (process.env.NODE_ENV === 'development') {
     console.log("Development mode: Connecting to Firebase Emulators...");
     try {
+        // Correctly connect auth to the emulator.
+        // The check was inside getAuth() before, but should be a separate call.
         connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
         console.log("Connected to Auth Emulator.");
     } catch(e) { console.error("Auth Emulator connection failed:", e); }
