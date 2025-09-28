@@ -60,20 +60,19 @@ export async function getAdminDashboardData(idToken: string): Promise<{
   // Fetch all users and create a map for easy lookup
   const usersSnapshot = await adminDb.collection(USER_PROFILES_COLLECTION).orderBy('createdAt', 'desc').get();
   const userMap = new Map<string, UserProfileData>();
-  const users = usersSnapshot.docs.map(doc => {
+  
+  usersSnapshot.docs.forEach(doc => {
       const data = doc.data() as UserProfileData;
       const profile = {
           ...data,
           createdAt: toDate(data.createdAt),
           updatedAt: toDate(data.updatedAt),
-          revenueEvents: [] // Initialize empty events array
       } as UserProfileData;
       userMap.set(data.uid, profile);
-      return profile;
   });
 
   // Fetch all revenue events
-  const revenueEventsSnapshot = await adminDb.collection(REVENUE_EVENTS_COLLECTION).orderBy('createdAt', 'desc').get();
+  const revenueEventsSnapshot = await adminDb.collection(REVENUE_EVENTS_COLlection).orderBy('createdAt', 'desc').get();
   const allRevenueEvents = revenueEventsSnapshot.docs.map(doc => {
       const data = doc.data();
       const userProfile = userMap.get(data.userId);
@@ -87,10 +86,10 @@ export async function getAdminDashboardData(idToken: string): Promise<{
   });
 
   // Populate user-specific revenue events
-  allRevenueEvents.forEach(event => {
-      const user = userMap.get(event.userId);
-      if (user && user.revenueEvents) {
-          user.revenueEvents.push(event);
+  const usersWithEvents = Array.from(userMap.values()).map(user => {
+      return {
+          ...user,
+          revenueEvents: allRevenueEvents.filter(event => event.userId === user.uid)
       }
   });
   
@@ -156,7 +155,7 @@ export async function getAdminDashboardData(idToken: string): Promise<{
   }
 
   return {
-    users,
+    users: usersWithEvents,
     allMechas,
     allPilots,
     admins: SUPER_ADMINS,

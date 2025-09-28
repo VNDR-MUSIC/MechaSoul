@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useRef, useEffect, useTransition } from 'react';
+import { useState, useRef, useEffect, useTransition, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -15,6 +15,7 @@ import { collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, limit,
 import Image from 'next/image';
 import { askSymbi } from '@/lib/actions';
 import type { ChatMessage } from '@/lib/types';
+import Link from 'next/link';
 import {
   Tooltip,
   TooltipContent,
@@ -40,6 +41,40 @@ const commonQuestions = [
     "What is NFT Minting?",
     "How do I battle other players?",
 ];
+
+const MessageContent = ({ content }: { content: string }) => {
+  const parts = useMemo(() => {
+    const markdownLinkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
+    const parts = [];
+    let lastIndex = 0;
+    let match;
+
+    while ((match = markdownLinkRegex.exec(content)) !== null) {
+      if (match.index > lastIndex) {
+        parts.push(content.substring(lastIndex, match.index));
+      }
+      parts.push(
+        <Link
+          key={match.index}
+          href={match[2]}
+          className="text-primary underline hover:text-accent font-semibold"
+          target={match[2].startsWith('/') ? '_self' : '_blank'}
+          rel="noopener noreferrer"
+        >
+          {match[1]}
+        </Link>
+      );
+      lastIndex = markdownLinkRegex.lastIndex;
+    }
+
+    if (lastIndex < content.length) {
+      parts.push(content.substring(lastIndex));
+    }
+    return parts;
+  }, [content]);
+
+  return <p className="text-sm whitespace-pre-wrap">{parts.map((part, i) => <React.Fragment key={i}>{part}</React.Fragment>)}</p>;
+};
 
 
 export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
@@ -297,7 +332,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
                             "p-3 rounded-lg max-w-[250px] w-fit",
                             isCurrentUser ? 'bg-primary text-primary-foreground rounded-br-none' : 'bg-muted/80 rounded-tl-none'
                           )}>
-                          <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                          <MessageContent content={message.content} />
                         </div>
                       </div>
                       

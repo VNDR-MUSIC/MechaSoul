@@ -1,5 +1,5 @@
 
-'use client';
+'use server';
 
 import { adminDb } from '@/ai/firebase-admin';
 import type { P2PTrade, Mecha, Pilot, UserProfileData } from './types';

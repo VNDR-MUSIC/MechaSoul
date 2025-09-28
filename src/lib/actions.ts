@@ -8,7 +8,7 @@ import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-
 import { generateThemeVideo as generateVideoFlow, generateThemeImage as generateImageFlow } from '@/ai/flows/theme-generation-flow';
 import { generateCustomVoiceLines } from '@/ai/flows/custom-voice-lines';
 import { askSymbiFlow } from '@/ai/flows/mecha-soul-chat-flow';
-import { generateBattleAnimation } from '@/ai/flows/battle-animation-flow';
+import { generateBattleAnimation as generateBattleAnimationFlow } from '@/ai/flows/battle-animation-flow';
 
 
 import type {
@@ -90,7 +90,11 @@ export async function generatePilotVoiceLines(input: PilotVoiceLinesInput): Prom
   try {
     const result = await generatePilotAudio(input);
     console.log('[ACTION] generatePilotVoiceLines result obtained.');
-    return result;
+    // Return only the properties defined in PilotVoiceLinesOutput
+    return {
+        pilotNarrativeAudioUrl: result.pilotNarrativeAudioUrl,
+        commsEffectDescription: result.commsEffectDescription,
+    };
   } catch (error) {
     console.error("Error in generatePilotVoiceLines action:", error);
     if (error instanceof Error && error.message) {
@@ -132,7 +136,7 @@ export async function askSymbi(input: AskSymbiInput): Promise<AskSymbiOutput> {
 
 export async function createBattleAnimation(input: BattleAnimationInput): Promise<BattleAnimationOutput> {
     console.log('[ACTION] createBattleAnimation called with:', input);
-    return generateBattleAnimation(input);
+    return generateBattleAnimationFlow(input);
 }
 
 
