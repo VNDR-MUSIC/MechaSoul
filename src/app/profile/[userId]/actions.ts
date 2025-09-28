@@ -32,7 +32,7 @@ export async function getUserPublicProfile(userId: string): Promise<{ profileDat
         
         const mechasQuery = adminDb.collection(MECHA_COLLECTION_NAME)
             .where('userId', '==', userId)
-            .where('isPublic', '==', true);
+            .where('isPublic', '==', true); // Only fetch mechas marked as public
             
         const mechasSnapshot = await mechasQuery.get();
         const mechasData = mechasSnapshot.docs.map(doc => {
