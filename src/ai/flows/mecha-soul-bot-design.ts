@@ -104,7 +104,7 @@ const mechaBotDesignFlow = ai.defineFlow(
     let actionVideoUrl: string | null = null; 
     
     // Generate a static image for all Mechas
-    const imagePromptText = `An ultra-detailed, photorealistic, 8K resolution digital illustration of a Mecha named '${actualBotName}'. Key characteristics: "${textOutput.description}". Emphasize realistic metallic sheen, intricate mechanical details, and cinematic lighting. Style: Ghost in the Shell (GITS) Japanese animation aesthetic, cyberpunk, visually striking. Vertical portrait.`;
+    const imagePromptText = `A masterpiece, award-winning, ultra-detailed, 8K resolution, insanely detailed digital illustration of a Mecha named '${actualBotName}'. Key characteristics: "${textOutput.description}". Emphasize hyper-realistic metallic sheen, intricate mechanical details, and cinematic lighting. Style: Ghost in the Shell (GITS) Japanese animation aesthetic, cyberpunk, visually striking. Vertical portrait.`;
 
     try {
         console.log(`[MECHA IMAGE GEN - AI FLOW] Calling image generation model...`);

@@ -19,7 +19,14 @@ export async function getUserPublicProfile(userId: string): Promise<{ profileDat
 
     try {
         const profileDocRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(userId);
-        const profileDoc = await profileDocRef.get();
+        
+        // Fetch all data in parallel
+        const [profileDoc, mechasSnapshot, pilotsSnapshot] = await Promise.all([
+            profileDocRef.get(),
+            adminDb.collection(MECHA_COLLECTION_NAME).where('userId', '==', userId).where('isPublic', '==', true).get(),
+            adminDb.collection(PILOT_COLLECTION_NAME).where('userId', '==', userId).get()
+        ]);
+
 
         if (!profileDoc.exists) {
             return { profileData: null, mechasData: [], pilotsData: [] };
@@ -31,12 +38,6 @@ export async function getUserPublicProfile(userId: string): Promise<{ profileDat
             updatedAt: toDate(profileDoc.data()?.updatedAt),
         } as UserProfileData;
         
-        // Fetch public Mechas
-        const mechasQuery = adminDb.collection(MECHA_COLLECTION_NAME)
-            .where('userId', '==', userId)
-            .where('isPublic', '==', true); 
-            
-        const mechasSnapshot = await mechasQuery.get();
         const mechasData = mechasSnapshot.docs.map(doc => {
              const data = doc.data();
              return { 
@@ -47,9 +48,6 @@ export async function getUserPublicProfile(userId: string): Promise<{ profileDat
             } as Mecha;
         });
         
-        // Fetch Pilots
-        const pilotsQuery = adminDb.collection(PILOT_COLLECTION_NAME).where('userId', '==', userId);
-        const pilotsSnapshot = await pilotsQuery.get();
         const pilotsData = pilotsSnapshot.docs.map(doc => {
             const data = doc.data();
             return {
