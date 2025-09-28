@@ -1,9 +1,8 @@
 
-
 'use server';
 
 import { adminDb, admin } from '@/ai/firebase-admin';
-import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus } from '@/lib/types';
+import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus, EconomyStats } from '@/lib/types';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { Timestamp } from 'firebase-admin/firestore';
 import { toDate } from '@/lib/utils';
@@ -15,6 +14,7 @@ const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
 const REVENUE_EVENTS_COLLECTION = 'mechasoulv1p_db_revenue_events';
 const MARKETPLACE_COLLECTION = 'mechasoulv1p_db_marketplace_listings';
+const ECONOMY_STATS_COLLECTION = 'mechasoulv1p_db_economy_stats';
 
 
 // Helper to verify if the caller is a Super Admin
@@ -51,6 +51,7 @@ export async function getAdminDashboardData(idToken: string): Promise<{
   revenueStats: RevenueStats;
   allRevenueEvents: RevenueEvent[];
   marketplaceListings: MarketplaceListing[];
+  economyStats: EconomyStats | null;
 }> {
   await verifySuperAdmin(idToken);
   if (!adminDb) {
@@ -127,6 +128,10 @@ export async function getAdminDashboardData(idToken: string): Promise<{
         listedAt: toDate(data.listedAt),
     } as MarketplaceListing;
   });
+  
+  // Fetch Economy Stats
+  const economyStatsDoc = await adminDb.collection(ECONOMY_STATS_COLLECTION).doc('main').get();
+  const economyStats = economyStatsDoc.exists ? economyStatsDoc.data() as EconomyStats : null;
 
 
   const now = new Date();
@@ -141,14 +146,16 @@ export async function getAdminDashboardData(idToken: string): Promise<{
   };
 
   for (const event of allRevenueEvents) {
-    revenueStats.totalRevenue += event.amount;
-    if (event.createdAt) {
-        const eventDate = new Date(event.createdAt as string);
-        if (eventDate > twentyFourHoursAgo) {
-            revenueStats.revenueLast24h += event.amount;
-        }
-        if (eventDate > sevenDaysAgo) {
-            revenueStats.revenueLast7d += event.amount;
+    if (event.eventType !== 'scrap_mecha' && event.eventType !== 'p2p_trade_sale') { // Exclude transfers/refunds
+        revenueStats.totalRevenue += event.amount;
+        if (event.createdAt) {
+            const eventDate = new Date(event.createdAt as string);
+            if (eventDate > twentyFourHoursAgo) {
+                revenueStats.revenueLast24h += event.amount;
+            }
+            if (eventDate > sevenDaysAgo) {
+                revenueStats.revenueLast7d += event.amount;
+            }
         }
     }
     revenueStats.revenueByType[event.eventType] = (revenueStats.revenueByType[event.eventType] || 0) + event.amount;
@@ -162,6 +169,7 @@ export async function getAdminDashboardData(idToken: string): Promise<{
     revenueStats,
     allRevenueEvents,
     marketplaceListings,
+    economyStats,
   };
 }
 
@@ -185,6 +193,14 @@ export async function addVsdLiteToUser(idToken: string, userId: string, amount: 
 
     await userProfileRef.update({
       vsdLiteBalance: adminDb.FieldValue.increment(amount)
+    });
+
+    // Log this as a revenue event
+    await logRevenueEvent({
+        userId: userId,
+        eventType: 'vsd_purchase', // We can categorize admin grants as a type of "purchase" for economic tracking
+        amount: amount,
+        details: `Admin Grant by ${SUPER_ADMINS[0]}.`,
     });
     
     // Fetch the document again to get the new balance

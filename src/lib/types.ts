@@ -292,6 +292,12 @@ export interface GameConfig {
   lastBountyClaim?: string;
 }
 
+export interface EconomyStats {
+    totalVsdInCirculation: number;
+    totalVsdCreated: number;
+    totalVsdBurned: number;
+}
+
 // AI Flow Schemas and Types
 
 export const GenerateMechaBotInputSchema = z.object({

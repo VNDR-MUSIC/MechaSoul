@@ -4,7 +4,7 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
-import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart, BadgePercent, Ban, CheckCircle, Trash, Play, Pause, ShoppingCart, Search, Mail, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart, BadgePercent, Ban, CheckCircle, Trash, Play, Pause, ShoppingCart, Search, Mail, ChevronLeft, ChevronRight, BarChart, Package, PiggyBank } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { getAdminDashboardData, addVsdLiteToUser, toggleUserAccountStatus, type RevenueStats, toggleMarketplaceListingStatus, deleteMarketplaceListing, toggleMechaStatus, deleteMecha } from './actions';
-import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus, Species, PilotSex } from '@/lib/types';
+import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus, Species, PilotSex, EconomyStats } from '@/lib/types';
 import Image from 'next/image';
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotCard } from '@/components/game/PilotCard';
@@ -59,6 +59,7 @@ export default function SuperAdminPage() {
     revenueStats: RevenueStats;
     allRevenueEvents: RevenueEvent[];
     marketplaceListings: MarketplaceListing[];
+    economyStats: EconomyStats | null;
   } | null>(null);
 
   const [vsdAmount, setVsdAmount] = useState<number>(100);
@@ -152,14 +153,11 @@ export default function SuperAdminPage() {
   }, []);
 
   useEffect(() => {
-    // This effect runs whenever the authentication state changes.
-    // It waits until the auth loading is complete before making any decisions.
     if (authLoading) {
-      return; // Do nothing while auth is still loading
+      return;
     }
     
     if (user) {
-      // User is logged in, check if they are an admin.
       if (user.email && SUPER_ADMINS.includes(user.email)) {
         user.getIdToken(true).then(token => {
           fetchDashboardData(token);
@@ -168,12 +166,10 @@ export default function SuperAdminPage() {
           setIsLoading(false);
         });
       } else {
-        // User is logged in but not an admin.
         setError('You do not have permission to view this page.');
         setIsLoading(false);
       }
     } else {
-      // No user is logged in.
       setError('Please sign in to access the admin dashboard.');
       setIsLoading(false);
     }
@@ -364,15 +360,56 @@ export default function SuperAdminPage() {
         icon={<ShieldCheck size={36} />}
         actions={<Button onClick={async () => { if(user) fetchDashboardData(await user.getIdToken(true)) }} variant="outline" disabled={isLoading}><RefreshCw className="mr-2 h-4 w-4"/> Refresh Data</Button>}
       />
+      
+       <Accordion type="single" collapsible className="w-full" defaultValue="economy">
+        <AccordionItem value="economy">
+            <AccordionTrigger className="text-xl font-headline text-primary hover:no-underline"><div className="flex items-center gap-2"><PiggyBank />VSD Lite Economic Dashboard</div></AccordionTrigger>
+            <AccordionContent>
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 pt-2">
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">VSD in Circulation</CardTitle>
+                        <DollarSign className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                        <div className="text-2xl font-bold">{(dashboardData?.economyStats?.totalVsdInCirculation || 0).toLocaleString()}</div>
+                        <p className="text-xs text-muted-foreground">Total liquid VSD held by all players.</p>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Total VSD Created</CardTitle>
+                        <PlusCircle className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                        <div className="text-2xl font-bold">{(dashboardData?.economyStats?.totalVsdCreated || 0).toLocaleString()}</div>
+                        <p className="text-xs text-muted-foreground">All-time VSD from purchases and grants.</p>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Total VSD Burned</CardTitle>
+                        <Trash className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                        <div className="text-2xl font-bold">{(dashboardData?.economyStats?.totalVsdBurned || 0).toLocaleString()}</div>
+                        <p className="text-xs text-muted-foreground">All-time VSD spent on platform fees.</p>
+                        </CardContent>
+                    </Card>
+                </div>
+            </AccordionContent>
+        </AccordionItem>
+       </Accordion>
+
 
        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+              <CardTitle className="text-sm font-medium">Gross Revenue (VSD)</CardTitle>
               <DollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{dashboardData?.revenueStats.totalRevenue.toLocaleString()} VSD</div>
+              <div className="text-2xl font-bold">{dashboardData?.revenueStats.totalRevenue.toLocaleString()}</div>
               <p className="text-xs text-muted-foreground">All-time VSD spent by players.</p>
             </CardContent>
           </Card>
@@ -388,22 +425,22 @@ export default function SuperAdminPage() {
           </Card>
            <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Revenue (24h)</CardTitle>
-              <LineChart className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-medium">Total Mechas</CardTitle>
+              <Bot className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{dashboardData?.revenueStats.revenueLast24h.toLocaleString()} VSD</div>
-               <p className="text-xs text-muted-foreground">VSD spent in the last 24 hours.</p>
+              <div className="text-2xl font-bold">{dashboardData?.allMechas.length}</div>
+               <p className="text-xs text-muted-foreground">Total mechas forged in the game.</p>
             </CardContent>
           </Card>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Revenue (7d)</CardTitle>
-              <LineChart className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-medium">Total Pilots</CardTitle>
+              <UserCircle className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{dashboardData?.revenueStats.revenueLast7d.toLocaleString()} VSD</div>
-              <p className="text-xs text-muted-foreground">VSD spent in the last 7 days.</p>
+              <div className="text-2xl font-bold">{dashboardData?.allPilots.length}</div>
+              <p className="text-xs text-muted-foreground">Total pilots recruited in the game.</p>
             </CardContent>
           </Card>
         </div>
