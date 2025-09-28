@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useTransition } from 'react';
@@ -28,7 +27,22 @@ const randomPromptThemes = [
   "A heavily armored siege Mecha, designed to break enemy lines, GITS anime style.",
   "An elegant sniper Mecha, with advanced optics and energy camouflage, GITS anime style.",
   "A versatile all-rounder Mecha, balanced for various combat scenarios, GITS anime style.",
-  "A mysterious, alien-tech inspired Mecha with bio-luminescent parts, GITS anime style."
+  "A mysterious, alien-tech inspired Mecha with bio-luminescent parts, GITS anime style.",
+  "A bulky, industrial Mecha repurposed for combat, with exposed wiring and hydraulic parts.",
+  "A quadrupedal, wolf-like Mecha designed for pack hunting and rapid assaults.",
+  "An insectoid Mecha with multiple limbs and a chitinous exoskeleton, specializing in ambush tactics.",
+  "A vehicular Mecha with tank treads for all-terrain dominance and a powerful main cannon.",
+  "An avian Mecha with sleek wings and energy talons, excelling in aerial dogfights.",
+  "A serpentine Mecha that moves with unnerving grace, armed with a paralytic energy whip.",
+  "A floating Mecha composed of crystalline structures held together by an energy field, firing focused light beams.",
+  "A heavily battle-worn veteran Mecha, covered in dents and scorch marks, with mismatched replacement parts.",
+  "A Mecha with a polished chrome finish and 'Trident Corp' sponsor decals, looking like a showroom model.",
+  "A stealth-focused Mecha with a matte black carbon fiber finish and active camouflage panels.",
+  "A Mecha armed with a seismic hammer that sends shockwaves through the ground.",
+  "A support-class Mecha that deploys a swarm of repair and offensive drones.",
+  "A close-quarters brawler with integrated plasma knives on its forearms and reinforced knuckles.",
+  "A Mecha that looks like a deep-sea submersible, with heavy-pressure armor and torpedo launchers.",
+  "A Mecha that shifts and morphs, made of a semi-liquid smart metal."
 ];
 
 const RECENTLY_FORGED_MECHAS_KEY = 'recentlyForgedMechas';
