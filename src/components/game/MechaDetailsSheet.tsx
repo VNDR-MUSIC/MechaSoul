@@ -9,7 +9,9 @@ import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, EyeOff, Eye, Handshake } from 'lucide-react';
+import { PageTitle } from './PageTitle';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Bot, Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, EyeOff, Eye, Handshake } from 'lucide-react';
 import { useState, useTransition, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { NftMintControls } from './NftMintControls';
@@ -38,7 +40,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { P2PTradeOfferModal } from './P2PTradeOfferModal';
 
@@ -293,6 +294,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                     fill
                     style={{ objectFit: "cover" }}
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    className="pointer-events-none"
                     data-ai-hint="mecha portrait"
                   />
                 )}
@@ -366,7 +368,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                         {currentMecha.pilots.map(pilot => (
                              <div key={pilot.id} className="p-2 rounded-md bg-muted/50 border flex items-start gap-3">
                                 <div className="relative w-12 h-16 rounded-md border overflow-hidden flex-shrink-0">
-                                    {pilot.avatarUrl ? <Image src={pilot.avatarUrl} alt={pilot.name} fill style={{objectFit:"cover"}} sizes="48px"/> : <ImagePlaceholder iconType="pilot" className="w-full h-full" aspectRatio="aspect-[3/4]" />}
+                                    {(!pilot.avatarUrl || pilot.avatarUrl.includes('placehold.co')) ? <ImagePlaceholder iconType="pilot" className="w-full h-full" aspectRatio="aspect-[4/5]" /> : <Image src={pilot.avatarUrl} alt={pilot.name} fill style={{objectFit:"cover"}} sizes="48px" className="pointer-events-none"/>}
                                 </div>
                                 <div className="text-sm flex-grow">
                                     <p className="font-semibold text-foreground">{pilot.name}</p>
@@ -433,10 +435,8 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                  <div>
                     <h4 className="font-semibold text-lg mb-3 text-foreground">Hangar Actions</h4>
                     <div className="p-4 rounded-lg bg-muted/30 border border-border/50 space-y-4">
-                        {currentMecha.isListed ? (
-                            <Alert variant="default" className="border-yellow-500/30 bg-yellow-500/10 text-yellow-300"><AlertTriangle className="h-5 w-5 text-yellow-400" /><AlertTitle>Mecha is Listed for Sale</AlertTitle><AlertDescription>To modify it, you must first delist it (feature coming soon).</AlertDescription></Alert>
-                        ) : (
-                            <div className="space-y-2">
+                        {currentMecha.isListed ? <Alert variant="default" className="border-yellow-500/30 bg-yellow-500/10 text-yellow-300"><AlertTriangle className="h-5 w-5 text-yellow-400" /><AlertTitle>Mecha is Listed for Sale</AlertTitle><AlertDescription>To modify it, you must first delist it (feature coming soon).</AlertDescription></Alert> : (
+                            <div className="space-y-2 pt-2">
                                 <Button onClick={() => setIsSellModalOpen(true)} className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:opacity-90 shadow-lg"><DollarSign className="mr-2 h-4 w-4" /> Sell on Marketplace</Button>
                                 <AlertDialog><AlertDialogTrigger asChild><Button variant="destructive" className="w-full" disabled={isScrapping}>{isScrapping ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}Scrap Mecha</Button></AlertDialogTrigger>
                                     <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Are you sure?</AlertDialogTitle><AlertDialogDescription>This will permanently delete your Mecha. You will receive 30% of its market value ({Math.floor(currentMecha.marketValue * 0.3)} VSD Lite).</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleScrapMecha} className="bg-destructive hover:bg-destructive/90">Confirm Scrap</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
@@ -520,6 +520,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                                     fill
                                     sizes="128px"
                                     style={{objectFit: 'contain'}}
+                                    className="pointer-events-none"
                                     data-ai-hint="qr code"
                                 />
                             </div>

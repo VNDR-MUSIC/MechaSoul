@@ -57,7 +57,7 @@ const PodiumCard = ({ entry, rank }: { entry: LeaderboardEntry; rank: '1st' | '2
     )}>
       <div className="flex items-center gap-2">
         <Avatar className="h-12 w-12 border-2 border-primary/50">
-          <AvatarImage src={entry.playerAvatar || `https://placehold.co/48x48.png`} alt={entry.playerName} data-ai-hint="avatar person" />
+          <AvatarImage src={entry.playerAvatar || `https://placehold.co/48x48.png`} alt={entry.playerName} className="pointer-events-none" data-ai-hint="avatar person" />
           <AvatarFallback>{entry.playerName.substring(0, 2).toUpperCase()}</AvatarFallback>
         </Avatar>
         <div>

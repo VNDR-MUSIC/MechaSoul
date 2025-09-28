@@ -106,7 +106,7 @@ export default function Header() {
                       alt="VSD Lite" 
                       width={48} 
                       height={48} 
-                      className="h-7 w-7 rounded-full"
+                      className="h-7 w-7 rounded-full pointer-events-none"
                       data-ai-hint="token currency"
                   />
                   <span className="text-sm font-semibold text-foreground">{vsdLiteBalance.toLocaleString()}</span>
@@ -171,7 +171,7 @@ export default function Header() {
                                           alt="VSD Lite" 
                                           width={48} 
                                           height={48} 
-                                          className="h-8 w-8 rounded-full"
+                                          className="h-8 w-8 rounded-full pointer-events-none"
                                           data-ai-hint="token currency"
                                       />
                                       <span className="text-lg font-semibold text-foreground">{vsdLiteBalance.toLocaleString()} VSD Lite</span>

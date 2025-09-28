@@ -123,7 +123,7 @@ export default function Footer() {
                     alt="VSD Network Logo" 
                     width={48} 
                     height={48} 
-                    className="h-7 w-7 rounded-full border border-primary/50"
+                    className="h-7 w-7 rounded-full border border-primary/50 pointer-events-none"
                     data-ai-hint="token currency"
                 />
                 VSD Network

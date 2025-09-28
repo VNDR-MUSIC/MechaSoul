@@ -138,6 +138,7 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
                   fill
                   style={{objectFit:"cover"}}
                   sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                  className="pointer-events-none"
                   data-ai-hint={dataAiHint}
                 />
               )}

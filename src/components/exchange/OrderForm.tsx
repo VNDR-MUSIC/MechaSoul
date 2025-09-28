@@ -47,7 +47,7 @@ export function OrderForm({ assetPair, balances, selectedListing, isSubmitting, 
                         <span>Your Balance:</span>
                         <span className="flex items-center">
                             {quoteAssetBalance.toFixed(2)}
-                            <Image src={quoteAssetBalanceInfo?.iconUrl || ''} alt={assetPair.quoteAsset} width={36} height={36} className="ml-1 rounded-full" data-ai-hint="currency token"/>
+                            <Image src={quoteAssetBalanceInfo?.iconUrl || ''} alt={assetPair.quoteAsset} width={36} height={36} className="ml-1 rounded-full pointer-events-none" data-ai-hint="currency token"/>
                         </span>
                     </div>
                 </div>
@@ -67,5 +67,3 @@ export function OrderForm({ assetPair, balances, selectedListing, isSubmitting, 
     </Card>
   );
 }
-
-    

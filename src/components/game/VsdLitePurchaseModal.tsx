@@ -98,7 +98,7 @@ export function VsdLitePurchaseModal({ isOpen, onOpenChange }: VsdLitePurchaseMo
                     alt="VSD Lite" 
                     width={24} 
                     height={24} 
-                    className="mr-2 rounded-full"
+                    className="mr-2 rounded-full pointer-events-none"
                     data-ai-hint="token currency"
                 />
                 {vsdLiteBalance.toLocaleString()}
@@ -126,7 +126,7 @@ export function VsdLitePurchaseModal({ isOpen, onOpenChange }: VsdLitePurchaseMo
                             alt="VSD Lite pack" 
                             width={40} 
                             height={40} 
-                            className="mr-3 rounded-md"
+                            className="mr-3 rounded-md pointer-events-none"
                             data-ai-hint="token pack"
                         />
                         <div>

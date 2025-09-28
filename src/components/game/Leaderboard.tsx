@@ -73,7 +73,7 @@ export function Leaderboard({ entries }: LeaderboardProps) {
               <TableCell>
                 <div className="flex items-center gap-3">
                   <Avatar className="h-10 w-10 border-2 border-primary/50">
-                    <AvatarImage src={entry.playerAvatar || `https://placehold.co/40x40.png`} alt={entry.playerName} data-ai-hint="avatar person" />
+                    <AvatarImage src={entry.playerAvatar || `https://placehold.co/40x40.png`} alt={entry.playerName} className="pointer-events-none" data-ai-hint="avatar person" />
                     <AvatarFallback>{entry.playerName.substring(0, 2).toUpperCase()}</AvatarFallback>
                   </Avatar>
                   <div>

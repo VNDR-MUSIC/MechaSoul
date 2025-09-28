@@ -180,7 +180,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, onChallenge
                 fill
                 style={{objectFit:"cover"}}
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                className="transform group-hover:scale-105 transition-transform duration-300"
+                className="transform group-hover:scale-105 transition-transform duration-300 pointer-events-none"
                 data-ai-hint={aiHint}
               />
             )}

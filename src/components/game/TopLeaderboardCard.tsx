@@ -39,7 +39,7 @@ export function TopLeaderboardCard({ entries }: TopLeaderboardCardProps) {
                   {shouldUsePlaceholder ? (
                      <AvatarFallback>{entry.playerName.substring(0, 2).toUpperCase()}</AvatarFallback>
                   ) : (
-                    <AvatarImage src={entry.playerAvatar!} alt={entry.playerName} data-ai-hint="avatar pilot" />
+                    <AvatarImage src={entry.playerAvatar!} alt={entry.playerName} className="pointer-events-none" data-ai-hint="avatar pilot" />
                   )}
                   <AvatarFallback>{entry.playerName.substring(0, 2).toUpperCase()}</AvatarFallback>
                 </Avatar>

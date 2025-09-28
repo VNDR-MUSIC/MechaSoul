@@ -35,7 +35,7 @@ export function AssetPairSelector({ assetPairs, selectedPair, onPairChange }: As
                   alt={selectedPair.baseAsset} 
                   width={32} 
                   height={32} 
-                  className="object-cover"
+                  className="object-cover pointer-events-none"
                   data-ai-hint={selectedPair.baseAssetAiHint || "token symbol"}
                 />
               )}

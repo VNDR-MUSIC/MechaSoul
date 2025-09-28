@@ -334,6 +334,7 @@ export default function HomePage() {
                       fill
                       style={{objectFit:"cover"}}
                       sizes="(max-width: 768px) 100vw, (max-width: 1200px) 25vw, 20vw"
+                      className="pointer-events-none"
                       data-ai-hint={`${(featuredPilot.species || 'unknown').toLowerCase()} ${(featuredPilot.sex || 'unknown').toLowerCase()} pilot GITS anime`}
                     />
                   </div>

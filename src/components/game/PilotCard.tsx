@@ -60,7 +60,7 @@ const PilotCardComponent = ({ pilot, assignedMecha, onViewDetails, className }: 
               fill
               style={{objectFit:"cover"}}
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              className="transform group-hover:scale-105 transition-transform duration-300"
+              className="transform group-hover:scale-105 transition-transform duration-300 pointer-events-none"
               data-ai-hint={aiHint}
             />
           )}
@@ -86,7 +86,7 @@ const PilotCardComponent = ({ pilot, assignedMecha, onViewDetails, className }: 
                     {assignedMechaPlaceholder ? (
                         <ImagePlaceholder iconType='mecha' className="w-full h-full" aspectRatio="aspect-square" data-ai-hint="mecha icon" />
                     ) : (
-                        <Image src={assignedMecha.imageUrl!} alt={assignedMecha.name} fill style={{objectFit:"cover"}} sizes="32px" data-ai-hint="mecha icon" />
+                        <Image src={assignedMecha.imageUrl!} alt={assignedMecha.name} fill style={{objectFit:"cover"}} sizes="32px" className="pointer-events-none" data-ai-hint="mecha icon" />
                     )}
                 </div>
                 <div>

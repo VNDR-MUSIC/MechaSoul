@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { Button } from '@/components/ui/button';
@@ -39,7 +38,7 @@ export default function WalletConnectButton() {
       <div className="flex items-center space-x-3">
         <div className="flex items-center gap-2 text-sm">
           {user.photoURL ? (
-            <Image src={user.photoURL} alt="User avatar" width={28} height={28} className="rounded-full" data-ai-hint="user avatar"/>
+            <Image src={user.photoURL} alt="User avatar" width={28} height={28} className="rounded-full pointer-events-none" data-ai-hint="user avatar"/>
           ) : (
             <UserCircle className="h-7 w-7 text-muted-foreground" />
           )}

@@ -318,7 +318,7 @@ export default function ProfilePage() {
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div className="flex items-center gap-4">
-                            <Image src={userProfile?.photoURL || '/default-avatar.png'} alt="Current Avatar" width={64} height={64} className="rounded-full border-2 border-primary" data-ai-hint="user avatar" />
+                            <Image src={userProfile?.photoURL || '/default-avatar.png'} alt="Current Avatar" width={64} height={64} className="rounded-full border-2 border-primary pointer-events-none" data-ai-hint="user avatar" />
                             <div className="flex-grow space-y-1">
                                  <Label htmlFor="avatar-url">New Avatar URL</Label>
                                  <Input id="avatar-url" type="url" placeholder="https://example.com/image.png" value={newAvatarUrl} onChange={(e) => setNewAvatarUrl(e.target.value)} disabled={isUpdatingAvatar} />
@@ -342,7 +342,7 @@ export default function ProfilePage() {
                         <CheckCircle className="h-5 w-5 text-green-400" />
                         <AlertTitle className="text-green-300">Wallet Linked!</AlertTitle>
                         <AlertDescription>
-                            Your wallet <span className="font-mono text-xs text-green-200">{userProfile.walletAddress.substring(0,6)}...{userProfile.walletAddress.substring(userProfile.walletAddress.length-4)}</span> is linked to your account.
+                            Your wallet <span className="font-mono text-xs text-green-200">{userProfile.walletAddress.substring(0,6)}...{userProfile.walletAddress.substring(userProfile.walletAddress.length-4)}</span> is now associated with your account.
                         </AlertDescription>
                         </Alert>
                     ) : (
@@ -482,6 +482,7 @@ export default function ProfilePage() {
                         alt="Hangar Data QR Code"
                         width={350}
                         height={350}
+                        className="pointer-events-none"
                         data-ai-hint="hangar data"
                         />
                     </div>

@@ -45,7 +45,7 @@ export function Balances({ balances }: BalancesProps) {
                             alt={balance.asset} 
                             width={16} 
                             height={16} 
-                            className="object-cover"
+                            className="object-cover pointer-events-none"
                             data-ai-hint={balance.aiHint || "token symbol"} 
                           />
                         )}

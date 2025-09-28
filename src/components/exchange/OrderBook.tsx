@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import type { MarketplaceListing } from '@/lib/types';
@@ -46,7 +45,7 @@ export function OrderBook({ listings, assetPairSymbol, onSelectListing, selected
                 <DialogTrigger asChild>
                     <div className="w-8 h-8 rounded-md overflow-hidden flex-shrink-0 relative cursor-pointer" onClick={(e) => e.stopPropagation()}>
                         {listing.mechaImageUrl ? 
-                        <Image src={listing.mechaImageUrl} alt={listing.mechaName} layout="fill" objectFit="cover" data-ai-hint="mecha" /> :
+                        <Image src={listing.mechaImageUrl} alt={listing.mechaName} layout="fill" objectFit="cover" className="pointer-events-none" data-ai-hint="mecha" /> :
                         <ImagePlaceholder iconType="mecha" className="w-full h-full" data-ai-hint="mecha" />
                         }
                     </div>
@@ -54,7 +53,7 @@ export function OrderBook({ listings, assetPairSymbol, onSelectListing, selected
                 <DialogContent className="p-0 border-0 max-w-lg bg-transparent">
                      <div className="relative aspect-[3/4] w-full">
                         {listing.mechaImageUrl ? 
-                        <Image src={listing.mechaImageUrl} alt={listing.mechaName} layout="fill" objectFit="cover" className="rounded-lg" data-ai-hint="mecha" /> :
+                        <Image src={listing.mechaImageUrl} alt={listing.mechaName} layout="fill" objectFit="cover" className="rounded-lg pointer-events-none" data-ai-hint="mecha" /> :
                         <ImagePlaceholder iconType="mecha" className="w-full h-full rounded-lg" data-ai-hint="mecha" />
                         }
                     </div>
