@@ -166,9 +166,23 @@ export default function LoginPage() {
         </div>
         
         <Card className="p-6 space-y-6 bg-black/40 backdrop-blur-md border border-primary/20 shadow-2xl shadow-primary/30">
+          <Button onClick={handleGoogleSignIn} variant="outline" className="w-full text-md py-6 transition-all transform hover:scale-105 hover:bg-white/10" disabled={isSubmitting || isSubmittingGoogle}>
+              {isSubmittingGoogle ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Image src="/google-logo.svg" alt="Google" width={24} height={24} className="mr-3 bg-white rounded-full p-0.5" data-ai-hint="google logo"/>}
+              Continue with Google
+          </Button>
+          
+          <div className="relative my-2">
+            <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t border-border/50" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-card px-2 text-muted-foreground backdrop-blur-sm">Or use Email</span>
+            </div>
+          </div>
+          
           {formType === 'signin' ? (
              <Form {...signInForm}>
-              <form onSubmit={signInForm.handleSubmit(handleEmailSignIn)} className="space-y-6">
+              <form onSubmit={signInForm.handleSubmit(handleEmailSignIn)} className="space-y-4">
                 <FormField
                     control={signInForm.control}
                     name="email"
@@ -195,15 +209,15 @@ export default function LoginPage() {
                     </FormItem>
                     )}
                 />
-                <Button type="submit" className="w-full text-lg py-6" disabled={isSubmitting || isSubmittingGoogle}>
+                <Button type="submit" className="w-full" disabled={isSubmitting || isSubmittingGoogle}>
                     {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <LogIn className="mr-2 h-5 w-5" />}
-                    Sign In
+                    Sign In with Email
                 </Button>
               </form>
             </Form>
           ) : (
             <Form {...signUpForm}>
-              <form onSubmit={signUpForm.handleSubmit(handleEmailSignUp)} className="space-y-6">
+              <form onSubmit={signUpForm.handleSubmit(handleEmailSignUp)} className="space-y-4">
                  <FormField
                     control={signUpForm.control}
                     name="displayName"
@@ -243,9 +257,9 @@ export default function LoginPage() {
                     </FormItem>
                     )}
                 />
-                <Button type="submit" className="w-full text-lg py-6" disabled={isSubmitting || isSubmittingGoogle}>
+                <Button type="submit" className="w-full" disabled={isSubmitting || isSubmittingGoogle}>
                     {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <UserPlus className="mr-2 h-5 w-5" />}
-                    Create Account
+                    Create Account with Email
                 </Button>
               </form>
             </Form>
@@ -263,22 +277,6 @@ export default function LoginPage() {
                 </Button>
             </p>
         </Card>
-
-        <div className="relative my-2 animate-slideUp [animation-delay:300ms]">
-        <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-border/50" />
-        </div>
-        <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-background/50 px-2 text-muted-foreground backdrop-blur-sm">Or</span>
-        </div>
-        </div>
-        
-        <div className="animate-slideUp [animation-delay:400ms]">
-        <Button onClick={handleGoogleSignIn} variant="outline" className="w-full text-md py-6 transition-all transform hover:scale-105 hover:bg-white/10" disabled={isSubmitting || isSubmittingGoogle}>
-            {isSubmittingGoogle ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Image src="/google-logo.svg" alt="Google" width={24} height={24} className="mr-3 bg-white rounded-full p-0.5" data-ai-hint="google logo"/>}
-            Continue with Google
-        </Button>
-        </div>
 
         {authError && <p className="text-sm text-center text-destructive pt-2 animate-fadeIn">{authError}</p>}
       </div>
