@@ -33,19 +33,15 @@ const generateArenaBattleFlow = ai.defineFlow(
     const replayDocRef = adminDb.collection(BATTLE_REPLAYS_COLLECTION_NAME).doc(input.replayId);
 
     try {
-        const prompt = [
-            { text: `Create a short, dynamic, 5-second battle animation in a "Ghost in the Shell" anime style. The scene features two mechas: '${input.playerMechaName}' and '${input.opponentMechaName}'. The clear winner of the fight is ${input.winnerName}. The video should be cinematic, exciting, and focus on the final winning blow.` },
-            { media: { url: input.playerMechaImageUrl } },
-            { media: { url: input.opponentMechaImageUrl } },
-        ];
+        const prompt = `Create a short, dynamic, 8-second battle animation in a "Ghost in the Shell" anime style. The scene features two mechas: one is '${input.playerMechaName}' and the other is '${input.opponentMechaName}'. The clear winner of the fight is ${input.winnerName}. The video should be cinematic, exciting, and focus on the final winning blow.`;
         
         let { operation } = await ai.generate({
-          model: googleAI.model('veo-2.0-generate-001'),
-          prompt,
-          config: {
-            durationSeconds: 5,
-            aspectRatio: '16:9',
-          },
+          model: googleAI.model('veo-3.0-generate-preview'),
+          prompt: [
+            { text: prompt },
+            { media: { url: input.playerMechaImageUrl } },
+            { media: { url: input.opponentMechaImageUrl } },
+          ]
         });
 
         if (!operation) {
