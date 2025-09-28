@@ -6,7 +6,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { HelpCircle, Gift } from 'lucide-react';
+import { HelpCircle, Gift, Download } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -49,7 +49,15 @@ const faqItems = [
   },
   {
     question: "How does the Championship system work?",
-    answer: "The Championship leaderboard ranks players based on the total 'Market Value' of all the Mechas they own. You increase a Mecha's market value by participating in battles in the Battle Hub—victories give the biggest boost, but even losses grant some value. The goal is to build a valuable collection to climb the ranks and become the Forge Champion."
+    answer: "The Championship leaderboard ranks players based on the total 'Market Value' of all the Mechas they own. You increase a Mecha's market value by winning battles in the Battle Hub—victories give the biggest boost. However, be warned: losses will decrease its value, so every battle has stakes!"
+  },
+    {
+    question: "How can I download an image of my Mecha or Pilot?",
+    answer: (
+      <span>
+        You can download a high-resolution image of any Mecha or Pilot you own. On the asset's card in your Hangar or Roster, hover over it and click the small <Download size={16} className="inline-block" /> icon that appears in the corner. This will open a modal to confirm the download for a small fee of VSD Lite, which supports the platform.
+      </span>
+    )
   },
   {
     question: "How do I trade my Mechas?",

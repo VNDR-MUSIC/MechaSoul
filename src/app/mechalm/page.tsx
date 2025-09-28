@@ -3,7 +3,7 @@
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { BookOpen, Bot, Sparkles, Gamepad2, CandlestickChart, Handshake, ShieldCheck, Trophy, Trash2, Info, UserPlus, QrCode, Volume2, Coins, Gift, Map, Wrench, Swords, History as HistoryIcon } from 'lucide-react';
+import { BookOpen, Bot, Sparkles, Gamepad2, CandlestickChart, Handshake, ShieldCheck, Trophy, Trash2, Info, UserPlus, QrCode, Volume2, Coins, Gift, Map, Wrench, Swords, History as HistoryIcon, Download } from 'lucide-react';
 import Link from 'next/link';
 
 const GuideSection = ({ id, icon, title, children }: { id: string, icon: React.ReactNode, title: string, children: React.ReactNode }) => (
@@ -87,8 +87,19 @@ export default function MechaLMPage() {
             </p>
              <ul>
                 <li><strong>HyperForge Sentinels:</strong> These are AI-controlled practice bots. Fighting them is a great way to learn the ropes and does <strong className="text-foreground">not</strong> affect your Mecha's Market Value.</li>
-                <li><strong>Player Mechas:</strong> Challenge any Mecha in the game by loading their Serial # or by scanning their QR code. Every ranked battle increases your Mecha's Market Value (Victory: <strong className="text-foreground">+10</strong>, Draw: <strong className="text-foreground">+5</strong>, Defeat: <strong className="text-foreground">+2</strong>).</li>
+                <li><strong>Player Mechas:</strong> Challenge any Mecha in the game by loading their Serial # or by scanning their QR code. Winning a ranked battle increases your Mecha's Market Value. Be warned: losing will decrease it!</li>
                 <li><strong>Random Battle:</strong> Use the "Find Random Battle" button to be matched against another player's Mecha from the global fleet.</li>
+            </ul>
+        </GuideSection>
+        
+        <GuideSection id="downloading-assets" icon={<Download className="h-6 w-6 text-primary" />} title="Downloading Your Assets">
+            <p>
+                You can download a high-resolution image of any Mecha or Pilot that you own. This is a great way to save and share your favorite creations outside of the game.
+            </p>
+             <ul>
+                <li><strong>How to Download:</strong> Navigate to your <Link href="/my-mechas" className="hover:text-primary underline">Hangar</Link> or <Link href="/my-pilots" className="hover:text-primary underline">Roster</Link>. When you hover your mouse over a card that you own, a small <Download size={16} className="inline-block" /> icon will appear. Click it.</li>
+                <li><strong>Cost:</strong> Each download costs <strong className="text-foreground">1 VSD Lite</strong>. This small fee supports the platform. A confirmation modal will appear asking you to approve the transaction.</li>
+                <li><strong>What you get:</strong> After confirming, the highest quality image available for that asset will open in a new tab, where you can save it directly to your device.</li>
             </ul>
         </GuideSection>
 

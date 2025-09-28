@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { Sparkles, Gamepad2, CandlestickChart, Check, X, ArrowRight, ArrowLeft, Trophy, UserCheck, Bot, Users, Handshake, Swords, Coins } from 'lucide-react';
+import { Sparkles, Gamepad2, CandlestickChart, Check, X, ArrowRight, ArrowLeft, Trophy, UserCheck, Bot, Users, Handshake, Swords, Coins, Download } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import Image from 'next/image';
 import { Progress } from '../ui/progress';
@@ -42,7 +42,7 @@ const onboardingSteps = [
   {
     icon: <Gamepad2 className="h-10 w-10 text-primary" />,
     title: "Step 3: The Battle Hub & Market Value",
-    description: "Increase your Mecha's Market Value by fighting in the Battle Hub. Every battle, win or lose, adds value. This value is key to your rank and for trading.",
+    description: "Winning battles increases your Mecha's Market Value. Be careful—losing will decrease its value! This value is key to your rank and for trading.",
   },
   {
     icon: <CandlestickChart className="h-10 w-10 text-primary" />,
@@ -55,13 +55,18 @@ const onboardingSteps = [
     description: "See a Mecha you want that isn't for sale? Make a direct offer to the owner! Manage your incoming and outgoing offers on the 'Trades' page.",
   },
   {
+    icon: <Download className="h-10 w-10 text-primary" />,
+    title: "Step 6: Download Your Assets",
+    description: "Want to save an image of your favorite Mecha or Pilot? Hover over its card in your hangar and click the download icon to get a high-quality image for a small VSD Lite fee."
+  },
+  {
     icon: <Users className="h-10 w-10 text-primary" />,
-    title: "Step 6: Public Profiles",
+    title: "Step 7: Public Profiles",
     description: "Visit the Leaderboard and click on any player's name to view their public profile. You can manage which of your own Mechas are public from their details page in your Hangar.",
   },
   {
     icon: <Swords className="h-10 w-10 text-primary" />,
-    title: "Step 7: The Arena",
+    title: "Step 8: The Arena",
     description: "Head to the 'Arena (Experimental)' page to select two of your Mechas and watch our AI generate a unique cinematic battle between them.",
   },
   {
@@ -88,7 +93,7 @@ export function OnboardingModal({ isOpen, onOpenChange, onComplete }: Onboarding
   
   const handlePrev = () => {
       if (step > 0) {
-          setStep(prev => prev + 1);
+          setStep(prev => prev - 1);
       }
   }
 

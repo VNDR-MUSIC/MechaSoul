@@ -401,8 +401,8 @@ export default function BattlePage() {
     if (!isPractice) {
         switch (record.result) {
             case 'Victory': newMarketValue += 10; break;
-            case 'Draw': newMarketValue += 5; break;
-            case 'Defeat': newMarketValue += 2; break;
+            case 'Draw': newMarketValue += 2; break;
+            case 'Defeat': newMarketValue = Math.max(10, newMarketValue - 5); break;
         }
     }
 
@@ -475,7 +475,7 @@ export default function BattlePage() {
     if (battleResult === 'Victory') {
       currentLog.push(`${playerMecha.name} emerges VICTORIOUS! ${!isPractice ? 'Market Value Increased.' : '(Practice)'}`);
     } else if (battleResult === 'Defeat') {
-      currentLog.push(`${opponentInfo.name} has DEFEATED ${playerMecha.name}! ${!isPractice ? 'Market Value slightly increased.' : '(Practice)'}`);
+      currentLog.push(`${opponentInfo.name} has DEFEATED ${playerMecha.name}! ${!isPractice ? 'Market Value decreased.' : '(Practice)'}`);
     } else {
       currentLog.push(`The battle ends in a DRAW! ${!isPractice ? 'Market Value increased.' : '(Practice)'}`);
     }
