@@ -1,9 +1,8 @@
 
-
 "use client";
 
 import Link from 'next/link';
-import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map, Briefcase, Theater, Lightbulb, FlaskConical, Award, Wand2, Settings, History, Handshake, Gavel, X, BookOpen, Gift, Bug } from 'lucide-react';
+import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map, Briefcase, Theater, Lightbulb, FlaskConical, Award, Wand2, Settings, History, Handshake, Gavel, X, BookOpen, Gift, Bug, Dices } from 'lucide-react';
 import WalletConnectButton from '@/components/game/WalletConnectButton';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
@@ -121,7 +120,7 @@ export default function Header() {
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent border-l border-border/50">
-                <div className="absolute inset-0 -z-10 bg-gradient-to-br from-primary/15 to-accent/15 backdrop-blur-md" />
+                <div className="absolute inset-0 -z-10 bg-gradient-to-br from-primary/30 to-accent/30 backdrop-blur-xl" />
                 <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
                    <SheetClose asChild>
                     <Link href="/" className="flex items-center space-x-2">

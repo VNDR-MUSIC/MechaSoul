@@ -6,7 +6,7 @@ import type { Mecha } from '@/lib/types';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode, Fingerprint, Eye, Trash2, DollarSign, Swords } from 'lucide-react';
+import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode, Fingerprint, Eye, Trash2, DollarSign, Swords, Sparkles, Dices } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ImagePlaceholder } from './ImagePlaceholder';
 import Link from 'next/link';
@@ -155,6 +155,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, onChallenge
     }
   }
 
+  const ForgeMark = mecha.forgeMethod === 'custom' ? Sparkles : Dices;
 
   return (
      <TooltipProvider>
@@ -200,6 +201,20 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, onChallenge
             </TooltipTrigger>
             <RarityTooltip />
           </Tooltip>
+          
+          {mecha.forgeMethod && (
+            <Tooltip>
+                <TooltipTrigger asChild>
+                     <div className="absolute top-2 left-2 bg-black/50 p-1 rounded-full text-white/80 cursor-help">
+                        <ForgeMark size={14} className={mecha.forgeMethod === 'custom' ? 'text-accent' : 'text-primary'} />
+                    </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p>{mecha.forgeMethod === 'custom' ? 'Custom Forged' : 'Random Generation'}</p>
+                </TooltipContent>
+            </Tooltip>
+          )}
+
 
           {onScrap && (
             <Tooltip>
@@ -207,7 +222,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, onChallenge
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="absolute top-1 left-1 h-7 w-7 text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10"
+                  className="absolute bottom-1 left-1 h-7 w-7 text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10"
                   onClick={handleScrap}
                 >
                   <Trash2 size={16} />
