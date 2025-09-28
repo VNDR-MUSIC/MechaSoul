@@ -6,7 +6,7 @@ import { PageTitle } from '@/components/game/PageTitle';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { QrCode, User, DownloadCloud, Loader2, Info, AlertTriangle, Wallet, CheckCircle, UploadCloud, Gift, Send, History, LogIn, Save, Image as ImageIcon } from 'lucide-react';
+import { QrCode, User, DownloadCloud, Loader2, Info, AlertTriangle, Wallet, CheckCircle, UploadCloud, Gift, Send, History, LogIn, Save, ImageIcon } from 'lucide-react';
 import Image from 'next/image';
 import type { Mecha, Pilot, HangarData, SanitizedMecha, SanitizedPilot, UserProfileData, RevenueEvent } from '@/lib/types';
 import { db } from '@/lib/firebase';
@@ -215,7 +215,7 @@ export default function ProfilePage() {
     // In a real app, this would trigger a backend service to send an email.
     // Here, we simulate it and give the user their reward immediately.
     await new Promise(resolve => setTimeout(resolve, 1000));
-    await addVsdLite(REFERRAL_REWARD);
+    await addVsdLite(REFERRAL_REWARD, false);
 
     toast({
         title: "Invitation Sent (Simulated)",
@@ -452,7 +452,7 @@ export default function ProfilePage() {
                                             <TableRow key={event.id} className="text-sm">
                                                 <TableCell className="font-medium capitalize">{event.eventType.replace(/_/g, ' ')}</TableCell>
                                                 <TableCell className="text-xs text-muted-foreground truncate max-w-[200px]">{event.details}</TableCell>
-                                                <TableCell className="text-right font-mono">{event.eventType.startsWith('scrap') ? '+' : '-'}{event.amount}</TableCell>
+                                                <TableCell className="text-right font-mono">{event.eventType.startsWith('scrap') || event.eventType === 'vsd_purchase' ? '+' : '-'}{event.amount}</TableCell>
                                                 <TableCell className="text-right text-xs text-muted-foreground">
                                                      {event.createdAt ? formatDistanceToNow(parseISO(event.createdAt as string), { addSuffix: true }) : 'N/A'}
                                                 </TableCell>

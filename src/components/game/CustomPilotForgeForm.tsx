@@ -25,6 +25,14 @@ import { v4 as uuidv4 } from 'uuid';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 const CUSTOM_PILOT_COST = 3; // VSD Lite
 
+// List of forbidden keywords to prevent copyright infringement.
+const forbiddenKeywords = [
+    'goku', 'vegeta', 'luffy', 'naruto', 'ichigo', 'batman', 'superman', 
+    'spider-man', 'iron man', 'captain america', 'master chief', 'kratos',
+    'char aznable', 'amuro ray', 'spike spiegel', 'motoko kusanagi'
+];
+
+
 // Re-define enums for local Zod schema use
 const SpeciesEnumOptions = ['Human', 'Alien Humanoid', 'AI Construct'] as const;
 const PilotSexEnumOptions = ['Male', 'Female', 'Non-binary', 'Unspecified'] as const;
@@ -75,6 +83,20 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
       toast({ variant: "destructive", title: "Insufficient VSD Lite", description: `You need ${CUSTOM_PILOT_COST} VSD Lite to custom design a Pilot. Your balance: ${vsdLiteBalance}.` });
       setError(`Insufficient VSD Lite. Required: ${CUSTOM_PILOT_COST}, Available: ${vsdLiteBalance}.`);
       return;
+    }
+
+    const combinedInput = `${data.pilotDescription.toLowerCase()} ${data.pilotNameSuggestion?.toLowerCase() || ''}`;
+    const foundKeyword = forbiddenKeywords.find(keyword => combinedInput.includes(keyword));
+
+    if (foundKeyword) {
+        toast({
+            variant: "destructive",
+            title: "Originality Check",
+            description: `Your prompt contains the term "${foundKeyword}". Please use original ideas and avoid copyrighted names.`,
+            duration: 7000,
+        });
+        setError(`Please remove copyrighted terms like "${foundKeyword}" from your prompt and try again.`);
+        return;
     }
 
     startForgingTransition(async () => {

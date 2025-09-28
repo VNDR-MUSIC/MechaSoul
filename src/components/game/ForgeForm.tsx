@@ -27,6 +27,14 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const CUSTOM_FORGE_COST = 7; // VSD Lite
 
+// List of forbidden keywords to prevent copyright infringement.
+const forbiddenKeywords = [
+    'gundam', 'zaku', 'optimus prime', 'transformers', 'voltron', 'robotech', 
+    'macross', 'evangelion', 'eva unit', 'pacific rim', 'jaeger', 'mazinger',
+    'getter robo', 'megazord', 'power rangers', 'mecha king ghidorah',
+    'godzilla', 'iron man', 'hulkbuster', 'sentinel' // Also blocking 'sentinel' to avoid confusion with in-game AI
+];
+
 const formSchema = z.object({
   designPrompt: z.string().min(10, "Prompt must be at least 10 characters long.").max(500, "Prompt cannot exceed 500 characters."),
   botName: z.string().optional(),
@@ -115,6 +123,20 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
       toast({ variant: "destructive", title: "Insufficient VSD Lite", description: `You need ${CUSTOM_FORGE_COST} VSD Lite to custom forge a Mecha. Your balance: ${vsdLiteBalance}.` });
       setError(`Insufficient VSD Lite. Required: ${CUSTOM_FORGE_COST}, Available: ${vsdLiteBalance}.`);
       return;
+    }
+
+    const combinedInput = `${data.designPrompt.toLowerCase()} ${data.botName?.toLowerCase() || ''}`;
+    const foundKeyword = forbiddenKeywords.find(keyword => combinedInput.includes(keyword));
+
+    if (foundKeyword) {
+        toast({
+            variant: "destructive",
+            title: "Originality Check",
+            description: `Your prompt contains the term "${foundKeyword}". Please use original ideas and avoid copyrighted names.`,
+            duration: 7000,
+        });
+        setError(`Please remove copyrighted terms like "${foundKeyword}" from your prompt and try again.`);
+        return;
     }
 
     startForgingTransition(async () => {
