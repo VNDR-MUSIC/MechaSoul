@@ -13,8 +13,10 @@ export default function MainLayout({ children, className }: MainLayoutProps) {
   return (
     <div className={cn("flex flex-col min-h-screen", className)}>
       <Header />
-      <main className="flex-grow container mx-auto px-4 py-8 max-w-screen-2xl">
-        {children}
+      <main className="flex-grow">
+        <div className="container mx-auto px-4 py-8 max-w-screen-2xl">
+          {children}
+        </div>
       </main>
       <Footer />
     </div>

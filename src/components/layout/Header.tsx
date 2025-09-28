@@ -138,7 +138,9 @@ export default function Header() {
                   <div className="p-4 md:p-6">
                       <div className="w-full max-w-4xl mx-auto space-y-8">
                          <div className="md:hidden">
-                            <WalletConnectButton />
+                            <SheetClose asChild>
+                                <WalletConnectButton />
+                            </SheetClose>
                          </div>
                          {user && (
                             <div className="md:hidden">
