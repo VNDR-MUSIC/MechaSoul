@@ -57,25 +57,22 @@ export async function getAdminDashboardData(idToken: string): Promise<{
     throw new Error('Firestore admin is not initialized.');
   }
 
-  // Fetch all users and create a map for easy lookup
+  // Fetch all users
   const usersSnapshot = await adminDb.collection(USER_PROFILES_COLLECTION).orderBy('createdAt', 'desc').get();
-  const userMap = new Map<string, UserProfileData>();
-  
-  usersSnapshot.docs.forEach(doc => {
+  const users: UserProfileData[] = usersSnapshot.docs.map(doc => {
       const data = doc.data() as UserProfileData;
-      const profile = {
+      return {
           ...data,
           createdAt: toDate(data.createdAt),
           updatedAt: toDate(data.updatedAt),
       } as UserProfileData;
-      userMap.set(data.uid, profile);
   });
 
   // Fetch all revenue events
   const revenueEventsSnapshot = await adminDb.collection(REVENUE_EVENTS_COLLECTION).orderBy('createdAt', 'desc').get();
   const allRevenueEvents = revenueEventsSnapshot.docs.map(doc => {
       const data = doc.data();
-      const userProfile = userMap.get(data.userId);
+      const userProfile = users.find(u => u.uid === data.userId);
       return {
           ...data,
           id: doc.id,
@@ -86,7 +83,7 @@ export async function getAdminDashboardData(idToken: string): Promise<{
   });
 
   // Populate user-specific revenue events
-  const usersWithEvents = Array.from(userMap.values()).map(user => {
+  const usersWithEvents = users.map(user => {
       return {
           ...user,
           revenueEvents: allRevenueEvents.filter(event => event.userId === user.uid)
@@ -257,7 +254,7 @@ export async function deleteMarketplaceListing(
     if (!listingId) return { success: false, message: 'Invalid listing ID.' };
 
     const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(listingId);
-    const mechaRef = adminDb.collection(MECHA_COLLECTION_NAME).doc(listingId);
+    const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(listingId);
 
     try {
         const batch = adminDb.batch();
