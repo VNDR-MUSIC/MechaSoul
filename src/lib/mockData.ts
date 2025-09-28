@@ -19,6 +19,8 @@ export const mockSentinels: Mecha[] = [
     stats: { power: 85, armor: 100, speed: 60, syncRate: 90, luck: 70 },
     marketValue: 350,
     battleHistory: [],
+    pilotIds: [],
+    pilots: [],
     minted: true,
   },
   {
@@ -34,6 +36,8 @@ export const mockSentinels: Mecha[] = [
     stats: { power: 90, armor: 75, speed: 100, syncRate: 85, luck: 65 },
     marketValue: 350,
     battleHistory: [],
+    pilotIds: [],
+    pilots: [],
     minted: true,
   },
   {
@@ -49,6 +53,8 @@ export const mockSentinels: Mecha[] = [
     stats: { power: 100, armor: 95, speed: 50, syncRate: 80, luck: 75 },
     marketValue: 350,
     battleHistory: [],
+    pilotIds: [],
+    pilots: [],
     minted: true,
   }
 ];

@@ -115,12 +115,12 @@ export default function LegacyPage() {
     const now = new Date().toISOString();
     const processedFounderMechas: Mecha[] = founderMechasRawData.map(mechaData => ({
       ...mechaData,
-      imageUrl: null, 
+      imageUrl: mechaData.id.includes('BRENTWOOD') ? 'https://storage.googleapis.com/vsd-public-bucket/warden.png' : mechaData.id.includes('TRENTON') ? 'https://storage.googleapis.com/vsd-public-bucket/striker.png' : 'https://storage.googleapis.com/vsd-public-bucket/oracle.png', 
       qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaData.id}`,
       marketValue: getInitialMarketValueByRarity(mechaData.rarity),
       battleHistory: [],
-      pilotId: null,
-      pilot: null,
+      pilotIds: [],
+      pilots: [],
       minted: true,
       owner: "Johnson Family Legacy",
       userId: null, 
