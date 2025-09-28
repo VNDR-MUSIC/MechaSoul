@@ -51,7 +51,7 @@ const mechaBotDesignPrompt = ai.definePrompt({
   input: { schema: GenerateMechaBotInputSchema },
   output: { schema: GenerateMechaBotOutputSchema.omit({ botImage: true, actionVideoUrl: true }) },
   prompt: `You are a master Mecha designer for the game MechaSoul: HyperForge Protocol.
-Given a design prompt and an optional bot name, generate a compelling Mecha profile. While you can take inspiration from existing famous mecha or anime, do not create a direct copy. The final design must be a unique and original creation.
+Given a design prompt and an optional bot name, generate a compelling Mecha profile for arena combat. While you can take inspiration from existing famous mecha or anime, do not create a direct copy. The final design must be a unique and original creation.
 
 Design Prompt: {{{designPrompt}}}
 {{#if botName}}Suggested Bot Name: {{{botName}}}{{/if}}
@@ -60,7 +60,7 @@ Generate the following details for the Mecha:
 1.  Bot Name: If a name is suggested, try to incorporate it or use it as inspiration. If not, create a cool, evocative Mecha name.
 2.  Description: A detailed visual and functional description of the Mecha (around 100-150 words). Focus on HIGH-FIDELITY VISUALS and DIVERSE FORMS:
     *   **Silhouette & Form:** Describe its fundamental shape. Do NOT default to humanoid. Strongly consider non-humanoid forms based on the prompt. Is it **animalistic** (wolf-like, insectoid, equine, avian, serpentine), **vehicular** (tank-treads, jet-like, submarine-like, construction vehicle base), or more **abstract** (floating crystalline structures, shifting liquid metal, a core orb with articulated limbs)? Encourage surprising combinations (e.g., a vehicular base with animalistic limbs). Only if the prompt specifies 'humanoid' should you stick to a two-legged form.
-    *   **Weapon Systems:** Describe unique integrated or handheld weapons. Be specific. Instead of "gun," say "shoulder-mounted railgun," "spinning cryo-blades on its arms," "integrated forearm plasma knife," or "deployable explosive drone bay." If the prompt mentions "explosives expert," describe *how* (e.g., "grenade launchers integrated into its chassis").
+    *   **Weapon Systems:** Think beyond just "guns." Describe unique, creative, and spectacular integrated or handheld weapons fit for an arena. Be specific. Instead of "gun," describe systems like **shoulder-mounted railguns, spinning cryo-blades, integrated forearm plasma knives, deployable explosive drone bays, seismic hammers, gravity manipulators, hard-light energy whips, sonic cannons, or offensive tractor beams.** If the prompt mentions a capability like "explosives expert," describe *how* (e.g., "cluster missile pods integrated into its chassis," "deployable sticky proximity mines"). The weaponry should be inventive and reflect the Mecha's personality.
     *   **Materials & Texture:** Be specific about its construction. Use terms like "polished chrome plating," "brushed titanium," "matte carbon fiber weave," "anodized metallic red," "glowing energy conduits," and "intricate panel lines." Emphasize metallic sheens and realistic textures.
     *   **Color Scheme:** Describe primary, secondary, and accent colors with precision (e.g., "deep cobalt blue," "gunmetal grey," "electric yellow highlights").
     *   **Aesthetic Details:** Mention elements like sponsor decals ('Trident Corp'), custom paint jobs ('digital camo'), or battle wear (scratches, dents, scorch marks).
