@@ -175,12 +175,11 @@ export default function ReplaysPage() {
       return <Badge variant="secondary" className="text-lg py-2 px-4">Draw</Badge>;
     }
     const winnerName = replay.result === 'Victory' ? replay.playerMechaName : replay.opponentMechaName;
-    const isPlayerWinner = replay.result === 'Victory';
     
     return (
         <div className="flex items-center gap-2 justify-center">
-            <Crown className={`h-6 w-6 ${isPlayerWinner ? 'text-blue-400' : 'text-red-400'}`} />
-            <span className={`font-semibold truncate text-xl ${isPlayerWinner ? 'text-blue-300' : 'text-red-300'}`}>{winnerName}</span>
+            <Crown className="h-8 w-8 text-yellow-400 animate-pulse" />
+            <span className="font-bold truncate text-2xl text-yellow-300 animate-text-glow">{winnerName}</span>
         </div>
     );
   }
@@ -280,3 +279,5 @@ export default function ReplaysPage() {
     </div>
   );
 }
+
+    
