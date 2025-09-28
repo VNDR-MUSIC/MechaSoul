@@ -77,7 +77,7 @@ export function NotificationBell() {
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon" className="relative text-foreground hover:bg-primary/10">
-          <Bell className="h-5 w-5" />
+          <Swords className="h-5 w-5" />
           {unreadCount > 0 && (
             <span className="absolute top-1 right-1 flex h-4 w-4">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
@@ -118,4 +118,3 @@ export function NotificationBell() {
     </Popover>
   );
 }
-
