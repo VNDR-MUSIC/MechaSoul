@@ -2,7 +2,7 @@ import type { ReactNode, ElementType } from 'react';
 
 interface PageTitleProps {
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
   icon?: ReactNode;
   actions?: ReactNode;
 }
@@ -17,7 +17,7 @@ export function PageTitle({ title, subtitle, icon, actions }: PageTitleProps) {
         </div>
         {actions && <div>{actions}</div>}
       </div>
-      {subtitle && <p className="mt-2 text-lg text-muted-foreground">{subtitle}</p>}
+      {subtitle && <div className="mt-2 text-lg text-muted-foreground">{subtitle}</div>}
     </div>
   );
 }
