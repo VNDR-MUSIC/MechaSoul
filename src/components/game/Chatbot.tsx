@@ -127,10 +127,10 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
                                 className="w-full justify-start text-left h-auto py-3 bg-transparent border-border/30 hover:bg-primary/10 hover:border-primary/50"
                                 onClick={() => setIsOpen(false)}
                             >
-                                <a>
-                                    <div className="text-primary mr-3">{topic.icon}</div>
+                                <div className="flex items-center gap-3">
+                                    <div className="text-primary">{topic.icon}</div>
                                     <span className="text-foreground">{topic.title}</span>
-                                </a>
+                                </div>
                             </Button>
                            </Link>
                         ))}
