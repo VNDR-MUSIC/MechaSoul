@@ -185,14 +185,6 @@ export default function Header() {
                                 </TabsContent>
                                 <TabsContent value="universe">
                                     <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                         <div 
-                                            className="motion_popover md:col-span-1 col-span-2 h-32 md:h-36 rounded-lg"
-                                            loading='lazy' 
-                                            data-id='oxjErUzO' 
-                                            data-play-type='' 
-                                            style={{width: '100%', position: 'relative'}} 
-                                            data-type='thumbnail'
-                                        ></div>
                                         {universeNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                                     </div>
                                 </TabsContent>
@@ -211,6 +203,18 @@ export default function Header() {
                             </div>
                         </ScrollArea>
                     </Tabs>
+                    
+                     <div className="p-4 mt-auto border-t border-white/10 flex-shrink-0">
+                        <div 
+                            className="motion_popover md:col-span-1 col-span-2 h-32 md:h-36 rounded-lg cursor-pointer"
+                            loading='lazy' 
+                            data-id='oxjErUzO' 
+                            data-play-type='' 
+                            style={{width: '100%', height: '100%', position: 'relative'}} 
+                            data-type='thumbnail'
+                        ></div>
+                     </div>
+
                 </div>
               </SheetContent>
             </Sheet>
