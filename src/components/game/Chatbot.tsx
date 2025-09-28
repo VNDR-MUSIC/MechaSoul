@@ -116,7 +116,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
   }, [user]);
   
    useEffect(() => {
-    if (!db || !isOpen || !sessionId || !user) { // Only fetch messages if user is logged in
+    if (!db || !isOpen || !sessionId) {
         setMessages([]); 
         return;
     };
@@ -147,23 +147,13 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
     });
 
     return () => unsubscribe();
-  }, [isOpen, sessionId, toast, user]);
+  }, [isOpen, sessionId, toast]);
 
   const handleSubmit = async (e: React.FormEvent, predefinedQuestion?: string) => {
     e.preventDefault();
     const messageContent = predefinedQuestion || input;
     if (!messageContent.trim() || isSending || !sessionId) return;
     
-    if (!user) {
-        toast({
-            variant: 'destructive',
-            title: 'Authentication Required',
-            description: 'Please sign in to chat with Symbi.',
-            action: <AlertTriangle />
-        });
-        return;
-    }
-
     const userMessage: ChatMessage = {
       id: uuidv4(),
       role: 'user',
@@ -367,10 +357,10 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
             <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={user ? "Ask Symbi anything..." : "Please sign in to chat."}
+              placeholder={"Ask Symbi anything..."}
               className="flex-grow resize-none min-h-0 bg-background/70"
               rows={1}
-              disabled={isSending || !sessionId || !user}
+              disabled={isSending || !sessionId}
               onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
@@ -378,7 +368,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
                   }
               }}
             />
-            <Button type="submit" size="icon" disabled={isSending || !input.trim() || !sessionId || !user}>
+            <Button type="submit" size="icon" disabled={isSending || !input.trim() || !sessionId}>
               <Send className="h-4 w-4" />
             </Button>
           </form>
