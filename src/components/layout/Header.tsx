@@ -147,7 +147,7 @@ export default function Header() {
                 />
                 <div className="absolute inset-0 bg-black/80 -z-10" />
 
-                <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between flex-shrink-0">
+                <SheetHeader className="p-4 border-b border-white/10 flex-shrink-0 flex flex-row items-center justify-between">
                    <SheetClose asChild>
                     <Link href="/" className="flex items-center space-x-2">
                         <MechaSoulLogo className="h-8 w-auto text-primary-foreground" />
@@ -197,14 +197,14 @@ export default function Header() {
                          )}
                     </div>
                   
-                   <Tabs defaultValue="gameplay" className="w-full flex-grow flex flex-col min-h-0">
-                        <TabsList className="grid w-full grid-cols-3 mx-auto max-w-md bg-black/30 text-muted-foreground border border-border/50">
+                   <Tabs defaultValue="gameplay" className="w-full max-w-lg mx-auto flex-grow flex flex-col min-h-0">
+                        <TabsList className="grid w-full grid-cols-3 mx-auto bg-black/30 text-muted-foreground border border-border/50">
                             <TabsTrigger value="gameplay">Gameplay</TabsTrigger>
                             <TabsTrigger value="universe">Universe</TabsTrigger>
                             <TabsTrigger value="account">Account</TabsTrigger>
                         </TabsList>
                         <ScrollArea className="flex-grow mt-4">
-                            <div className="p-4">
+                            <div className="p-1">
                                 <TabsContent value="gameplay">
                                     <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                                         {gameplayNavItems.map(item => <MenuCard key={item.title} {...item} />)}
@@ -231,16 +231,7 @@ export default function Header() {
                         </ScrollArea>
                     </Tabs>
                     
-                    <div className="p-4 mt-auto flex-shrink-0 border-t border-white/10">
-                        <SheetClose asChild>
-                            <Link href="/pilots" className="group flex items-center justify-center p-3 rounded-lg bg-black/30 hover:bg-black/50 transition-colors">
-                                <Users className="h-6 w-6 text-accent mr-3" />
-                                <span className="font-semibold text-lg text-foreground group-hover:text-primary">Find a Pilot</span>
-                            </Link>
-                        </SheetClose>
-                    </div>
-
-                    <div className="p-4 mt-auto border-t border-white/10 flex-shrink-0">
+                    <div className="p-4 mt-auto flex-shrink-0">
                        <SheetTrigger asChild>
                            <div id="web-series-teaser-trigger-placeholder" className="motion_popover md:col-span-1 col-span-2 rounded-lg cursor-pointer relative"
                             loading='lazy' 
