@@ -57,7 +57,7 @@ export async function getAdminDashboardData(idToken: string): Promise<{
     throw new Error('Firestore admin is not initialized.');
   }
 
-  // Fetch all users
+  // Fetch all users first
   const usersSnapshot = await adminDb.collection(USER_PROFILES_COLLECTION).orderBy('createdAt', 'desc').get();
   const users: UserProfileData[] = usersSnapshot.docs.map(doc => {
       const data = doc.data() as UserProfileData;
@@ -68,11 +68,14 @@ export async function getAdminDashboardData(idToken: string): Promise<{
       } as UserProfileData;
   });
 
+  // Create a map for quick lookup
+  const userMap = new Map<string, UserProfileData>(users.map(u => [u.uid, u]));
+
   // Fetch all revenue events
   const revenueEventsSnapshot = await adminDb.collection(REVENUE_EVENTS_COLLECTION).orderBy('createdAt', 'desc').get();
   const allRevenueEvents = revenueEventsSnapshot.docs.map(doc => {
       const data = doc.data();
-      const userProfile = users.find(u => u.uid === data.userId);
+      const userProfile = userMap.get(data.userId);
       return {
           ...data,
           id: doc.id,
@@ -82,7 +85,7 @@ export async function getAdminDashboardData(idToken: string): Promise<{
       } as RevenueEvent;
   });
 
-  // Populate user-specific revenue events
+  // Attach events to each user
   const usersWithEvents = users.map(user => {
       return {
           ...user,
@@ -254,7 +257,7 @@ export async function deleteMarketplaceListing(
     if (!listingId) return { success: false, message: 'Invalid listing ID.' };
 
     const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(listingId);
-    const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(listingId);
+    const mechaRef = adminDb.collection(MECHA_COLLECTION_NAME).doc(listingId);
 
     try {
         const batch = adminDb.batch();
@@ -309,4 +312,30 @@ export async function deleteMecha(idToken: string, mechaId: string): Promise<{ s
         console.error(`Error deleting Mecha ${mechaId}:`, error);
         return { success: false, message: (error as Error).message };
     }
+}
+
+
+export async function getRandomMechaForBattle(currentUserId: string): Promise<Mecha | null> {
+  if (!adminDb) throw new Error('Firestore admin not initialized.');
+
+  try {
+    // This is not performant for large datasets. A real implementation
+    // would need a more scalable approach (e.g., counters, random document IDs).
+    const mechasSnapshot = await adminDb.collection(MECHA_COLLECTION_NAME).get();
+    
+    const allOtherMechas = mechasSnapshot.docs
+      .map(doc => ({ id: doc.id, ...doc.data() } as Mecha))
+      .filter(mecha => mecha.userId && mecha.userId !== currentUserId);
+
+    if (allOtherMechas.length === 0) {
+      return null;
+    }
+
+    const randomIndex = Math.floor(Math.random() * allOtherMechas.length);
+    return allOtherMechas[randomIndex];
+
+  } catch (error) {
+    console.error('Error fetching random mecha:', error);
+    throw new Error('Could not fetch a random opponent.');
+  }
 }
