@@ -143,6 +143,8 @@ export async function scrapMecha(
 
     const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(mechaId);
     const userProfileRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(sellerUid);
+    const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(mechaId);
+
 
     try {
         const vsdGained = await adminDb.runTransaction(async (transaction) => {
@@ -155,7 +157,12 @@ export async function scrapMecha(
 
             const calculatedVsdGained = Math.floor(mechaData.marketValue * 0.3);
 
+            // Delete the Mecha itself
             transaction.delete(mechaRef);
+            // Also delete its marketplace listing, just in case it exists.
+            transaction.delete(listingRef);
+            
+            // Credit the user
             transaction.update(userProfileRef, {
                 vsdLiteBalance: adminDb.FieldValue.increment(calculatedVsdGained)
             });
