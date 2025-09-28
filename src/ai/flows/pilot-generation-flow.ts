@@ -69,7 +69,7 @@ const pilotGenerationFlow = ai.defineFlow(
 
     // 2. Generate Pilot Avatar Image
     let avatarUrl: string | null = null;
-    const imagePromptText = `A masterpiece, ultra-detailed, award-winning portrait of a ${textOutput.sex || 'pilot'} ${textOutput.species} pilot named '${pilotName}'. Description: "${textOutput.backstory || input.pilotDescription || 'A skilled pilot'}". Key trait: "${textOutput.pilotTrait}". Style: Ghost in the Shell (GITS) Japanese animation, cyberpunk aesthetic, detailed character portrait, vertical aspect ratio, insanely detailed, hyper-realistic.`;
+    const imagePromptText = `A masterpiece, award-winning, hyper detailed, ultra-detailed, fantastic portrait of a ${textOutput.sex || 'pilot'} ${textOutput.species} pilot named '${pilotName}'. Description: "${textOutput.backstory || input.pilotDescription || 'A skilled pilot'}". Key trait: "${textOutput.pilotTrait}". Style: Ghost in the Shell (GITS) Japanese animation, cyberpunk aesthetic, detailed character portrait, vertical aspect ratio, insanely detailed, hyper-realistic.`;
     
     console.log(`[PILOT IMAGE GEN - AI FLOW] Attempting image generation for Pilot: ${pilotName}`);
 
