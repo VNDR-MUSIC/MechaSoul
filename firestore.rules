@@ -2,78 +2,65 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // CHAT SESSIONS: Users can read/write messages within their own chat session document.
-    match /mechasoulv1p_db_chat_sessions/{sessionId} {
-      // The user can read the session if they own it.
-      allow read: if request.auth != null && request.auth.uid == sessionId;
-
-      // Allow anyone to read messages (for simplicity, can be locked down further)
-      // but only the session owner can write to their own message history.
-      match /messages/{messageId} {
-        allow read: if true; // Allows anyone to read, for simplicity. Can be locked down.
-        allow write: if request.auth != null && request.auth.uid == sessionId;
-      }
+    
+    // Public read for core game data
+    match /mechasoulv1p_db_mechas/{mechaId} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+    match /mechasoulv1p_db_pilots/{pilotId} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+    match /mechasoulv1p_db_marketplace_listings/{listingId} {
+        allow read: if true;
+        allow write: if request.auth != null; // More complex rules needed for production
     }
     
-    // USER PROFILES: Users can read any profile, but only write to their own.
+    // Users can read any profile, but only write to their own
     match /mechasoulv1p_db_user_profiles/{userId} {
       allow read: if true;
       allow write: if request.auth != null && request.auth.uid == userId;
     }
-    
-    // MECHAS & PILOTS: Publicly readable, but writable only by the owner.
-    match /mechasoulv1p_db_mechas/{mechaId} {
-      allow read: if true;
-      allow create: if request.auth != null; // Any signed-in user can create a mecha
-      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
-    }
-    
-    match /mechasoulv1p_db_pilots/{pilotId} {
-      allow read: if true;
-      allow create: if request.auth != null;
-      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
-    }
 
-    // MARKETPLACE: Publicly readable.
-    match /mechasoulv1p_db_marketplace_listings/{listingId} {
-      allow read: if true;
-      // Write rules for listings are handled by secure Cloud Functions (server actions).
-      allow write: if false; 
+    // Allow ANYONE to read and write to chat sessions.
+    // This is insecure for production but useful for rapid prototyping.
+    match /mechasoulv1p_db_chat_sessions/{sessionId}/{messages=**} {
+      allow read, write: if true;
     }
     
-    // BATTLE REPLAYS: Publicly readable.
-    match /mechasoulv1p_db_battle_replays/{replayId} {
-        allow read: if true;
-        allow create: if request.auth != null; // Logged-in users can create replays
-        allow update: if request.auth != null && resource.data.userId == request.auth.uid; // Only owner can update (e.g. video status)
-    }
-    
-    // P2P TRADES: Readable/Writable only by involved parties.
+    // Allow users to manage their own P2P trades
     match /mechasoulv1p_db_p2p_trades/{tradeId} {
-        allow read, write: if request.auth != null && (request.auth.uid == resource.data.initiatorId || request.auth.uid == resource.data.receiverId);
-        allow create: if request.auth != null;
-    }
-
-    // THEME & GAME CONFIG: Read-only for all users.
-    match /mechasoulv1p_db_theme_settings/{docId} {
-        allow read: if true;
-        allow write: if false; // Should only be written by admin/server
-    }
-    match /mechasoulv1p_db_game_config/{docId} {
-        allow read: if true;
-        allow write: if false; // Should only be written by admin/server
-    }
-
-    // REVENUE & ECONOMY: Write-only for server, no client reads.
-    match /mechasoulv1p_db_revenue_events/{eventId} {
-      allow read: if false;
-      allow write: if false; // Should only be written by admin/server
-    }
-    match /mechasoulv1p_db_economy_stats/{docId} {
-      allow read: if true; // Admins read this
-      allow write: if false; // Written by server only
+      allow read, create: if request.auth != null;
+      allow update, delete: if request.auth != null && (request.auth.uid == resource.data.initiatorId || request.auth.uid == resource.data.receiverId);
     }
     
+    // Allow read-only for other specific collections
+    match /mechasoulv1p_db_battle_replays/{replayId} {
+      allow read: if true;
+      allow create: if request.auth != null; // Allow logged-in users to create replays
+    }
+    
+    match /mechasoulv1p_db_theme_settings/{docId} {
+      allow read: if true;
+      allow write: if false; // Only allow admin SDK to write
+    }
+    
+    match /mechasoulv1p_db_revenue_events/{eventId} {
+      allow read, write: if false; // Only allow admin SDK
+    }
+     match /mechasoulv1p_db_game_config/{docId} {
+       allow read: if true;
+       allow write: if false; // Only allow admin SDK
+     }
+     match /mechasoulv1p_db_economy_stats/{docId} {
+       allow read: if true;
+       allow write: if false; // Only allow admin SDK
+     }
+
+    // Default deny all other access
+    match /{path=**} {
+      allow read, write: if false;
+    }
   }
 }
