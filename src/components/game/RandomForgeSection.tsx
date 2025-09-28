@@ -23,26 +23,82 @@ interface RandomForgeSectionProps {
 }
 
 const randomPromptThemes = [
+  // --- Standard & GITS Inspired ---
   "A nimble scout Mecha, built for speed and reconnaissance, GITS anime style.",
   "A heavily armored siege Mecha, designed to break enemy lines, GITS anime style.",
   "An elegant sniper Mecha, with advanced optics and energy camouflage, GITS anime style.",
   "A versatile all-rounder Mecha, balanced for various combat scenarios, GITS anime style.",
   "A mysterious, alien-tech inspired Mecha with bio-luminescent parts, GITS anime style.",
   "A bulky, industrial Mecha repurposed for combat, with exposed wiring and hydraulic parts.",
-  "A quadrupedal, wolf-like Mecha designed for pack hunting and rapid assaults.",
-  "An insectoid Mecha with multiple limbs and a chitinous exoskeleton, specializing in ambush tactics.",
-  "A vehicular Mecha with tank treads for all-terrain dominance and a powerful main cannon.",
-  "An avian Mecha with sleek wings and energy talons, excelling in aerial dogfights.",
-  "A serpentine Mecha that moves with unnerving grace, armed with a paralytic energy whip.",
-  "A floating Mecha composed of crystalline structures held together by an energy field, firing focused light beams.",
   "A heavily battle-worn veteran Mecha, covered in dents and scorch marks, with mismatched replacement parts.",
   "A Mecha with a polished chrome finish and 'Trident Corp' sponsor decals, looking like a showroom model.",
   "A stealth-focused Mecha with a matte black carbon fiber finish and active camouflage panels.",
+  "A close-quarters brawler with integrated plasma knives on its forearms and reinforced knuckles.",
+  "A tactical command unit with an advanced sensor suite and communication arrays.",
+  "A sleek, corporate security Mecha with non-lethal suppression weapons.",
+  "A GITS-style Mecha with spider-like legs, capable of climbing vertical surfaces.",
+  "A police-issue Mecha, with riot shield and shock baton, in blue and white livery.",
+  "A Mecha designed for zero-gravity combat, with numerous thrusters and grappling hooks.",
+  
+  // --- Animalistic & Mythical Forms ---
+  "A quadrupedal, wolf-like Mecha designed for pack hunting and rapid assaults.",
+  "An insectoid Mecha with multiple limbs and a chitinous exoskeleton, specializing in ambush tactics.",
+  "An avian Mecha with sleek wings and energy talons, excelling in aerial dogfights.",
+  "A serpentine Mecha that moves with unnerving grace, armed with a paralytic energy whip.",
+  "A massive, gorilla-like brawler with powerful arms for crushing and throwing.",
+  "A crustacean-inspired Mecha with a hardened shell and powerful pincer claws.",
+  "A rhino-like Mecha, built for charging and breaking through fortifications.",
+  "A graceful, equine (horse-like) Mecha with powerful legs for incredible bursts of speed.",
+  "A bull-themed Mecha with massive horns that can be superheated for ramming attacks.",
+  "A scorpion-like Mecha with a railgun mounted on its tail.",
+  "A bat-like Mecha that uses sonic screeches to disorient opponents before striking from above.",
+  "A mythical griffin-inspired Mecha with the body of a lion and the head and wings of an eagle.",
+  "A dragon-themed Mecha with metallic scales and a plasma breath weapon.",
+  "A kraken-inspired aquatic Mecha with multiple grappling tentacles.",
+  "A centaur-like Mecha, combining a humanoid torso with a four-legged, powerful base.",
+  
+  // --- Vehicular & Abstract Forms ---
+  "A vehicular Mecha with tank treads for all-terrain dominance and a powerful main cannon.",
+  "A floating Mecha composed of crystalline structures held together by an energy field, firing focused light beams.",
+  "A Mecha that looks like a deep-sea submersible, with heavy-pressure armor and torpedo launchers.",
+  "A Mecha that shifts and morphs, made of a semi-liquid smart metal.",
+  "A hover-tank Mecha, floating just above the ground, armed with 360-degree turrets.",
+  "A single-wheeled 'monowheel' Mecha, incredibly fast and agile but unstable.",
+  "A tripod walker Mecha, tall and imposing, with an underslung energy cannon.",
+  "A Mecha that is a swarm of nanite drones, forming different shapes to attack and defend.",
+  "A stationary turret Mecha that deploys from a compact form, bristling with weapons.",
+  "A Mecha that looks like a futuristic F1 race car that can transform into a humanoid combat mode.",
+  "A Mecha designed like a mobile artillery platform on powerful hydraulic legs.",
+  "A spherical Mecha that rolls at high speeds and opens panels to reveal weapons.",
+  
+  // --- Unique & Creative Weapon Systems ---
   "A Mecha armed with a seismic hammer that sends shockwaves through the ground.",
   "A support-class Mecha that deploys a swarm of repair and offensive drones.",
-  "A close-quarters brawler with integrated plasma knives on its forearms and reinforced knuckles.",
-  "A Mecha that looks like a deep-sea submersible, with heavy-pressure armor and torpedo launchers.",
-  "A Mecha that shifts and morphs, made of a semi-liquid smart metal."
+  "A Mecha that wields a massive hard-light energy shield which can be thrown like a discus.",
+  "A Mecha with shoulder-mounted pods that launch gravity grenades, creating miniature black holes.",
+  "A melee Mecha with super-heated whips that can melt through armor.",
+  "A sonic-weapon Mecha that uses focused sound waves to shatter and disorient.",
+  "A cryo-Mecha that fires beams of absolute-zero energy, freezing and shattering targets.",
+  "A Mecha that uses an offensive tractor beam to grab and throw opponents or environmental objects.",
+  "A minelayer Mecha that deploys a variety of sticky, proximity, and EMP mines.",
+  "A Mecha that generates hard-light clones of itself to confuse the enemy.",
+  "A pyromaniac Mecha with dual flamethrowers and heat-resistant armor.",
+  "A hacker Mecha that doesn't attack directly, but disables enemy systems with viral code.",
+  
+  // --- Unconventional Aesthetics & Themes ---
+  "An ornate, royal-looking Mecha with gold filigree and a regal bearing.",
+  "A salvaged 'junk-punk' Mecha, cobbled together from scrap parts but surprisingly effective.",
+  "A skeletal, ghost-like Mecha that flickers in and out of visibility.",
+  "A nature-themed Mecha overgrown with cybernetic vines and moss.",
+  "A Mecha designed to look like a piece of abstract sculpture, with confusing and unpredictable movements.",
+  "A Kabuki-themed Mecha with a stylized mask-like face and dramatic, flowing armor plates.",
+  "A 'magical girl' themed Mecha, brightly colored with hearts and stars, but armed with devastatingly powerful weapons.",
+  "A cyberpunk samurai Mecha with a high-frequency katana and a stealth cloak.",
+  "A bio-mechanical Mecha, with exposed muscle fibers woven with wires and steel.",
+  "A Mecha constructed from salvaged Oni-tech, glowing with a dangerous, unstable red energy.",
+  "A Mecha with a 'Digital Camo' pattern that shifts and glitches across its surface.",
+  "A Mecha designed for a pop-star pilot, covered in holographic projectors and speakers.",
+  "An ancient, stone-golem like Mecha, seemingly awakened after centuries of slumber.",
 ];
 
 const RECENTLY_FORGED_MECHAS_KEY = 'recentlyForgedMechas';
@@ -248,3 +304,5 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
     </Card>
   );
 }
+
+    
