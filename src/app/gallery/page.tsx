@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -28,6 +27,8 @@ const ensureMechaDataIntegrity = (mechaData: any, ownerInfo?: Mecha['ownerInfo']
   createdAt: toDate(mechaData.createdAt),
   updatedAt: toDate(mechaData.updatedAt),
   ownerInfo: ownerInfo || undefined,
+  pilots: mechaData.pilots || [],
+  pilotIds: mechaData.pilotIds || [],
 });
 
 const ensurePilotDataIntegrity = (pilotData: any): Pilot => ({
@@ -66,7 +67,6 @@ export default function GalleryPage() {
       const userProfiles = new Map<string, UserProfileData>();
       
       if (userIds.size > 0) {
-        // Firestore 'in' query has a limit of 30 items
         const userIdChunks = [...userIds].reduce((acc, item, index) => {
             const chunkIndex = Math.floor(index / 30);
             if (!acc[chunkIndex]) acc[chunkIndex] = [];
@@ -125,7 +125,7 @@ export default function GalleryPage() {
         return dateB - dateA; // Default to newest first
     });
     
-    return result.slice(0, MAX_GALLERY_ITEMS);
+    return result;
 
   }, [galleryItems, searchTerm, itemTypeFilter, sortBy]);
 
@@ -189,31 +189,20 @@ export default function GalleryPage() {
         <Card className="bg-card/70 backdrop-blur-md">
           <CardContent className="p-6 text-center">
             <p className="text-lg font-semibold text-foreground">The Forge is Quiet</p>
-            <p className="text-muted-foreground mt-2">No creations have been forged yet. Be the first!</p>
+            <p className="text-muted-foreground mt-2">No creations match your filters. Try a different search!</p>
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-          {filteredAndSortedItems.map((item) => {
-            if ('coreClass' in item) { // It's a Mecha
-              return (
-                <MechaCard
-                  key={`gallery-mecha-${item.id}`}
-                  mecha={item as Mecha}
-                  onViewDetails={viewMechaDetails}
-                />
-              );
-            } else if ('species' in item) { // It's a Pilot
-              return (
-                <PilotCard
-                  key={`gallery-pilot-${item.id}`}
-                  pilot={item as Pilot}
-                  onViewDetails={viewPilotDetails}
-                />
-              );
-            }
-            return null;
-          })}
+        <div className="w-full columns-2 sm:columns-3 md:columns-4 lg:columns-5 gap-4">
+          {filteredAndSortedItems.map((item) => (
+            <div key={'coreClass' in item ? `mecha-${item.id}` : `pilot-${item.id}`} className="mb-4">
+              {'coreClass' in item ? (
+                <MechaCard mecha={item as Mecha} onViewDetails={viewMechaDetails} />
+              ) : (
+                <PilotCard pilot={item as Pilot} onViewDetails={viewPilotDetails} />
+              )}
+            </div>
+          ))}
         </div>
       )}
 

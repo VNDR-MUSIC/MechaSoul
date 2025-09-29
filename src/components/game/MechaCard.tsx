@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import Image from 'next/image';
@@ -14,6 +13,8 @@ import Link from 'next/link';
 import React from 'react';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { useIsMobile } from '@/hooks/use-mobile';
+
 
 interface MechaCardProps {
   mecha: Mecha;
@@ -93,6 +94,8 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, onChallenge
   const holographicStyle = "relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent";
   const isRareOrHigher = ['Rare', 'Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"].includes(mecha.rarity);
   const isFounders = mecha.rarity === "Founder's Legacy";
+  const isMobile = useIsMobile();
+
 
   let aiHint = "mecha gits";
   const descriptionLower = mecha.description?.toLowerCase() || "";
@@ -163,7 +166,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, onChallenge
      <TooltipProvider>
     <Card
       className={cn(
-        "bg-card/70 backdrop-blur-md shadow-xl hover:shadow-primary/30 transition-all duration-300 flex flex-col group border-2 border-transparent",
+        "bg-card/70 backdrop-blur-md shadow-xl hover:shadow-primary/30 transition-all duration-300 flex flex-col group border-2 border-transparent break-inside-avoid",
         isFounders && "animate-pulse-border-founders",
         isRareOrHigher && !isFounders && "animate-pulse-border-rare",
         holographicStyle,
@@ -223,7 +226,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, onChallenge
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="absolute bottom-1 left-1 h-7 w-7 text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 touch:opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity"
+                  className={cn("absolute bottom-1 left-1 h-7 w-7 text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 transition-opacity", isMobile ? "opacity-100" : "md:opacity-0 group-hover:opacity-100")}
                   onClick={handleScrap}
                 >
                   <Trash2 size={16} />

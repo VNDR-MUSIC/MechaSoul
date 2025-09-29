@@ -48,7 +48,7 @@ const PilotCardComponent = ({ pilot, assignedMecha, onViewDetails, className }: 
   const assignedMechaPlaceholder = !assignedMecha?.imageUrl || assignedMecha.imageUrl.includes('placehold.co');
 
   return (
-    <Card className={cn("bg-card/70 backdrop-blur-md shadow-xl hover:shadow-accent/30 transition-all duration-300 flex flex-col group", holographicStyle, className)}>
+    <Card className={cn("bg-card/70 backdrop-blur-md shadow-xl hover:shadow-accent/30 transition-all duration-300 flex flex-col group break-inside-avoid", holographicStyle, className)}>
       <CardHeader className="p-3">
         <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-2">
           {shouldUsePlaceholder ? (
