@@ -1,8 +1,7 @@
-
 'use server';
 /**
  * @fileOverview A flow for generating videos from a source image and a text prompt.
- * This uses the Veo 2 model for image-to-video generation.
+ * This has been updated to use the Veo 3 model for higher quality and reliability.
  */
 
 import { ai } from '@/ai/genkit';
@@ -23,17 +22,16 @@ const generateImageToVideoFlow = ai.defineFlow(
     outputSchema: GenerateImageToVideoOutputSchema,
   },
   async (input) => {
-    console.log('[IMAGE-TO-VIDEO] Starting video generation from image.', input);
+    console.log('[IMAGE-TO-VIDEO] Starting video generation from image with Veo 3.', input);
 
     let { operation } = await ai.generate({
-      model: googleAI.model('veo-2.0-generate-001'),
+      model: googleAI.model('veo-3.0-generate-preview'),
       prompt: [
         { text: input.prompt },
         { media: { url: input.imageUrl } },
       ],
       config: {
-        durationSeconds: 5,
-        personGeneration: 'allow_adult',
+        personGeneration: 'allow_all', // Veo 3 uses 'allow_all'
       },
     });
 

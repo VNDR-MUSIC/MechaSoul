@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview Flows for generating theme assets like videos and images using AI.
@@ -6,6 +5,7 @@
  * This file contains Genkit flows for creating visual assets for the application's
  * theme, such as background videos and icons. The generated media is uploaded to
  * Firebase Storage and its public URL is returned.
+ * This has been updated to use the Veo 3 model for higher quality and reliability.
  */
 
 import { ai } from '@/ai/genkit';
@@ -81,13 +81,12 @@ const generateVideoFlow = ai.defineFlow(
     outputSchema: GenerateVideoOutputSchema,
   },
   async (input) => {
-    console.log('[THEME VIDEO] Starting video generation with prompt:', input.prompt);
+    console.log('[THEME VIDEO] Starting video generation with prompt and Veo 3:', input.prompt);
     
     let { operation } = await ai.generate({
-      model: googleAI.model('veo-2.0-generate-001'),
+      model: googleAI.model('veo-3.0-generate-preview'),
       prompt: input.prompt,
       config: {
-        durationSeconds: 5,
         aspectRatio: '16:9',
       },
     });

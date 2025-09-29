@@ -1,10 +1,10 @@
-
 'use server';
 /**
  * @fileOverview An experimental flow for generating instant battle animations.
  * This flow takes two Mecha images, a winner, and a replayId. It generates
  * a short battle animation using Veo, uploads the result to Firebase Storage,
  * and updates the corresponding BattleReplay document with the video URL.
+ * This has been updated to use the Veo 3 model for higher quality and reliability.
  */
 
 import { ai } from '@/ai/genkit';
@@ -24,7 +24,7 @@ const generateArenaBattleFlow = ai.defineFlow(
     outputSchema: ArenaBattleOutputSchema, // This flow now returns the URL
   },
   async (input) => {
-    console.log('[ARENA BATTLE] Starting battle video generation.', input);
+    console.log('[ARENA BATTLE] Starting battle video generation with Veo 3.', input);
 
     if (!adminDb) {
       throw new Error("Firestore Admin is not initialized.");
@@ -33,18 +33,17 @@ const generateArenaBattleFlow = ai.defineFlow(
     const replayDocRef = adminDb.collection(BATTLE_REPLAYS_COLLECTION_NAME).doc(input.replayId);
 
     try {
-        const prompt = `Create a short, dynamic, 5-second battle animation in a "Ghost in the Shell" anime style. The scene features two mechas: one is '${input.playerMechaName}' and the other is '${input.opponentMechaName}'. The clear winner of the fight is ${input.winnerName}. The video should be cinematic, exciting, and focus on the final winning blow.`;
+        const prompt = `Create a short, dynamic, 8-second battle animation in a "Ghost in the Shell" anime style. The scene features two mechas: one is '${input.playerMechaName}' and the other is '${input.opponentMechaName}'. The clear winner of the fight is ${input.winnerName}. The video should be cinematic, exciting, and focus on the final winning blow.`;
         
         let { operation } = await ai.generate({
-          model: googleAI.model('veo-2.0-generate-001'),
+          model: googleAI.model('veo-3.0-generate-preview'),
           prompt: [
             { text: prompt },
             { media: { url: input.playerMechaImageUrl } },
             { media: { url: input.opponentMechaImageUrl } },
           ],
           config: {
-            durationSeconds: 5,
-            personGeneration: 'allow_adult',
+            personGeneration: 'allow_all', // Veo 3 uses 'allow_all'
           }
         });
 
@@ -95,5 +94,3 @@ export async function generateArenaBattle(input: ArenaBattleInput): Promise<Aren
   // Await the flow directly to get the result.
   return generateArenaBattleFlow(input);
 }
-
-    

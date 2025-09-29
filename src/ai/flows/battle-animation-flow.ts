@@ -1,9 +1,7 @@
-
 'use server';
 /**
  * @fileOverview A flow for generating battle animation videos using AI.
- * This flow takes two Mecha images and generates a short animation of them
- * fighting, then uploads the result to Firebase Storage.
+ * This has been updated to use the Veo 3 model for higher quality and reliability.
  */
 
 import { ai } from '@/ai/genkit';
@@ -19,22 +17,21 @@ const generateBattleAnimationFlow = ai.defineFlow(
     outputSchema: BattleAnimationOutputSchema,
   },
   async (input) => {
-    console.log('[BATTLE ANIM] Starting video generation for battle.', input);
+    console.log('[BATTLE ANIM] Starting video generation for battle with Veo 3.', input);
 
     const winnerName = input.battleResult === 'Victory' ? input.playerMechaName : input.opponentMechaName;
 
-    const prompt = `Create a short, dynamic, 5-second battle animation in a "Ghost in the Shell" anime style. The scene features two mechas: one is '${input.playerMechaName}' and the other is '${input.opponentMechaName}'. The winner of the fight is ${winnerName}. The video should be cinematic, exciting, and focus on the final winning blow.`;
+    const prompt = `Create a short, dynamic, cinematic battle animation in a "Ghost in the Shell" anime style. The scene features two mechas: one is '${input.playerMechaName}' and the other is '${input.opponentMechaName}'. The clear winner of the fight is ${winnerName}. The video should be exciting and focus on the final winning blow.`;
     
     let { operation } = await ai.generate({
-      model: googleAI.model('veo-2.0-generate-001'),
+      model: googleAI.model('veo-3.0-generate-preview'),
       prompt: [
         { text: prompt },
         { media: { url: input.playerMechaImageUrl } },
         { media: { url: input.opponentMechaImageUrl } },
       ],
       config: {
-        durationSeconds: 5,
-        personGeneration: 'allow_adult',
+        personGeneration: 'allow_all', // Veo 3 uses 'allow_all'
       }
     });
 
