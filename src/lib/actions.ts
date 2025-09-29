@@ -99,6 +99,16 @@ const assignCoreClassFromAI = (description: string): string => {
     return 'Versatile Frame';
 };
 
+const getRandomRarity = (): Mecha['rarity'] => {
+  const rand = Math.random();
+  if (rand < 0.005) return 'Oni';      // 0.5% chance
+  if (rand < 0.015) return 'Mythic';    // 1% chance (0.5 + 1.0)
+  if (rand < 0.035) return 'Legendary'; // 2% chance (1.5 + 2.0)
+  if (rand < 0.115) return 'Epic';      // 8% chance (3.5 + 8)
+  if (rand < 0.365) return 'Rare';      // 25% chance (11.5 + 25)
+  return 'Common';                      // 63.5% chance
+};
+
 
 // --- Main Actions ---
 
@@ -107,7 +117,10 @@ export async function generateMechaDesign(input: GenerateMechaBotInput, userId: 
   if (!adminDb) throw new Error('Database not initialized');
   
   try {
-    const result = await generateMechaBot(input);
+    const rarity = forgeMethod === 'random' ? getRandomRarity() : 'Rare'; // Custom forge defaults to at least Rare
+    const finalInput = { ...input, rarity };
+
+    const result = await generateMechaBot(finalInput);
     console.log('[ACTION] generateMechaDesign AI result:', JSON.stringify(result));
 
     if (!result.description) {
@@ -115,7 +128,6 @@ export async function generateMechaDesign(input: GenerateMechaBotInput, userId: 
     }
     
     const mechaId = `mecha-${uuidv4()}`;
-    const rarity = determineRarityFromAI(result.description, result.designPhilosophy);
     const coreClass = assignCoreClassFromAI(result.description);
     const marketValue = getInitialMarketValueByRarity(rarity);
 
@@ -123,7 +135,7 @@ export async function generateMechaDesign(input: GenerateMechaBotInput, userId: 
       id: mechaId,
       name: result.botName,
       coreClass: coreClass,
-      rarity: rarity,
+      rarity: rarity, // Use the pre-determined rarity
       description: result.description,
       backstory: result.backstory,
       designPhilosophy: result.designPhilosophy,
@@ -424,7 +436,7 @@ export async function claimDailyBounty(userId: string, bountyCost: number): Prom
             if (Math.random() < configData.bountyWinChance) {
                 // User wins a Mecha
                 const randomTheme = randomPromptThemes[Math.floor(Math.random() * randomPromptThemes.length)];
-                const result = await generateMechaBot({ designPrompt: `Generate a random Mecha based on the theme: "${randomTheme}". Surprise me.` });
+                const result = await generateMechaBot({ designPrompt: `Generate a random Mecha based on the theme: "${randomTheme}". Surprise me.`, rarity: getRandomRarity() });
 
                 const mechaId = `mecha-${uuidv4()}`;
                 const rarity = determineRarityFromAI(result.description, result.designPhilosophy);
@@ -480,7 +492,7 @@ export async function processAssetDownload(input: DownloadAssetInput): Promise<D
       }
       const userData = userDoc.data()!;
       if ((userData.vsdLiteBalance || 0) < DOWNLOAD_ASSET_COST) {
-        throw new Error('Insufficient VSD Lite balance for download.');
+        throw new Error('Insufficient VSD Lite to download.');
       }
       transaction.update(userProfileRef, {
         vsdLiteBalance: FieldValue.increment(-DOWNLOAD_ASSET_COST),

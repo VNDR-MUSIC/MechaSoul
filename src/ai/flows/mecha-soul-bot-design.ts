@@ -51,13 +51,14 @@ const mechaBotDesignPrompt = ai.definePrompt({
   input: { schema: GenerateMechaBotInputSchema },
   output: { schema: GenerateMechaBotOutputSchema.omit({ botImage: true, actionVideoUrl: true }) },
   prompt: `You are a master Mecha designer for the game MechaSoul: HyperForge Protocol.
-Given a design prompt and an optional bot name, generate a compelling Mecha profile for arena combat. While you can take inspiration from existing famous mecha or anime, do not create a direct copy. The final design must be a unique and original creation.
+Given a design prompt, an explicit rarity, and an optional bot name, generate a compelling Mecha profile for arena combat. While you can take inspiration from existing famous mecha or anime, do not create a direct copy. The final design must be a unique and original creation.
 
 Design Prompt: {{{designPrompt}}}
 {{#if botName}}Suggested Bot Name: {{{botName}}}{{/if}}
+Rarity to Generate: {{{rarity}}}
 
-Generate the following details for the Mecha:
-1.  Bot Name: If a name is suggested, try to incorporate it or use it as inspiration. If not, create a cool, evocative Mecha name.
+Generate the following details for the Mecha, ensuring the final output matches the requested Rarity:
+1.  Bot Name: If a name is suggested, try to incorporate it or use it as inspiration. If not, create a cool, evocative Mecha name that fits the requested rarity.
 2.  Description: A detailed visual and functional description of the Mecha (around 100-150 words). Focus on HIGH-FIDELITY VISUALS and DIVERSE FORMS:
     *   **Silhouette & Form:** Describe its fundamental shape. Do NOT default to humanoid. Strongly consider non-humanoid forms based on the prompt. Is it **animalistic** (wolf-like, insectoid, equine, avian, serpentine), **vehicular** (tank-treads, jet-like, submarine-like, construction vehicle base), or more **abstract** (floating crystalline structures, shifting liquid metal, a core orb with articulated limbs)? Encourage surprising combinations (e.g., a vehicular base with animalistic limbs). Only if the prompt specifies 'humanoid' should you stick to a two-legged form.
     *   **Weapon Systems:** Think beyond just "guns." Describe unique, creative, and spectacular integrated or handheld weapons fit for an arena. Be specific. Instead of "gun," describe systems like **shoulder-mounted railguns, spinning cryo-blades, integrated forearm plasma knives, deployable explosive drone bays, seismic hammers, gravity manipulators, hard-light energy whips, sonic cannons, or offensive tractor beams.** If the prompt mentions a capability like "explosives expert," describe *how* (e.g., "cluster missile pods integrated into its chassis," "deployable sticky proximity mines"). The weaponry should be inventive and reflect the Mecha's personality.
@@ -68,15 +69,11 @@ Generate the following details for the Mecha:
 3.  Backstory: A short, intriguing backstory for the Mecha (around 70-100 words).
 4.  Design Philosophy: A brief statement on the Mecha's design principles (around 30-50 words).
 
-RARITY CONSIDERATIONS:
-*   COMMON MECHAS: Standard, reliable, but not overly flashy.
-*   RARE MECHAS: Show clear improvements over Common. Their "Description" should mention features like "noticeably refined components," "enhanced sensor suites," "customized weapon tuning," "a more polished finish," or "a distinct but not overly complex design feature." They should feel like a step up in quality and performance.
-*   PREMIUM MECHAS (Higher Rarity - Epic, Legendary, Mythic, Oni): If the design prompt implies advanced technology, unique capabilities, or a powerful theme that would suggest a higher rarity, ensure the "Description" and "DesignPhilosophy" reflect a noticeably MORE INTRICATE, POWERFUL-LOOKING, or UNIQUE design. These Mechas should feel special, formidable, and visually distinct from common and rare units. Consider features like:
-    *   Unique energy signatures or glowing components.
-    *   Advanced or exotic materials in their construction.
-    *   More complex mechanical details or articulated parts.
-    *   A more imposing or awe-inspiring presence.
-    *   Hints of legendary status or experimental technology.
+INSTRUCTIONS FOR MATCHING RARITY:
+*   If Rarity is COMMON: Create a standard, reliable, but not overly flashy design. Use terms like "standard-issue," "mass-produced," or "utilitarian."
+*   If Rarity is RARE: The design should be a clear step up from Common. Mention "refined components," "enhanced sensors," "custom tuning," or "a more polished finish."
+*   If Rarity is EPIC: The design must be noticeably more intricate, powerful, or unique. Use terms like "advanced materials," "unique energy signature," "complex mechanical details," or "imposing presence."
+*   If Rarity is LEGENDARY/MYTHIC/ONI: The design must be exceptionally powerful, unique, or awe-inspiring. Use terms like "one-of-a-kind," "lost technology," "reality-bending," "unstable power," or "demonic." This should feel like a boss-level Mecha.
 
 The Mecha should be distinct and memorable.
 `,
@@ -163,5 +160,3 @@ const mechaBotDesignFlow = ai.defineFlow(
     };
   }
 );
-
-    

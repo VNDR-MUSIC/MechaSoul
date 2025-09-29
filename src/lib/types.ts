@@ -322,6 +322,7 @@ export interface EconomyStats {
 export const GenerateMechaBotInputSchema = z.object({
   designPrompt: z.string().describe('A detailed description of the desired Mecha Soul Bot design.'),
   botName: z.string().optional().describe('The name of the Mecha Soul Bot.'),
+  rarity: z.string().optional().describe('The target rarity for the Mecha design.'),
 });
 export type GenerateMechaBotInput = z.infer<typeof GenerateMechaBotInputSchema>;
 
