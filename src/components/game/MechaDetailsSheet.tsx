@@ -92,7 +92,6 @@ const ensureMechaDataIntegrityLocal = (mecha: Mecha): Mecha => {
   return {
     ...mecha,
     stats: mecha.stats || { power: 50, armor: 50, speed: 50, syncRate: 50, luck: 50 },
-    pilot: mecha.pilots && mecha.pilots.length > 0 ? ensurePilotDataIntegrityLocal(mecha.pilots[0]) : null, 
     pilots: mecha.pilots ? mecha.pilots.map(ensurePilotDataIntegrityLocal) : [],
     pilotIds: mecha.pilotIds || [],
     battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
@@ -559,29 +558,9 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
       </SheetContent>
     </Sheet>
     
-    {currentMecha && isOwner && (
-        <PilotAssignmentModal
-            isOpen={isPilotModalOpen}
-            onOpenChange={setIsPilotModalOpen}
-            targetMecha={currentMecha}
-            onAssignPilot={handleAssignPilot}
-        />
-    )}
-    {currentMecha && user && isOwner && (
-        <SellMechaModal
-            isOpen={isSellModalOpen}
-            onOpenChange={setIsSellModalOpen}
-            mecha={currentMecha}
-            onListingUpdate={onListingUpdate}
-        />
-    )}
-    {currentMecha && user && !isOwner && (
-      <P2PTradeOfferModal
-        isOpen={isTradeModalOpen}
-        onOpenChange={setIsTradeModalOpen}
-        mecha={currentMecha}
-      />
-    )}
+    {currentMecha && isOwner && (<PilotAssignmentModal isOpen={isPilotModalOpen} onOpenChange={setIsPilotModalOpen} targetMecha={currentMecha} onAssignPilot={handleAssignPilot} />)}
+    {currentMecha && user && isOwner && (<SellMechaModal isOpen={isSellModalOpen} onOpenChange={setIsSellModalOpen} mecha={currentMecha} onListingUpdate={onListingUpdate} />)}
+    {currentMecha && user && !isOwner && (<P2PTradeOfferModal isOpen={isTradeModalOpen} onOpenChange={setIsTradeModalOpen} mecha={currentMecha} />)}
     {currentMecha && isOwner && (
         <DownloadAssetModal
             isOpen={isDownloadModalOpen}
@@ -595,3 +574,5 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     </TooltipProvider>
   );
 }
+
+    

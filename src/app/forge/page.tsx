@@ -47,6 +47,9 @@ const ensureMechaDataIntegrity = (mechaData: any): Mecha => ({
   ...mechaData,
   createdAt: toDate(mechaData.createdAt),
   updatedAt: toDate(mechaData.updatedAt),
+  // ensure pilots array exists
+  pilots: mechaData.pilots || [],
+  pilotIds: mechaData.pilotIds || [],
 });
 
 const ensurePilotDataIntegrity = (pilotData: any): Pilot => ({
@@ -145,7 +148,7 @@ export default function ForgePage() {
   };
 
   const handleMechaGenerated = (newMecha: Mecha) => {
-    setLastGeneratedMecha(newMecha);
+    setLastGeneratedMecha(ensureMechaDataIntegrity(newMecha));
     setLastGeneratedPilot(null); 
     setIsMechaSheetOpen(true);
     setIsPilotSheetOpen(false);
@@ -161,7 +164,7 @@ export default function ForgePage() {
   };
 
   const viewMechaDetails = (mecha: Mecha) => {
-    setLastGeneratedMecha(mecha);
+    setLastGeneratedMecha(ensureMechaDataIntegrity(mecha));
     setIsMechaSheetOpen(true);
   };
 
@@ -338,9 +341,9 @@ export default function ForgePage() {
                       <CardTitle className="font-headline text-xl truncate text-accent">
                         {lastGeneratedPilot.name}
                       </CardTitle>
-                      <CardHeader className="text-sm text-muted-foreground p-0">
+                      <CardDescription className="text-sm text-muted-foreground p-0">
                         {lastGeneratedPilot.species} - {lastGeneratedPilot.sex} {lastGeneratedPilot.pronouns ? `(${lastGeneratedPilot.pronouns})` : ''}
-                      </CardHeader>
+                      </CardDescription>
                     </CardHeader>
                     <CardContent className="p-0 space-y-2">
                       <p className="text-xs text-muted-foreground/90 italic line-clamp-2">
@@ -459,28 +462,15 @@ export default function ForgePage() {
         <PilotDetailsSheet
           pilot={lastGeneratedPilot}
           isOpen={isPilotSheetOpen}
-          onOpenChange={(open) => { // No updatedPilot directly from PilotDetailsSheet in this version
+          onOpenChange={(open) => {
             setIsPilotSheetOpen(open);
             if(!open && audioPlayer) audioPlayer.pause();
-            
-            // Re-fetch pilot on open to ensure freshness
-            if (open && lastGeneratedPilot?.id) {
-                const localPilotRaw = localStorage.getItem(LAST_FORGED_PILOT_KEY);
-                if (localPilotRaw) {
-                    try {
-                        const localPilot = JSON.parse(localPilotRaw) as Pilot;
-                        if (localPilot.id === lastGeneratedPilot.id) {
-                            setLastGeneratedPilot(localPilot);
-                        }
-                    } catch(e) { /* ignore */ }
-                }
-            }
-            if(!open) {
-                loadGalleryItems(); // Refresh gallery on close
-            }
+            loadGalleryItems(); // Always refresh gallery on close
           }}
         />
       )}
     </div>
   );
 }
+
+    
