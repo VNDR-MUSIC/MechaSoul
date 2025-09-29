@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { adminDb } from '@/ai/firebase-admin';
@@ -23,7 +24,7 @@ export async function getUserPublicProfile(userId: string): Promise<{ profileDat
         // Fetch all data in parallel
         const [profileDoc, mechasSnapshot, pilotsSnapshot] = await Promise.all([
             profileDocRef.get(),
-            adminDb.collection(MECHA_COLLECTION_NAME).where('userId', '==', userId).get(),
+            adminDb.collection(MECHA_COLLECTION_NAME).where('userId', '==', userId).where('status', '!=', 'archived').get(),
             adminDb.collection(PILOT_COLLECTION_NAME).where('userId', '==', userId).get()
         ]);
 

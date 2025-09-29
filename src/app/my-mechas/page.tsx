@@ -180,7 +180,9 @@ export default function MyMechasPage() {
       
       const ownerInfo = { displayName: userProfile?.displayName || user.displayName, photoURL: userProfile?.photoURL || user.photoURL };
 
-      const fetchedMechas = querySnapshot.docs.map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }, allPilots, ownerInfo));
+      const fetchedMechas = querySnapshot.docs
+        .map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }, allPilots, ownerInfo))
+        .filter(mecha => mecha.status !== 'archived'); // Exclude archived mechas
       setMyMechas(fetchedMechas);
 
     } catch (error) {
