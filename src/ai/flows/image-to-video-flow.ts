@@ -53,7 +53,8 @@ const generateImageToVideoFlow = ai.defineFlow(
       throw new Error(`Video generation failed: ${operation.error.message}`);
     }
 
-    const videoPart = operation.output?.message?.content.find(p => p.media && p.media.contentType === 'video/mp4');
+    // Correctly find the video part, allowing for generic video/* content type
+    const videoPart = operation.output?.message?.content.find(p => p.media && p.media.contentType?.startsWith('video/'));
     if (!videoPart || !videoPart.media?.url) {
       throw new Error('No video content found in the completed operation result.');
     }

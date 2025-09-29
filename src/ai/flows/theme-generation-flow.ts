@@ -47,6 +47,7 @@ export async function uploadVideoToFirebase(signedUrl: string, destinationPath: 
     const bucket = adminStorage.bucket();
     const file = bucket.file(destinationPath);
     const writeStream = file.createWriteStream({
+        // Explicitly set the content type to video/mp4 for consistency.
         metadata: { contentType: 'video/mp4' },
     });
 
@@ -103,7 +104,7 @@ const generateVideoFlow = ai.defineFlow(
       throw new Error(`Video generation failed: ${operation.error.message}`);
     }
 
-    const videoPart = operation.output?.message?.content.find(p => p.media && p.media.contentType === 'video/mp4');
+    const videoPart = operation.output?.message?.content.find(p => p.media && p.media.contentType?.startsWith('video/'));
     if (!videoPart || !videoPart.media?.url) {
       throw new Error('No video content found in the completed operation result.');
     }
