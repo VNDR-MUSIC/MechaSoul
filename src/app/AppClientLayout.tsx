@@ -16,6 +16,16 @@ import { WebSeriesTeaserModal } from '@/components/game/WebSeriesTeaserModal';
 
 const defaultVideoUrl = "https://adilo.bigcommand.com/fc15064d-6ca6-428c-bbf0-053a4cf2e70a.mp4";
 
+// Centralized mapping for page-specific videos
+const pageVideos: Record<string, string> = {
+  '/battle': 'https://adilo.bigcommand.com/43383d9f-5ef1-4671-816a-6f1af666f0a4.m3u8',
+  '/forge': 'https://adilo.bigcommand.com/b0df3273-0d58-4541-995a-e7c6b553c2b8.mp4',
+  '/my-mechas': 'https://adilo.bigcommand.com/a42b1587-f273-455b-8692-23053eedf823.mp4',
+  '/order': 'https://adilo.bigcommand.com/e5f284f1-3965-4518-a681-99e2f5f190a4.mp4',
+  '/championship': 'https://adilo.bigcommand.com/2c7f5513-1f81-4235-8b9a-4c28b5a03429.mp4',
+};
+
+
 function AppContent({ children }: { children: React.ReactNode }) {
   const { user, loading, gameConfig } = useAuth();
   const [theme, setTheme] = useState<ThemeSettings | null>(null);
@@ -25,35 +35,28 @@ function AppContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!db) {
-      setTheme({ backgroundVideoUrl: defaultVideoUrl, chatbotVideoUrl: defaultVideoUrl, pageSpecificVideos: {} });
-      setIsLoadingTheme(false);
-      return;
+    // We can simplify this now, but we'll keep the structure in case
+    // we want to bring back DB-driven themes for other elements like colors.
+    // For now, video URLs are handled locally.
+    setIsLoadingTheme(false);
+    
+    // You could still fetch other theme settings here if needed in the future
+    // For example, chatbot video URL:
+    if (db) {
+        const themeDocRef = doc(db, "mechasoulv1p_db_theme_settings", "global");
+        const unsubscribe = onSnapshot(themeDocRef, (docSnap) => {
+            if (docSnap.exists()) {
+                setTheme(docSnap.data() as ThemeSettings);
+            }
+        });
+        return () => unsubscribe();
     }
-    const themeDocRef = doc(db, "mechasoulv1p_db_theme_settings", "global");
-    const unsubscribe = onSnapshot(themeDocRef, (docSnap) => {
-      if (docSnap.exists()) {
-        setTheme(docSnap.data() as ThemeSettings);
-      } else {
-        setTheme({ backgroundVideoUrl: defaultVideoUrl, chatbotVideoUrl: defaultVideoUrl, pageSpecificVideos: {} });
-      }
-      setIsLoadingTheme(false);
-    }, (error) => {
-      console.error("Error fetching theme settings:", error);
-      setTheme({ backgroundVideoUrl: defaultVideoUrl, chatbotVideoUrl: defaultVideoUrl, pageSpecificVideos: {} });
-      setIsLoadingTheme(false);
-    });
-
-    return () => unsubscribe();
   }, []);
   
   useEffect(() => {
     if (!loading && user) {
-        // We check for the profile's createdAt to infer if it's a "new" user.
-        // This is more reliable than localStorage for first-time session logic.
         const joinDate = user.metadata.creationTime ? new Date(user.metadata.creationTime) : new Date();
         const now = new Date();
-        // If account is less than 5 minutes old, show onboarding.
         if (now.getTime() - joinDate.getTime() < 5 * 60 * 1000) {
             const hasSeenOnboarding = localStorage.getItem('mechasoul_onboarding_seen');
             if (!hasSeenOnboarding) {
@@ -92,20 +95,12 @@ function AppContent({ children }: { children: React.ReactNode }) {
   };
 
   const getEffectiveVideoUrl = () => {
-    // Specifically set the video for the /battle page first to ensure it's prioritized.
-    if (pathname === '/battle') {
-        return "https://adilo.bigcommand.com/43383d9f-5ef1-4671-816a-6f1af666f0a4.m3u8";
+    // Check for a specific video for the current page first
+    if (pageVideos[pathname]) {
+      return pageVideos[pathname];
     }
-    
-    if (!theme) return defaultVideoUrl;
-    
-    // Then, check for any other page-specific overrides from the theme settings.
-    if (theme.pageSpecificVideos && theme.pageSpecificVideos[pathname]) {
-      return theme.pageSpecificVideos[pathname];
-    }
-    
-    // Finally, fall back to the global default background video.
-    return theme.backgroundVideoUrl || defaultVideoUrl;
+    // Fall back to the global default background video
+    return defaultVideoUrl;
   };
   
   const effectiveVideoUrl = getEffectiveVideoUrl();
