@@ -200,7 +200,7 @@ export default function Header() {
                          )}
                     </div>
                   
-                    <ScrollArea className="flex-grow">
+                    <ScrollArea className="flex-grow md:overflow-y-auto overflow-y-hidden">
                         <Tabs defaultValue="core" className="w-full max-w-lg mx-auto p-4">
                             <TabsList className={cn("grid w-full mx-auto bg-black/30 text-muted-foreground border border-border/50", isSuperAdmin ? "grid-cols-5" : "grid-cols-4")}>
                                 <TabsTrigger value="core">Core</TabsTrigger>
