@@ -108,6 +108,7 @@ const mechaBotDesignFlow = ai.defineFlow(
 
     try {
         console.log(`[MECHA IMAGE GEN - AI FLOW] Calling image generation model...`);
+        // CORRECTED: Removed the invalid 'config' object from the generate call.
         const { media } = await ai.generate({
             model: 'googleai/gemini-2.5-flash-image-preview',
             prompt: imagePromptText,
@@ -163,8 +164,3 @@ const mechaBotDesignFlow = ai.defineFlow(
     };
   }
 );
-    
-
-    
-
-    
