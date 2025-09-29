@@ -55,9 +55,8 @@ export default function ArenaPage() {
     }
     const q = query(
       collection(db, BATTLE_REPLAYS_COLLECTION_NAME),
-      where("isArenaMatch", "==", true),
       orderBy("battleTimestamp", "desc"),
-      limit(5)
+      limit(10)
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -70,11 +69,12 @@ export default function ArenaPage() {
         setIsLoadingReplays(false);
     }, (error) => {
         console.error("Error fetching recent arena replays:", error);
+        toast({ variant: "destructive", title: "Error", description: "Could not load recent replays. You may need to create a Firestore index."});
         setIsLoadingReplays(false);
     });
     
     return () => unsubscribe();
-  }, []);
+  }, [toast]);
 
   const fetchOwnedMechas = useCallback(async () => {
     if (!user || !db) {
@@ -160,7 +160,7 @@ export default function ArenaPage() {
 
         } catch (err) {
             toast({ variant: 'destructive', title: 'Animation Failed', description: (err as Error).message });
-            if (replayId) {
+            if (replayId && db) {
                 await updateDoc(doc(db, BATTLE_REPLAYS_COLLECTION_NAME, replayId), {
                     videoGenerationStatus: 'failed'
                 });
