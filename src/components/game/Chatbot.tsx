@@ -55,7 +55,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
   
   return (
     <TooltipProvider>
-      <div className="fixed bottom-20 right-6 z-50">
+      <div className="fixed bottom-28 right-6 z-50">
         <Tooltip>
           <TooltipTrigger asChild>
             <button 

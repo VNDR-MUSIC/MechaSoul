@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -725,7 +724,7 @@ export default function SuperAdminPage() {
                                         <DialogContentPrimitive className="p-0 border-0 max-w-lg bg-transparent">
                                             <div className="relative aspect-[3/4] w-full">
                                                 {mecha.imageUrl ? 
-                                                <Image src={mecha.imageUrl} alt={mecha.name} layout="fill" objectFit="cover" className="rounded-lg" data-ai-hint="mecha" /> :
+                                                <Image src={mecha.imageUrl} alt={mecha.name} layout="fill" objectFit="cover" className="rounded-lg pointer-events-none" data-ai-hint="mecha" /> :
                                                 <ImagePlaceholder iconType="mecha" className="w-full h-full rounded-lg" data-ai-hint="mecha" />
                                                 }
                                             </div>
@@ -867,7 +866,7 @@ export default function SuperAdminPage() {
                                         <DialogContentPrimitive className="p-0 border-0 max-w-md bg-transparent">
                                             <div className="relative aspect-[3/4] w-full">
                                                 {pilot.avatarUrl ? 
-                                                <Image src={pilot.avatarUrl} alt={pilot.name} layout="fill" objectFit="cover" className="rounded-lg" data-ai-hint="pilot" /> :
+                                                <Image src={pilot.avatarUrl} alt={pilot.name} layout="fill" objectFit="cover" className="rounded-lg pointer-events-none" data-ai-hint="pilot" /> :
                                                 <ImagePlaceholder iconType="pilot" className="w-full h-full rounded-lg" data-ai-hint="pilot" />
                                                 }
                                             </div>
@@ -925,7 +924,7 @@ export default function SuperAdminPage() {
                 <CardContent className="space-y-2">
                     {dashboardData?.allPilots.slice(0,5).map(pilot => (
                         <div key={pilot.id} className="flex items-center gap-2 text-sm p-1 rounded-md hover:bg-muted/30">
-                            <Image src={pilot.avatarUrl || '/default-avatar.png'} alt={pilot.name} width={32} height={40} className="rounded-sm object-cover w-8 h-10" data-ai-hint="pilot avatar" />
+                            <Image src={pilot.avatarUrl || '/default-avatar.png'} alt={pilot.name} width={32} height={40} className="rounded-sm object-cover w-8 h-10 pointer-events-none" data-ai-hint="pilot avatar" />
                             <div>
                                 <p className="font-medium truncate">{pilot.name}</p>
                                 <p className="text-xs text-muted-foreground">{pilot.species}</p>

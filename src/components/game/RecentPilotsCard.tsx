@@ -20,7 +20,7 @@ export function RecentPilotsCard({ pilots }: RecentPilotsCardProps) {
             <CardContent className="space-y-2">
                 {pilots.slice(0, 5).map(pilot => (
                     <div key={pilot.id} className="flex items-center gap-2 text-sm p-1 rounded-md hover:bg-muted/30">
-                        <Image src={pilot.avatarUrl || '/default-avatar.png'} alt={pilot.name} width={32} height={40} className="rounded-sm object-cover w-8 h-10" data-ai-hint="pilot avatar" />
+                        <Image src={pilot.avatarUrl || '/default-avatar.png'} alt={pilot.name} width={32} height={40} className="rounded-sm object-cover w-8 h-10 pointer-events-none" data-ai-hint="pilot avatar" />
                         <div>
                             <p className="font-medium truncate">{pilot.name}</p>
                             <p className="text-xs text-muted-foreground">{pilot.species}</p>
