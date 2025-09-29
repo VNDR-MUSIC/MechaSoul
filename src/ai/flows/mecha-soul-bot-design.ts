@@ -109,17 +109,17 @@ const mechaBotDesignFlow = ai.defineFlow(
     try {
         console.log(`[MECHA IMAGE GEN - AI FLOW] Calling image generation model...`);
         const { media } = await ai.generate({
-            model: googleAI.model('gemini-2.5-flash-image-preview'),
+            model: 'googleai/gemini-2.5-flash-image-preview',
             prompt: [{ text: imagePromptText }],
             config: {
                 responseModalities: ['TEXT', 'IMAGE'],
-                 safetySettings: [
-                    { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
-                    { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
-                    { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-                    { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-                ],
             },
+            safetySettings: [
+                { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+                { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+                { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+                { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+            ],
         });
 
         if (media?.url && media.url.startsWith('data:image')) {
@@ -172,6 +172,8 @@ const mechaBotDesignFlow = ai.defineFlow(
     };
   }
 );
+    
+
     
 
     
