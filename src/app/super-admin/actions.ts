@@ -130,9 +130,13 @@ export async function getAdminDashboardData(idToken: string): Promise<{
     } as MarketplaceListing;
   });
   
-  // Fetch Economy Stats
+  // Fetch Economy Stats and perform live calculation for circulation
   const economyStatsDoc = await adminDb.collection(ECONOMY_STATS_COLLECTION).doc('main').get();
-  const economyStats = economyStatsDoc.exists ? economyStatsDoc.data() as EconomyStats : null;
+  let economyStats = economyStatsDoc.exists ? economyStatsDoc.data() as EconomyStats : { totalVsdCreated: 0, totalVsdBurned: 0 };
+
+  // Live calculation of VSD in circulation
+  const totalVsdInCirculation = users.reduce((acc, user) => acc + (user.vsdLiteBalance || 0), 0);
+  economyStats = { ...economyStats, totalVsdInCirculation };
 
 
   const now = new Date();
@@ -275,7 +279,7 @@ export async function deleteMarketplaceListing(
     if (!listingId) return { success: false, message: 'Invalid listing ID.' };
 
     const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(listingId);
-    const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(listingId);
+    const mechaRef = adminDb.collection(MECHA_COLLECTION_NAME).doc(listingId);
 
     try {
         const batch = adminDb.batch();
@@ -315,7 +319,7 @@ export async function deleteMecha(idToken: string, mechaId: string): Promise<{ s
     if (!adminDb) throw new Error('Server not initialized.');
     if (!mechaId) return { success: false, message: 'Invalid Mecha ID.' };
 
-    const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(mechaId);
+    const mechaRef = adminDb.collection(MECHA_COLLECTION_NAME).doc(mechaId);
     const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(mechaId);
 
     try {
