@@ -405,711 +405,709 @@ export default function SuperAdminPage() {
   }
 
   return (
-     <TooltipProvider>
-    <div className="space-y-8">
-      <PageTitle
-        title="Super Admin Dashboard"
-        subtitle="Manage users, platform activity, and administrative access."
-        icon={<ShieldCheck size={36} />}
-        actions={<Button onClick={async () => { if(user) fetchDashboardData(await user.getIdToken(true)) }} variant="outline" disabled={isLoading}><RefreshCw className="mr-2 h-4 w-4"/> Refresh Data</Button>}
-      />
-      
-       <Accordion type="single" collapsible className="w-full" defaultValue="economy">
-        <AccordionItem value="economy">
-            <AccordionTrigger className="text-xl font-headline text-primary hover:no-underline"><div className="flex items-center gap-2"><PiggyBank />VSD Lite Economic Dashboard</div></AccordionTrigger>
-            <AccordionContent>
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 pt-2">
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <CardTitle className="text-sm font-medium cursor-help">VSD in Circulation</CardTitle>
-                                </TooltipTrigger>
-                                <TooltipContent><p>Total liquid VSD Lite held across all player accounts.</p></TooltipContent>
-                            </Tooltip>
-                            <DollarSign className="h-4 w-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold flex items-center">
-                                {(dashboardData?.economyStats?.totalVsdInCirculation || 0).toLocaleString()}
-                                <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="ml-2" data-ai-hint="token currency"/>
-                            </div>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <CardTitle className="text-sm font-medium cursor-help">Total VSD Created</CardTitle>
-                                </TooltipTrigger>
-                                <TooltipContent><p>All-time VSD Lite generated from purchases and admin grants.</p></TooltipContent>
-                            </Tooltip>
-                            <PlusCircle className="h-4 w-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                             <div className="text-2xl font-bold flex items-center">
-                                {(dashboardData?.economyStats?.totalVsdCreated || 0).toLocaleString()}
-                                <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="ml-2" data-ai-hint="token currency"/>
-                            </div>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <CardTitle className="text-sm font-medium cursor-help">Total VSD Burned</CardTitle>
-                                </TooltipTrigger>
-                                <TooltipContent><p>All-time VSD Lite removed from the economy through fees (e.g., forging, minting, trades).</p></TooltipContent>
-                            </Tooltip>
-                            <Trash className="h-4 w-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                             <div className="text-2xl font-bold flex items-center">
-                                {(dashboardData?.economyStats?.totalVsdBurned || 0).toLocaleString()}
-                                <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="ml-2" data-ai-hint="token currency"/>
-                            </div>
-                        </CardContent>
-                    </Card>
+    <TooltipProvider>
+      <div className="space-y-8">
+        <PageTitle
+          title="Super Admin Dashboard"
+          subtitle="Manage users, platform activity, and administrative access."
+          icon={<ShieldCheck size={36} />}
+          actions={<Button onClick={async () => { if(user) fetchDashboardData(await user.getIdToken(true)) }} variant="outline" disabled={isLoading}><RefreshCw className="mr-2 h-4 w-4"/> Refresh Data</Button>}
+        />
+        
+        <Accordion type="single" collapsible className="w-full" defaultValue="economy">
+          <AccordionItem value="economy">
+              <AccordionTrigger className="text-xl font-headline text-primary hover:no-underline"><div className="flex items-center gap-2"><PiggyBank />VSD Lite Economic Dashboard</div></AccordionTrigger>
+              <AccordionContent>
+                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 pt-2">
+                      <Card>
+                          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                              <Tooltip>
+                                  <TooltipTrigger asChild>
+                                      <CardTitle className="text-sm font-medium cursor-help">VSD in Circulation</CardTitle>
+                                  </TooltipTrigger>
+                                  <TooltipContent><p>Total liquid VSD Lite held across all player accounts.</p></TooltipContent>
+                              </Tooltip>
+                              <DollarSign className="h-4 w-4 text-muted-foreground" />
+                          </CardHeader>
+                          <CardContent>
+                              <div className="text-2xl font-bold flex items-center">
+                                  {(dashboardData?.economyStats?.totalVsdInCirculation || 0).toLocaleString()}
+                                  <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="ml-2" data-ai-hint="token currency"/>
+                              </div>
+                          </CardContent>
+                      </Card>
+                      <Card>
+                          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                              <Tooltip>
+                                  <TooltipTrigger asChild>
+                                      <CardTitle className="text-sm font-medium cursor-help">Total VSD Created</CardTitle>
+                                  </TooltipTrigger>
+                                  <TooltipContent><p>All-time VSD Lite generated from purchases and admin grants.</p></TooltipContent>
+                              </Tooltip>
+                              <PlusCircle className="h-4 w-4 text-muted-foreground" />
+                          </CardHeader>
+                          <CardContent>
+                              <div className="text-2xl font-bold flex items-center">
+                                  {(dashboardData?.economyStats?.totalVsdCreated || 0).toLocaleString()}
+                                  <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="ml-2" data-ai-hint="token currency"/>
+                              </div>
+                          </CardContent>
+                      </Card>
+                      <Card>
+                          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                              <Tooltip>
+                                  <TooltipTrigger asChild>
+                                      <CardTitle className="text-sm font-medium cursor-help">Total VSD Burned</CardTitle>
+                                  </TooltipTrigger>
+                                  <TooltipContent><p>All-time VSD Lite removed from the economy through fees (e.g., forging, minting, trades).</p></TooltipContent>
+                              </Tooltip>
+                              <Trash className="h-4 w-4 text-muted-foreground" />
+                          </CardHeader>
+                          <CardContent>
+                              <div className="text-2xl font-bold flex items-center">
+                                  {(dashboardData?.economyStats?.totalVsdBurned || 0).toLocaleString()}
+                                  <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="ml-2" data-ai-hint="token currency"/>
+                              </div>
+                          </CardContent>
+                      </Card>
+                  </div>
+              </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+
+
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <Tooltip>
+                      <TooltipTrigger asChild>
+                        <CardTitle className="text-sm font-medium cursor-help">Gross Revenue</CardTitle>
+                      </TooltipTrigger>
+                      <TooltipContent><p>Total VSD Lite spent by all players on platform activities (forging, fees, etc.).</p></TooltipContent>
+                  </Tooltip>
+                <DollarSign className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold flex items-center">
+                  {dashboardData?.revenueStats.totalRevenue.toLocaleString()}
+                  <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="ml-2" data-ai-hint="token currency"/>
                 </div>
-            </AccordionContent>
-        </AccordionItem>
-       </Accordion>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Registered Users</CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{dashboardData?.users.length}</div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Mechas</CardTitle>
+                <Bot className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{dashboardData?.allMechas.length}</div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Pilots</CardTitle>
+                <UserCircle className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{dashboardData?.allPilots.length}</div>
+              </CardContent>
+            </Card>
+          </div>
 
 
-       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                       <CardTitle className="text-sm font-medium cursor-help">Gross Revenue</CardTitle>
-                    </TooltipTrigger>
-                    <TooltipContent><p>Total VSD Lite spent by all players on platform activities (forging, fees, etc.).</p></TooltipContent>
-                </Tooltip>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold flex items-center">
-                {dashboardData?.revenueStats.totalRevenue.toLocaleString()}
-                 <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="ml-2" data-ai-hint="token currency"/>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Registered Users</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{dashboardData?.users.length}</div>
-            </CardContent>
-          </Card>
-           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Mechas</CardTitle>
-              <Bot className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{dashboardData?.allMechas.length}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Pilots</CardTitle>
-              <UserCircle className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{dashboardData?.allPilots.length}</div>
-            </CardContent>
-          </Card>
-        </div>
-
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        <div className="lg:col-span-2 space-y-8">
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="flex items-center gap-2"><Users /> User Management</CardTitle>
-                  <CardDescription>View all registered users and manage their accounts. Click a user to see their transaction history.</CardDescription>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+          <div className="lg:col-span-2 space-y-8">
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2"><Users /> User Management</CardTitle>
+                    <CardDescription>View all registered users and manage their accounts. Click a user to see their transaction history.</CardDescription>
+                  </div>
+                  <Button onClick={handleCopyEmails} variant="outline" size="sm">
+                    <Mail className="mr-2 h-4 w-4"/> Copy All Emails
+                  </Button>
                 </div>
-                <Button onClick={handleCopyEmails} variant="outline" size="sm">
-                  <Mail className="mr-2 h-4 w-4"/> Copy All Emails
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <Accordion type="single" collapsible className="w-full">
-                {dashboardData?.users.map(u => (
-                  <AccordionItem key={u.uid} value={u.uid} className="border-b">
-                    <AccordionTrigger className="hover:no-underline py-2 [&[data-state=open]>svg]:rotate-90">
-                      <div className="grid grid-cols-4 gap-4 w-full text-left items-center">
-                        <div className="font-medium flex items-center gap-2 col-span-2">
-                            <Image src={u.photoURL || '/default-avatar.png'} alt={u.displayName || 'User'} width={32} height={32} className="rounded-full pointer-events-none" data-ai-hint="user avatar" />
-                            <div>
-                                <p className="truncate font-semibold">{u.displayName}</p>
-                                <p className="text-xs text-muted-foreground font-mono truncate">{u.email}</p>
+              </CardHeader>
+              <CardContent>
+                <Accordion type="single" collapsible className="w-full">
+                  {dashboardData?.users.map(u => (
+                    <AccordionItem key={u.uid} value={u.uid} className="border-b">
+                       <div className="flex items-center w-full py-2 hover:bg-muted/10">
+                        <AccordionTrigger className="hover:no-underline flex-grow [&[data-state=open]>svg]:rotate-90">
+                          <div className="grid grid-cols-4 gap-4 w-full text-left items-center">
+                            <div className="font-medium flex items-center gap-2 col-span-2">
+                                <Image src={u.photoURL || '/default-avatar.png'} alt={u.displayName || 'User'} width={32} height={32} className="rounded-full pointer-events-none" data-ai-hint="user avatar" />
+                                <div>
+                                    <p className="truncate font-semibold">{u.displayName}</p>
+                                    <p className="text-xs text-muted-foreground font-mono truncate">{u.email}</p>
+                                </div>
                             </div>
-                        </div>
-                        <div className="text-center">
-                            <Badge variant="outline" className={cn("text-xs", u.status === 'suspended' ? 'text-destructive border-destructive/50' : 'text-green-400 border-green-500/50')}>
-                                {u.status || 'active'}
-                            </Badge>
-                        </div>
-                        <div className="text-right font-semibold flex items-center justify-end">
-                            {u.vsdLiteBalance.toLocaleString()}
-                             <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={16} height={16} className="ml-1" data-ai-hint="token currency"/>
+                            <div className="text-center">
+                                <Badge variant="outline" className={cn("text-xs", u.status === 'suspended' ? 'text-destructive border-destructive/50' : 'text-green-400 border-green-500/50')}>
+                                    {u.status || 'active'}
+                                </Badge>
+                            </div>
+                            <div className="text-right font-semibold flex items-center justify-end">
+                                {u.vsdLiteBalance.toLocaleString()}
+                                <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={16} height={16} className="ml-1" data-ai-hint="token currency"/>
+                            </div>
+                          </div>
+                        </AccordionTrigger>
+                        <div className="flex items-center gap-2 px-4 flex-shrink-0">
+                          <Input
+                          type="number"
+                          defaultValue={vsdAmount}
+                          onChange={(e) => setVsdAmount(Number(e.target.value))}
+                          className="h-9 w-20"
+                          disabled={isSubmittingVsd || isTogglingStatus}
+                          onClick={(e) => e.stopPropagation()}
+                          />
+                          <Button size="sm" variant="outline" onClick={() => handleAddVsdLite(u.uid)} disabled={isSubmittingVsd || isTogglingStatus}>
+                              {isSubmittingVsd && targetUserId === u.uid ? <Loader2 className="h-4 w-4 animate-spin"/> : <PlusCircle className="h-4 w-4" />}
+                              <span className="sr-only">Add VSD</span>
+                          </Button>
+                           <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                  <Button size="sm" variant="outline" className={cn('h-9 w-9 p-0', u.status === 'suspended' ? 'text-green-400 hover:bg-green-500/10 border-green-500/50 hover:border-green-500' : 'text-destructive hover:bg-destructive/10 border-destructive/50 hover:border-destructive')} disabled={isTogglingStatus && targetUserId === u.uid}>
+                                      {isTogglingStatus && targetUserId === u.uid ? <Loader2 className="h-4 w-4 animate-spin" /> : (u.status === 'suspended' ? <CheckCircle className="h-4 w-4" /> : <Ban className="h-4 w-4" />)}
+                                      <span className="sr-only">{u.status === 'suspended' ? 'Reactivate' : 'Suspend'} Account</span>
+                                  </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                      <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                          You are about to {u.status === 'suspended' ? 'reactivate' : 'suspend'} the account for {u.email}. Suspending an account will revoke their access tokens and prevent them from logging in.
+                                      </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                      <AlertDialogAction onClick={() => handleToggleStatus(u.uid, u.status)} className={cn(u.status === 'suspended' ? 'bg-green-600 hover:bg-green-700' : 'bg-destructive hover:bg-destructive/90')}>
+                                          Confirm {u.status === 'suspended' ? 'Reactivation' : 'Suspension'}
+                                      </AlertDialogAction>
+                                  </AlertDialogFooter>
+                              </AlertDialogContent>
+                          </AlertDialog>
                         </div>
                       </div>
-                    </AccordionTrigger>
-                    <AccordionContent className="bg-muted/30">
-                        <div className="p-4 flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
-                            <div className="flex-grow">
-                                <h4 className="font-semibold text-sm mb-2">Transaction History</h4>
-                                {u.revenueEvents && u.revenueEvents.length > 0 ? (
-                                     <Table>
-                                        <TableHeader>
-                                            <TableRow>
-                                                <TableHead className="h-8">Type</TableHead>
-                                                <TableHead className="h-8">Amount</TableHead>
-                                                <TableHead className="h-8">Date</TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {u.revenueEvents.map(event => (
-                                                <TableRow key={event.id} className="text-xs">
-                                                    <TableCell className="py-1 capitalize">{event.eventType.replace(/_/g, ' ')}</TableCell>
-                                                    <TableCell className="py-1 flex items-center">{event.amount} <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={12} height={12} className="ml-1" data-ai-hint="token currency"/></TableCell>
-                                                    <TableCell className="py-1 text-muted-foreground">
-                                                        {event.createdAt ? formatDistanceToNow(parseISO(event.createdAt as string), { addSuffix: true }) : 'N/A'}
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))}
-                                        </TableBody>
-                                     </Table>
-                                ) : (
-                                    <p className="text-sm text-muted-foreground">No revenue events found for this user.</p>
-                                )}
-                            </div>
-
-                            <div className="flex items-center gap-2 p-2 border rounded-md bg-background flex-shrink-0">
-                                <Input
-                                type="number"
-                                defaultValue={vsdAmount}
-                                onChange={(e) => setVsdAmount(Number(e.target.value))}
-                                className="h-9 w-20"
-                                disabled={isSubmittingVsd || isTogglingStatus}
-                                />
-                                <Button size="sm" variant="outline" onClick={() => handleAddVsdLite(u.uid)} disabled={isSubmittingVsd || isTogglingStatus}>
-                                    {isSubmittingVsd && targetUserId === u.uid ? <Loader2 className="h-4 w-4 animate-spin"/> : <PlusCircle className="h-4 w-4" />}
-                                    <span className="sr-only">Add VSD</span>
-                                </Button>
-                                <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                        <Button size="sm" variant="outline" className={cn('h-9 w-9 p-0', u.status === 'suspended' ? 'text-green-400 hover:bg-green-500/10 border-green-500/50 hover:border-green-500' : 'text-destructive hover:bg-destructive/10 border-destructive/50 hover:border-destructive')} disabled={isTogglingStatus && targetUserId === u.uid}>
-                                            {isTogglingStatus && targetUserId === u.uid ? <Loader2 className="h-4 w-4 animate-spin" /> : (u.status === 'suspended' ? <CheckCircle className="h-4 w-4" /> : <Ban className="h-4 w-4" />)}
-                                            <span className="sr-only">{u.status === 'suspended' ? 'Reactivate' : 'Suspend'} Account</span>
-                                        </Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                            <AlertDialogDescription>
-                                                You are about to {u.status === 'suspended' ? 'reactivate' : 'suspend'} the account for {u.email}. Suspending an account will revoke their access tokens and prevent them from logging in.
-                                            </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                            <AlertDialogAction onClick={() => handleToggleStatus(u.uid, u.status)} className={cn(u.status === 'suspended' ? 'bg-green-600 hover:bg-green-700' : 'bg-destructive hover:bg-destructive/90')}>
-                                                Confirm {u.status === 'suspended' ? 'Reactivation' : 'Suspension'}
-                                            </AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
-                            </div>
-                        </div>
-                    </AccordionContent>
-                  </AccordionItem>
-                ))}
-              </Accordion>
-            </CardContent>
-          </Card>
-          
-           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><ShoppingCart /> Marketplace Management</CardTitle>
-              <CardDescription>View and manage all active or suspended marketplace listings.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                 <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Mecha</TableHead>
-                            <TableHead>Price</TableHead>
-                            <TableHead>Seller</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead className="text-right">Actions</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {dashboardData?.marketplaceListings.map(listing => (
-                            <TableRow key={listing.listingId}>
-                                <TableCell className="font-medium">{listing.mechaName}</TableCell>
-                                <TableCell className="flex items-center">{listing.price} <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={16} height={16} className="ml-1" data-ai-hint="token currency"/></TableCell>
-                                <TableCell className="text-xs font-mono text-muted-foreground">{listing.sellerUid}</TableCell>
-                                <TableCell>
-                                    <Badge variant={listing.status === 'active' ? 'default' : listing.status === 'suspended' ? 'outline' : 'secondary'} className={cn(listing.status === 'suspended' && 'text-yellow-400 border-yellow-500/50)}>
-                                        {listing.status}
-                                    </Badge>
-                                </TableCell>
-                                <TableCell className="text-right">
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleToggleListing(listing)} disabled={isTogglingListing && targetListingId === listing.listingId}>
-                                                {isTogglingListing && targetListingId === listing.listingId ? <Loader2 className="h-4 w-4 animate-spin"/> : listing.status === 'active' ? <Pause className="h-4 w-4 text-yellow-400" /> : <Play className="h-4 w-4 text-green-400" />}
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent><p>{listing.status === 'active' ? 'Suspend Listing' : 'Reactivate Listing'}</p></TooltipContent>
-                                    </Tooltip>
-                                    <AlertDialog>
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <AlertDialogTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="h-8 w-8" disabled={isDeletingListing && targetListingId === listing.listingId}>
-                                                        {isDeletingListing && targetListingId === listing.listingId ? <Loader2 className="h-4 w-4 animate-spin"/> : <Trash className="h-4 w-4 text-destructive" />}
-                                                    </Button>
-                                                </AlertDialogTrigger>
-                                            </TooltipTrigger>
-                                            <TooltipContent><p>Delete Listing</p></TooltipContent>
-                                        </Tooltip>
-                                        <AlertDialogContent>
-                                            <AlertDialogHeader>
-                                                <AlertDialogTitle>Delete this listing?</AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                    This will permanently remove the listing for "{listing.mechaName}" from the marketplace. The Mecha will be returned to its owner's hangar and marked as not for sale. This action cannot be undone.
-                                                </AlertDialogDescription>
-                                            </AlertDialogHeader>
-                                            <AlertDialogFooter>
-                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                <AlertDialogAction onClick={() => handleDeleteListing(listing)} className="bg-destructive hover:bg-destructive/90">Confirm Deletion</AlertDialogAction>
-                                            </AlertDialogFooter>
-                                        </AlertDialogContent>
-                                    </AlertDialog>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </CardContent>
-          </Card>
-
-           <Accordion type="single" collapsible className="w-full">
-            <AccordionItem value="video-log">
-                <AccordionTrigger className="text-xl font-headline text-primary hover:no-underline">
-                  <div className="flex items-center justify-between w-full">
-                    <div className="flex items-center gap-2"><Video />Video Generation Log</div>
-                     <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="destructive" size="sm" disabled={isKillingAll}>
-                              <XCircle className="h-4 w-4 mr-2"/> Kill All Processing Jobs
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                            <AlertDialogHeader>
-                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    This will mark ALL currently "processing" video generation jobs as "failed". This action is useful for clearing a stuck queue but cannot be undone.
-                                </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={handleKillAll} className="bg-destructive hover:bg-destructive/90">Confirm Kill All</AlertDialogAction>
-                            </AlertDialogFooter>
-                        </AlertDialogContent>
-                     </AlertDialog>
-                  </div>
-                </AccordionTrigger>
-                <AccordionContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Participants</TableHead>
-                                <TableHead>User</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead>Timestamp</TableHead>
-                                <TableHead className="text-right">Action</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {dashboardData?.videoGenerations.map(replay => (
-                                <TableRow key={replay.replayId} className="text-xs">
-                                    <TableCell className="font-medium truncate max-w-xs">{replay.playerMechaName} vs {replay.opponentMechaName}</TableCell>
-                                    <TableCell className="text-muted-foreground">{replay.userId.substring(0, 10)}...</TableCell>
-                                    <TableCell>
-                                        <Badge variant="outline" className={cn("text-xs", getVideoStatusBadgeVariant(replay.videoGenerationStatus))}>
-                                            {replay.videoGenerationStatus}
-                                        </Badge>
-                                    </TableCell>
-                                    <TableCell className="text-muted-foreground">{replay.battleTimestamp ? formatDistanceToNow(parseISO(replay.battleTimestamp as string), { addSuffix: true }) : 'N/A'}</TableCell>
-                                    <TableCell className="text-right">
-                                        {replay.videoUrl ? (
-                                            <Button variant="outline" size="sm" asChild>
-                                                <a href={replay.videoUrl} target="_blank" rel="noopener noreferrer"><Play className="h-3 w-3 mr-1" /> Watch</a>
-                                            </Button>
-                                        ) : replay.videoGenerationStatus === 'processing' ? (
-                                             <AlertDialog>
-                                                <AlertDialogTrigger asChild>
-                                                     <Button variant="destructive" size="sm" disabled={isForcingFail && targetReplayId === replay.replayId}>
-                                                        <XCircle className="h-3 w-3 mr-1" /> Force Fail
-                                                    </Button>
-                                                </AlertDialogTrigger>
-                                                <AlertDialogContent>
-                                                    <AlertDialogHeader>
-                                                        <AlertDialogTitle>Force Fail Generation?</AlertDialogTitle>
-                                                        <AlertDialogDescription>
-                                                            Are you sure you want to mark this "processing" job as "failed"? This is useful if a generation is stuck. The user will then be able to retry.
-                                                        </AlertDialogDescription>
-                                                    </AlertDialogHeader>
-                                                    <AlertDialogFooter>
-                                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                        <AlertDialogAction onClick={() => handleForceFail(replay.replayId)} className="bg-destructive hover:bg-destructive/90">Confirm</AlertDialogAction>
-                                                    </AlertDialogFooter>
-                                                </AlertDialogContent>
-                                             </AlertDialog>
-                                        ) : (
-                                            <span className="text-muted-foreground italic">No Video</span>
-                                        )}
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </AccordionContent>
-            </AccordionItem>
-           </Accordion>
-
-           <Card>
-            <CardHeader>
-              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                <div>
-                  <CardTitle className="flex items-center gap-2"><Bot /> Mecha Management</CardTitle>
-                  <CardDescription>View and manage all Mechas in the game ({filteredMechas.length} of {dashboardData?.allMechas.length} showing).</CardDescription>
-                </div>
-                <div className="w-full md:w-auto flex flex-col sm:flex-row gap-2">
-                    <div className="relative w-full md:w-48">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
-                        <Input placeholder="Search name/ID/owner..." value={mechaSearch} onChange={e => setMechaSearch(e.target.value)} className="w-full pl-10" />
-                    </div>
-                    <div className="grid grid-cols-3 gap-2 w-full">
-                        <Select value={rarityFilter} onValueChange={setRarityFilter}>
-                            <SelectTrigger><SelectValue/></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="All">All Rarities</SelectItem>
-                                <SelectItem value="Common">Common</SelectItem>
-                                <SelectItem value="Rare">Rare</SelectItem>
-                                <SelectItem value="Epic">Epic</SelectItem>
-                                <SelectItem value="Legendary">Legendary</SelectItem>
-                                <SelectItem value="Mythic">Mythic</SelectItem>
-                                <SelectItem value="Oni">Oni</SelectItem>
-                                <SelectItem value="Founder's Legacy">Founder's Legacy</SelectItem>
-                            </SelectContent>
-                        </Select>
-                         <Select value={statusFilter} onValueChange={setStatusFilter}>
-                            <SelectTrigger><SelectValue/></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="All">All Statuses</SelectItem>
-                                <SelectItem value="Active">Active</SelectItem>
-                                <SelectItem value="Suspended">Suspended</SelectItem>
-                                <SelectItem value="Archived">Archived</SelectItem>
-                            </SelectContent>
-                        </Select>
-                         <Select value={mintedFilter} onValueChange={setMintedFilter}>
-                            <SelectTrigger><SelectValue/></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="All">All Mint Status</SelectItem>
-                                <SelectItem value="Minted">Minted</SelectItem>
-                                <SelectItem value="Not Minted">Not Minted</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-                 <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Image</TableHead>
-                            <TableHead>Name</TableHead>
-                            <TableHead>Owner UID</TableHead>
-                            <TableHead>Rarity</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead className="text-right">Actions</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {paginatedMechas.map(mecha => (
-                            <TableRow key={mecha.id}>
-                                <TableCell>
-                                    <Dialog>
-                                        <DialogTrigger asChild>
-                                            <div className="w-10 h-10 rounded-md overflow-hidden flex-shrink-0 relative cursor-pointer">
-                                                {mecha.imageUrl ? 
-                                                <Image src={mecha.imageUrl} alt={mecha.name} layout="fill" objectFit="cover" data-ai-hint="mecha" /> :
-                                                <ImagePlaceholder iconType="mecha" className="w-full h-full" data-ai-hint="mecha" />
-                                                }
-                                            </div>
-                                        </DialogTrigger>
-                                        <DialogContentPrimitive className="p-0 border-0 max-w-lg bg-transparent">
-                                            <div className="relative aspect-[3/4] w-full">
-                                                {mecha.imageUrl ? 
-                                                <Image src={mecha.imageUrl} alt={mecha.name} layout="fill" objectFit="cover" className="rounded-lg pointer-events-none" data-ai-hint="mecha" /> :
-                                                <ImagePlaceholder iconType="mecha" className="w-full h-full rounded-lg" data-ai-hint="mecha" />
-                                                }
-                                            </div>
-                                        </DialogContentPrimitive>
-                                    </Dialog>
-                                </TableCell>
-                                <TableCell className="font-medium">{mecha.name}</TableCell>
-                                <TableCell className="text-xs font-mono text-muted-foreground">{mecha.userId || 'N/A'}</TableCell>
-                                <TableCell><Badge variant="outline">{mecha.rarity}</Badge></TableCell>
-                                <TableCell>
-                                    <Badge variant={mecha.status === 'active' || !mecha.status ? 'default' : 'outline'} className={cn(mecha.status === 'suspended' && 'text-yellow-400 border-yellow-500/50', mecha.status === 'archived' && 'text-gray-400 border-gray-500/50')}>
-                                        {mecha.status || 'active'}
-                                    </Badge>
-                                </TableCell>
-                                <TableCell className="text-right">
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleToggleMecha(mecha)} disabled={isTogglingMecha && targetMechaId === mecha.id}>
-                                                {isTogglingMecha && targetMechaId === mecha.id ? <Loader2 className="h-4 w-4 animate-spin"/> : (mecha.status === 'active' || !mecha.status) ? <Pause className="h-4 w-4 text-yellow-400" /> : <Play className="h-4 w-4 text-green-400" />}
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent><p>{(mecha.status === 'active' || !mecha.status) ? 'Suspend Mecha' : 'Reactivate Mecha'}</p></TooltipContent>
-                                    </Tooltip>
-                                    <AlertDialog>
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <AlertDialogTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="h-8 w-8" disabled={isDeletingMecha && targetMechaId === mecha.id}>
-                                                        {isDeletingMecha && targetMechaId === mecha.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <Trash className="h-4 w-4 text-destructive" />}
-                                                    </Button>
-                                                </AlertDialogTrigger>
-                                            </TooltipTrigger>
-                                            <TooltipContent><p>Delete Mecha</p></TooltipContent>
-                                        </Tooltip>
-                                        <AlertDialogContent>
-                                            <AlertDialogHeader>
-                                                <AlertDialogTitle>Are you sure you want to delete this Mecha?</AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                    This will permanently delete "{mecha.name}" (ID: {mecha.id}) from the database, including any marketplace listings. This action cannot be undone.
-                                                </AlertDialogDescription>
-                                            </AlertDialogHeader>
-                                            <AlertDialogFooter>
-                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                <AlertDialogAction onClick={() => handleDeleteMecha(mecha)} className="bg-destructive hover:bg-destructive/90">Confirm Deletion</AlertDialogAction>
-                                            </AlertDialogFooter>
-                                        </AlertDialogContent>
-                                    </AlertDialog>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-                 <div className="flex items-center justify-end space-x-2 py-4">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setMechaCurrentPage(prev => Math.max(1, prev - 1))}
-                        disabled={mechaCurrentPage === 1}
-                    >
-                        <ChevronLeft className="h-4 w-4 mr-1"/>
-                        Previous
-                    </Button>
-                     <span className="text-sm text-muted-foreground">
-                        Page {mechaCurrentPage} of {mechaTotalPages}
-                    </span>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setMechaCurrentPage(prev => Math.min(mechaTotalPages, prev + 1))}
-                        disabled={mechaCurrentPage === mechaTotalPages}
-                    >
-                        Next
-                        <ChevronRight className="h-4 w-4 ml-1"/>
-                    </Button>
-                </div>
-            </CardContent>
-          </Card>
-
-            <Card>
-            <CardHeader>
-              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                <div>
-                  <CardTitle className="flex items-center gap-2"><UserCircle /> Pilot Management</CardTitle>
-                  <CardDescription>View and manage all Pilots in the game ({filteredPilots.length} of {dashboardData?.allPilots.length} showing).</CardDescription>
-                </div>
-                <div className="w-full md:w-auto flex flex-col sm:flex-row gap-2">
-                    <div className="relative w-full md:w-48">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
-                        <Input placeholder="Search name/ID/owner..." value={pilotSearch} onChange={e => setPilotSearch(e.target.value)} className="w-full pl-10" />
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 w-full">
-                        <Select value={pilotSpeciesFilter} onValueChange={setPilotSpeciesFilter}>
-                            <SelectTrigger><SelectValue/></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="All">All Species</SelectItem>
-                                <SelectItem value="Human">Human</SelectItem>
-                                <SelectItem value="Alien Humanoid">Alien Humanoid</SelectItem>
-                                <SelectItem value="AI Construct">AI Construct</SelectItem>
-                            </SelectContent>
-                        </Select>
-                         <Select value={pilotSexFilter} onValueChange={setPilotSexFilter}>
-                            <SelectTrigger><SelectValue/></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="All">All Genders</SelectItem>
-                                <SelectItem value="Male">Male</SelectItem>
-                                <SelectItem value="Female">Female</SelectItem>
-                                <SelectItem value="Non-binary">Non-binary</SelectItem>
-                                <SelectItem value="Unspecified">Unspecified</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-                 <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Image</TableHead>
-                            <TableHead>Name</TableHead>
-                            <TableHead>Owner UID</TableHead>
-                            <TableHead>Species</TableHead>
-                            <TableHead>Sex</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {paginatedPilots.map(pilot => (
-                            <TableRow key={pilot.id}>
-                               <TableCell>
-                                    <Dialog>
-                                        <DialogTrigger asChild>
-                                            <div className="w-10 h-12 rounded-md overflow-hidden flex-shrink-0 relative cursor-pointer">
-                                                {pilot.avatarUrl ? 
-                                                <Image src={pilot.avatarUrl} alt={pilot.name} layout="fill" objectFit="cover" data-ai-hint="pilot" /> :
-                                                <ImagePlaceholder iconType="pilot" className="w-full h-full" data-ai-hint="pilot" />
-                                                }
-                                            </div>
-                                        </DialogTrigger>
-                                        <DialogContentPrimitive className="p-0 border-0 max-w-md bg-transparent">
-                                            <div className="relative aspect-[3/4] w-full">
-                                                {pilot.avatarUrl ? 
-                                                <Image src={pilot.avatarUrl} alt={pilot.name} layout="fill" objectFit="cover" className="rounded-lg pointer-events-none" data-ai-hint="pilot" /> :
-                                                <ImagePlaceholder iconType="pilot" className="w-full h-full rounded-lg" data-ai-hint="pilot" />
-                                                }
-                                            </div>
-                                        </DialogContentPrimitive>
-                                    </Dialog>
-                                </TableCell>
-                                <TableCell className="font-medium">{pilot.name}</TableCell>
-                                <TableCell className="text-xs font-mono text-muted-foreground">{pilot.userId || 'N/A'}</TableCell>
-                                <TableCell><Badge variant="outline">{pilot.species}</Badge></TableCell>
-                                <TableCell><Badge variant="secondary">{pilot.sex}</Badge></TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-                 <div className="flex items-center justify-end space-x-2 py-4">
-                    <Button variant="outline" size="sm" onClick={() => setPilotCurrentPage(prev => Math.max(1, prev - 1))} disabled={pilotCurrentPage === 1}>
-                        <ChevronLeft className="h-4 w-4 mr-1"/> Previous
-                    </Button>
-                     <span className="text-sm text-muted-foreground">Page {pilotCurrentPage} of {pilotTotalPages}</span>
-                    <Button variant="outline" size="sm" onClick={() => setPilotCurrentPage(prev => Math.min(pilotTotalPages, prev + 1))} disabled={pilotCurrentPage === pilotTotalPages}>
-                        Next <ChevronRight className="h-4 w-4 ml-1"/>
-                    </Button>
-                </div>
-            </CardContent>
-          </Card>
-        </div>
-        <div className="lg:col-span-1 space-y-8">
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><BadgePercent /> Token Activity</CardTitle>
-                    <CardDescription>VSD Lite spent by event type.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableBody>
-                            {dashboardData && Object.entries(dashboardData.revenueStats.revenueByType).map(([type, total]) => (
-                                <TableRow key={type}>
-                                    <TableCell className="font-medium capitalize">{type.replace(/_/g, ' ')}</TableCell>
-                                    <TableCell className="text-right flex items-center justify-end">
-                                        {total.toLocaleString()} 
-                                        <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={16} height={16} className="ml-1" data-ai-hint="token currency"/>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </CardContent>
+                      <AccordionContent className="bg-muted/30">
+                          <div className="p-4">
+                              <h4 className="font-semibold text-sm mb-2">Transaction History</h4>
+                              {u.revenueEvents && u.revenueEvents.length > 0 ? (
+                                  <Table>
+                                      <TableHeader>
+                                          <TableRow>
+                                              <TableHead className="h-8">Type</TableHead>
+                                              <TableHead className="h-8">Amount</TableHead>
+                                              <TableHead className="h-8">Date</TableHead>
+                                          </TableRow>
+                                      </TableHeader>
+                                      <TableBody>
+                                          {u.revenueEvents.map(event => (
+                                              <TableRow key={event.id} className="text-xs">
+                                                  <TableCell className="py-1 capitalize">{event.eventType.replace(/_/g, ' ')}</TableCell>
+                                                  <TableCell className="py-1 flex items-center">{event.amount} <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={12} height={12} className="ml-1" data-ai-hint="token currency"/></TableCell>
+                                                  <TableCell className="py-1 text-muted-foreground">
+                                                      {event.createdAt ? formatDistanceToNow(parseISO(event.createdAt as string), { addSuffix: true }) : 'N/A'}
+                                                  </TableCell>
+                                              </TableRow>
+                                          ))}
+                                      </TableBody>
+                                  </Table>
+                              ) : (
+                                  <p className="text-sm text-muted-foreground">No revenue events found for this user.</p>
+                              )}
+                          </div>
+                      </AccordionContent>
+                    </AccordionItem>
+                  ))}
+                </Accordion>
+              </CardContent>
             </Card>
-
-             <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><UserCircle /> Recent Pilots</CardTitle>
-                    <CardDescription>Last 5 pilots recruited.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                    {dashboardData?.allPilots.slice(0,5).map(pilot => (
-                        <div key={pilot.id} className="flex items-center gap-2 text-sm p-1 rounded-md hover:bg-muted/30">
-                            <Image src={pilot.avatarUrl || '/default-avatar.png'} alt={pilot.name} width={32} height={40} className="rounded-sm object-cover w-8 h-10 pointer-events-none" data-ai-hint="pilot avatar" />
-                            <div>
-                                <p className="font-medium truncate">{pilot.name}</p>
-                                <p className="text-xs text-muted-foreground">{pilot.species}</p>
-                            </div>
-                        </div>
-                    ))}
-                </CardContent>
+            
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><ShoppingCart /> Marketplace Management</CardTitle>
+                <CardDescription>View and manage all active or suspended marketplace listings.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                  <Table>
+                      <TableHeader>
+                          <TableRow>
+                              <TableHead>Mecha</TableHead>
+                              <TableHead>Price</TableHead>
+                              <TableHead>Seller</TableHead>
+                              <TableHead>Status</TableHead>
+                              <TableHead className="text-right">Actions</TableHead>
+                          </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                          {dashboardData?.marketplaceListings.map(listing => (
+                              <TableRow key={listing.listingId}>
+                                  <TableCell className="font-medium">{listing.mechaName}</TableCell>
+                                  <TableCell className="flex items-center">{listing.price} <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={16} height={16} className="ml-1" data-ai-hint="token currency"/></TableCell>
+                                  <TableCell className="text-xs font-mono text-muted-foreground">{listing.sellerUid}</TableCell>
+                                  <TableCell>
+                                      <Badge variant={listing.status === 'active' ? 'default' : listing.status === 'suspended' ? 'outline' : 'secondary'} className={cn(listing.status === 'suspended' && 'text-yellow-400 border-yellow-500/50')}>
+                                          {listing.status}
+                                      </Badge>
+                                  </TableCell>
+                                  <TableCell className="text-right">
+                                      <Tooltip>
+                                          <TooltipTrigger asChild>
+                                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleToggleListing(listing)} disabled={isTogglingListing && targetListingId === listing.listingId}>
+                                                  {isTogglingListing && targetListingId === listing.listingId ? <Loader2 className="h-4 w-4 animate-spin"/> : listing.status === 'active' ? <Pause className="h-4 w-4 text-yellow-400" /> : <Play className="h-4 w-4 text-green-400" />}
+                                              </Button>
+                                          </TooltipTrigger>
+                                          <TooltipContent><p>{listing.status === 'active' ? 'Suspend Listing' : 'Reactivate Listing'}</p></TooltipContent>
+                                      </Tooltip>
+                                      <AlertDialog>
+                                          <Tooltip>
+                                              <TooltipTrigger asChild>
+                                                  <AlertDialogTrigger asChild>
+                                                      <Button variant="ghost" size="icon" className="h-8 w-8" disabled={isDeletingListing && targetListingId === listing.listingId}>
+                                                          {isDeletingListing && targetListingId === listing.listingId ? <Loader2 className="h-4 w-4 animate-spin"/> : <Trash className="h-4 w-4 text-destructive" />}
+                                                      </Button>
+                                                  </AlertDialogTrigger>
+                                              </TooltipTrigger>
+                                              <TooltipContent><p>Delete Listing</p></TooltipContent>
+                                          </Tooltip>
+                                          <AlertDialogContent>
+                                              <AlertDialogHeader>
+                                                  <AlertDialogTitle>Delete this listing?</AlertDialogTitle>
+                                                  <AlertDialogDescription>
+                                                      This will permanently remove the listing for "{listing.mechaName}" from the marketplace. The Mecha will be returned to its owner's hangar and marked as not for sale. This action cannot be undone.
+                                                  </AlertDialogDescription>
+                                              </AlertDialogHeader>
+                                              <AlertDialogFooter>
+                                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                  <AlertDialogAction onClick={() => handleDeleteListing(listing)} className="bg-destructive hover:bg-destructive/90">Confirm Deletion</AlertDialogAction>
+                                              </AlertDialogFooter>
+                                          </AlertDialogContent>
+                                      </AlertDialog>
+                                  </TableCell>
+                              </TableRow>
+                          ))}
+                      </TableBody>
+                  </Table>
+              </CardContent>
             </Card>
 
             <Accordion type="single" collapsible className="w-full">
-              <AccordionItem value="revenue-events">
-                <AccordionTrigger className="text-base font-semibold hover:no-underline">Global Revenue Log</AccordionTrigger>
-                <AccordionContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>User</TableHead>
-                                <TableHead>Type</TableHead>
-                                <TableHead>Amount</TableHead>
-                                <TableHead>Date</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {dashboardData?.allRevenueEvents.map(event => (
-                                <TableRow key={event.id} className="text-xs">
-                                    <TableCell>
-                                        <div className="font-medium truncate" title={event.userDisplayName}>{event.userDisplayName}</div>
-                                        <div className="text-muted-foreground truncate" title={event.userEmail}>{event.userEmail}</div>
-                                    </TableCell>
-                                    <TableCell className="font-mono">{event.eventType}</TableCell>
-                                    <TableCell className="flex items-center">{event.amount} <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={12} height={12} className="ml-1" data-ai-hint="token currency"/></TableCell>
-                                    <TableCell className="text-muted-foreground">
-                                        {event.createdAt ? formatDistanceToNow(parseISO(event.createdAt as string), { addSuffix: true }) : 'N/A'}
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </AccordionContent>
+              <AccordionItem value="video-log">
+                  <AccordionTrigger className="text-xl font-headline text-primary hover:no-underline">
+                    <div className="flex items-center justify-between w-full">
+                      <div className="flex items-center gap-2"><Video />Video Generation Log</div>
+                      <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="destructive" size="sm" disabled={isKillingAll}>
+                                <XCircle className="h-4 w-4 mr-2"/> Kill All Processing Jobs
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                              <AlertDialogHeader>
+                                  <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                      This will mark ALL currently "processing" video generation jobs as "failed". This action is useful for clearing a stuck queue but cannot be undone.
+                                  </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                  <AlertDialogAction onClick={handleKillAll} className="bg-destructive hover:bg-destructive/90">Confirm Kill All</AlertDialogAction>
+                              </AlertDialogFooter>
+                          </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                      <Table>
+                          <TableHeader>
+                              <TableRow>
+                                  <TableHead>Participants</TableHead>
+                                  <TableHead>User</TableHead>
+                                  <TableHead>Status</TableHead>
+                                  <TableHead>Timestamp</TableHead>
+                                  <TableHead className="text-right">Action</TableHead>
+                              </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                              {dashboardData?.videoGenerations.map(replay => (
+                                  <TableRow key={replay.replayId} className="text-xs">
+                                      <TableCell className="font-medium truncate max-w-xs">{replay.playerMechaName} vs {replay.opponentMechaName}</TableCell>
+                                      <TableCell className="text-muted-foreground">{replay.userId.substring(0, 10)}...</TableCell>
+                                      <TableCell>
+                                          <Badge variant="outline" className={cn("text-xs", getVideoStatusBadgeVariant(replay.videoGenerationStatus))}>
+                                              {replay.videoGenerationStatus}
+                                          </Badge>
+                                      </TableCell>
+                                      <TableCell className="text-muted-foreground">{replay.battleTimestamp ? formatDistanceToNow(parseISO(replay.battleTimestamp as string), { addSuffix: true }) : 'N/A'}</TableCell>
+                                      <TableCell className="text-right">
+                                          {replay.videoUrl ? (
+                                              <Button variant="outline" size="sm" asChild>
+                                                  <a href={replay.videoUrl} target="_blank" rel="noopener noreferrer"><Play className="h-3 w-3 mr-1" /> Watch</a>
+                                              </Button>
+                                          ) : replay.videoGenerationStatus === 'processing' ? (
+                                              <AlertDialog>
+                                                  <AlertDialogTrigger asChild>
+                                                      <Button variant="destructive" size="sm" disabled={isForcingFail && targetReplayId === replay.replayId}>
+                                                          <XCircle className="h-3 w-3 mr-1" /> Force Fail
+                                                      </Button>
+                                                  </AlertDialogTrigger>
+                                                  <AlertDialogContent>
+                                                      <AlertDialogHeader>
+                                                          <AlertDialogTitle>Force Fail Generation?</AlertDialogTitle>
+                                                          <AlertDialogDescription>
+                                                              Are you sure you want to mark this "processing" job as "failed"? This is useful if a generation is stuck. The user will then be able to retry.
+                                                          </AlertDialogDescription>
+                                                      </AlertDialogHeader>
+                                                      <AlertDialogFooter>
+                                                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                          <AlertDialogAction onClick={() => handleForceFail(replay.replayId)} className="bg-destructive hover:bg-destructive/90">Confirm</AlertDialogAction>
+                                                      </AlertDialogFooter>
+                                                  </AlertDialogContent>
+                                              </AlertDialog>
+                                          ) : (
+                                              <span className="text-muted-foreground italic">No Video</span>
+                                          )}
+                                      </TableCell>
+                                  </TableRow>
+                              ))}
+                          </TableBody>
+                      </Table>
+                  </AccordionContent>
               </AccordionItem>
             </Accordion>
+
+            <Card>
+              <CardHeader>
+                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                  <div>
+                    <CardTitle className="flex items-center gap-2"><Bot /> Mecha Management</CardTitle>
+                    <CardDescription>View and manage all Mechas in the game ({filteredMechas.length} of {dashboardData?.allMechas.length} showing).</CardDescription>
+                  </div>
+                  <div className="w-full md:w-auto flex flex-col sm:flex-row gap-2">
+                      <div className="relative w-full md:w-48">
+                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
+                          <Input placeholder="Search name/ID/owner..." value={mechaSearch} onChange={e => setMechaSearch(e.target.value)} className="w-full pl-10" />
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 w-full">
+                          <Select value={rarityFilter} onValueChange={setRarityFilter}>
+                              <SelectTrigger><SelectValue/></SelectTrigger>
+                              <SelectContent>
+                                  <SelectItem value="All">All Rarities</SelectItem>
+                                  <SelectItem value="Common">Common</SelectItem>
+                                  <SelectItem value="Rare">Rare</SelectItem>
+                                  <SelectItem value="Epic">Epic</SelectItem>
+                                  <SelectItem value="Legendary">Legendary</SelectItem>
+                                  <SelectItem value="Mythic">Mythic</SelectItem>
+                                  <SelectItem value="Oni">Oni</SelectItem>
+                                  <SelectItem value="Founder's Legacy">Founder's Legacy</SelectItem>
+                              </SelectContent>
+                          </Select>
+                          <Select value={statusFilter} onValueChange={setStatusFilter}>
+                              <SelectTrigger><SelectValue/></SelectTrigger>
+                              <SelectContent>
+                                  <SelectItem value="All">All Statuses</SelectItem>
+                                  <SelectItem value="Active">Active</SelectItem>
+                                  <SelectItem value="Suspended">Suspended</SelectItem>
+                                  <SelectItem value="Archived">Archived</SelectItem>
+                              </SelectContent>
+                          </Select>
+                          <Select value={mintedFilter} onValueChange={setMintedFilter}>
+                              <SelectTrigger><SelectValue/></SelectTrigger>
+                              <SelectContent>
+                                  <SelectItem value="All">All Mint Status</SelectItem>
+                                  <SelectItem value="Minted">Minted</SelectItem>
+                                  <SelectItem value="Not Minted">Not Minted</SelectItem>
+                              </SelectContent>
+                          </Select>
+                      </div>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                  <Table>
+                      <TableHeader>
+                          <TableRow>
+                              <TableHead>Image</TableHead>
+                              <TableHead>Name</TableHead>
+                              <TableHead>Owner UID</TableHead>
+                              <TableHead>Rarity</TableHead>
+                              <TableHead>Status</TableHead>
+                              <TableHead className="text-right">Actions</TableHead>
+                          </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                          {paginatedMechas.map(mecha => (
+                              <TableRow key={mecha.id}>
+                                  <TableCell>
+                                      <Dialog>
+                                          <DialogTrigger asChild>
+                                              <div className="w-10 h-10 rounded-md overflow-hidden flex-shrink-0 relative cursor-pointer">
+                                                  {mecha.imageUrl ? 
+                                                  <Image src={mecha.imageUrl} alt={mecha.name} layout="fill" objectFit="cover" data-ai-hint="mecha" /> :
+                                                  <ImagePlaceholder iconType="mecha" className="w-full h-full" data-ai-hint="mecha" />
+                                                  }
+                                              </div>
+                                          </DialogTrigger>
+                                          <DialogContentPrimitive className="p-0 border-0 max-w-lg bg-transparent">
+                                              <div className="relative aspect-[3/4] w-full">
+                                                  {mecha.imageUrl ? 
+                                                  <Image src={mecha.imageUrl} alt={mecha.name} layout="fill" objectFit="cover" className="rounded-lg pointer-events-none" data-ai-hint="mecha" /> :
+                                                  <ImagePlaceholder iconType="mecha" className="w-full h-full rounded-lg" data-ai-hint="mecha" />
+                                                  }
+                                              </div>
+                                          </DialogContentPrimitive>
+                                      </Dialog>
+                                  </TableCell>
+                                  <TableCell className="font-medium">{mecha.name}</TableCell>
+                                  <TableCell className="text-xs font-mono text-muted-foreground">{mecha.userId || 'N/A'}</TableCell>
+                                  <TableCell><Badge variant="outline">{mecha.rarity}</Badge></TableCell>
+                                  <TableCell>
+                                      <Badge variant={mecha.status === 'active' || !mecha.status ? 'default' : 'outline'} className={cn(mecha.status === 'suspended' && 'text-yellow-400 border-yellow-500/50', mecha.status === 'archived' && 'text-gray-400 border-gray-500/50')}>
+                                          {mecha.status || 'active'}
+                                      </Badge>
+                                  </TableCell>
+                                  <TableCell className="text-right">
+                                      <Tooltip>
+                                          <TooltipTrigger asChild>
+                                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleToggleMecha(mecha)} disabled={isTogglingMecha && targetMechaId === mecha.id}>
+                                                  {isTogglingMecha && targetMechaId === mecha.id ? <Loader2 className="h-4 w-4 animate-spin"/> : (mecha.status === 'active' || !mecha.status) ? <Pause className="h-4 w-4 text-yellow-400" /> : <Play className="h-4 w-4 text-green-400" />}
+                                              </Button>
+                                          </TooltipTrigger>
+                                          <TooltipContent><p>{(mecha.status === 'active' || !mecha.status) ? 'Suspend Mecha' : 'Reactivate Mecha'}</p></TooltipContent>
+                                      </Tooltip>
+                                      <AlertDialog>
+                                          <Tooltip>
+                                              <TooltipTrigger asChild>
+                                                  <AlertDialogTrigger asChild>
+                                                      <Button variant="ghost" size="icon" className="h-8 w-8" disabled={isDeletingMecha && targetMechaId === mecha.id}>
+                                                          {isDeletingMecha && targetMechaId === mecha.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <Trash className="h-4 w-4 text-destructive" />}
+                                                      </Button>
+                                                  </AlertDialogTrigger>
+                                              </TooltipTrigger>
+                                              <TooltipContent><p>Delete Mecha</p></TooltipContent>
+                                          </Tooltip>
+                                          <AlertDialogContent>
+                                              <AlertDialogHeader>
+                                                  <AlertDialogTitle>Are you sure you want to delete this Mecha?</AlertDialogTitle>
+                                                  <AlertDialogDescription>
+                                                      This will permanently delete "{mecha.name}" (ID: {mecha.id}) from the database, including any marketplace listings. This action cannot be undone.
+                                                  </AlertDialogDescription>
+                                              </AlertDialogHeader>
+                                              <AlertDialogFooter>
+                                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                  <AlertDialogAction onClick={() => handleDeleteMecha(mecha)} className="bg-destructive hover:bg-destructive/90">Confirm Deletion</AlertDialogAction>
+                                              </AlertDialogFooter>
+                                          </AlertDialogContent>
+                                      </AlertDialog>
+                                  </TableCell>
+                              </TableRow>
+                          ))}
+                      </TableBody>
+                  </Table>
+                  <div className="flex items-center justify-end space-x-2 py-4">
+                      <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setMechaCurrentPage(prev => Math.max(1, prev - 1))}
+                          disabled={mechaCurrentPage === 1}
+                      >
+                          <ChevronLeft className="h-4 w-4 mr-1"/>
+                          Previous
+                      </Button>
+                      <span className="text-sm text-muted-foreground">
+                          Page {mechaCurrentPage} of {mechaTotalPages}
+                      </span>
+                      <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setMechaCurrentPage(prev => Math.min(mechaTotalPages, prev + 1))}
+                          disabled={mechaCurrentPage === mechaTotalPages}
+                      >
+                          Next
+                          <ChevronRight className="h-4 w-4 ml-1"/>
+                      </Button>
+                  </div>
+              </CardContent>
+            </Card>
+
+              <Card>
+              <CardHeader>
+                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                  <div>
+                    <CardTitle className="flex items-center gap-2"><UserCircle /> Pilot Management</CardTitle>
+                    <CardDescription>View and manage all Pilots in the game ({filteredPilots.length} of {dashboardData?.allPilots.length} showing).</CardDescription>
+                  </div>
+                  <div className="w-full md:w-auto flex flex-col sm:flex-row gap-2">
+                      <div className="relative w-full md:w-48">
+                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
+                          <Input placeholder="Search name/ID/owner..." value={pilotSearch} onChange={e => setPilotSearch(e.target.value)} className="w-full pl-10" />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 w-full">
+                          <Select value={pilotSpeciesFilter} onValueChange={setPilotSpeciesFilter}>
+                              <SelectTrigger><SelectValue/></SelectTrigger>
+                              <SelectContent>
+                                  <SelectItem value="All">All Species</SelectItem>
+                                  <SelectItem value="Human">Human</SelectItem>
+                                  <SelectItem value="Alien Humanoid">Alien Humanoid</SelectItem>
+                                  <SelectItem value="AI Construct">AI Construct</SelectItem>
+                              </SelectContent>
+                          </Select>
+                          <Select value={pilotSexFilter} onValueChange={setPilotSexFilter}>
+                              <SelectTrigger><SelectValue/></SelectTrigger>
+                              <SelectContent>
+                                  <SelectItem value="All">All Genders</SelectItem>
+                                  <SelectItem value="Male">Male</SelectItem>
+                                  <SelectItem value="Female">Female</SelectItem>
+                                  <SelectItem value="Non-binary">Non-binary</SelectItem>
+                                  <SelectItem value="Unspecified">Unspecified</SelectItem>
+                              </SelectContent>
+                          </Select>
+                      </div>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                  <Table>
+                      <TableHeader>
+                          <TableRow>
+                              <TableHead>Image</TableHead>
+                              <TableHead>Name</TableHead>
+                              <TableHead>Owner UID</TableHead>
+                              <TableHead>Species</TableHead>
+                              <TableHead>Sex</TableHead>
+                          </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                          {paginatedPilots.map(pilot => (
+                              <TableRow key={pilot.id}>
+                                <TableCell>
+                                      <Dialog>
+                                          <DialogTrigger asChild>
+                                              <div className="w-10 h-12 rounded-md overflow-hidden flex-shrink-0 relative cursor-pointer">
+                                                  {pilot.avatarUrl ? 
+                                                  <Image src={pilot.avatarUrl} alt={pilot.name} layout="fill" objectFit="cover" data-ai-hint="pilot" /> :
+                                                  <ImagePlaceholder iconType="pilot" className="w-full h-full" data-ai-hint="pilot" />
+                                                  }
+                                              </div>
+                                          </DialogTrigger>
+                                          <DialogContentPrimitive className="p-0 border-0 max-w-md bg-transparent">
+                                              <div className="relative aspect-[3/4] w-full">
+                                                  {pilot.avatarUrl ? 
+                                                  <Image src={pilot.avatarUrl} alt={pilot.name} layout="fill" objectFit="cover" className="rounded-lg pointer-events-none" data-ai-hint="pilot" /> :
+                                                  <ImagePlaceholder iconType="pilot" className="w-full h-full rounded-lg" data-ai-hint="pilot" />
+                                                  }
+                                              </div>
+                                          </DialogContentPrimitive>
+                                      </Dialog>
+                                  </TableCell>
+                                  <TableCell className="font-medium">{pilot.name}</TableCell>
+                                  <TableCell className="text-xs font-mono text-muted-foreground">{pilot.userId || 'N/A'}</TableCell>
+                                  <TableCell><Badge variant="outline">{pilot.species}</Badge></TableCell>
+                                  <TableCell><Badge variant="secondary">{pilot.sex}</Badge></TableCell>
+                              </TableRow>
+                          ))}
+                      </TableBody>
+                  </Table>
+                  <div className="flex items-center justify-end space-x-2 py-4">
+                      <Button variant="outline" size="sm" onClick={() => setPilotCurrentPage(prev => Math.max(1, prev - 1))} disabled={pilotCurrentPage === 1}>
+                          <ChevronLeft className="h-4 w-4 mr-1"/> Previous
+                      </Button>
+                      <span className="text-sm text-muted-foreground">Page {pilotCurrentPage} of {pilotTotalPages}</span>
+                      <Button variant="outline" size="sm" onClick={() => setPilotCurrentPage(prev => Math.min(pilotTotalPages, prev + 1))} disabled={pilotCurrentPage === pilotTotalPages}>
+                          Next <ChevronRight className="h-4 w-4 ml-1"/>
+                      </Button>
+                  </div>
+              </CardContent>
+            </Card>
+          </div>
+          <div className="lg:col-span-1 space-y-8">
+              <Card>
+                  <CardHeader>
+                      <CardTitle className="flex items-center gap-2"><BadgePercent /> Token Activity</CardTitle>
+                      <CardDescription>VSD Lite spent by event type.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                      <Table>
+                          <TableBody>
+                              {dashboardData && Object.entries(dashboardData.revenueStats.revenueByType).map(([type, total]) => (
+                                  <TableRow key={type}>
+                                      <TableCell className="font-medium capitalize">{type.replace(/_/g, ' ')}</TableCell>
+                                      <TableCell className="text-right flex items-center justify-end">
+                                          {total.toLocaleString()} 
+                                          <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={16} height={16} className="ml-1" data-ai-hint="token currency"/>
+                                      </TableCell>
+                                  </TableRow>
+                              ))}
+                          </TableBody>
+                      </Table>
+                  </CardContent>
+              </Card>
+
+              <Card>
+                  <CardHeader>
+                      <CardTitle className="flex items-center gap-2"><UserCircle /> Recent Pilots</CardTitle>
+                      <CardDescription>Last 5 pilots recruited.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                      {dashboardData?.allPilots.slice(0,5).map(pilot => (
+                          <div key={pilot.id} className="flex items-center gap-2 text-sm p-1 rounded-md hover:bg-muted/30">
+                              <Image src={pilot.avatarUrl || '/default-avatar.png'} alt={pilot.name} width={32} height={40} className="rounded-sm object-cover w-8 h-10 pointer-events-none" data-ai-hint="pilot avatar" />
+                              <div>
+                                  <p className="font-medium truncate">{pilot.name}</p>
+                                  <p className="text-xs text-muted-foreground">{pilot.species}</p>
+                              </div>
+                          </div>
+                      ))}
+                  </CardContent>
+              </Card>
+
+              <Accordion type="single" collapsible className="w-full">
+                <AccordionItem value="revenue-events">
+                  <AccordionTrigger className="text-base font-semibold hover:no-underline">Global Revenue Log</AccordionTrigger>
+                  <AccordionContent>
+                      <Table>
+                          <TableHeader>
+                              <TableRow>
+                                  <TableHead>User</TableHead>
+                                  <TableHead>Type</TableHead>
+                                  <TableHead>Amount</TableHead>
+                                  <TableHead>Date</TableHead>
+                              </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                              {dashboardData?.allRevenueEvents.map(event => (
+                                  <TableRow key={event.id} className="text-xs">
+                                      <TableCell>
+                                          <div className="font-medium truncate" title={event.userDisplayName}>{event.userDisplayName}</div>
+                                          <div className="text-muted-foreground truncate" title={event.userEmail}>{event.userEmail}</div>
+                                      </TableCell>
+                                      <TableCell className="font-mono">{event.eventType}</TableCell>
+                                      <TableCell className="flex items-center">{event.amount} <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={12} height={12} className="ml-1" data-ai-hint="token currency"/></TableCell>
+                                      <TableCell className="text-muted-foreground">
+                                          {event.createdAt ? formatDistanceToNow(parseISO(event.createdAt as string), { addSuffix: true }) : 'N/A'}
+                                      </TableCell>
+                                  </TableRow>
+                              ))}
+                          </TableBody>
+                      </Table>
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
+          </div>
         </div>
       </div>
-    </div>
     </TooltipProvider>
   );
 }
-
-    
