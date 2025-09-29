@@ -44,9 +44,9 @@ const coreNavItems = [
   { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={20} />, bgColor: 'bg-gradient-to-br from-gray-800 to-gray-900' },
   { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={20} />, bgColor: 'bg-gradient-to-br from-slate-800 to-slate-900' },
   { href: '/my-pilots', title: 'Pilot Roster', description: 'View your recruited pilots.', icon: <UserIcon size={20} />, bgColor: 'bg-gradient-to-br from-zinc-800 to-zinc-900' },
-  { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={20} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-red-800 to-red-900' },
+  { href: '/battle', title: 'Battle Hub', description: 'Simulate battles.', icon: <Gamepad2 size={20} />, bgColor: 'bg-gradient-to-br from-red-800 to-red-900' },
+  { href: '/arena', title: 'Arena', description: 'Generate battle animations.', icon: <Swords size={20} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-red-700 to-red-800' },
   { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={20} />, bgColor: 'bg-gradient-to-br from-neutral-800 to-neutral-900' },
-  { href: '/arena', title: 'Arena', description: 'Test instant battle animations.', icon: <Swords size={20} />, bgColor: 'bg-gradient-to-br from-red-700 to-red-800' },
   { href: '/image-to-video', title: 'Image to Video', description: 'Animate a static image.', icon: <ImageIcon size={20} />, bgColor: 'bg-gradient-to-br from-blue-800 to-blue-900' },
 ];
 
@@ -170,9 +170,9 @@ export default function Header() {
                </div>
             </div>
             
-             <Button asChild className="hidden md:flex bg-primary hover:bg-primary/90 animate-pulse-border-rare">
-                <Link href="/battle">
-                    <Swords className="mr-2 h-4 w-4" /> To Battle!
+             <Button asChild className="hidden md:flex text-white font-semibold bg-menu-gradient animate-menu-gradient hover:opacity-90 transition-opacity">
+                <Link href="/arena">
+                    <Swords className="mr-2 h-4 w-4" /> To The Arena!
                 </Link>
              </Button>
 
