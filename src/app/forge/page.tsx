@@ -33,9 +33,6 @@ const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 const MAX_GALLERY_ITEMS = 12;
 
-// For local storage immediate display (can be supplementary to Firestore)
-const LAST_FORGED_PILOT_KEY = 'lastForgedPilot';
-
 const toDate = (ts: any): string | null => {
     if (!ts) return null;
     if (ts.toDate) return ts.toDate().toISOString();
@@ -47,7 +44,6 @@ const ensureMechaDataIntegrity = (mechaData: any): Mecha => ({
   ...mechaData,
   createdAt: toDate(mechaData.createdAt),
   updatedAt: toDate(mechaData.updatedAt),
-  // ensure pilots array exists
   pilots: mechaData.pilots || [],
   pilotIds: mechaData.pilotIds || [],
 });
@@ -102,26 +98,29 @@ export default function ForgePage() {
     if (typeof window === 'undefined' || !db) return;
     setIsLoadingGallery(true);
     try {
-      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(Math.ceil(MAX_GALLERY_ITEMS / 2)));
-      const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(Math.floor(MAX_GALLERY_ITEMS / 2)));
+        const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(MAX_GALLERY_ITEMS));
+        const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(MAX_GALLERY_ITEMS));
 
-      const [mechaSnapshots, pilotSnapshots] = await Promise.all([getDocs(mechasQuery), getDocs(pilotsQuery)]);
+        const [mechaSnapshots, pilotSnapshots] = await Promise.all([
+            getDocs(mechasQuery),
+            getDocs(pilotsQuery)
+        ]);
 
-      const mechas: Mecha[] = mechaSnapshots.docs.map(docSnap => ensureMechaDataIntegrity({ id: docSnap.id, ...docSnap.data() }));
-      const pilots: Pilot[] = pilotSnapshots.docs.map(docSnap => ensurePilotDataIntegrity({ id: docSnap.id, ...docSnap.data() }));
-      
-      const allItems = [...mechas, ...pilots].sort((a,b) => {
-        const dateA = a.createdAt && new Date(a.createdAt as string).getTime() || 0;
-        const dateB = b.createdAt && new Date(b.createdAt as string).getTime() || 0;
-        return dateB - dateA;
-      });
-      
-      setGalleryItems(allItems.slice(0, MAX_GALLERY_ITEMS));
+        const mechas: Mecha[] = mechaSnapshots.docs.map(docSnap => ensureMechaDataIntegrity({ id: docSnap.id, ...docSnap.data() }));
+        const pilots: Pilot[] = pilotSnapshots.docs.map(docSnap => ensurePilotDataIntegrity({ id: docSnap.id, ...docSnap.data() }));
+
+        const allItems = [...mechas, ...pilots].sort((a, b) => {
+            const dateA = a.createdAt ? new Date(a.createdAt as string).getTime() : 0;
+            const dateB = b.createdAt ? new Date(b.createdAt as string).getTime() : 0;
+            return dateB - dateA;
+        });
+
+        setGalleryItems(allItems.slice(0, MAX_GALLERY_ITEMS));
     } catch (error) {
-      console.error("Error loading gallery items from Firestore:", error);
-      toast({ variant: "destructive", title: "Error Loading Gallery", description: "Could not fetch recent creations." });
+        console.error("Error loading gallery items from Firestore:", error);
+        toast({ variant: "destructive", title: "Error Loading Gallery", description: "Could not fetch recent creations." });
     } finally {
-      setIsLoadingGallery(false);
+        setIsLoadingGallery(false);
     }
   }, [toast]);
   
@@ -203,8 +202,7 @@ export default function ForgePage() {
               setLastGeneratedPilot(updatedPilotWithAudio);
           }
           
-          // Save a client-side version to localStorage for immediate UI consistency
-          localStorage.setItem(LAST_FORGED_PILOT_KEY, JSON.stringify(updatedPilotWithAudio));
+          onOpenChange(true, updatedPilotWithAudio);
           
           toast({ title: "Pilot Narrative Audio Generated!", description: `${targetPilot.name}'s story is ready.` });
           loadGalleryItems(); 
@@ -462,9 +460,10 @@ export default function ForgePage() {
         <PilotDetailsSheet
           pilot={lastGeneratedPilot}
           isOpen={isPilotSheetOpen}
-          onOpenChange={(open) => {
+          onOpenChange={(open, updatedPilot) => { // Accept updated pilot
             setIsPilotSheetOpen(open);
             if(!open && audioPlayer) audioPlayer.pause();
+            if (updatedPilot) setLastGeneratedPilot(updatedPilot);
             loadGalleryItems(); // Always refresh gallery on close
           }}
         />
@@ -474,3 +473,4 @@ export default function ForgePage() {
 }
 
     
+

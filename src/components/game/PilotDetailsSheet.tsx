@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
-import { UserCircle, Volume2, Loader2, Sparkles, Binary, Users2, Brain, PlayCircle, VenetianMask, UserSquare2 } from 'lucide-react';
+import { UserCircle, Volume2, Loader2, Sparkles, Binary, Users2, Brain, PlayCircle, VenetianMask, UserSquare2, Download } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast'; 
 import { useState, useEffect, useTransition } from 'react';
 import { ImagePlaceholder } from './ImagePlaceholder';
@@ -15,13 +15,16 @@ import { generatePilotVoiceLines } from '@/lib/actions';
 import { db } from '@/lib/firebase';
 import { doc, updateDoc, serverTimestamp, type Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
+import { DownloadAssetModal } from './DownloadAssetModal';
+import { useIsMobile } from '@/hooks/use-mobile';
+
 
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 
 interface PilotDetailsSheetProps {
   pilot: Pilot | null;
   isOpen: boolean;
-  onOpenChange: (isOpen: boolean) => void;
+  onOpenChange: (isOpen: boolean, updatedPilot?: Pilot) => void;
 }
 
 export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }: PilotDetailsSheetProps) {
@@ -30,6 +33,9 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
   const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
   const [isLoadingVoiceLines, startVoiceLinesTransition] = useTransition();
   const { user } = useAuth();
+  const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
+  const isMobile = useIsMobile();
+
 
   useEffect(() => {
     setCurrentPilot(initialPilot ? { ...initialPilot, voiceLines: initialPilot.voiceLines || undefined } : null);
@@ -64,9 +70,9 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
         const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, currentPilot.id);
         await updateDoc(pilotDocRef, updatedData);
 
-        // Optimistically update local state for immediate UI feedback
         const updatedPilotForState = { ...currentPilot, voiceLines: result };
         setCurrentPilot(updatedPilotForState);
+        onOpenChange(isOpen, updatedPilotForState); // Pass back updated data
 
         toast({ title: "Pilot Narrative Audio Generated!", description: `${currentPilot.name}'s story is ready.` });
       } catch (error) {
@@ -121,6 +127,7 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
   const isOwner = user && user.uid === currentPilot.userId;
 
   return (
+    <>
     <Sheet open={isOpen} onOpenChange={(open) => {
         onOpenChange(open);
         if(!open && audioPlayer) audioPlayer.pause();
@@ -128,7 +135,7 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
       <SheetContent className="sm:max-w-md w-full flex flex-col p-0" side="right">
         <ScrollArea className="flex-grow">
           <SheetHeader className="p-6">
-            <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden mb-4 border border-border">
+            <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden mb-4 border border-border group">
               {shouldUsePlaceholderImage ? (
                 <ImagePlaceholder iconType="pilot" dataAiHint={dataAiHint} />
               ) : (
@@ -142,6 +149,11 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
                   data-ai-hint={dataAiHint}
                 />
               )}
+               {isOwner && !isMobile && (
+                <Button variant="ghost" size="icon" className="absolute bottom-2 right-2 h-8 w-8 bg-black/50 text-white/80 hover:bg-black/70 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => setIsDownloadModalOpen(true)}>
+                    <Download size={16} />
+                </Button>
+               )}
             </div>
             <SheetTitle className="font-headline text-3xl text-accent">{currentPilot.name}</SheetTitle>
             <SheetDescription className="text-base text-muted-foreground flex items-center gap-2 flex-wrap">
@@ -211,5 +223,17 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
         </SheetFooter>
       </SheetContent>
     </Sheet>
+    {currentPilot && isOwner && (
+         <DownloadAssetModal
+            isOpen={isDownloadModalOpen}
+            onOpenChange={setIsDownloadModalOpen}
+            assetId={currentPilot.id}
+            assetName={currentPilot.name}
+            assetImageUrl={currentPilot.avatarUrl}
+            assetType="Pilot"
+        />
+    )}
+    </>
   );
 }
+
