@@ -60,7 +60,7 @@ const generateImageToVideoFlow = ai.defineFlow(
     }
 
     console.log('[IMAGE-TO-VIDEO] Generation complete. Uploading to Firebase Storage...');
-    const videoFileName = `image-to-video/${uuidv4()}.mp4`;
+    const videoFileName = `generated-videos/${uuidv4()}.mp4`;
     const publicUrl = await uploadVideoToFirebase(videoPart.media.url, videoFileName);
     console.log('[IMAGE-TO-VIDEO] Upload successful. Public URL:', publicUrl);
 
