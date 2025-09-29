@@ -183,7 +183,7 @@ export default function ForgePage() {
   const handlePilotGenerated = (newPilot: Pilot) => {
     setLastGeneratedPilot(newPilot);
     setLastGeneratedMecha(null); 
-    setIsPilotSheetOpen(false); 
+    setIsPilotSheetOpen(true); 
     setIsMechaSheetOpen(false);
     loadGalleryItems(); // Refresh gallery from Firestore
   };
