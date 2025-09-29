@@ -378,3 +378,20 @@ export async function getRandomMechaForBattle(currentUserId: string): Promise<Me
   }
 }
 
+export async function forceFailVideoGeneration(idToken: string, replayId: string): Promise<{ success: boolean; message?: string }> {
+    await verifySuperAdmin(idToken);
+    if (!adminDb) throw new Error('Server not initialized.');
+    if (!replayId) return { success: false, message: 'Invalid Replay ID.' };
+
+    const replayRef = adminDb.collection(BATTLE_REPLAYS_COLLECTION_NAME).doc(replayId);
+
+    try {
+        await replayRef.update({ videoGenerationStatus: 'failed' });
+        return { success: true };
+    } catch (error) {
+        console.error(`Error forcing fail for replay ${replayId}:`, error);
+        return { success: false, message: (error as Error).message };
+    }
+}
+
+    

@@ -3,14 +3,14 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
-import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart, BadgePercent, Ban, CheckCircle, Trash, Play, Pause, ShoppingCart, Search, Mail, ChevronLeft, ChevronRight, BarChart, Package, PiggyBank, Video } from 'lucide-react';
+import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart, BadgePercent, Ban, CheckCircle, Trash, Play, Pause, ShoppingCart, Search, Mail, ChevronLeft, ChevronRight, BarChart, Package, PiggyBank, Video, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
-import { getAdminDashboardData, addVsdLiteToUser, toggleUserAccountStatus, type RevenueStats, toggleMarketplaceListingStatus, deleteMarketplaceListing, toggleMechaStatus, deleteMecha } from './actions';
+import { getAdminDashboardData, addVsdLiteToUser, toggleUserAccountStatus, type RevenueStats, toggleMarketplaceListingStatus, deleteMarketplaceListing, toggleMechaStatus, deleteMecha, forceFailVideoGeneration } from './actions';
 import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus, Species, PilotSex, EconomyStats, BattleReplay } from '@/lib/types';
 import Image from 'next/image';
 import { MechaCard } from '@/components/game/MechaCard';
@@ -66,12 +66,14 @@ export default function SuperAdminPage() {
   const [targetUserId, setTargetUserId] = useState<string | null>(null);
   const [targetListingId, setTargetListingId] = useState<string | null>(null);
   const [targetMechaId, setTargetMechaId] = useState<string | null>(null);
+  const [targetReplayId, setTargetReplayId] = useState<string | null>(null);
   const [isSubmittingVsd, setIsSubmittingVsd] = useState(false);
   const [isTogglingStatus, setIsTogglingStatus] = useState(false);
   const [isTogglingListing, setIsTogglingListing] = useState(false);
   const [isDeletingListing, setIsDeletingListing] = useState(false);
   const [isTogglingMecha, setIsTogglingMecha] = useState(false);
   const [isDeletingMecha, setIsDeletingMecha] = useState(false);
+  const [isForcingFail, setIsForcingFail] = useState(false);
 
   // State for Mecha filters and pagination
   const [mechaSearch, setMechaSearch] = useState('');
@@ -325,6 +327,27 @@ export default function SuperAdminPage() {
     });
   };
 
+  const handleForceFail = async (replayId: string) => {
+    setTargetReplayId(replayId);
+    setIsForcingFail(true);
+    try {
+        if (!user) throw new Error("Not authenticated");
+        const idToken = await user.getIdToken(true);
+        const result = await forceFailVideoGeneration(idToken, replayId);
+        if (result.success) {
+            toast({ title: 'Generation Marked as Failed', description: `Successfully updated replay ${replayId}.` });
+            if (user) fetchDashboardData(await user.getIdToken(true));
+        } else {
+            throw new Error(result.message || 'Failed to mark as failed.');
+        }
+    } catch (err: any) {
+        toast({ variant: 'destructive', title: 'Error', description: err.message });
+    } finally {
+        setIsForcingFail(false);
+        setTargetReplayId(null);
+    }
+  };
+
   const getVideoStatusBadgeVariant = (status: BattleReplay['videoGenerationStatus']) => {
       switch (status) {
           case 'complete': return 'bg-green-500/20 text-green-300 border-green-500/30';
@@ -502,7 +525,7 @@ export default function SuperAdminPage() {
                     <AccordionTrigger className="hover:no-underline [&[data-state=open]>svg]:rotate-90">
                       <div className="grid grid-cols-4 gap-4 w-full text-left items-center">
                         <div className="font-medium flex items-center gap-2 col-span-2">
-                            <Image src={u.photoURL || '/default-avatar.png'} alt={u.displayName || 'User'} width={32} height={32} className="rounded-full" data-ai-hint="user avatar" />
+                            <Image src={u.photoURL || '/default-avatar.png'} alt={u.displayName || 'User'} width={32} height={32} className="rounded-full pointer-events-none" data-ai-hint="user avatar" />
                             <div>
                                 <p className="truncate font-semibold">{u.displayName}</p>
                                 <p className="text-xs text-muted-foreground font-mono truncate">{u.email}</p>
@@ -690,6 +713,26 @@ export default function SuperAdminPage() {
                                             <Button variant="outline" size="sm" asChild>
                                                 <a href={replay.videoUrl} target="_blank" rel="noopener noreferrer"><Play className="h-3 w-3 mr-1" /> Watch</a>
                                             </Button>
+                                        ) : replay.videoGenerationStatus === 'processing' ? (
+                                             <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                     <Button variant="destructive" size="sm" disabled={isForcingFail && targetReplayId === replay.replayId}>
+                                                        <XCircle className="h-3 w-3 mr-1" /> Force Fail
+                                                    </Button>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>Force Fail Generation?</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            Are you sure you want to mark this "processing" job as "failed"? This is useful if a generation is stuck. The user will then be able to retry.
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => handleForceFail(replay.replayId)} className="bg-destructive hover:bg-destructive/90">Confirm</AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                             </AlertDialog>
                                         ) : (
                                             <span className="text-muted-foreground italic">No Video</span>
                                         )}
@@ -1026,3 +1069,4 @@ export default function SuperAdminPage() {
   );
 }
 
+    
