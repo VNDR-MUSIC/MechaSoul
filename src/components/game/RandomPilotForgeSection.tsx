@@ -44,11 +44,6 @@ const randomPilotThemes = [
   "A grizzled cargo hauler who has seen it all and knows how to keep their Mecha armored and running."
 ];
 
-const RECENTLY_FORGED_PILOTS_KEY = 'recentlyForgedPilots';
-const LAST_FORGED_PILOT_KEY = 'lastForgedPilot';
-const MAX_RECENT_PILOTS_LOG = 15;
-
-
 export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSectionProps) {
   const [isForging, startForgingTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -87,54 +82,9 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
           sexPreference: randomSexPref,
         };
 
-        const result: PilotGenerationOutput = await generatePilot(inputData);
+        const newPilotData = await generatePilot(inputData, user.uid, 'random');
         
-        // This part needs to be updated to save to the database
-        const pilotId = `pilot-${uuidv4()}`;
-        
-        const newPilotData: Omit<Pilot, 'createdAt' | 'updatedAt'> = {
-          id: pilotId,
-          name: result.name,
-          species: result.species,
-          sex: result.sex,
-          avatarUrl: result.avatarUrl,
-          backstory: result.backstory,
-          pronouns: result.pronouns,
-          pilotTrait: result.pilotTrait,
-          boostType: result.boostType || 'None',
-          boostAmount: result.boostAmount || 0,
-          assignedMechaId: null,
-          lastPilotedTimestamp: null,
-          lastPilotedMechaId: null,
-          userId: user.uid,
-        };
-
-        const pilotToSave = {
-          ...newPilotData,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        };
-        
-        const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, pilotId);
-        await setDoc(pilotDocRef, pilotToSave);
-        
-        await logRevenueEvent({
-            userId: user.uid,
-            eventType: 'random_pilot',
-            amount: RANDOM_PILOT_COST,
-            details: `Pilot: ${newPilotData.name} (${newPilotData.id})`,
-        });
-
-        localStorage.setItem(LAST_FORGED_PILOT_KEY, JSON.stringify(newPilotData));
-        let recentlyForged: Pilot[] = [];
-        const storedRecentlyRaw = localStorage.getItem(RECENTLY_FORGED_PILOTS_KEY);
-        if (storedRecentlyRaw) {
-          try { recentlyForged = JSON.parse(storedRecentlyRaw); } catch (e) { /* ignore */ }
-        }
-        recentlyForged.unshift(newPilotData as Pilot);
-        localStorage.setItem(RECENTLY_FORGED_PILOTS_KEY, JSON.stringify(recentlyForged.slice(0, MAX_RECENT_PILOTS_LOG)));
-
-        onPilotGenerated(newPilotData as Pilot);
+        onPilotGenerated(newPilotData);
         toast({
           title: "Random Pilot Recruited & Saved to Cloud!",
           description: `${newPilotData.name} (${newPilotData.sex} ${newPilotData.species}) has answered the call. Boost: ${newPilotData.boostType !== 'None' ? '+' + newPilotData.boostAmount + ' ' + newPilotData.boostType : 'None'}. ${RANDOM_PILOT_COST} VSD Lite spent.`,
@@ -206,5 +156,3 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
     </Card>
   );
 }
-
-    

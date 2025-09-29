@@ -228,7 +228,7 @@ export default function ForgePage() {
               setLastGeneratedPilot(updatedPilotWithAudio);
           }
           
-          onOpenChange(true, updatedPilotWithAudio);
+          // No need to call onOpenChange as this is handled within the pilot details sheet now
           
           toast({ title: "Pilot Narrative Audio Generated!", description: `${targetPilot.name}'s story is ready.` });
           loadGalleryItems(); 
@@ -498,5 +498,3 @@ export default function ForgePage() {
     </div>
   );
 }
-
-    
