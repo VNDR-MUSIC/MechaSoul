@@ -13,17 +13,21 @@ import type { ThemeSettings } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
 import { OnboardingModal } from '@/components/game/OnboardingModal';
 import { WebSeriesTeaserModal } from '@/components/game/WebSeriesTeaserModal';
+import Confetti from 'react-confetti';
+import { useWindowSize } from 'react-use';
+
 
 const defaultVideoUrl = "https://adilo.bigcommand.com/fc15064d-6ca6-428c-bbf0-053a4cf2e70a.mp4";
 
 // This component now correctly fetches theme settings from Firestore again.
 function AppContent({ children }: { children: React.ReactNode }) {
-  const { user, loading, gameConfig } = useAuth();
+  const { user, loading, gameConfig, showConfetti, setShowConfetti } = useAuth();
   const [theme, setTheme] = useState<ThemeSettings | null>(null);
   const [isLoadingTheme, setIsLoadingTheme] = useState(true);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showWebSeriesTeaser, setShowWebSeriesTeaser] = useState(false);
   const pathname = usePathname();
+  const { width, height } = useWindowSize();
 
   useEffect(() => {
     if (db) {
@@ -105,8 +109,17 @@ function AppContent({ children }: { children: React.ReactNode }) {
   
   const effectiveVideoUrl = getEffectiveVideoUrl();
 
+  useEffect(() => {
+    if (showConfetti > 0) {
+      const timer = setTimeout(() => setShowConfetti(0), 8000); // Confetti lasts 8 seconds
+      return () => clearTimeout(timer);
+    }
+  }, [showConfetti, setShowConfetti]);
+
+
   return (
     <>
+      {showConfetti > 0 && <Confetti width={width} height={height} numberOfPieces={showConfetti} recycle={false} style={{ zIndex: 9999 }} />}
       {isLoadingTheme ? (
         <div className="flex flex-col items-center justify-center min-h-screen bg-background">
           <Loader2 className="h-16 w-16 animate-spin text-primary" />

@@ -2,7 +2,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, Dispatch, SetStateAction } from 'react';
 import { onAuthStateChanged, type User, updateProfile as updateFirebaseProfile } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
 import { Loader2, AlertTriangle, CheckCircle } from 'lucide-react';
@@ -25,6 +25,8 @@ interface AuthContextType {
   userProfile: UserProfileData | null;
   vsdLiteBalance: number;
   gameConfig: GameConfig | null;
+  showConfetti: number;
+  setShowConfetti: Dispatch<SetStateAction<number>>;
   fetchUserProfile: (currentUser: User) => Promise<void>;
   addVsdLite: (amount: number, silent?: boolean) => Promise<void>;
   spendVsdLite: (amount: number) => Promise<boolean>;
@@ -95,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [dbError, setDbError] = useState(false);
   const [isSuspended, setIsSuspended] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(0);
   const { toast } = useToast();
 
   const fetchGameConfig = useCallback(async () => {
@@ -429,7 +432,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, userProfile, vsdLiteBalance, gameConfig, fetchUserProfile, addVsdLite, spendVsdLite, linkWallet, updateUserProfileImage }}>
+    <AuthContext.Provider value={{ user, loading, userProfile, vsdLiteBalance, gameConfig, showConfetti, setShowConfetti, fetchUserProfile, addVsdLite, spendVsdLite, linkWallet, updateUserProfileImage }}>
       {children}
     </AuthContext.Provider>
   );

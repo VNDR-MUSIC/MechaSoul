@@ -26,8 +26,6 @@ import type { Timestamp } from 'firebase/firestore';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import Confetti from 'react-confetti';
-import { useWindowSize } from 'react-use';
 
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
@@ -73,11 +71,8 @@ export default function ForgePage() {
   const [galleryItems, setGalleryItems] = useState<(Mecha | Pilot)[]>([]);
   const [isClient, setIsClient] = useState(false);
   const [isLoadingGallery, setIsLoadingGallery] = useState(true);
-  const [showConfetti, setShowConfetti] = useState(false);
-  const [confettiPieces, setConfettiPieces] = useState(200);
-  const { width, height } = useWindowSize();
   
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, setShowConfetti } = useAuth();
 
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
@@ -98,14 +93,6 @@ export default function ForgePage() {
       }
     };
   }, [audioPlayer]); 
-
-  useEffect(() => {
-    if (showConfetti) {
-      const timer = setTimeout(() => setShowConfetti(false), 8000); // Confetti lasts 8 seconds
-      return () => clearTimeout(timer);
-    }
-  }, [showConfetti]);
-
 
   const loadGalleryItems = useCallback(async () => {
     if (typeof window === 'undefined' || !db) return;
@@ -167,18 +154,18 @@ export default function ForgePage() {
     loadGalleryItems(); // Refresh gallery from Firestore
     
     // Trigger confetti based on rarity
+    let pieces = 200;
     switch (newMecha.rarity) {
-        case 'Rare': setConfettiPieces(300); break;
-        case 'Epic': setConfettiPieces(400); break;
+        case 'Rare': pieces = 300; break;
+        case 'Epic': pieces = 400; break;
         case 'Legendary':
         case 'Mythic':
         case 'Oni':
         case "Founder's Legacy":
-            setConfettiPieces(600);
+            pieces = 600;
             break;
-        default: setConfettiPieces(200);
     }
-    setShowConfetti(true);
+    setShowConfetti(pieces);
   };
 
   const handlePilotGenerated = (newPilot: Pilot) => {
@@ -188,15 +175,13 @@ export default function ForgePage() {
     setIsMechaSheetOpen(false);
     loadGalleryItems(); // Refresh gallery from Firestore
 
-    // Trigger confetti for the new pilot
+    let pieces = 200;
     if ((newPilot.boostAmount || 0) >= 15) {
-        setConfettiPieces(500); // Big celebration for high-stat pilots
+        pieces = 500; // Big celebration for high-stat pilots
     } else if ((newPilot.boostAmount || 0) >= 10) {
-        setConfettiPieces(300);
-    } else {
-        setConfettiPieces(200);
+        pieces = 300;
     }
-    setShowConfetti(true);
+    setShowConfetti(pieces);
   };
 
   const viewMechaDetails = (mecha: Mecha) => {
@@ -261,7 +246,6 @@ export default function ForgePage() {
 
   return (
     <div className="space-y-8">
-      {showConfetti && <Confetti width={width} height={height} numberOfPieces={confettiPieces} recycle={false} style={{ zIndex: 100 }} />}
       <PageTitle 
         title={forgeType === 'mecha' ? "Mecha Forge" : "Pilot Hangar"}
         subtitle={getForgeSubtitle()}
