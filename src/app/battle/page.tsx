@@ -30,7 +30,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { getRandomMechaForBattle } from '@/app/admin-dashboard/actions';
+import { getRandomMechaForBattle } from '@/app/super-admin/actions';
 
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';

@@ -331,29 +331,3 @@ export async function deleteMecha(idToken: string, mechaId: string): Promise<{ s
         return { success: false, message: (error as Error).message };
     }
 }
-
-
-export async function getRandomMechaForBattle(currentUserId: string): Promise<Mecha | null> {
-  if (!adminDb) throw new Error('Firestore admin not initialized.');
-
-  try {
-    // This is not performant for large datasets. A real implementation
-    // would need a more scalable approach (e.g., counters, random document IDs).
-    const mechasSnapshot = await adminDb.collection(MECHA_COLLECTION_NAME).get();
-    
-    const allOtherMechas = mechasSnapshot.docs
-      .map(doc => ({ id: doc.id, ...doc.data() } as Mecha))
-      .filter(mecha => mecha.userId && mecha.userId !== currentUserId);
-
-    if (allOtherMechas.length === 0) {
-      return null;
-    }
-
-    const randomIndex = Math.floor(Math.random() * allOtherMechas.length);
-    return allOtherMechas[randomIndex];
-
-  } catch (error) {
-    console.error('Error fetching random mecha:', error);
-    throw new Error('Could not fetch a random opponent.');
-  }
-}
