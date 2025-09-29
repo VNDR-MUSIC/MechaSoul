@@ -7,6 +7,7 @@ import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-
 import { generateThemeVideo as generateVideoFlow, generateThemeImage as generateImageFlow } from '@/ai/flows/theme-generation-flow';
 import { generateCustomVoiceLines } from '@/ai/flows/custom-voice-lines';
 import { generateBattleAnimation as generateBattleAnimationFlow } from '@/ai/flows/battle-animation-flow';
+import { generateImageToVideo as generateImageToVideoFlow } from '@/ai/flows/image-to-video-flow';
 
 
 import type {
@@ -28,6 +29,8 @@ import type {
     BattleAnimationOutput,
     GenerateImageInput,
     GenerateImageOutput,
+    GenerateImageToVideoInput,
+    GenerateImageToVideoOutput,
     TextToSpeechInput,
     TextToSpeechOutput,
     AskSymbiInput,
@@ -239,6 +242,11 @@ export async function generateThemeImage(input: GenerateImageInput): Promise<Gen
 export async function createBattleAnimation(input: BattleAnimationInput): Promise<BattleAnimationOutput> {
     console.log('[ACTION] createBattleAnimation called with:', input);
     return generateBattleAnimationFlow(input);
+}
+
+export async function generateImageToVideo(input: GenerateImageToVideoInput): Promise<GenerateImageToVideoOutput> {
+    console.log('[ACTION] generateImageToVideo called with:', input);
+    return generateImageToVideoFlow(input);
 }
 
 
@@ -492,4 +500,3 @@ export async function processAssetDownload(input: DownloadAssetInput): Promise<D
   }
 }
 
-    

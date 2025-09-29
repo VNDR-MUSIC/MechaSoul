@@ -1,5 +1,4 @@
 
-
 import type { Timestamp, FieldValue } from 'firebase/firestore';
 import { z } from 'zod';
 
@@ -403,6 +402,17 @@ export const BattleAnimationOutputSchema = z.object({
   videoUrl: z.string().url().describe('Public URL of the generated battle animation in Firebase Storage.'),
 });
 export type BattleAnimationOutput = z.infer<typeof BattleAnimationOutputSchema>;
+
+export const GenerateImageToVideoInputSchema = z.object({
+  imageUrl: z.string().url().describe('Public URL of the source image.'),
+  prompt: z.string().describe('A descriptive prompt for the video generation model.'),
+});
+export type GenerateImageToVideoInput = z.infer<typeof GenerateImageToVideoInputSchema>;
+
+export const GenerateImageToVideoOutputSchema = z.object({
+  videoUrl: z.string().url().describe('Public URL of the generated video in Firebase Storage.'),
+});
+export type GenerateImageToVideoOutput = z.infer<typeof GenerateImageToVideoOutputSchema>;
 
 export const GenerateImageInputSchema = z.object({
   prompt: z.string().describe('A descriptive prompt for the image generation model.'),

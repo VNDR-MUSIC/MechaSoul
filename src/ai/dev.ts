@@ -10,3 +10,4 @@ import '@/ai/flows/theme-generation-flow.ts';
 import '@/ai/flows/custom-voice-lines.ts';
 import '@/ai/flows/battle-animation-flow.ts';
 import '@/ai/flows/arena-battle-flow.ts';
+import '@/ai/flows/image-to-video-flow.ts';
