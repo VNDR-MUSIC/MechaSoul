@@ -14,7 +14,7 @@ const PLATFORM_FEE_PERCENTAGE = 0.07; // 7%
 
 export async function createP2PTradeOffer(
   initiatorId: string,
-  receiverIdOrTargetMechaId: string,
+  receiverId: string,
   offeredVsd: number,
   offeredMechaIds: string[] = [],
   requestedVsd: number = 0,
@@ -24,20 +24,6 @@ export async function createP2PTradeOffer(
   if (!adminDb) throw new Error('Firestore admin not initialized.');
 
   try {
-    let receiverId = receiverIdOrTargetMechaId;
-    
-    // This logic handles the simple "Make an Offer" case from a Mecha's detail page
-    if (requestedMechaIds.length === 0 && offeredMechaIds.length === 0 && offeredVsd > 0) {
-        const targetMechaRef = adminDb.collection(MECHA_COLLECTION).doc(receiverIdOrTargetMechaId);
-        const targetMechaDoc = await targetMechaRef.get();
-        if (!targetMechaDoc.exists || !targetMechaDoc.data()?.userId) {
-            return { success: false, error: "The Mecha you are trying to trade for does not exist or has no owner." };
-        }
-        receiverId = targetMechaDoc.data()!.userId;
-        requestedMechaIds.push(receiverIdOrTargetMechaId);
-    }
-    
-
     if (initiatorId === receiverId) {
       return { success: false, error: 'You cannot trade with yourself.' };
     }
@@ -47,7 +33,6 @@ export async function createP2PTradeOffer(
     if (offeredVsd === 0 && requestedVsd === 0 && offeredMechaIds.length === 0 && requestedMechaIds.length === 0) {
         return { success: false, error: 'Cannot create an empty trade offer.' };
     }
-
 
     const initiatorProfileRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(initiatorId);
     const receiverProfileRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(receiverId);
@@ -103,6 +88,45 @@ export async function createP2PTradeOffer(
     console.error("Error creating P2P Trade Offer:", error);
     return { success: false, error: (error as Error).message };
   }
+}
+
+export async function sendVsd(
+    senderId: string,
+    receiverId: string,
+    amount: number
+): Promise<{ success: boolean; error?: string }> {
+    if (!adminDb) throw new Error('Firestore admin not initialized.');
+
+    if (amount <= 0) return { success: false, error: 'Amount must be positive.' };
+
+    const senderRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(senderId);
+    const receiverRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(receiverId);
+
+    try {
+        await adminDb.runTransaction(async (transaction) => {
+            const senderDoc = await transaction.get(senderRef);
+            if (!senderDoc.exists) throw new Error('Sender profile not found.');
+
+            const senderData = senderDoc.data() as UserProfileData;
+            if ((senderData.vsdLiteBalance || 0) < amount) {
+                throw new Error('Insufficient funds.');
+            }
+
+            transaction.update(senderRef, { vsdLiteBalance: FieldValue.increment(-amount) });
+            transaction.update(receiverRef, { vsdLiteBalance: FieldValue.increment(amount) });
+        });
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: (error as Error).message };
+    }
+}
+
+export async function requestVsd(
+    requesterId: string,
+    fromId: string,
+    amount: number
+): Promise<{ success: boolean; error?: string }> {
+    return createP2PTradeOffer(requesterId, fromId, 0, [], amount, []);
 }
 
 export async function getTradesForUser(userId: string): Promise<P2PTrade[]> {
@@ -276,3 +300,5 @@ export async function cancelP2PTrade(tradeId: string, initiatorId: string): Prom
         return { success: false, error: (error as Error).message };
     }
 }
+
+    
