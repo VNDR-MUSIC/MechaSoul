@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -234,7 +233,7 @@ export default function BattlePage() {
       return;
     }
     if (!isOnline && source !== 'query') {
-        toast({ variant: "destructive", title: "You are offline", description: "Cannot load new opponent data while offline." });
+        toast({ variant: "destructive", title: "You are offline", description: "Cannot load new opponent opponent data." });
         return;
     }
     setIsProcessing(true);
@@ -763,7 +762,11 @@ export default function BattlePage() {
           <CardContent className="space-y-4">
             <div className="flex flex-col sm:flex-row items-start justify-around gap-4 p-4">
               <div className="flex flex-col items-center text-center w-full sm:w-2/5 relative">
-                <div className={`h-48 w-full sm:h-64 relative rounded-lg overflow-hidden border-2 ${playerMecha ? 'border-blue-500/50' : 'border-muted'} shadow-lg`}>
+                <div className={cn(
+                    "h-48 w-full sm:h-64 relative rounded-lg overflow-hidden border-2 shadow-lg transition-all",
+                    playerMecha ? 'border-blue-500/50' : 'border-muted',
+                    lastBattleResult && lastBattleResult.result === 'Defeat' && 'opacity-40 grayscale'
+                )}>
                   {lastBattleResult && lastBattleResult.result === 'Victory' && (
                       <div className="absolute inset-0 bg-yellow-500/80 z-10 flex items-center justify-center">
                           <Trophy className="h-20 w-20 text-yellow-200 animate-pulse" />
@@ -815,7 +818,11 @@ export default function BattlePage() {
               )}
               
               <div className="flex flex-col items-center text-center w-full sm:w-2/5 relative">
-                 <div className={`h-48 w-full sm:h-64 relative rounded-lg overflow-hidden border-2 ${opponentInfo ? 'border-red-500/50' : 'border-muted'} shadow-lg`}>
+                 <div className={cn(
+                    "h-48 w-full sm:h-64 relative rounded-lg overflow-hidden border-2 shadow-lg transition-all",
+                    opponentInfo ? 'border-red-500/50' : 'border-muted',
+                    lastBattleResult && lastBattleResult.result !== 'Defeat' && lastBattleResult.result !== 'Draw' && 'opacity-40 grayscale'
+                 )}>
                   {lastBattleResult && lastBattleResult.result === 'Defeat' && (
                       <div className="absolute inset-0 bg-yellow-500/80 z-10 flex items-center justify-center">
                           <Trophy className="h-20 w-20 text-yellow-200 animate-pulse" />

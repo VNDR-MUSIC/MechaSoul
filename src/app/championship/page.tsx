@@ -1,7 +1,9 @@
 
+"use client";
+
 import { PageTitle } from '@/components/game/PageTitle';
 import { Leaderboard } from '@/components/game/Leaderboard';
-import { Trophy, ShieldCheck, BarChart, Award } from 'lucide-react';
+import { Trophy, ShieldCheck, BarChart, Award, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { getLeaderboardData } from './actions';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -9,6 +11,7 @@ import { MechaCard } from '@/components/game/MechaCard';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import type { LeaderboardEntry } from '@/lib/types';
+import { useState, useEffect } from 'react';
 
 
 const championshipInfo = [
@@ -72,14 +75,40 @@ const PodiumCard = ({ entry, rank }: { entry: LeaderboardEntry; rank: '1st' | '2
   );
 };
 
-export default async function ChampionshipPage() {
-  const leaderboardEntries = await getLeaderboardData();
+export default function ChampionshipPage() {
+  const [leaderboardEntries, setLeaderboardEntries] = useState<LeaderboardEntry[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchData() {
+      setIsLoading(true);
+      try {
+        const data = await getLeaderboardData();
+        setLeaderboardEntries(data);
+      } catch (error) {
+        console.error("Failed to load leaderboard data:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
+
   const topThree = leaderboardEntries.slice(0, 3);
   const [first, second, third] = [
     topThree.find(e => e.rank === 1),
     topThree.find(e => e.rank === 2),
     topThree.find(e => e.rank === 3),
   ];
+
+  if (isLoading) {
+    return (
+        <div className="flex flex-col items-center justify-center min-h-[calc(100vh-200px)]">
+            <Loader2 className="h-16 w-16 animate-spin text-primary" />
+            <p className="mt-4 text-xl text-muted-foreground">Loading Championship Board...</p>
+        </div>
+    );
+  }
 
   return (
     <div className="space-y-10">
