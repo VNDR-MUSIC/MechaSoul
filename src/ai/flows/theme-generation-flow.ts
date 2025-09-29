@@ -31,8 +31,7 @@ export async function uploadVideoToFirebase(signedUrl: string, destinationPath: 
     const nodeFetch = (await import('node-fetch')).default;
     
     // The signed URL from the Veo API is self-contained and does not require an additional API key.
-    // Appending a key will invalidate the URL.
-    const downloadUrl = `${signedUrl}&key=${process.env.GEMINI_API_KEY}`;
+    const downloadUrl = signedUrl;
     
     console.log(`[VIDEO_UPLOAD_HELPER] Attempting to download from generated URL.`);
     
