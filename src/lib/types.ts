@@ -67,7 +67,8 @@ export interface Pilot {
   ownerInfo?: {
     displayName: string | null;
     photoURL: string | null;
-  }
+  };
+  isFavorite?: boolean;
 }
 
 export interface BattleRecord {
@@ -152,6 +153,7 @@ export interface Mecha {
   voiceLines?: CustomVoiceLinesOutput;
   status?: 'active' | 'suspended' | 'archived';
   forgeMethod?: 'custom' | 'random';
+  isFavorite?: boolean;
   ownerInfo?: {
     displayName: string | null;
     photoURL: string | null;
@@ -486,3 +488,5 @@ export const DownloadAssetOutputSchema = z.object({
   error: z.string().optional(),
 });
 export type DownloadAssetOutput = z.infer<typeof DownloadAssetOutputSchema>;
+
+    
