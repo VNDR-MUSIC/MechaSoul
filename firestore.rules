@@ -1,79 +1,78 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Helper function to check for super admin role
+
     function isSuperAdmin() {
-      return request.auth.token.email in ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io'];
+      return request.auth != null && request.auth.token.email in ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io'];
     }
 
     match /mechasoulv1p_db_mechas/{mechaId} {
-      allow read: if resource.data.isPublic == true || request.auth.uid == resource.data.userId || isSuperAdmin();
-      allow list: if request.auth != null;
-      allow create: if request.auth.uid == request.resource.data.userId;
-      allow update: if request.auth.uid == resource.data.userId || isSuperAdmin();
+      allow read: if resource.data.isPublic == true || (request.auth != null && request.auth.uid == resource.data.userId) || isSuperAdmin();
+      allow list: if request.auth != null || isSuperAdmin();
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+      allow update: if (request.auth != null && request.auth.uid == resource.data.userId) || isSuperAdmin();
       allow delete: if isSuperAdmin();
     }
 
     match /mechasoulv1p_db_pilots/{pilotId} {
-      allow read: if request.auth != null; // All authenticated users can read pilot data
-      allow create: if request.auth.uid == request.resource.data.userId;
-      allow update: if request.auth.uid == resource.data.userId || isSuperAdmin();
+      allow read: if (request.auth != null && request.auth.uid == resource.data.userId) || isSuperAdmin();
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+      allow update: if (request.auth != null && request.auth.uid == resource.data.userId) || isSuperAdmin();
       allow delete: if isSuperAdmin();
-    }
-    
-    match /mechasoulv1p_db_user_profiles/{userId} {
-      allow read: if request.auth != null; // Any authenticated user can read any profile
-      allow create: if request.auth.uid == userId;
-      allow update: if request.auth.uid == userId || isSuperAdmin();
-    }
-    
-    match /mechasoulv1p_db_marketplace_listings/{listingId} {
-      allow read: if true; // Publicly readable
-      allow create: if request.auth.uid == request.resource.data.sellerUid;
-      allow update: if request.auth.uid == resource.data.sellerUid || isSuperAdmin();
-      allow delete: if isSuperAdmin();
-    }
-    
-    match /mechasoulv1p_db_p2p_trades/{tradeId} {
-     allow read: if request.auth != null && 
-       (request.auth.uid == resource.data.initiatorId || request.auth.uid == resource.data.receiverId || isSuperAdmin());
-     allow create: if request.auth != null && request.auth.uid == request.resource.data.initiatorId;
-     allow update: if request.auth != null && (request.auth.uid == resource.data.initiatorId || request.auth.uid == resource.data.receiverId);
-     allow delete: if request.auth != null && request.auth.uid == resource.data.initiatorId;
     }
 
-    match /mechasoulv1p_db_notifications/{notificationId} {
-      allow read, update: if request.auth != null && request.auth.uid == resource.data.userId;
-      allow create: if request.auth != null; // Allow server-side creation
+    match /mechasoulv1p_db_user_profiles/{userId} {
+      allow read: if request.auth != null || isSuperAdmin();
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update: if (request.auth != null && request.auth.uid == userId) || isSuperAdmin();
+      allow delete: if isSuperAdmin();
     }
 
     match /mechasoulv1p_db_revenue_events/{eventId} {
-      // Super admins can read all events for dashboard, users can read their own.
-      allow read: if isSuperAdmin() || (request.auth != null && request.auth.uid == resource.data.userId);
-      allow create: if request.auth != null; // Allow server-side creation
+        allow read: if isSuperAdmin();
+        allow create: if request.auth != null; // Allow any authenticated user to create (actions will trigger this)
+    }
+    
+    match /mechasoulv1p_db_marketplace_listings/{listingId} {
+        allow read: if true; // Publicly readable
+        allow create, update: if (request.auth != null && request.auth.uid == request.resource.data.sellerUid) || isSuperAdmin();
+        allow delete: if isSuperAdmin();
     }
 
-    match /mechasoulv1p_db_battle_replays/{replayId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null;
-      allow update: if request.auth.uid == resource.data.userId || isSuperAdmin();
+    match /mechasoulv1p_db_p2p_trades/{tradeId} {
+      allow read: if request.auth != null && 
+        (request.auth.uid == resource.data.initiatorId || request.auth.uid == resource.data.receiverId || isSuperAdmin());
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.initiatorId;
+      allow update: if request.auth != null && 
+        (request.auth.uid == resource.data.initiatorId || request.auth.uid == resource.data.receiverId || isSuperAdmin());
+      allow delete: if isSuperAdmin();
     }
     
     match /mechasoulv1p_db_game_config/{docId} {
-        allow read: if true; // Game config should be publicly readable
-        allow write: if isSuperAdmin();
+      allow read: if true; // Game config should be public
+      allow write: if isSuperAdmin();
+    }
+
+    match /mechasoulv1p_db_economy_stats/{docId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
     }
 
     match /mechasoulv1p_db_theme_settings/{docId} {
         allow read: if true;
         allow write: if isSuperAdmin();
     }
-    
-    match /mechasoulv1p_db_economy_stats/{docId} {
-      allow read: if isSuperAdmin();
-      allow write: if isSuperAdmin();
+
+    match /mechasoulv1p_db_battle_replays/{replayId} {
+      allow read: if true;
+      allow create, update: if request.auth != null;
+    }
+
+    match /mechasoulv1p_db_notifications/{notificationId} {
+      allow read, update: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow create: if request.auth != null; // Server-side actions create this
     }
   }
 }
