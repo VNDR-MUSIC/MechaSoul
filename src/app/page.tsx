@@ -26,7 +26,7 @@ import { DownloadAssetModal } from '@/components/game/DownloadAssetModal';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
-const MAX_SHOWCASE_ITEMS = 7;
+const MAX_GALLERY_ITEMS = 50;
 
 const features = [
   {
@@ -101,7 +101,7 @@ const ensurePilotDataIntegrity = (pilotData: any): Pilot => {
 
 export default function HomePage() {
   const [showcasedMecha, setShowcasedMecha] = useState<Mecha | null>(null);
-  const [horizontalScrollMechas, setHorizontalScrollMechas] = useState<Mecha[]>([]);
+  const [galleryMechas, setGalleryMechas] = useState<Mecha[]>([]);
   const [selectedMechaForSheet, setSelectedMechaForSheet] = useState<Mecha | null>(null);
   const [isMechaSheetOpen, setIsMechaSheetOpen] = useState(false);
   
@@ -120,22 +120,23 @@ export default function HomePage() {
     if (!isClient || !db) return;
     setIsLoadingShowcase(true);
     try {
-      // Fetch latest Mecha for showcase
-      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(1));
+      // Fetch a larger batch of recent Mechas
+      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(MAX_GALLERY_ITEMS));
       const mechaSnapshot = await getDocs(mechasQuery);
-      const mainShowcasedMecha = !mechaSnapshot.empty ? ensureMechaDataIntegrity({ id: mechaSnapshot.docs[0].id, ...mechaSnapshot.docs[0].data() }) : null;
-      setShowcasedMecha(mainShowcasedMecha);
       
-      // Fetch latest Mechas for horizontal scroll (excluding the main showcased one if possible)
-      const scrollMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(MAX_SHOWCASE_ITEMS));
-      const scrollMechasSnapshot = await getDocs(scrollMechasQuery);
-      const fetchedScrollMechas = scrollMechasSnapshot.docs.map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }));
+      const allFetchedMechas = mechaSnapshot.docs.map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }));
       
-      const uniqueScrollMechas = mainShowcasedMecha 
-        ? fetchedScrollMechas.filter(m => m.id !== mainShowcasedMecha!.id)
-        : fetchedScrollMechas;
-      setHorizontalScrollMechas(uniqueScrollMechas.slice(0, MAX_SHOWCASE_ITEMS -1));
+      // Shuffle the array for randomness
+      const shuffledMechas = allFetchedMechas.sort(() => 0.5 - Math.random());
 
+      if (shuffledMechas.length > 0) {
+        setShowcasedMecha(shuffledMechas[0]); // First one is the showcase
+        setGalleryMechas(shuffledMechas.slice(1)); // The rest go to the masonry grid
+      } else {
+        setShowcasedMecha(null);
+        setGalleryMechas([]);
+      }
+      
       // Fetch latest Pilot
       const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(1));
       const pilotSnapshot = await getDocs(pilotsQuery);
@@ -153,8 +154,8 @@ export default function HomePage() {
     } catch (error) {
       console.error("Error loading showcase items from Firestore:", error);
       toast({ variant: "destructive", title: "Showcase Error", description: "Could not load recent creations." });
-      setShowcasedMecha(null); // Clear on error
-      setHorizontalScrollMechas([]);
+      setShowcasedMecha(null); 
+      setGalleryMechas([]);
       setFeaturedPilot(null);
       setLeaderboardEntries([]);
     } finally {
@@ -250,44 +251,38 @@ export default function HomePage() {
         </div>
       </section>
       
-      <section className="w-full max-w-7xl mx-auto pt-12 animate-slideUp animation-delay-450">
+       <section className="w-full max-w-7xl mx-auto pt-12 animate-slideUp animation-delay-450">
         <h3 className="font-headline text-3xl md:text-4xl font-semibold mb-12 flex items-center justify-center">
-          <Bot className="mr-3 h-8 w-8 text-glow-white-extreme" /> Latest from the Global Forge
+          <Bot className="mr-3 h-8 w-8 text-glow-white-extreme" /> Global Forge Gallery
         </h3>
         {isLoadingShowcase ? (
           <div className="text-center py-10">
             <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />
             <p className="text-muted-foreground mt-4">Loading Latest Creations...</p>
           </div>
-        ) : (showcasedMecha || horizontalScrollMechas.length > 0) ? (
-          <div className="flex flex-col lg:flex-row gap-8 items-start">
-            {showcasedMecha && (
-              <div className="lg:min-w-[380px] lg:w-[35%] w-full mx-auto lg:mx-0 flex-shrink-0 p-3 rounded-xl border-4 border-primary/50 shadow-2xl shadow-primary/60 bg-card/50 backdrop-blur-sm ring-primary animate-pulse-ring transform hover:scale-[1.01] transition-transform duration-300">
+        ) : (showcasedMecha) ? (
+          <div className="space-y-8">
+            <div className="w-full max-w-md mx-auto p-3 rounded-xl border-4 border-primary/50 shadow-2xl shadow-primary/60 bg-card/50 backdrop-blur-sm ring-primary animate-pulse-ring transform hover:scale-[1.01] transition-transform duration-300">
                 <MechaCard
                   mecha={showcasedMecha}
                   onViewDetails={viewMechaDetailsOnPage}
                   className="w-full h-full" 
                 />
               </div>
-            )}
 
-            {horizontalScrollMechas.length > 0 && (
-              <div className="flex-grow min-w-0 w-full lg:max-w-none">
-                <h4 className="font-headline text-xl md:text-2xl font-semibold mb-4 text-center lg:text-left">
-                  Explore More Forges
-                </h4>
-                <ScrollArea className="w-full">
-                  <div className="flex space-x-4 pb-4 pt-2">
-                    {horizontalScrollMechas.map((mecha) => (
+             {galleryMechas.length > 0 && (
+              <div className="w-full pt-8">
+                <div className="columns-2 sm:columns-3 md:columns-4 lg:columns-5">
+                  {galleryMechas.map((mecha) => (
+                    <div key={mecha.id} className="mb-0 break-inside-avoid">
                       <MechaCard
-                        key={mecha.id}
                         mecha={mecha}
                         onViewDetails={viewMechaDetailsOnPage}
-                        className="w-[280px] sm:w-[300px] flex-shrink-0"
+                        className="w-full h-auto"
                       />
-                    ))}
-                  </div>
-                </ScrollArea>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>
@@ -310,7 +305,7 @@ export default function HomePage() {
         )}
          <div className="mt-12 text-center">
           <Button asChild variant="outline" size="lg" className="border-accent text-accent hover:bg-accent hover:text-accent-foreground">
-              <Link href="/my-mechas">View My Hangar <Users className="ml-2 h-5 w-5" /></Link>
+              <Link href="/gallery">View Full Gallery <Users className="ml-2 h-5 w-5" /></Link>
           </Button>
         </div>
       </section>
