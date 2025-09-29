@@ -96,7 +96,7 @@ export default function ForgePage() {
         setAudioPlayer(null);
       }
     };
-  }, []); 
+  }, [audioPlayer]); 
 
   useEffect(() => {
     if (showConfetti) {

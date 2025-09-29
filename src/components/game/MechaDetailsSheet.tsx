@@ -22,7 +22,7 @@ import { PilotAssignmentModal } from './PilotAssignmentModal';
 import { calculateBoostedStats, getStatBoostText } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import { db } from '@/lib/firebase';
-import { doc, updateDoc, serverTimestamp, getDoc, collection, query, where, getDocs, writeBatch, arrayUnion, deleteDoc } from 'firebase/firestore';
+import { doc, updateDoc, serverTimestamp, getDoc, collection, query, where, getDocs, writeBatch, arrayUnion, deleteDoc, arrayRemove } from 'firebase/firestore';
 import type { Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { SellMechaModal } from './SellMechaModal';
@@ -40,7 +40,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { P2PTradeOfferModal } from './P2PTradeOfferModal';
 import { DownloadAssetModal } from './DownloadAssetModal';
@@ -223,7 +222,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     // Update the mecha
     const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, currentMecha.id);
     batch.update(mechaDocRef, {
-      pilotIds: newPilotIds,
+      pilotIds: arrayRemove(pilotToDetach.id), // Use arrayRemove for atomic operation
       updatedAt: serverTimestamp()
     });
     
@@ -309,7 +308,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
       <SheetContent className="sm:max-w-lg w-full flex flex-col p-0" side="right">
         <ScrollArea className="flex-grow">
           <SheetHeader className="p-6">
-            <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden border border-border">
+            <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden border border-border group">
               <Link href={`/battle?challengeMechaId=${currentMecha.id}`} title="Click image to challenge this Mecha in Battle Hub">
                 {shouldUsePlaceholderImage ? (
                   <ImagePlaceholder iconType="mecha" dataAiHint="mecha portrait" />
@@ -331,7 +330,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                 {currentMecha.rarity}
               </Badge>
                {isOwner && !isMobile && (
-                <Button variant="ghost" size="icon" className="absolute bottom-2 right-2 h-8 w-8 bg-black/50 text-white/80 hover:bg-black/70 hover:text-white" onClick={() => setIsDownloadModalOpen(true)}>
+                <Button variant="ghost" size="icon" className="absolute bottom-2 right-2 h-8 w-8 bg-black/50 text-white/80 hover:bg-black/70 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => setIsDownloadModalOpen(true)}>
                     <Download size={16} />
                 </Button>
                )}
