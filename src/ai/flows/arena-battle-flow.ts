@@ -95,3 +95,5 @@ export async function generateArenaBattle(input: ArenaBattleInput): Promise<Aren
   // Await the flow directly to get the result.
   return generateArenaBattleFlow(input);
 }
+
+    
