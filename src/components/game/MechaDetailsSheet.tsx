@@ -11,7 +11,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { PageTitle } from './PageTitle';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Bot, Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, EyeOff, Eye, Handshake, Download, Volume2 } from 'lucide-react';
+import { Bot, Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, EyeOff, Eye, Handshake, Download, Volume2, Flag } from 'lucide-react';
 import { useState, useTransition, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { NftMintControls } from './NftMintControls';
@@ -344,7 +344,6 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
   
   const isOwner = user && user.uid === currentMecha.userId;
 
-
   return (
     <TooltipProvider>
     <Sheet open={isOpen} onOpenChange={(openState) => {
@@ -381,10 +380,21 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                )}
             </div>
             
-            <SheetTitle className="font-headline text-3xl text-primary mt-4">{currentMecha.name}</SheetTitle>
-            <SheetDescription className="text-base text-muted-foreground flex items-center gap-2 pt-1">
-              <Cpu size={18} /> {currentMecha.coreClass}
-            </SheetDescription>
+            <div className="flex justify-between items-start mt-4">
+                <div>
+                    <SheetTitle className="font-headline text-3xl text-primary">{currentMecha.name}</SheetTitle>
+                    <SheetDescription className="text-base text-muted-foreground flex items-center gap-2 pt-1">
+                      <Cpu size={18} /> {currentMecha.coreClass}
+                    </SheetDescription>
+                </div>
+                 {!isOwner && (
+                    <a href="mailto:support@mechasoul.io?subject=Report%20Inappropriate%20Content&body=I%20would%20like%20to%20report%20inappropriate%20content.%0A%0AAsset%20Type:%20Mecha%0AAsset%20ID:%20[PLEASE%20FILL%20IN]%">
+                      <Button variant="ghost" size="sm" className="h-auto px-2 py-1 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
+                        <Flag size={12} className="mr-1"/> Report
+                      </Button>
+                    </a>
+                )}
+            </div>
              <div className="text-sm text-accent font-semibold flex items-center gap-1 pt-1">
                 <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="inline-block h-6 w-6 relative -top-px" data-ai-hint="token currency"/> Market Value: {currentMecha.marketValue} VSD Lite
             </div>
@@ -507,4 +517,3 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     </TooltipProvider>
   );
 }
-

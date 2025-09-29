@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { PageTitle } from '@/components/game/PageTitle';
@@ -14,7 +15,7 @@ const communityRules = [
     },
     {
         icon: <Ban className="text-primary h-6 w-6" />,
-        rule: "Keep it Clean: Do not use sexually explicit, graphically violent, or obscene language or imagery in any user-generated content."
+        rule: "Keep it Clean: Do not use sexually explicit, graphically violent, or obscene language or imagery in any user-generated content, including Mecha names, descriptions, or trade notes."
     },
     {
         icon: <UserX className="text-primary h-6 w-6" />,
@@ -121,16 +122,16 @@ export default function SafetyPage() {
       
        <Card className="bg-card/80 backdrop-blur-md border-primary/50">
         <CardHeader>
-          <CardTitle className="text-2xl text-primary flex items-center gap-3"><Flag /> Your Safety Tools: Report a Player</CardTitle>
+          <CardTitle className="text-2xl text-primary flex items-center gap-3"><Flag /> Your Safety Tools: Report Content & Users</CardTitle>
           <CardDescription>If you encounter anyone who violates the rules or makes you feel unsafe, please report them immediately. Your report is confidential and helps protect the entire community.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4 text-center">
             <p className="text-muted-foreground">
-                Click the button below to open a pre-filled email to our support team. Please include the Player's Name or ID (you can find this on their profile page) and a brief description of what happened. Taking a screenshot can also be very helpful.
+                Look for the <Flag size={14} className="inline-block mx-1"/> report button on user-generated content (like Mecha profiles and trade notes). Clicking it will open a pre-filled email to our support team. Please include the Player's Name or ID and a brief description of what happened. Taking a screenshot can also be very helpful.
             </p>
             <Button asChild size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground">
-                <a href="mailto:support@mechasoul.io?subject=Report%20a%20Player%20in%20MechaSoul&body=I%20would%20like%20to%20report%20a%20player.%0A%0APlayer%20Name/ID:%20[PLEASE%20FILL%20IN]%0A%0AReason%20for%20Report:%20[PLEASE%20DESCRIBE%20THE%20SITUATION]">
-                    <Flag className="mr-2"/> Report a Player
+                <a href="mailto:support@mechasoul.io?subject=Report%20a%20Player%20or%20Content%20in%20MechaSoul&body=I%20would%20like%20to%20report%20a%20player%20or%20inappropriate%20content.%0A%0APlayer/Asset%20ID:%20[PLEASE%20FILL%20IN]%0A%0AReason%20for%20Report:%20[PLEASE%20DESCRIBE%20THE%20SITUATION]">
+                    <Flag className="mr-2"/> Open Report Email
                 </a>
             </Button>
              <p className="text-xs text-muted-foreground pt-4">

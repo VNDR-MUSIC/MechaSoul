@@ -8,9 +8,9 @@ import { useToast } from '@/hooks/use-toast';
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Handshake, Loader2, AlertTriangle, ArrowRightLeft, Check, X, Hourglass, Trash2, LogIn, UserPlus, Info, Send, Bot, FileQuestion, MessageSquare, Coins } from 'lucide-react';
+import { Handshake, Loader2, AlertTriangle, ArrowRightLeft, Check, X, Hourglass, Trash2, LogIn, UserPlus, Info, Send, Bot, FileQuestion, MessageSquare, Coins, Flag } from 'lucide-react';
 import type { P2PTrade, UserProfileData, Pilot, Mecha, P2PAsset } from '@/lib/types';
-import { getTradesForUser, acceptP2PTrade, rejectP2PTrade, cancelP2PTrade, createP2PTradeOffer, sendVsd, requestVsd } from '@/lib/p2p-trade-actions';
+import { getTradesForUser, acceptP2PTrade, rejectP2PTrade, cancelP2PTrade, createP2PTradeOffer, sendVsd } from '@/lib/p2p-trade-actions';
 import Image from 'next/image';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
@@ -84,11 +84,11 @@ export default function TradesPage() {
       return;
     }
     try {
-      const myMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('userId', '==', user.uid), where('isListed', '!=', true));
+      const myMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('userId', '==', user.uid), where('isListed', '==', false));
       const myMechasSnapshot = await getDocs(myMechasQuery);
       setMyMechas(myMechasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mecha)).map(({id, name, imageUrl, rarity, coreClass, marketValue}) => ({id, name, imageUrl, rarity, coreClass, marketValue})));
 
-      const theirMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('userId', '==', selectedUser.uid), where('isListed', '!=', true));
+      const theirMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('userId', '==', selectedUser.uid), where('isListed', '==', false));
       const theirMechasSnapshot = await getDocs(theirMechasQuery);
       setTheirMechas(theirMechasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mecha)).map(({id, name, imageUrl, rarity, coreClass, marketValue}) => ({id, name, imageUrl, rarity, coreClass, marketValue})));
     } catch(e) {
@@ -177,8 +177,8 @@ export default function TradesPage() {
     }
 
     setIsCreatingOffer(true);
-    const offeredMechas = myMechas.filter(m => m.selected);
-    const requestedMechas = theirMechas.filter(m => m.selected);
+    const offeredMechas = myMechas.filter(m => m.selected).map(m => m.id);
+    const requestedMechas = theirMechas.filter(m => m.selected).map(m => m.id);
 
     try {
         const result = await createP2PTradeOffer(user.uid, selectedUser.uid, myOfferedVsd, offeredMechas, theirOfferedVsd, requestedMechas, tradeNote || undefined);
@@ -206,7 +206,7 @@ export default function TradesPage() {
     try {
         const result = type === 'send' 
             ? await sendVsd(user.uid, selectedUser.uid, vsdTransferAmount) 
-            : await requestVsd(user.uid, selectedUser.uid, vsdTransferAmount);
+            : await createP2PTradeOffer(user.uid, selectedUser.uid, 0, [], vsdTransferAmount, []);
         
         if (result.success) {
              toast({ title: 'Success!', description: `Your VSD ${type === 'send' ? 'transfer' : 'request'} has been processed.` });
@@ -347,7 +347,14 @@ export default function TradesPage() {
                                 </div>
                             </div>
                             <div>
-                                <Label htmlFor="tradeNote">Add a Note (Optional)</Label>
+                                <div className="flex justify-between items-center mb-1">
+                                  <Label htmlFor="tradeNote">Add a Note (Optional)</Label>
+                                  <a href="mailto:support@mechasoul.io?subject=Report%20Inappropriate%20Note&body=I%20would%20like%20to%20report%20a%20player%20for%20an%20inappropriate%20note.%0A%0APlayer%20To%20Report:%20[PLEASE%20FILL%20IN%20NAME/ID]%0A%0ADetails%20of%20Note:%20[PLEASE%20DESCRIBE]">
+                                    <Button variant="ghost" size="sm" className="h-auto px-2 py-1 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
+                                      <Flag size={12} className="mr-1"/> Report
+                                    </Button>
+                                  </a>
+                                </div>
                                 <Textarea id="tradeNote" value={tradeNote} onChange={(e) => setTradeNote(e.target.value)} placeholder="e.g., 'Willing to negotiate...'" maxLength={NOTE_MAX_LENGTH} className="mt-1"/>
                                 <p className="text-xs text-muted-foreground text-right mt-1">{tradeNote.length}/{NOTE_MAX_LENGTH}</p>
                             </div>
