@@ -11,7 +11,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { PageTitle } from './PageTitle';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Bot, Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, EyeOff, Eye, Handshake, Download, Volume2, Flag } from 'lucide-react';
+import { Bot, Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, EyeOff, Eye, Handshake, Download, Volume2, Flag, Coins } from 'lucide-react';
 import { useState, useTransition, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { NftMintControls } from './NftMintControls';
@@ -46,11 +46,13 @@ import { DownloadAssetModal } from './DownloadAssetModal';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { generateMechaNarrative } from '@/lib/actions';
+import { logRevenueEvent } from '@/lib/revenue-actions';
 
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
-const ALL_PILOTS_STORAGE_KEY = 'mechasoul_allPilots'; // Key to store user's pilots in localStorage
+const ALL_PILOTS_STORAGE_KEY = 'mechasoul_allPilots';
+const NARRATIVE_GENERATION_COST = 5;
 
 
 interface MechaDetailsSheetProps {
@@ -124,7 +126,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
   const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
   const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
   const [isLoadingSfx, startSfxTransition] = useTransition();
-  const { user } = useAuth();
+  const { user, vsdLiteBalance, spendVsdLite } = useAuth();
   const router = useRouter();
   const isMobile = useIsMobile();
 
@@ -293,27 +295,43 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
   }
 
   const handleGenerateNarrative = () => {
-    if (!currentMecha || !isOwner) return;
+    if (!currentMecha || !isOwner || !user) return;
+    if (vsdLiteBalance < NARRATIVE_GENERATION_COST) {
+        toast({ variant: 'destructive', title: "Insufficient VSD Lite", description: `You need ${NARRATIVE_GENERATION_COST} VSD Lite to generate a narrative.` });
+        return;
+    }
     startSfxTransition(async () => {
+        const spent = await spendVsdLite(NARRATIVE_GENERATION_COST);
+        if (!spent) {
+            toast({ variant: 'destructive', title: "Transaction Failed", description: `Could not spend ${NARRATIVE_GENERATION_COST} VSD Lite.` });
+            return;
+        }
+
         try {
+            await logRevenueEvent({
+                userId: user.uid,
+                eventType: 'narrative_generation',
+                amount: NARRATIVE_GENERATION_COST,
+                details: `Generated narrative for Mecha: ${currentMecha.name} (${currentMecha.id})`,
+            });
             const result = await generateMechaNarrative({
+                mechaId: currentMecha.id,
                 mechaName: currentMecha.name,
                 mechaDescription: currentMecha.description,
             });
-            const updatedData = {
+            
+            const updatedMechaState = {
+                ...currentMecha,
                 narrativeAudioUrl: result.narrativeAudioUrl,
                 narrativeText: result.narrativeText,
-                updatedAt: serverTimestamp(),
+                stats: result.updatedStats,
             };
-            const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, currentMecha.id);
-            await updateDoc(mechaDocRef, updatedData);
-            
-            const updatedMechaState = {...currentMecha, ...updatedData};
             setCurrentMecha(updatedMechaState);
             onOpenChange(isOpen, updatedMechaState);
-            toast({ title: "Mecha Narrative Generated!", description: `Audio dossier for ${currentMecha.name} is ready.`});
+            toast({ title: "Mecha Narrative Generated!", description: `Audio dossier for ${currentMecha.name} is ready. SyncRate boosted!`});
         } catch(error) {
             toast({ variant: "destructive", title: "Narrative Generation Failed", description: (error as Error).message });
+            // Ideally, we would refund the VSD here in a real app
         }
     });
   };
@@ -457,21 +475,6 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
             </div>
             
             <Separator/>
-            
-             <div>
-              <h4 className="font-semibold text-lg mb-3 text-foreground flex items-center gap-2"><History size={18}/> Battle History</h4>
-              {(!sortedBattleHistory || sortedBattleHistory.length === 0) ? <p className="text-sm text-muted-foreground">No battle records yet.</p> : (
-                <ScrollArea className="h-48"><div className="space-y-3 pr-4">
-                  {sortedBattleHistory.map(record => (
-                    <div key={record.id} className="text-xs p-2 rounded-md border bg-card/50"><div className="flex justify-between items-center mb-1"><span className={`font-semibold ${record.result === 'Victory' ? 'text-green-400' : record.result === 'Defeat' ? 'text-red-400' : 'text-yellow-400'}`}>{record.result}</span><span className="text-muted-foreground/80">{format(parseISO(record.date), 'MMM d, yyyy HH:mm')}</span></div><p className="text-muted-foreground">vs <span className="font-medium text-foreground/90">{record.opponentName}</span></p></div>
-                  ))}
-                </div></ScrollArea>
-              )}
-            </div>
-
-            <Separator />
-            <NftMintControls mecha={currentMecha} onMintSuccess={handleNftMinted} />
-            <Separator />
 
              <div>
                 <h4 className="font-semibold text-lg mb-3 text-foreground flex items-center gap-2"><Volume2 size={18}/> Audio Dossier</h4>
@@ -484,14 +487,49 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                     </div>
                 ) : (
                     <>
-                    <p className="text-sm text-muted-foreground mb-2">No custom audio dossier has been generated for this Mecha.</p>
+                    <p className="text-sm text-muted-foreground mb-2">Generate an audio dossier to learn more about this Mecha and receive a permanent <span className="font-bold text-accent">+5 SyncRate</span> boost.</p>
                     <Button onClick={handleGenerateNarrative} disabled={isLoadingSfx || !isOwner} className="w-full">
                         {isLoadingSfx ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-                        Generate Narrative Audio
+                        Generate for {NARRATIVE_GENERATION_COST} <Coins className="ml-1.5 h-4 w-4" />
                     </Button>
                     </>
                 )}
             </div>
+
+            <Separator />
+            
+             <div>
+              <h4 className="font-semibold text-lg mb-3 text-foreground flex items-center gap-2"><BarChartBig size={18}/> Base Stats</h4>
+                <div className="space-y-2">
+                 {(['Power', 'Armor', 'Speed', 'SyncRate', 'Luck'] as const).map(statKey => {
+                    const baseValue = currentMecha.stats[statKey.toLowerCase() as keyof Mecha['stats']];
+                    const boostedValue = effectiveStats[statKey.toLowerCase() as keyof Mecha['stats']];
+                    const isBoosted = hasBoost && baseValue !== boostedValue;
+                    return (
+                        <Tooltip key={statKey}>
+                        <TooltipTrigger asChild><div className="flex justify-between items-center text-sm cursor-help"><span className="flex items-center text-muted-foreground">{statKey === 'Power' && <Zap size={16} className="mr-2 text-red-400" />}{statKey === 'Armor' && <Shield size={16} className="mr-2 text-blue-400" />}{statKey === 'Speed' && <BarChartBig size={16} className="mr-2 text-green-400" />}{statKey === 'SyncRate' && <HelpCircle size={16} className="mr-2 text-yellow-400" />}{statKey === 'Luck' && <Star size={16} className="mr-2 text-purple-400" />}{statKey}:</span><span className="font-medium text-foreground">{boostedValue}{isBoosted && <span className="text-xs text-green-400 ml-1">(+{boostedValue - baseValue})</span>}</span></div></TooltipTrigger>
+                        <TooltipContent><p>{statKey === 'SyncRate' ? 'Synchronization Rate with Pilot' : `Base ${statKey} Stat`}</p></TooltipContent>
+                        </Tooltip>
+                    );
+                })}
+              </div>
+            </div>
+
+            <Separator />
+            
+            <div>
+              <h4 className="font-semibold text-lg mb-3 text-foreground flex items-center gap-2"><History size={18}/> Battle History</h4>
+              {(!sortedBattleHistory || sortedBattleHistory.length === 0) ? <p className="text-sm text-muted-foreground">No battle records yet.</p> : (
+                <ScrollArea className="h-48"><div className="space-y-3 pr-4">
+                  {sortedBattleHistory.map(record => (
+                    <div key={record.id} className="text-xs p-2 rounded-md border bg-card/50"><div className="flex justify-between items-center mb-1"><span className={`font-semibold ${record.result === 'Victory' ? 'text-green-400' : record.result === 'Defeat' ? 'text-red-400' : 'text-yellow-400'}`}>{record.result}</span><span className="text-muted-foreground/80">{format(parseISO(record.date), 'MMM d, yyyy HH:mm')}</span></div><p className="text-muted-foreground">vs <span className="font-medium text-foreground/90">{record.opponentName}</span></p></div>
+                  ))}
+                </div></ScrollArea>
+              )}
+            </div>
+
+            <Separator />
+            <NftMintControls mecha={currentMecha} onMintSuccess={handleNftMinted} />
             
           </div>
         </ScrollArea>

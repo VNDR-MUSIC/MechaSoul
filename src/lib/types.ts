@@ -12,7 +12,7 @@ export const PilotSexEnumSchema = z.enum(['Male', 'Female', 'Non-binary', 'Unspe
 export type StatBoostType = 'Power' | 'Armor' | 'Speed' | 'SyncRate' | 'Luck' | 'None';
 export const StatBoostTypeEnumSchema = z.enum(['Power', 'Armor', 'Speed', 'SyncRate', 'Luck', 'None']);
 
-export type RevenueEventType = 'custom_forge' | 'random_forge' | 'custom_pilot' | 'random_pilot' | 'nft_mint' | 'pick_a_fight' | 'vsd_purchase' | 'scrap_mecha' | 'battle_animation' | 'p2p_trade_purchase' | 'p2p_trade_sale' | 'trade_fee' | 'daily_bounty_won_vsd' | 'daily_bounty_won_mecha' | 'daily_bounty_cost' | 'vsd_download' | 'battle_loss_deduction';
+export type RevenueEventType = 'custom_forge' | 'random_forge' | 'custom_pilot' | 'random_pilot' | 'nft_mint' | 'pick_a_fight' | 'vsd_purchase' | 'scrap_mecha' | 'battle_animation' | 'p2p_trade_purchase' | 'p2p_trade_sale' | 'trade_fee' | 'daily_bounty_won_vsd' | 'daily_bounty_won_mecha' | 'daily_bounty_cost' | 'vsd_download' | 'battle_loss_deduction' | 'narrative_generation';
 
 export type UserAccountStatus = 'active' | 'suspended';
 
@@ -35,7 +35,7 @@ export interface RevenueEvent {
     userId: string;
     eventType: RevenueEventType;
     amount: number;
-    details: string;
+    details: string; 
     createdAt: Timestamp | FieldValue | string;
     userDisplayName?: string;
     userEmail?: string;
@@ -120,6 +120,7 @@ export interface NftAttribute {
 export const CustomVoiceLinesOutputSchema = z.object({
   narrativeAudioUrl: z.string().url().describe('The public URL of the mecha narrative audio file in Firebase Storage.'),
   narrativeText: z.string().describe("The text that was synthesized for the narrative."),
+  updatedStats: z.custom<MechaStats>().describe("The Mecha's new stats after applying the boost."),
 });
 export type CustomVoiceLinesOutput = z.infer<typeof CustomVoiceLinesOutputSchema>;
 
@@ -431,6 +432,7 @@ export const GenerateImageOutputSchema = z.object({
 export type GenerateImageOutput = z.infer<typeof GenerateImageOutputSchema>;
 
 export const CustomVoiceLinesInputSchema = z.object({
+  mechaId: z.string().describe("The document ID of the Mecha in Firestore."),
   mechaDescription: z.string().describe('A detailed description of the Mecha to inspire its narrative.'),
   mechaName: z.string().optional().describe('The name of the Mecha.'),
 });
@@ -491,5 +493,3 @@ export const DownloadAssetOutputSchema = z.object({
   error: z.string().optional(),
 });
 export type DownloadAssetOutput = z.infer<typeof DownloadAssetOutputSchema>;
-
-    
