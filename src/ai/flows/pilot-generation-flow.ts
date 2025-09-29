@@ -36,7 +36,7 @@ Generate the following details:
     *   For **Alien Humanoid**, describe unique visual features like skin patterns, extra appendages, unique eye structures, or cultural attire.
     *   For **AI Construct**, describe its physical form: is it a sleek chrome android, a swarm of nanites, a floating holographic projector, or a disembodied digital consciousness?
 3.  Sex/Gender: Determine the pilot's sex or gender (Male, Female, Non-binary). If a preference is provided (and not 'Any'), adhere to it. If not applicable (e.g., for some AI constructs if they don't have one) or ambiguous, use 'Unspecified'.
-4.  Backstory: A concise and engaging backstory (50-80 words) that logically leads to their specialization. Give them a diverse origin: are they a corporate heir, an underground pit-fighter, a military deserter, a brilliant academic, or a grizzled freight hauler?
+4.  Backstory: A concise and engaging backstory (50-80 words) that logically leads to their specialization. Give them a diverse origin: are they a corporate heir, an underground pit-fighter, a brilliant academic, or a grizzled freight hauler?
 5.  Pronouns: Appropriate pronouns for the character (e.g., She/Her, He/Him, They/Them, It/Its for AI Constructs if fitting). Ensure pronouns are consistent with the determined Sex/Gender if applicable.
 6.  **Pilot Trait:** A key personality trait or combat specialization (e.g., "Calm Strategist," "Reckless Daredevil," "Cybernetic Savant," "Hotshot Ace"). This trait must logically connect to the stat boost below.
 7.  **Boost Type:** Based on the Pilot Trait and description, determine if this pilot provides a specific stat boost. Choose ONE from: Power, Armor, Speed, SyncRate, Luck. For example, a "Cybernetic Savant" should boost 'SyncRate'. A "Heavy Weapons Expert" should boost 'Power'. An "Evasive Ace" should boost 'Speed'. A "Battle-Hardened Veteran" should boost 'Armor'. A "Gambler" should boost 'Luck'. If no specific stat is logically boosted, use 'None'.
@@ -81,12 +81,6 @@ const pilotGenerationFlow = ai.defineFlow(
         config: {
           responseModalities: ['TEXT', 'IMAGE'],
         },
-        safetySettings: [
-          { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
-          { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
-          { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-          { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-        ],
       });
       
       console.log(`[PILOT IMAGE GEN - AI FLOW] Media object received for ${pilotName}. Has URL: ${!!media?.url}`);
