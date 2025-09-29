@@ -64,6 +64,7 @@ async function updateEconomyStats(eventType: RevenueEventType, amount: number) {
                 case 'daily_bounty_cost':
                 case 'trade_fee':
                 case 'vsd_download':
+                case 'battle_loss_deduction':
                     updates.totalVsdBurned = increment(amount);
                     updates.totalVsdInCirculation = increment(-amount);
                     break;
@@ -179,3 +180,5 @@ export async function getRevenueEventsForUser(userId: string): Promise<RevenueEv
     return [];
   }
 }
+
+    

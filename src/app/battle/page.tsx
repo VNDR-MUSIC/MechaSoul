@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -49,6 +50,8 @@ interface OpponentInfo {
 }
 
 const PICK_A_FIGHT_COST = 5; // VSD Lite
+const BATTLE_LOSS_PENALTY = 5; // VSD Lite
+
 
 const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   if (!rarity) return 50;
@@ -233,7 +236,7 @@ export default function BattlePage() {
       return;
     }
     if (!isOnline && source !== 'query') {
-        toast({ variant: "destructive", title: "You are offline", description: "Cannot load new opponent opponent data." });
+        toast({ variant: "destructive", title: "You are offline", description: "Cannot load new opponent data." });
         return;
     }
     setIsProcessing(true);
@@ -383,8 +386,8 @@ export default function BattlePage() {
   };
 
   const saveBattleRecord = async (record: BattleRecord, replayId: string) => {
-    if (!playerMecha || !isClient || !db) {
-        console.warn("[BATTLE_PAGE_LOG] saveBattleRecord called with no playerMecha, not client, or no db.");
+    if (!playerMecha || !isClient || !db || !user) {
+        console.warn("[BATTLE_PAGE_LOG] saveBattleRecord called with missing data.");
         return;
     }
     if (!isOnline) {
@@ -402,6 +405,20 @@ export default function BattlePage() {
             case 'Victory': newMarketValue += 10; break;
             case 'Draw': newMarketValue += 2; break;
             case 'Defeat': newMarketValue = Math.max(10, newMarketValue - 5); break;
+        }
+    }
+    
+    // Apply VSD penalty on loss
+    if (record.result === 'Defeat' && !isPractice) {
+        const spent = await spendVsdLite(BATTLE_LOSS_PENALTY);
+        if (spent) {
+            await logRevenueEvent({
+                userId: user.uid,
+                eventType: 'battle_loss_deduction',
+                amount: BATTLE_LOSS_PENALTY,
+                details: `Penalty for losing battle against ${record.opponentName}`,
+            });
+            setBattleLog(prev => [...prev, `Penalty: ${BATTLE_LOSS_PENALTY} VSD Lite deducted for the loss.`]);
         }
     }
 
@@ -474,7 +491,7 @@ export default function BattlePage() {
     if (battleResult === 'Victory') {
       currentLog.push(`${playerMecha.name} emerges VICTORIOUS! ${!isPractice ? 'Market Value Increased.' : '(Practice)'}`);
     } else if (battleResult === 'Defeat') {
-      currentLog.push(`${opponentInfo.name} has DEFEATED ${playerMecha.name}! ${!isPractice ? 'Market Value decreased.' : '(Practice)'}`);
+      currentLog.push(`${opponentInfo.name} has DEFEATED ${playerMecha.name}! ${!isPractice ? `Market Value decreased. VSD Penalty applied.` : '(Practice)'}`);
     } else {
       currentLog.push(`The battle ends in a DRAW! ${!isPractice ? 'Market Value increased.' : '(Practice)'}`);
     }
@@ -928,4 +945,4 @@ export default function BattlePage() {
   );
 }
 
-      
+    
