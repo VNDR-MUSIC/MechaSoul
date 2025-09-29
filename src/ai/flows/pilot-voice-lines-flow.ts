@@ -26,9 +26,9 @@ const pilotNarrativePrompt = ai.definePrompt({
     name: 'pilotNarrativePrompt',
     input: {schema: PilotVoiceLinesInputSchema},
     output: {schema: PilotNarrativeTextOutputSchema},
-    prompt: `You are a character writer and voice director for the game MechaSoul: HyperForge Protocol. The game's backstory centers on the HyperForge Grand Tournament, founded by the legendary Johnson brothers (Brentwood, Trenton, Maxwell) in honor of their father, Dr. Preston Johnson.
+    prompt: `You are a Hangar Announcer and Dossier Narrator for the game MechaSoul: HyperForge Protocol. The game's backstory centers on the HyperForge Grand Tournament, founded by the legendary Johnson brothers.
 
-Your task is to write a short, first-person narrative monologue (30-60 words) for a pilot and suggest a fitting comms audio effect. This monologue MUST be deeply rooted in the pilot's specific background and personality.
+Your task is to write a brief, professional, third-person introduction (2-3 sentences) for a pilot and suggest a fitting comms audio effect. This introduction should sound like an official briefing or an announcer introducing a competitor.
 
 **Pilot Dossier:**
 *   **Name:** {{{pilotName}}}
@@ -37,17 +37,15 @@ Your task is to write a short, first-person narrative monologue (30-60 words) fo
 *   **Backstory & Persona:** {{{pilotDescription}}}
 
 **Your Task:**
-1.  **Narrative Text:** Based *directly* on the pilot's backstory and persona, write their monologue.
-    *   If they are a grizzled veteran, their words should be cynical or world-weary.
-    *   If they are an ambitious rookie, they might boast or express a desire to challenge a champion like Brentwood.
-    *   If they are an AI, their speech might be logical, analytical, or perhaps question its own existence.
-    *   An Alien's speech might reflect their unique cultural perspective on combat or the tournament.
-    *   It should sound authentic to something they would say over the comms system before a match.
+1.  **Narrative Text:** Based on the pilot's dossier, write their introduction.
+    *   State their name clearly.
+    *   Highlight the most interesting element of their backstory (e.g., "a former corporate ace," "a grizzled freight hauler," "a mysterious combatant from the outer colonies").
+    *   Mention their key trait or specialization (e.g., "known for their reckless daredevil tactics," "a cybernetic savant with unparalleled sync rates").
 
-2.  **Comms Effect Description:** Based on the character, describe a fitting sound effect for their voice transmission.
-    *   Examples: "Crystal clear, professional tournament broadcast", "Slightly distorted, battle-worn comms with occasional static", "Synthesized AI voice with a low electronic hum", "Alien dialect with subtle, non-human clicks under the translation".
+2.  **Comms Effect Description:** Based on the character and context, describe a fitting sound effect for their introduction's broadcast.
+    *   Examples: "Crisp, professional arena broadcast with a slight echo", "Slightly distorted, coming from a battlefield comms channel", "Clean, synthesized AI narrator voice with a low electronic hum", "Standard military hangar announcement, clear and direct".
 
-**CRITICAL:** Do NOT generate generic lines. The monologue must feel like it could ONLY come from this specific character.
+**CRITICAL:** Do NOT write in the first person. The output should be a third-person introduction.
 `
 });
 
