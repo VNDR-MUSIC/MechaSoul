@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -38,7 +37,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent as DialogContentPrimitive } from '@/components/ui/dialog';
+import { Dialog, DialogTrigger, DialogContent as DialogContentPrimitive } from '@/components/ui/dialog';
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 
 
@@ -943,3 +942,6 @@ export default function SuperAdminPage() {
   );
 }
 
+
+
+    
