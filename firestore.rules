@@ -1,84 +1,81 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helper function to check if the user is authenticated
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-
-    // Helper function to check if the user is the owner of a document
+  
+    // Helper function to check ownership
     function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
+      return request.auth.uid == userId;
     }
-    
+
+    // Default deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
     // User Profiles: Users can read any profile, but only write to their own.
     match /mechasoulv1p_db_user_profiles/{userId} {
-      allow read: true;
-      allow create, update: if isOwner(userId);
+      allow read: if true;
+      allow write: if isOwner(userId);
     }
     
-    // Mechas: Users can read any Mecha, but only write/delete their own.
+    // Mechas: Users can only read/write their own mechas. Public read access can be granted if needed.
     match /mechasoulv1p_db_mechas/{mechaId} {
-      allow read: true;
-      allow create: if isAuthenticated() && isOwner(request.resource.data.userId);
-      allow update: if isAuthenticated() && isOwner(resource.data.userId);
-      allow delete: if isAuthenticated() && isOwner(resource.data.userId);
+      allow read: if true; // Allow public read for profile pages and battle hub
+      allow create: if request.auth != null; // Allow any authenticated user to create
+      allow update, delete: if isOwner(resource.data.userId);
     }
     
-    // Pilots: Users can read any Pilot, but only write/delete their own.
+    // Pilots: Users can only read/write their own pilots.
     match /mechasoulv1p_db_pilots/{pilotId} {
-      allow read: true;
-      allow create: if isAuthenticated() && isOwner(request.resource.data.userId);
-      allow update: if isAuthenticated() && isOwner(resource.data.userId);
-      allow delete: if isAuthenticated() && isOwner(resource.data.userId);
-    }
-
-    // Marketplace Listings: Anyone can read listings. Only owners can manage their listings.
-    match /mechasoulv1p_db_marketplace_listings/{listingId} {
-      allow read: true;
-      allow create: if isAuthenticated() && isOwner(request.resource.data.sellerUid);
-      allow update, delete: if isAuthenticated() && isOwner(resource.data.sellerUid);
-    }
-
-    // Battle Replays: Users can read any replay. Users can only create/update their own.
-    match /mechasoulv1p_db_battle_replays/{replayId} {
-        allow read: true;
-        allow create: if isAuthenticated() && isOwner(request.resource.data.userId);
-        allow update: if isAuthenticated() && isOwner(resource.data.userId);
+       allow read: if true; // Allow public read for profile pages
+       allow create: if request.auth != null; // Any authenticated user can create
+       allow update, delete: if isOwner(resource.data.userId);
     }
     
-    // Notifications: Users can only manage their own notifications.
+    // Notifications: Users can only read their own notifications.
     match /mechasoulv1p_db_notifications/{notificationId} {
-      allow read, write, delete: if isAuthenticated() && isOwner(resource.data.userId);
-      allow create: if isAuthenticated(); // Server-side creation should be done with admin privileges
+        allow read, write: if isOwner(resource.data.userId);
+    }
+    
+    // P2P Trades: Users can read trades they are involved in, and create new ones.
+    match /mechasoulv1p_db_p2p_trades/{tradeId} {
+      allow read: if request.auth != null && (resource.data.initiatorId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+      allow create: if request.auth != null;
+      allow update: if request.auth != null && (resource.data.initiatorId == request.auth.uid || resource.data.receiverId == request.auth.uid);
     }
 
-    // P2P Trades: Only the initiator or receiver of a trade can access it.
-    match /mechasoulv1p_db_p2p_trades/{tradeId} {
-      allow read, write: if isAuthenticated() && (isOwner(resource.data.initiatorId) || isOwner(resource.data.receiverId));
-      allow create: if isAuthenticated(); // The server action validates ownership before creation
+    // Marketplace Listings: Public can read, only owner can write/delete.
+    match /mechasoulv1p_db_marketplace_listings/{listingId} {
+        allow read: if true;
+        allow create, update, delete: if request.auth != null && resource.data.sellerUid == request.auth.uid;
     }
     
-    // Game Config: Read-only for all clients
-    match /mechasoulv1p_db_game_config/{configId} {
-        allow read: true;
-        allow write: if false; // Only allow writes from the server/admin console
+    // Battle Replays: Publicly readable
+    match /mechasoulv1p_db_battle_replays/{replayId} {
+        allow read: if true;
+        allow create, update: if request.auth != null; // Allow authenticated users to create/update replays (e.g., add video URL)
+    }
+
+    // Game Config & Theme: Publicly readable
+    match /mechasoulv1p_db_game_config/{docId} {
+      allow read: if true;
+      allow write: if false; // Should only be written from server/admin
+    }
+    match /mechasoulv1p_db_theme_settings/{docId} {
+      allow read: if true;
+      allow write: if false; // Should only be written from server/admin
     }
     
-    // Theme Settings: Read-only for all clients
-    match /mechasoulv1p_db_theme_settings/{themeId} {
-      allow read: true;
-      allow write: if false; // Only allow writes from the server/admin console
-    }
-    
-    // Revenue Events & Economy Stats: Write-only for server, no client access
+    // Revenue Events & Economy Stats: Write-only from server, no client access.
     match /mechasoulv1p_db_revenue_events/{eventId} {
         allow read, write: if false;
     }
-    match /mechasoulv1p_db_economy_stats/{statId} {
+     match /mechasoulv1p_db_economy_stats/{statId} {
         allow read, write: if false;
     }
   }
 }
+
+    

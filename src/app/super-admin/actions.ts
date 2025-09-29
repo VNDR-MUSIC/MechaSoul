@@ -419,6 +419,5 @@ export async function forceFailAllLingeringVideos(idToken: string): Promise<{ su
         return { success: false, count: 0, message: (error as Error).message };
     }
 }
-    
 
     
