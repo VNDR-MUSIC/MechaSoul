@@ -1,7 +1,7 @@
 
 'use server';
 
-import '@/ai/firebase-admin'; // Ensure Firebase Admin is initialized
+import { adminDb } from '@/ai/firebase-admin'; // Ensure Firebase Admin is initialized
 import { generateMechaBot } from '@/ai/flows/mecha-soul-bot-design';
 import { generatePilotCharacter } from '@/ai/flows/pilot-generation-flow';
 import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-voice-lines-flow';
@@ -41,7 +41,6 @@ import type {
     DownloadAssetOutput
 } from './types';
 
-import { adminDb } from '@/ai/firebase-admin';
 import type { FieldValue } from 'firebase-admin/firestore';
 import { logRevenueEvent } from './revenue-actions';
 import { v4 as uuidv4 } from 'uuid';
