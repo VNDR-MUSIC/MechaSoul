@@ -1,93 +1,70 @@
-rules_version = '2';
 
+rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Helper function to check if a user is an owner
-    function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
-    }
-    
-    // Mechas:
-    // - Allow authenticated users to LIST the collection for queries (e.g., community page).
-    // - Allow authenticated users to READ public mechas or their own mechas.
-    // - Allow authenticated users to CREATE mechas for themselves.
-    // - Allow only the OWNER to update or delete their mecha.
-    match /mechasoulv1p_db_mechas/{mechaId} {
-      allow list: if request.auth != null;
-      allow read: if request.auth != null && (resource.data.isPublic == true || isOwner(resource.data.userId));
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isOwner(resource.data.userId);
+    // Game config is public
+    match /mechasoulv1p_db_game_config/{docId} {
+      allow read;
     }
 
-    // Pilots:
-    // - Any authenticated user can read and list pilots.
-    // - Users can create pilots for themselves.
-    // - Only the owner can update or delete their pilot.
-    match /mechasoulv1p_db_pilots/{pilotId} {
-      allow read, list: if request.auth != null;
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isOwner(resource.data.userId);
+    // Theme settings are public
+    match /mechasoulv1p_db_theme_settings/{docId} {
+      allow read;
+      allow write: if request.auth != null; // For admin theme studio
     }
 
-    // User Profiles:
-    // - Any authenticated user can read and list public profiles.
-    // - Users can create their own profile.
-    // - Users can only update or delete their own profile.
+    // User profiles can be read by anyone, but only updated by the owner or admins
     match /mechasoulv1p_db_user_profiles/{userId} {
-      allow read, list: if request.auth != null;
-      allow create: if isOwner(userId);
-      allow update, delete: if isOwner(userId);
+      allow read;
+      allow create: if request.auth.uid == userId;
+      allow update: if request.auth.uid == userId;
     }
     
-    // Marketplace Listings:
-    // - Any authenticated user can read and list marketplace listings.
-    // - Users can create a listing if they are the owner of the mecha being listed.
-    // - Users can only update or delete their own listings.
+    // Mechas can be created by authenticated users.
+    // Public mechas can be read by anyone.
+    // Owners can update their own mechas.
+    match /mechasoulv1p_db_mechas/{mechaId} {
+      allow create: if request.auth != null;
+      allow read: if resource.data.isPublic == true;
+      allow list: if request.auth != null;
+      allow update: if request.auth.uid == resource.data.userId;
+    }
+
+    // Pilots can be created by authenticated users.
+    // Owners can update their own pilots.
+    match /mechasoulv1p_db_pilots/{pilotId} {
+        allow create: if request.auth != null;
+        allow read: if request.auth.uid == resource.data.userId;
+        allow update: if request.auth.uid == resource.data.userId;
+    }
+
+    // Marketplace listings are public to read.
     match /mechasoulv1p_db_marketplace_listings/{listingId} {
-      allow read, list: if request.auth != null;
-      allow create: if request.auth != null && request.resource.data.sellerUid == request.auth.uid;
-      allow update, delete: if isOwner(resource.data.sellerUid);
+        allow read;
     }
-
-    // Battle Replays:
-    // - Any authenticated user can read and list battle replays.
-    // - Server-side logic (Cloud Functions/Admin SDK) handles creation. No client-side creation.
+    
+    // Battle replays are public to read.
     match /mechasoulv1p_db_battle_replays/{replayId} {
-      allow read, list: if request.auth != null;
-      allow create, update, delete: if false; 
-    }
-    
-    // P2P Trades:
-    // - Users can read trades they are involved in (initiator or receiver).
-    // - Users can create a trade.
-    // - Users can update a trade (accept/reject/cancel) if they are involved.
-    match /mechasoulv1p_db_p2p_trades/{tradeId} {
-       allow read, update: if request.auth != null && (isOwner(resource.data.initiatorId) || isOwner(resource.data.receiverId));
-       allow create: if request.auth != null;
+        allow read;
+        allow write: if request.auth != null;
     }
 
-    // Notifications:
-    // - Users can only read, update (mark as read), or delete their own notifications.
-    match /mechasoulv1p_db_notifications/{notificationId} {
-      allow read, update, delete: if isOwner(resource.data.userId);
-      allow create: if request.auth != null; // Server will validate userId
-    }
-
-    // Revenue Events: (Write only by server)
+    // Revenue events are private.
     match /mechasoulv1p_db_revenue_events/{eventId} {
-        allow read, write: if false; // Admins can read via backend
-    }
-    
-    // Game Config: (Read only for all)
-    match /mechasoulv1p_db_game_config/{configId} {
-        allow read: if true;
-        allow write: if false;
+      allow read, write: if false; 
     }
 
-    // Economy Stats: (Private - Server only)
-    match /mechasoulv1p_db_economy_stats/{statId} {
-        allow read, write: if false;
+    // P2P Trades can only be read by the initiator or receiver.
+    match /mechasoulv1p_db_p2p_trades/{tradeId} {
+      allow read: if request.auth.uid == resource.data.initiatorId || request.auth.uid == resource.data.receiverId;
+      allow create: if request.auth.uid == request.resource.data.initiatorId;
+      allow update: if request.auth.uid == resource.data.receiverId || request.auth.uid == resource.data.initiatorId;
+    }
+
+    // Notifications can only be accessed by the user they are intended for.
+    match /mechasoulv1p_db_notifications/{notificationId} {
+      allow read, update: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow create: if request.auth != null;
     }
   }
 }
