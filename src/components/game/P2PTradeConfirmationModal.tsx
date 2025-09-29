@@ -26,7 +26,7 @@ const AssetList = ({ title, vsd, mechas }: { title: string, vsd: number, mechas:
         <div className="space-y-2 p-3 rounded-md bg-muted/50 border">
             {vsd > 0 && (
                 <div className="flex items-center justify-between text-lg font-bold text-primary">
-                    <span>{vsd.toLocaleString()} VSD Lite</span>
+                    <span>{vsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} VSD Lite</span>
                     <Image src={VSD_ICON_URL} alt="VSD" width={24} height={24} className="rounded-full" />
                 </div>
             )}
@@ -38,7 +38,7 @@ const AssetList = ({ title, vsd, mechas }: { title: string, vsd: number, mechas:
                     <span className="truncate">{mecha.name}</span>
                 </div>
             ))}
-            {vsd === 0 && mechas.length === 0 && <p className="text-sm text-muted-foreground text-center py-2">Nothing</p>}
+            {(vsd === 0 || vsd === undefined) && (mechas === undefined || mechas.length === 0) && <p className="text-sm text-muted-foreground text-center py-2">Nothing</p>}
         </div>
     </div>
 );
@@ -47,8 +47,9 @@ const AssetList = ({ title, vsd, mechas }: { title: string, vsd: number, mechas:
 export function P2PTradeConfirmationModal({ isOpen, onOpenChange, trade, onConfirm, isProcessing }: P2PTradeConfirmationModalProps) {
   const { toast } = useToast();
   
-  const totalVsdExchanged = trade.offeredVsd + trade.requestedVsd;
-  const platformFee = Math.floor(totalVsdExchanged * 0.07);
+  const totalVsdExchanged = (trade.offeredVsd || 0) + (trade.requestedVsd || 0);
+  const platformFee = totalVsdExchanged * 0.07;
+  const netVsdChange = (trade.offeredVsd || 0) - (trade.requestedVsd || 0) - platformFee;
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -64,8 +65,8 @@ export function P2PTradeConfirmationModal({ isOpen, onOpenChange, trade, onConfi
 
         <div className="p-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <AssetList title="You Receive" vsd={trade.offeredVsd} mechas={trade.offeredMechas} />
-                <AssetList title="You Give" vsd={trade.requestedVsd} mechas={trade.requestedMechas} />
+                <AssetList title="You Receive" vsd={trade.offeredVsd || 0} mechas={trade.offeredMechas || []} />
+                <AssetList title="You Give" vsd={trade.requestedVsd || 0} mechas={trade.requestedMechas || []} />
             </div>
 
             <div className="p-3 rounded-md bg-muted/30 text-sm">
@@ -83,9 +84,14 @@ export function P2PTradeConfirmationModal({ isOpen, onOpenChange, trade, onConfi
                         </Tooltip>
                         </TooltipProvider>
                     </span>
-                    <span className="font-semibold text-foreground">{platformFee.toLocaleString()} VSD Lite</span>
+                    <span className="font-semibold text-foreground">{platformFee.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} VSD Lite</span>
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">This fee will be deducted from the seller's proceeds.</p>
+                 <div className="flex justify-between items-center mt-1 pt-1 border-t border-border/50">
+                    <span className="text-muted-foreground">Your Net VSD Change:</span>
+                    <span className={`font-bold ${netVsdChange >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                        {netVsdChange >= 0 ? '+' : ''}{netVsdChange.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} VSD Lite
+                    </span>
+                </div>
             </div>
         </div>
 

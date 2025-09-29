@@ -145,7 +145,7 @@ export async function sendVsd(
             userId: receiverId,
             title: "VSD Received!",
             message: `You have received ${amount.toLocaleString()} VSD Lite from ${senderDisplayName}.`,
-            link: '/profile',
+            link: '/trades?tab=history',
         });
 
         return { success: true };
@@ -235,8 +235,8 @@ export async function acceptP2PTrade(tradeId: string, acceptingUserId: string): 
             if (!initiatorDoc.exists || !receiverDoc.exists) throw new Error("One or both user profiles could not be found.");
             
             // Verify balances
-            if ((initiatorData.vsdLiteBalance || 0) < tradeData.offeredVsd) throw new Error("Initiator has insufficient funds.");
-            if ((receiverData.vsdLiteBalance || 0) < tradeData.requestedVsd) throw new Error("You have insufficient funds to complete this trade.");
+            if ((initiatorData.vsdLiteBalance || 0) < (tradeData.offeredVsd || 0)) throw new Error("Initiator has insufficient funds.");
+            if ((receiverData.vsdLiteBalance || 0) < (tradeData.requestedVsd || 0)) throw new Error("You have insufficient funds to complete this trade.");
             
             // Verify Mecha ownership
             const verifyOwnership = async (mechaSummaries: P2PTrade['offeredMechas'], expectedOwnerId: string) => {
@@ -257,12 +257,12 @@ export async function acceptP2PTrade(tradeId: string, acceptingUserId: string): 
 
             // --- Perform the exchange ---
             
-            const totalVsdExchanged = tradeData.offeredVsd + tradeData.requestedVsd;
-            const platformFee = Math.floor(totalVsdExchanged * PLATFORM_FEE_PERCENTAGE);
+            const totalVsdExchanged = (tradeData.offeredVsd || 0) + (tradeData.requestedVsd || 0);
+            const platformFee = totalVsdExchanged * PLATFORM_FEE_PERCENTAGE;
             
             // VSD transfers
-            transaction.update(initiatorProfileRef, { vsdLiteBalance: FieldValue.increment(tradeData.requestedVsd - tradeData.offeredVsd) });
-            transaction.update(receiverProfileRef, { vsdLiteBalance: FieldValue.increment(tradeData.offeredVsd - tradeData.requestedVsd - platformFee) });
+            transaction.update(initiatorProfileRef, { vsdLiteBalance: FieldValue.increment((tradeData.requestedVsd || 0) - (tradeData.offeredVsd || 0)) });
+            transaction.update(receiverProfileRef, { vsdLiteBalance: FieldValue.increment((tradeData.offeredVsd || 0) - (tradeData.requestedVsd || 0) - platformFee) });
 
             // Mecha transfers
             for (const mecha of tradeData.offeredMechas) {

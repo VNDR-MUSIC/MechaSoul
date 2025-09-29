@@ -1,5 +1,4 @@
 
-
 import type { Timestamp, FieldValue } from 'firebase/firestore';
 import { z } from 'zod';
 
@@ -118,7 +117,7 @@ export interface NftAttribute {
 }
 
 export const CustomVoiceLinesOutputSchema = z.object({
-  narrativeAudioUrl: z.string().url().describe('The public URL of the generated mecha narrative audio file in Firebase Storage.'),
+  narrativeAudioUrl: z.string().url().describe('The public URL of the mecha narrative audio file in Firebase Storage.'),
   narrativeText: z.string().describe("The text that was synthesized for the narrative."),
 });
 export type CustomVoiceLinesOutput = z.infer<typeof CustomVoiceLinesOutputSchema>;
@@ -356,7 +355,7 @@ export const PilotGenerationOutputSchema = z.object({
   sex: PilotSexEnumSchema.describe('The sex/gender of the pilot (Male, Female, Non-binary, or Unspecified).'),
   avatarUrl: z.string().url().nullable().optional().describe('A public HTTPS URL to a portrait image of the Pilot. This could be a data URI if not uploaded, or null.'),
   backstory: z.string().optional().describe('A brief backstory or biographical information for the pilot.'),
-  pronouns: z.string().optional().describe('The pronouns the pilot uses (e.g., She/Her, They/Them, He/Him, It/Its).'),
+  pronouns: z.string().optional().describe('The pronouns the pilot uses (e.g., She/Her, They/Them, He/Him, It/Its for AI Constructs if fitting).'),
   pilotTrait: z.string().describe('A key trait or specialization of the pilot (e.g., "Calm Strategist", "Reckless Daredevil", "Cybernetic Savant", "Boosts Mecha Power slightly"). This trait should hint at potential stat boosts.'),
   boostType: StatBoostTypeEnumSchema.optional().default('None').describe("The primary Mecha stat this pilot boosts (Power, Armor, Speed, SyncRate, Luck). If 'None' or unspecified, no direct stat boost is implied from this field, rely on trait description only."),
   boostAmount: z.number().int().min(0).max(20).optional().default(0).describe("The amount of the stat boost, if any (e.g., 5, 10, 15). Applies to the boostType. Keep boosts balanced, typically 5-10 for noticeable effects, max 20 for very specialized pilots."),
