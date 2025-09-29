@@ -377,3 +377,4 @@ export async function getRandomMechaForBattle(currentUserId: string): Promise<Me
     throw new Error('Could not fetch a random opponent.');
   }
 }
+
