@@ -376,7 +376,10 @@ export default function SuperAdminPage() {
                             <DollarSign className="h-4 w-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{(dashboardData?.economyStats?.totalVsdInCirculation || 0).toLocaleString()}</div>
+                            <div className="text-2xl font-bold flex items-center">
+                                {(dashboardData?.economyStats?.totalVsdInCirculation || 0).toLocaleString()}
+                                <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="ml-2" data-ai-hint="token currency"/>
+                            </div>
                         </CardContent>
                     </Card>
                     <Card>
@@ -390,7 +393,10 @@ export default function SuperAdminPage() {
                             <PlusCircle className="h-4 w-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{(dashboardData?.economyStats?.totalVsdCreated || 0).toLocaleString()}</div>
+                             <div className="text-2xl font-bold flex items-center">
+                                {(dashboardData?.economyStats?.totalVsdCreated || 0).toLocaleString()}
+                                <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="ml-2" data-ai-hint="token currency"/>
+                            </div>
                         </CardContent>
                     </Card>
                     <Card>
@@ -404,7 +410,10 @@ export default function SuperAdminPage() {
                             <Trash className="h-4 w-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{(dashboardData?.economyStats?.totalVsdBurned || 0).toLocaleString()}</div>
+                             <div className="text-2xl font-bold flex items-center">
+                                {(dashboardData?.economyStats?.totalVsdBurned || 0).toLocaleString()}
+                                <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="ml-2" data-ai-hint="token currency"/>
+                            </div>
                         </CardContent>
                     </Card>
                 </div>
@@ -418,14 +427,17 @@ export default function SuperAdminPage() {
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <Tooltip>
                     <TooltipTrigger asChild>
-                       <CardTitle className="text-sm font-medium cursor-help">Gross Revenue (VSD)</CardTitle>
+                       <CardTitle className="text-sm font-medium cursor-help">Gross Revenue</CardTitle>
                     </TooltipTrigger>
                     <TooltipContent><p>Total VSD Lite spent by all players on platform activities (forging, fees, etc.).</p></TooltipContent>
                 </Tooltip>
               <DollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{dashboardData?.revenueStats.totalRevenue.toLocaleString()}</div>
+              <div className="text-2xl font-bold flex items-center">
+                {dashboardData?.revenueStats.totalRevenue.toLocaleString()}
+                 <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="ml-2" data-ai-hint="token currency"/>
+              </div>
             </CardContent>
           </Card>
           <Card>
@@ -490,7 +502,10 @@ export default function SuperAdminPage() {
                                 {u.status || 'active'}
                             </Badge>
                         </div>
-                        <div className="text-right font-semibold">{u.vsdLiteBalance.toLocaleString()} VSD</div>
+                        <div className="text-right font-semibold flex items-center justify-end">
+                            {u.vsdLiteBalance.toLocaleString()}
+                             <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={16} height={16} className="ml-1" data-ai-hint="token currency"/>
+                        </div>
                       </div>
                     </AccordionTrigger>
                     <AccordionContent className="bg-muted/30">
@@ -510,7 +525,7 @@ export default function SuperAdminPage() {
                                             {u.revenueEvents.map(event => (
                                                 <TableRow key={event.id} className="text-xs">
                                                     <TableCell className="py-1 capitalize">{event.eventType.replace(/_/g, ' ')}</TableCell>
-                                                    <TableCell className="py-1">{event.amount} VSD</TableCell>
+                                                    <TableCell className="py-1 flex items-center">{event.amount} <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={12} height={12} className="ml-1" data-ai-hint="token currency"/></TableCell>
                                                     <TableCell className="py-1 text-muted-foreground">
                                                         {event.createdAt ? formatDistanceToNow(parseISO(event.createdAt as string), { addSuffix: true }) : 'N/A'}
                                                     </TableCell>
@@ -586,7 +601,7 @@ export default function SuperAdminPage() {
                         {dashboardData?.marketplaceListings.map(listing => (
                             <TableRow key={listing.listingId}>
                                 <TableCell className="font-medium">{listing.mechaName}</TableCell>
-                                <TableCell>{listing.price} VSD</TableCell>
+                                <TableCell className="flex items-center">{listing.price} <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={16} height={16} className="ml-1" data-ai-hint="token currency"/></TableCell>
                                 <TableCell className="text-xs font-mono text-muted-foreground">{listing.sellerUid}</TableCell>
                                 <TableCell>
                                     <Badge variant={listing.status === 'active' ? 'default' : listing.status === 'suspended' ? 'outline' : 'secondary'} className={cn(listing.status === 'suspended' && 'text-yellow-400 border-yellow-500/50')}>
@@ -890,7 +905,10 @@ export default function SuperAdminPage() {
                             {dashboardData && Object.entries(dashboardData.revenueStats.revenueByType).map(([type, total]) => (
                                 <TableRow key={type}>
                                     <TableCell className="font-medium capitalize">{type.replace(/_/g, ' ')}</TableCell>
-                                    <TableCell className="text-right">{total.toLocaleString()} VSD</TableCell>
+                                    <TableCell className="text-right flex items-center justify-end">
+                                        {total.toLocaleString()} 
+                                        <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={16} height={16} className="ml-1" data-ai-hint="token currency"/>
+                                    </TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>
@@ -937,7 +955,7 @@ export default function SuperAdminPage() {
                                         <div className="text-muted-foreground truncate" title={event.userEmail}>{event.userEmail}</div>
                                     </TableCell>
                                     <TableCell className="font-mono">{event.eventType}</TableCell>
-                                    <TableCell>{event.amount}</TableCell>
+                                    <TableCell className="flex items-center">{event.amount} <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={12} height={12} className="ml-1" data-ai-hint="token currency"/></TableCell>
                                     <TableCell className="text-muted-foreground">
                                         {event.createdAt ? formatDistanceToNow(parseISO(event.createdAt as string), { addSuffix: true }) : 'N/A'}
                                     </TableCell>
