@@ -61,7 +61,10 @@ export default function GalleryPage() {
 
       const [mechaSnapshots, pilotSnapshots] = await Promise.all([getDocs(mechasQuery), getDocs(pilotsQuery)]);
       
-      const mechas: Mecha[] = mechaSnapshots.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
+      const mechas: Mecha[] = mechaSnapshots.docs
+        .map(docSnap => ({ id: docSnap.id, ...docSnap.data() } as Mecha))
+        .filter(mecha => mecha.status !== 'archived'); // Filter out archived mechas
+
       const pilots: Pilot[] = pilotSnapshots.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
 
       const userIds = new Set([...mechas.map(m => m.userId), ...pilots.map(p => p.userId)].filter(Boolean) as string[]);
