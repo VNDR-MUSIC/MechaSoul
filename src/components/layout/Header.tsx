@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Link from 'next/link';
@@ -197,39 +198,37 @@ export default function Header() {
                          )}
                     </div>
                   
-                   <Tabs defaultValue="gameplay" className="w-full max-w-lg mx-auto flex-grow flex flex-col min-h-0">
-                        <TabsList className="grid w-full grid-cols-3 mx-auto bg-black/30 text-muted-foreground border border-border/50">
-                            <TabsTrigger value="gameplay">Gameplay</TabsTrigger>
-                            <TabsTrigger value="universe">Universe</TabsTrigger>
-                            <TabsTrigger value="account">Account</TabsTrigger>
-                        </TabsList>
-                        <ScrollArea className="flex-grow mt-4">
-                            <div className="p-1">
-                                <TabsContent value="gameplay">
+                    <ScrollArea className="flex-grow">
+                        <Tabs defaultValue="gameplay" className="w-full max-w-lg mx-auto p-4">
+                            <TabsList className="grid w-full grid-cols-3 mx-auto bg-black/30 text-muted-foreground border border-border/50">
+                                <TabsTrigger value="gameplay">Gameplay</TabsTrigger>
+                                <TabsTrigger value="universe">Universe</TabsTrigger>
+                                <TabsTrigger value="account">Account</TabsTrigger>
+                            </TabsList>
+                            <TabsContent value="gameplay" className="mt-4">
+                                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                    {gameplayNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+                                </div>
+                            </TabsContent>
+                            <TabsContent value="universe" className="mt-4">
+                                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                    {universeNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+                                </div>
+                            </TabsContent>
+                            <TabsContent value="account" className="mt-4">
+                                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                    {userNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+                                </div>
+                            </TabsContent>
+                            {isSuperAdmin && (
+                                <TabsContent value="admin" className="mt-4">
                                     <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                        {gameplayNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+                                        {adminNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                                     </div>
                                 </TabsContent>
-                                <TabsContent value="universe">
-                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                        {universeNavItems.map(item => <MenuCard key={item.title} {...item} />)}
-                                    </div>
-                                </TabsContent>
-                                <TabsContent value="account">
-                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                        {userNavItems.map(item => <MenuCard key={item.title} {...item} />)}
-                                    </div>
-                                </TabsContent>
-                                {isSuperAdmin && (
-                                     <TabsContent value="admin">
-                                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                            {adminNavItems.map(item => <MenuCard key={item.title} {...item} />)}
-                                        </div>
-                                    </TabsContent>
-                                )}
-                            </div>
-                        </ScrollArea>
-                    </Tabs>
+                            )}
+                        </Tabs>
+                    </ScrollArea>
                     
                     <div className="p-4 mt-auto flex-shrink-0">
                        <SheetTrigger asChild>
