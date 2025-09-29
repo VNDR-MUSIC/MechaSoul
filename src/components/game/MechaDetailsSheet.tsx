@@ -11,7 +11,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { PageTitle } from './PageTitle';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Bot, Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, EyeOff, Eye, Handshake, Download } from 'lucide-react';
+import { Bot, Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, EyeOff, Eye, Handshake, Download, Users } from 'lucide-react';
 import { useState, useTransition, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { NftMintControls } from './NftMintControls';
@@ -40,10 +40,12 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { P2PTradeOfferModal } from './P2PTradeOfferModal';
 import { DownloadAssetModal } from './DownloadAssetModal';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -118,6 +120,8 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
   const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
   const { user } = useAuth();
   const router = useRouter();
+  const isMobile = useIsMobile();
+
 
   useEffect(() => {
     if (initialMecha) {
@@ -306,7 +310,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
               >
                 {currentMecha.rarity}
               </Badge>
-               {isOwner && (
+               {isOwner && !isMobile && (
                 <Button variant="ghost" size="icon" className="absolute bottom-2 right-2 h-8 w-8 bg-black/50 text-white/80 hover:bg-black/70 hover:text-white" onClick={() => setIsDownloadModalOpen(true)}>
                     <Download size={16} />
                 </Button>
@@ -331,6 +335,26 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
           </SheetHeader>
 
           <div className="px-6 pb-6 space-y-6">
+
+            {currentMecha.ownerInfo && currentMecha.userId && (
+              <>
+                <Separator />
+                 <div>
+                    <h4 className="font-semibold text-lg mb-2 text-foreground flex items-center gap-2">
+                        <Users size={18} /> Owner Profile
+                    </h4>
+                     <Link href={`/profile/${currentMecha.userId}`} className="flex items-center gap-3 group/owner bg-muted/30 p-2 rounded-md hover:bg-muted/50 border border-border/50">
+                        <Avatar className="h-10 w-10">
+                            <AvatarImage src={currentMecha.ownerInfo.photoURL || undefined} alt={currentMecha.ownerInfo.displayName || 'owner'} className="pointer-events-none" />
+                            <AvatarFallback className="text-xs"><Users size={16}/></AvatarFallback>
+                        </Avatar>
+                        <span className="font-medium text-foreground truncate group-hover/owner:underline">{currentMecha.ownerInfo.displayName}</span>
+                    </Link>
+                </div>
+              </>
+            )}
+
+
             <Accordion type="single" collapsible className="w-full space-y-3" defaultValue="description">
               <AccordionItem value="description" className="border-none">
                 <AccordionTrigger className="font-semibold text-lg text-foreground hover:no-underline p-0">
@@ -575,5 +599,3 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     </TooltipProvider>
   );
 }
-
-    
