@@ -78,10 +78,7 @@ export default function ReplaysPage() {
         toast({ variant: "destructive", title: "Authentication Required", description: "You must be logged in to animate a battle." });
         return;
     }
-    if (user.uid !== replay.userId) {
-        toast({ variant: "destructive", title: "Authorization Failed", description: "Only a participant can generate the animation for this battle." });
-        return;
-    }
+    
     if (vsdLiteBalance < ANIMATION_COST) {
         toast({ variant: "destructive", title: "Insufficient Funds", description: `You need ${ANIMATION_COST} VSD Lite to generate an animation.` });
         return;
@@ -133,7 +130,6 @@ export default function ReplaysPage() {
   };
 
   const StatusDisplay = ({ replay }: { replay: BattleReplay }) => {
-    const isParticipant = user?.uid === replay.userId;
     const isPracticeMatch = replay.opponentMechaId?.startsWith('SENTINEL-') || replay.opponentMechaId?.startsWith('LEGACY-');
 
     if (replay.videoUrl) {
@@ -149,10 +145,6 @@ export default function ReplaysPage() {
     if (isAnimating && animatingReplayId === replay.replayId) {
         return <Badge variant="outline" className="text-blue-400 border-blue-500/50 animate-pulse text-lg py-2 px-4"><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Processing</Badge>;
     }
-
-    if (isPracticeMatch) {
-        return <Badge variant="secondary" className="text-lg py-2 px-4">Practice Match</Badge>;
-    }
     
     switch (replay.videoGenerationStatus) {
       case 'processing':
@@ -161,8 +153,9 @@ export default function ReplaysPage() {
         return <Badge variant="destructive" className="text-lg py-2 px-4">Failed</Badge>;
       case 'pending':
       default:
+        // Now anyone can animate, so the button is enabled for any logged-in user.
         return (
-          <Button onClick={(e) => { e.stopPropagation(); handleAnimateBattle(replay); }} variant="outline" size="lg" className="text-white border-white/50 hover:bg-white/10 hover:text-white text-md" disabled={!isParticipant}>
+          <Button onClick={(e) => { e.stopPropagation(); handleAnimateBattle(replay); }} variant="outline" size="lg" className="text-white border-white/50 hover:bg-white/10 hover:text-white text-md" disabled={!user}>
              <Wand2 className="mr-2 h-5 w-5" /> Animate {ANIMATION_COST}
              <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={24} height={24} className="inline-block h-5 w-5 relative -top-px mx-1" data-ai-hint="token currency"/>
           </Button>
@@ -210,14 +203,14 @@ export default function ReplaysPage() {
     <div className="space-y-8">
       <PageTitle 
         title="Public Battle Replays"
-        subtitle="Review recent battle outcomes. Battle participants can pay VSD Lite to generate a cinematic AI animation of the fight."
+        subtitle="Review recent battle outcomes. Any logged-in user can pay VSD Lite to generate a public cinematic AI animation of any fight."
         icon={<HistoryIcon size={36} />}
       />
 
       <Card className="bg-gradient-to-br from-primary/10 to-accent/10 backdrop-blur-sm border border-primary/20">
         <CardHeader>
           <CardTitle>Recent Engagements</CardTitle>
-          <CardDescription>This log shows the most recent battles. You can generate a video replay for any battle you participated in.</CardDescription>
+          <CardDescription>This log shows the most recent battles. You can generate a video replay for any battle.</CardDescription>
         </CardHeader>
         <CardContent>
           {isLoading ? (

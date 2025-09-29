@@ -56,6 +56,7 @@ const generateBattleAnimationFlow = ai.defineFlow(
     }
     
     console.log('[BATTLE ANIM] Generation complete. Uploading to Firebase Storage...');
+    // Use a public folder for all battle replays
     const videoFileName = `battle_replays/${uuidv4()}.mp4`;
     const publicUrl = await uploadVideoToFirebase(videoPart.media.url, videoFileName);
     console.log('[BATTLE ANIM] Upload successful. Public URL:', publicUrl);
