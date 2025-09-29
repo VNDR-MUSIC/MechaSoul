@@ -23,15 +23,19 @@ const generateBattleAnimationFlow = ai.defineFlow(
 
     const winnerName = input.battleResult === 'Victory' ? input.playerMechaName : input.opponentMechaName;
 
-    const prompt = `Create a short, dynamic, 8-second battle animation in a "Ghost in the Shell" anime style. The scene features two mechas: one is '${input.playerMechaName}' and the other is '${input.opponentMechaName}'. The winner of the fight is ${winnerName}. The video should be cinematic, exciting, and focus on the final winning blow.`;
+    const prompt = `Create a short, dynamic, 5-second battle animation in a "Ghost in the Shell" anime style. The scene features two mechas: one is '${input.playerMechaName}' and the other is '${input.opponentMechaName}'. The winner of the fight is ${winnerName}. The video should be cinematic, exciting, and focus on the final winning blow.`;
     
     let { operation } = await ai.generate({
-      model: googleAI.model('veo-3.0-generate-preview'),
+      model: googleAI.model('veo-2.0-generate-001'),
       prompt: [
         { text: prompt },
         { media: { url: input.playerMechaImageUrl } },
         { media: { url: input.opponentMechaImageUrl } },
-      ]
+      ],
+      config: {
+        durationSeconds: 5,
+        personGeneration: 'allow_adult',
+      }
     });
 
     if (!operation) {
@@ -50,7 +54,7 @@ const generateBattleAnimationFlow = ai.defineFlow(
       throw new Error(`Video generation failed: ${operation.error.message}`);
     }
 
-    const videoPart = operation.output?.message?.content.find(p => p.media && p.media.contentType === 'video/mp4');
+    const videoPart = operation.output?.message?.content.find(p => p.media && p.media.contentType?.startsWith('video/'));
     if (!videoPart || !videoPart.media?.url) {
       throw new Error('No video content found in the completed operation result.');
     }
