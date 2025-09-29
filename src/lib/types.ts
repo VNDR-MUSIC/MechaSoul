@@ -1,4 +1,5 @@
 
+
 import type { Timestamp, FieldValue } from 'firebase/firestore';
 import { z } from 'zod';
 
@@ -54,9 +55,8 @@ export interface Pilot {
   avatarUrl?: string | null;
   backstory?: string;
   pronouns?: string;
-  pilotTrait: string;
-  pilotNarrativeAudioUrl?: string | null;
-  commsEffectDescription?: string | null;
+  pilotNarrativeAudioUrl?: string;
+  commsEffectDescription?: string;
   assignedMechaId?: string | null;
   lastPilotedTimestamp?: string | null;
   lastPilotedMechaId?: string | null;

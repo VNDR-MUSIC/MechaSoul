@@ -1,4 +1,3 @@
-
 "use client";
 
 import type { Mecha, BattleRecord, Pilot, P2PTrade } from '@/lib/types';
@@ -40,7 +39,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { P2PTradeOfferModal } from './P2PTradeOfferModal';
 import { DownloadAssetModal } from './DownloadAssetModal';
