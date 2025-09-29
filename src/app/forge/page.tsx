@@ -18,7 +18,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import Image from 'next/image'; 
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
-import { generatePilotVoiceLines } from '@/lib/actions';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { db } from '@/lib/firebase';
@@ -54,6 +53,8 @@ const ensurePilotDataIntegrity = (pilotData: any): Pilot => ({
     ...pilotData,
     createdAt: toDate(pilotData.createdAt),
     updatedAt: toDate(pilotData.updatedAt),
+    boostType: pilotData.boostType || 'None',
+    boostAmount: pilotData.boostAmount || 0,
 });
 
 
@@ -181,7 +182,7 @@ export default function ForgePage() {
   };
 
   const handlePilotGenerated = (newPilot: Pilot) => {
-    setLastGeneratedPilot(newPilot);
+    setLastGeneratedPilot(ensurePilotDataIntegrity(newPilot));
     setLastGeneratedMecha(null); 
     setIsPilotSheetOpen(true); 
     setIsMechaSheetOpen(false);
@@ -206,50 +207,6 @@ export default function ForgePage() {
   const viewPilotDetails = (pilot: Pilot) => { 
     setLastGeneratedPilot(pilot);
     setIsPilotSheetOpen(true);
-  };
-
- const handleGeneratePilotVoices = async (pilotInput?: Pilot | null): Promise<Pilot | undefined> => {
-    const targetPilot = pilotInput || lastGeneratedPilot;
-    if (!targetPilot || !db) return undefined;
-
-    let updatedPilotWithAudio: Pilot | undefined;
-
-    return new Promise((resolve, reject) => {
-      startPilotVoicesTransition(async () => {
-        try {
-          const result = await generatePilotVoiceLines({
-            pilotName: targetPilot.name,
-            pilotSpecies: targetPilot.species,
-            pilotSex: targetPilot.sex,
-            pilotDescription: targetPilot.backstory || "A skilled pilot.",
-          });
-          
-          const updatedData = {
-              voiceLines: result,
-              updatedAt: serverTimestamp(),
-          };
-
-          const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, targetPilot.id);
-          await updateDoc(pilotDocRef, updatedData);
-
-          updatedPilotWithAudio = { ...targetPilot, voiceLines: result };
-          
-          if (lastGeneratedPilot && lastGeneratedPilot.id === updatedPilotWithAudio.id) {
-              setLastGeneratedPilot(updatedPilotWithAudio);
-          }
-          
-          // No need to call onOpenChange as this is handled within the pilot details sheet now
-          
-          toast({ title: "Pilot Narrative Audio Generated!", description: `${targetPilot.name}'s story is ready.` });
-          loadGalleryItems(); 
-          resolve(updatedPilotWithAudio);
-        } catch (error) {
-          toast({ variant: "destructive", title: "Error Generating Pilot Audio", description: (error as Error).message });
-          updatedPilotWithAudio = undefined; 
-          reject(error);
-        }
-      });
-    });
   };
 
 
@@ -304,7 +261,7 @@ export default function ForgePage() {
 
   return (
     <div className="space-y-8">
-      {showConfetti && <Confetti width={width} height={height} numberOfPieces={confettiPieces} recycle={false} />}
+      {showConfetti && <Confetti width={width} height={height} numberOfPieces={confettiPieces} recycle={false} style={{ zIndex: 100 }} />}
       <PageTitle 
         title={forgeType === 'mecha' ? "Mecha Forge" : "Pilot Hangar"}
         subtitle={getForgeSubtitle()}
@@ -385,12 +342,7 @@ export default function ForgePage() {
                         Trait: {lastGeneratedPilot.pilotTrait}
                       </p>
                       <div className="flex flex-col space-y-2 pt-2 border-t border-border/50 mt-2">
-                        {!lastGeneratedPilot.voiceLines?.pilotNarrativeAudioUrl ? (
-                          <Button onClick={() => handleGeneratePilotVoices(lastGeneratedPilot)} disabled={isLoadingPilotVoices} className="w-full bg-accent/80 hover:bg-accent/70 text-accent-foreground text-xs py-2 h-auto" size="sm">
-                            {isLoadingPilotVoices ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
-                            Generate Narrative Audio
-                          </Button>
-                        ) : (
+                        {lastGeneratedPilot.voiceLines?.pilotNarrativeAudioUrl && (
                           <div className="text-xs space-y-1">
                             <p><strong>Narrative Audio:</strong> <span className="text-muted-foreground italic">Ready</span></p>
                             <Button 

@@ -5,12 +5,13 @@ import Image from 'next/image';
 import type { Pilot, Mecha } from '@/lib/types';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { UserCircle, Sparkles, Users2, Brain, Binary, Eye, VenetianMask, UserSquare2, Link2, Users } from 'lucide-react';
+import { UserCircle, Sparkles, Users2, Brain, Binary, Eye, VenetianMask, UserSquare2, Link2, Users, Dices } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ImagePlaceholder } from './ImagePlaceholder';
 import React from 'react';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 
 interface PilotCardProps {
@@ -49,8 +50,11 @@ const PilotCardComponent = ({ pilot, assignedMecha, onViewDetails, className }: 
 
   const shouldUsePlaceholder = !pilot.avatarUrl || pilot.avatarUrl.includes('placehold.co');
   const assignedMechaPlaceholder = !assignedMecha?.imageUrl || assignedMecha.imageUrl.includes('placehold.co');
+  const ForgeMark = (pilot as any).forgeMethod === 'custom' ? Sparkles : Dices;
+
 
   return (
+    <TooltipProvider>
     <Card className={cn("bg-card/70 backdrop-blur-md shadow-xl hover:shadow-accent/30 transition-all duration-300 flex flex-col group break-inside-avoid", holographicStyle, className)}>
       <CardHeader className="p-3">
         <div className="aspect-[3/4] relative rounded-md overflow-hidden mb-2">
@@ -66,6 +70,18 @@ const PilotCardComponent = ({ pilot, assignedMecha, onViewDetails, className }: 
               className="transform group-hover:scale-105 transition-transform duration-300 pointer-events-none"
               data-ai-hint={aiHint}
             />
+          )}
+           {(pilot as any).forgeMethod && (
+            <Tooltip>
+                <TooltipTrigger asChild>
+                     <div className="absolute top-2 left-2 bg-black/50 p-1 rounded-full text-white/80 cursor-help">
+                        <ForgeMark size={14} className={(pilot as any).forgeMethod === 'custom' ? 'text-accent' : 'text-primary'} />
+                    </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p>{(pilot as any).forgeMethod === 'custom' ? 'Custom Design' : 'Random Recruitment'}</p>
+                </TooltipContent>
+            </Tooltip>
           )}
         </div>
         <CardTitle className="font-headline text-lg truncate text-accent group-hover:text-primary transition-colors">
@@ -118,6 +134,7 @@ const PilotCardComponent = ({ pilot, assignedMecha, onViewDetails, className }: 
         )}
       </CardFooter>
     </Card>
+    </TooltipProvider>
   );
 }
 
