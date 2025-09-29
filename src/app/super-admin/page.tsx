@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -543,7 +542,7 @@ export default function SuperAdminPage() {
               <Accordion type="single" collapsible className="w-full">
                 {dashboardData?.users.map(u => (
                   <AccordionItem key={u.uid} value={u.uid} className="border-b">
-                    <AccordionTrigger className="hover:no-underline [&[data-state=open]>svg]:rotate-90">
+                    <AccordionTrigger className="hover:no-underline py-2 [&[data-state=open]>svg]:rotate-90">
                       <div className="grid grid-cols-4 gap-4 w-full text-left items-center">
                         <div className="font-medium flex items-center gap-2 col-span-2">
                             <Image src={u.photoURL || '/default-avatar.png'} alt={u.displayName || 'User'} width={32} height={32} className="rounded-full pointer-events-none" data-ai-hint="user avatar" />
@@ -607,7 +606,7 @@ export default function SuperAdminPage() {
                                 </Button>
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
-                                        <Button size="sm" variant="outline" className={cn(u.status === 'suspended' ? 'text-green-400 hover:bg-green-500/10 border-green-500/50 hover:border-green-500' : 'text-destructive hover:bg-destructive/10 border-destructive/50 hover:border-destructive')} disabled={isTogglingStatus && targetUserId === u.uid}>
+                                        <Button size="sm" variant="outline" className={cn('h-9 w-9 p-0', u.status === 'suspended' ? 'text-green-400 hover:bg-green-500/10 border-green-500/50 hover:border-green-500' : 'text-destructive hover:bg-destructive/10 border-destructive/50 hover:border-destructive')} disabled={isTogglingStatus && targetUserId === u.uid}>
                                             {isTogglingStatus && targetUserId === u.uid ? <Loader2 className="h-4 w-4 animate-spin" /> : (u.status === 'suspended' ? <CheckCircle className="h-4 w-4" /> : <Ban className="h-4 w-4" />)}
                                             <span className="sr-only">{u.status === 'suspended' ? 'Reactivate' : 'Suspend'} Account</span>
                                         </Button>
@@ -659,7 +658,7 @@ export default function SuperAdminPage() {
                                 <TableCell className="flex items-center">{listing.price} <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={16} height={16} className="ml-1" data-ai-hint="token currency"/></TableCell>
                                 <TableCell className="text-xs font-mono text-muted-foreground">{listing.sellerUid}</TableCell>
                                 <TableCell>
-                                    <Badge variant={listing.status === 'active' ? 'default' : listing.status === 'suspended' ? 'outline' : 'secondary'} className={cn(listing.status === 'suspended' && 'text-yellow-400 border-yellow-500/50')}>
+                                    <Badge variant={listing.status === 'active' ? 'default' : listing.status === 'suspended' ? 'outline' : 'secondary'} className={cn(listing.status === 'suspended' && 'text-yellow-400 border-yellow-500/50)}>
                                         {listing.status}
                                     </Badge>
                                 </TableCell>
@@ -1112,3 +1111,5 @@ export default function SuperAdminPage() {
     </TooltipProvider>
   );
 }
+
+    
