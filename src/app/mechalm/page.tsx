@@ -1,9 +1,10 @@
 
+
 "use client";
 
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { BookOpen, Bot, Sparkles, Gamepad2, CandlestickChart, Handshake, ShieldCheck, Trophy, Trash2, Info, UserPlus, QrCode, Volume2, Coins, Gift, Map, Wrench, Swords, History as HistoryIcon, Download } from 'lucide-react';
+import { BookOpen, Bot, Sparkles, Gamepad2, CandlestickChart, Handshake, ShieldCheck, Trophy, Trash2, Info, UserPlus, QrCode, Volume2, Coins, Gift, Map, Wrench, Swords, History as HistoryIcon, Download, Users } from 'lucide-react';
 import Link from 'next/link';
 
 const GuideSection = ({ id, icon, title, children }: { id: string, icon: React.ReactNode, title: string, children: React.ReactNode }) => (
@@ -60,8 +61,8 @@ export default function MechaLMPage() {
                 <li><strong><Link href="/legacy" className="hover:text-primary underline">The Legacy</Link>:</strong> Delve into the official story and lore of the HyperForge Protocol, the Johnson Brothers, and the world of MechaSoul.</li>
                 <li><strong><Link href="/how-it-works" className="hover:text-primary underline">How It Works</Link>:</strong> A quick-start guide to the core concepts of the game.</li>
                 <li><strong><Link href="/mechalm" className="hover:text-primary underline">MechaPedia</Link>:</strong> You are here! The all-encompassing guide to every feature.</li>
-                <li><strong><Link href="/profile" className="hover:text-primary underline">Profile &amp; Data</Link>:</strong> Manage your account, link your crypto wallet (for future on-chain features), and export/import your hangar data via QR code.</li>
-                <li><strong><Link href="/pilots" className="hover:text-primary underline">Find a Pilot</Link>:</strong> A directory to search for other players in the game.</li>
+                <li><strong><Link href="/profile" className="hover:text-primary underline">My Profile</Link>:</strong> Manage your account, link your crypto wallet (for future on-chain features), and export/import your hangar data via QR code.</li>
+                <li><strong><Link href="/community" className="hover:text-primary underline">Community</Link>:</strong> A directory to search for other players in the game.</li>
                 <li><strong><Link href="/faq" className="hover:text-primary underline">FAQ</Link>:</strong> Find answers to frequently asked questions about the game and its mechanics.</li>
                 <li><strong><Link href="/hidden-agenda" className="hover:text-primary underline">The Vision</Link>:</strong> Read about the educational philosophy and long-term vision behind the MechaSoul project.</li>
             </ul>
@@ -220,7 +221,7 @@ export default function MechaLMPage() {
                 The Daily Bounty is a mini-game that rewards consistent play. Once per day, you can spend <strong className="text-foreground">10 VSD Lite</strong> to "Hunt for a Bounty."
             </p>
              <ul>
-                <li><strong>Prizes:</strong> You have a chance to win a variety of prizes, including a large sum of VSD Lite or even a completely new, randomly generated Mecha.</li>
+                <li><strong>Prizes:</strong> You have a chance to win a variety of prizes, including a large sum of VSD Lite or even a brand new, randomly generated Mecha.</li>
                 <li><strong>Daily Reset:</strong> The bounty can be claimed once every 24 hours.</li>
             </ul>
         </GuideSection>

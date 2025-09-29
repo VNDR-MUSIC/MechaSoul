@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -28,7 +29,7 @@ interface EnrichedUserProfile extends UserProfileData {
 }
 
 
-export default function FindPilotsPage() {
+export default function CommunityPage() {
   const { user } = useAuth();
   const [allUsers, setAllUsers] = useState<EnrichedUserProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -109,7 +110,7 @@ export default function FindPilotsPage() {
   return (
     <div className="space-y-8">
       <PageTitle
-        title="Find a Pilot"
+        title="Community Directory"
         subtitle={`Browse and search for friends and rivals in the HyperForge Protocol. (${filteredUsers.length} pilots found)`}
         icon={<Users size={36} />}
       />

@@ -39,32 +39,34 @@ const MenuCard = ({ href, title, description, icon, className, bgColor, isExtern
     </SheetClose>
 );
 
-
-const gameplayNavItems = [
-  { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-red-800 to-red-900' },
+const coreNavItems = [
   { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={24} />, bgColor: 'bg-gradient-to-br from-gray-800 to-gray-900' },
   { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={24} />, bgColor: 'bg-gradient-to-br from-slate-800 to-slate-900' },
   { href: '/my-pilots', title: 'Pilot Roster', description: 'View your recruited pilots.', icon: <UserIcon size={24} />, bgColor: 'bg-gradient-to-br from-zinc-800 to-zinc-900' },
-  { href: '/arena', title: 'Arena (Experimental)', description: 'Instant battle animations.', icon: <Swords size={24} />, bgColor: 'bg-gradient-to-br from-red-700 to-red-800' },
+  { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-red-800 to-red-900' },
   { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={24} />, bgColor: 'bg-gradient-to-br from-neutral-800 to-neutral-900' },
-  { href: '/trades', title: 'P2P Trading', description: 'Directly trade with players.', icon: <Handshake size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-gray-700 to-gray-800' },
+  { href: '/arena', title: 'Arena', description: 'Test instant battle animations.', icon: <Swords size={24} />, bgColor: 'bg-gradient-to-br from-red-700 to-red-800' },
+];
+
+const socialNavItems = [
   { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, bgColor: 'bg-gradient-to-br from-slate-700 to-slate-800' },
-  { href: '/auction', title: 'Auction House', description: 'Bid on rare assets.', icon: <Gavel size={24} />, bgColor: 'bg-gradient-to-br from-stone-700 to-stone-800' },
+  { href: '/community', title: 'Community', description: 'Find other players.', icon: <Users size={24} />, bgColor: 'bg-gradient-to-br from-sky-800 to-sky-900' },
+  { href: '/trades', title: 'P2P Trading', description: 'Directly trade with players.', icon: <Handshake size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-gray-700 to-gray-800' },
   { href: '/replays', title: 'Battle Replays', description: 'Watch past battles.', icon: <History size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-zinc-700 to-zinc-800' },
 ];
 
-const universeNavItems = [
+const intelNavItems = [
   { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, bgColor: 'bg-gradient-to-br from-neutral-600 to-neutral-800' },
   { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={24} />, bgColor: 'bg-gradient-to-br from-stone-600 to-stone-800' },
-  { href: '/mechalm', title: 'MechaPedia', description: 'The official game guide.', icon: <BookOpen size={24} />, bgColor: 'bg-gradient-to-br from-gray-600 to-gray-800' },
+  { href: '/mechalm', title: 'MechaPedia', description: 'The official game guide.', icon: <BookOpen size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-gray-600 to-gray-800' },
+  { href: '/faq', title: 'FAQ', description: 'Find answers.', icon: <HelpCircle size={24} />, bgColor: 'bg-gradient-to-br from-slate-500 to-slate-700' },
+  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} />, bgColor: 'bg-gradient-to-br from-gray-500 to-gray-700' },
 ];
 
-const userNavItems = [
+const accountNavItems = [
   { href: '/profile', title: 'My Profile', description: 'Manage your account.', icon: <UserIcon size={24} />, bgColor: 'bg-gradient-to-br from-zinc-500 to-zinc-700' },
   { href: '/safety', title: 'Community Safety', description: 'Rules and reporting.', icon: <ShieldQuestion size={24} />, bgColor: 'bg-gradient-to-br from-blue-800 to-blue-900' },
-  { href: '/faq', title: 'FAQ', description: 'Find answers.', icon: <HelpCircle size={24} />, bgColor: 'bg-gradient-to-br from-slate-500 to-slate-700' },
   { href: 'mailto:support@mechasoul-forge.com', title: 'Report a Bug', description: 'Help us improve the game.', icon: <Bug size={24} />, bgColor: 'bg-gradient-to-br from-red-800 to-red-900', isExternal: true },
-  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} />, className: 'col-span-2', bgColor: 'bg-gradient-to-br from-gray-500 to-gray-700' },
 ];
 
 const adminNavItems = [
@@ -72,7 +74,6 @@ const adminNavItems = [
   { href: '/theme-studio', title: 'Theme Studio', description: 'Customize app visuals.', icon: <Wand2 size={24} />, bgColor: 'bg-gradient-to-br from-black to-slate-800' },
   { href: '/test-generating', title: 'AI Testbed', description: 'Test generation functions.', icon: <FlaskConical size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-zinc-800 to-black' },
 ];
-
 
 export default function Header() {
   const { user, vsdLiteBalance, gameConfig } = useAuth();
@@ -199,26 +200,32 @@ export default function Header() {
                     </div>
                   
                     <ScrollArea className="flex-grow">
-                        <Tabs defaultValue="gameplay" className="w-full max-w-lg mx-auto p-4">
-                            <TabsList className="grid w-full grid-cols-3 mx-auto bg-black/30 text-muted-foreground border border-border/50">
-                                <TabsTrigger value="gameplay">Gameplay</TabsTrigger>
-                                <TabsTrigger value="universe">Universe</TabsTrigger>
+                        <Tabs defaultValue="core" className="w-full max-w-lg mx-auto p-4">
+                            <TabsList className={cn("grid w-full mx-auto bg-black/30 text-muted-foreground border border-border/50", isSuperAdmin ? "grid-cols-5" : "grid-cols-4")}>
+                                <TabsTrigger value="core">Core</TabsTrigger>
+                                <TabsTrigger value="social">Social</TabsTrigger>
+                                <TabsTrigger value="intel">Intel</TabsTrigger>
                                 <TabsTrigger value="account">Account</TabsTrigger>
                                 {isSuperAdmin && <TabsTrigger value="admin">Admin</TabsTrigger>}
                             </TabsList>
-                            <TabsContent value="gameplay" className="mt-4">
+                            <TabsContent value="core" className="mt-4">
                                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                    {gameplayNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+                                    {coreNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                                 </div>
                             </TabsContent>
-                            <TabsContent value="universe" className="mt-4">
+                             <TabsContent value="social" className="mt-4">
                                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                    {universeNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+                                    {socialNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+                                </div>
+                            </TabsContent>
+                            <TabsContent value="intel" className="mt-4">
+                                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                    {intelNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                                 </div>
                             </TabsContent>
                             <TabsContent value="account" className="mt-4">
                                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                    {userNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+                                    {accountNavItems.map(item => <MenuCard key={item.title} {...item} />)}
                                 </div>
                             </TabsContent>
                             {isSuperAdmin && (
