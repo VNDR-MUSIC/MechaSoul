@@ -40,6 +40,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { P2PTradeOfferModal } from './P2PTradeOfferModal';
 import { DownloadAssetModal } from './DownloadAssetModal';
@@ -521,7 +522,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                             <span className={`font-semibold ${record.result === 'Victory' ? 'text-green-400' : record.result === 'Defeat' ? 'text-red-400' : 'text-yellow-400'}`}>
                               {record.result}
                             </span>
-                            <span className="text-muted-foreground/80">{format(parseISO(record.date), 'MMM d, yyyy HH:mm')}</span>
+                            <span className="text-muted-foreground/80">{format(parseISO(record.date), 'MMM d, yyyy')}</span>
                           </div>
                           <p className="text-muted-foreground">
                             vs <span className="font-medium text-foreground/90">{record.opponentName}</span>
