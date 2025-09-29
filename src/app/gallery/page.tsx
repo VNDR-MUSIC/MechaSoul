@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -7,7 +8,7 @@ import { MechaCard } from '@/components/game/MechaCard';
 import { PilotCard } from '@/components/game/PilotCard';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
 import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
-import type { Mecha, Pilot } from '@/lib/types';
+import type { Mecha, Pilot, UserProfileData } from '@/lib/types';
 import { GalleryHorizontal, Loader2, Search } from 'lucide-react';
 import { db } from '@/lib/firebase';
 import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
@@ -19,12 +20,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
+const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
 const MAX_GALLERY_ITEMS = 50;
 
-const ensureMechaDataIntegrity = (mechaData: any): Mecha => ({
+const ensureMechaDataIntegrity = (mechaData: any, ownerInfo?: Mecha['ownerInfo']): Mecha => ({
   ...mechaData,
   createdAt: toDate(mechaData.createdAt),
   updatedAt: toDate(mechaData.updatedAt),
+  ownerInfo: ownerInfo || undefined,
 });
 
 const ensurePilotDataIntegrity = (pilotData: any): Pilot => ({
@@ -55,11 +58,37 @@ export default function GalleryPage() {
       const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(MAX_GALLERY_ITEMS));
 
       const [mechaSnapshots, pilotSnapshots] = await Promise.all([getDocs(mechasQuery), getDocs(pilotsQuery)]);
-
-      const mechas: Mecha[] = mechaSnapshots.docs.map(docSnap => ensureMechaDataIntegrity({ id: docSnap.id, ...docSnap.data() }));
-      const pilots: Pilot[] = pilotSnapshots.docs.map(docSnap => ensurePilotDataIntegrity({ id: docSnap.id, ...docSnap.data() }));
       
-      const allItems = [...mechas, ...pilots];
+      const mechas: Mecha[] = mechaSnapshots.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
+      const pilots: Pilot[] = pilotSnapshots.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
+
+      const userIds = new Set([...mechas.map(m => m.userId), ...pilots.map(p => p.userId)].filter(Boolean) as string[]);
+      const userProfiles = new Map<string, UserProfileData>();
+      
+      if (userIds.size > 0) {
+        // Firestore 'in' query has a limit of 30 items
+        const userIdChunks = [...userIds].reduce((acc, item, index) => {
+            const chunkIndex = Math.floor(index / 30);
+            if (!acc[chunkIndex]) acc[chunkIndex] = [];
+            acc[chunkIndex].push(item);
+            return acc;
+        }, [] as string[][]);
+
+        for (const chunk of userIdChunks) {
+             const usersQuery = query(collection(db, USER_PROFILES_COLLECTION), where('uid', 'in', chunk));
+             const usersSnapshot = await getDocs(usersQuery);
+             usersSnapshot.forEach(doc => userProfiles.set(doc.id, doc.data() as UserProfileData));
+        }
+      }
+
+      const mechasWithOwners = mechas.map(m => {
+        const owner = m.userId ? userProfiles.get(m.userId) : null;
+        return ensureMechaDataIntegrity(m, owner ? { displayName: owner.displayName, photoURL: owner.photoURL } : undefined);
+      });
+      
+      const pilotsWithOwners = pilots.map(ensurePilotDataIntegrity);
+      
+      const allItems = [...mechasWithOwners, ...pilotsWithOwners];
       
       setGalleryItems(allItems);
     } catch (error) {

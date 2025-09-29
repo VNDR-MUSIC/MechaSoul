@@ -149,6 +149,10 @@ export interface Mecha {
   voiceLines?: CustomVoiceLinesOutput;
   status?: 'active' | 'suspended' | 'archived';
   forgeMethod?: 'custom' | 'random';
+  ownerInfo?: {
+    displayName: string | null;
+    photoURL: string | null;
+  }
 }
 
 export interface MechaMetadata {
@@ -160,7 +164,7 @@ export interface MechaMetadata {
 }
 
 export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'voiceLines' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId'>;
-export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'pilots' | 'pilotIds' | 'createdAt' | 'updatedAt' | 'userId' | 'tokenId' | 'contractAddress' | 'transactionHash' | 'tokenURI' | 'statBoost' | 'owner' | 'walletAddress' | 'actionVideoUrl'> & {
+export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'pilots' | 'pilotIds' | 'createdAt' | 'updatedAt' | 'userId' | 'tokenId' | 'contractAddress' | 'transactionHash' | 'tokenURI' | 'statBoost' | 'owner' | 'walletAddress' | 'actionVideoUrl' | 'ownerInfo'> & {
   pilots?: SanitizedPilot[];
   minted?: boolean;
 };

@@ -1,11 +1,12 @@
 
+
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
 import { MechaCard } from '@/components/game/MechaCard';
 import { MechaDetailsSheet } from '@/components/game/MechaDetailsSheet';
-import type { Mecha, Pilot, MechaStats } from '@/lib/types';
+import type { Mecha, Pilot, MechaStats, UserProfileData } from '@/lib/types';
 import { Bot, Info, PlusCircle, Loader2, AlertTriangle, Trash2, LogIn, Search, ChevronsUpDown, Handshake, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
@@ -33,6 +34,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
+const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
 const MECHA_RARITIES: Mecha['rarity'][] = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"];
 
 const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
@@ -60,22 +62,22 @@ const ensurePilotDataIntegrity = (pilot: Pilot): Pilot => ({
   lastPilotedMechaId: pilot.lastPilotedMechaId || null,
 });
 
-const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => {
+const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[], ownerInfo?: Mecha['ownerInfo']): Mecha => {
   const mecha = { ...mechaData } as Mecha;
   
-  let resolvedPilot: Pilot | null = null;
-  if (mecha.pilotId) {
-    const foundPilot = allPilots.find(p => p.id === mecha.pilotId);
-    if (foundPilot) {
-      resolvedPilot = ensurePilotDataIntegrity(foundPilot);
-    }
+  let resolvedPilots: Pilot[] = [];
+  if (mecha.pilotIds && Array.isArray(mecha.pilotIds)) {
+    resolvedPilots = mecha.pilotIds
+      .map(pid => allPilots.find(p => p.id === pid))
+      .filter((p): p is Pilot => !!p)
+      .map(ensurePilotDataIntegrity);
   }
 
   return {
     ...mecha,
     qrCodeUrl: mecha.qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mecha.id}`,
-    pilot: resolvedPilot,
-    pilotId: resolvedPilot ? resolvedPilot.id : mecha.pilotId || null,
+    pilots: resolvedPilots,
+    pilotIds: mecha.pilotIds || [],
     backstory: mecha.backstory || "No detailed backstory available.",
     designPhilosophy: mecha.designPhilosophy || "Standard HyperForge construction.",
     battleHistory: Array.isArray(mecha.battleHistory) ? mecha.battleHistory : [],
@@ -84,6 +86,7 @@ const ensureMechaDataIntegrity = (mechaData: any, allPilots: Pilot[]): Mecha => 
     isListed: mecha.isListed || false,
     createdAt: toDate(mecha.createdAt),
     updatedAt: toDate(mecha.updatedAt),
+    ownerInfo: ownerInfo || undefined,
   };
 };
 
@@ -107,7 +110,7 @@ export default function MyMechasPage() {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isClient, setIsClient] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, userProfile } = useAuth();
   const isOnline = useNetworkStatus();
   const { toast } = useToast();
 
@@ -174,8 +177,10 @@ export default function MyMechasPage() {
       if (!isOnline && querySnapshot.metadata.fromCache) {
           toast({ title: 'Offline Mode', description: 'Hangar data is being shown from local cache.' });
       }
+      
+      const ownerInfo = { displayName: userProfile?.displayName || user.displayName, photoURL: userProfile?.photoURL || user.photoURL };
 
-      const fetchedMechas = querySnapshot.docs.map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }, allPilots));
+      const fetchedMechas = querySnapshot.docs.map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }, allPilots, ownerInfo));
       setMyMechas(fetchedMechas);
 
     } catch (error) {
@@ -185,7 +190,7 @@ export default function MyMechasPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [isClient, user, authLoading, isOnline, toast]);
+  }, [isClient, user, authLoading, isOnline, toast, userProfile]);
   
   const filteredAndSortedMechas = useMemo(() => {
     let result = myMechas;

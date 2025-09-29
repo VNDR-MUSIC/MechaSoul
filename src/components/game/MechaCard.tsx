@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import Image from 'next/image';
@@ -6,12 +7,13 @@ import type { Mecha } from '@/lib/types';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode, Fingerprint, Eye, Trash2, DollarSign, Swords, Sparkles, Dices, Download } from 'lucide-react';
+import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode, Fingerprint, Eye, Trash2, DollarSign, Swords, Sparkles, Dices, Download, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ImagePlaceholder } from './ImagePlaceholder';
 import Link from 'next/link';
 import React from 'react';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 
 interface MechaCardProps {
   mecha: Mecha;
@@ -53,7 +55,7 @@ const mechaClassLegend = [
     { name: "Versatile Frame", description: "A balanced, all-rounder unit." },
     { name: "Royal Vanguard", description: "Founder's Legacy defensive champion." },
     { name: "Celestial Striker", description: "Founder's Legacy aerial superiority fighter." },
-    { name: "Apex Juggernaut", description: "Founder's Legacy ultimate siege unit." },
+    { name: "Apex Juggernaut", "description": "Founder's Legacy ultimate siege unit." },
 ];
 
 const RarityTooltip = () => (
@@ -253,19 +255,9 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, onChallenge
             </TooltipTrigger>
             <MechaClassTooltip />
         </Tooltip>
-
-         {mecha.pilot && (
-          <p className="text-xs text-accent flex items-center gap-1 mt-1">
-            <UserCircle size={12} /> Piloted by: {mecha.pilot.name}
-          </p>
-        )}
       </CardHeader>
       <CardContent className="p-4 pt-0 flex-grow">
-        <p className="text-xs text-muted-foreground/80 line-clamp-3 mb-3">
-          {mecha.description || "A formidable Mecha ready for battle."}
-        </p>
-        {mecha.stats && (
-          <div className="grid grid-cols-3 gap-2 text-xs">
+        <div className="grid grid-cols-3 gap-2 text-xs text-muted-foreground">
             <Tooltip>
               <TooltipTrigger asChild><div className="flex items-center gap-1 cursor-help"><Zap size={12} className="text-red-400"/> {mecha.stats.power}</div></TooltipTrigger>
               <TooltipContent><p>Power</p></TooltipContent>
@@ -278,25 +270,38 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, onChallenge
               <TooltipTrigger asChild><div className="flex items-center gap-1 cursor-help"><BarChartBig size={12} className="text-green-400"/> {mecha.stats.speed}</div></TooltipTrigger>
               <TooltipContent><p>Speed</p></TooltipContent>
             </Tooltip>
-          </div>
-        )}
+        </div>
       </CardContent>
       <CardFooter className="p-4 pt-2 flex flex-col gap-2">
-        {onChallenge && (
-            <Button onClick={handleChallenge} variant="outline" size="sm" className="w-full bg-primary/10 border-primary/50 text-primary hover:bg-primary/20">
-                <Swords className="mr-2 h-4 w-4"/> Challenge
-            </Button>
+        {mecha.ownerInfo?.displayName && mecha.userId && (
+            <div className="w-full text-left mt-auto pt-2 border-t border-border/30">
+                <p className="text-xs text-muted-foreground mb-1">Owner</p>
+                <Link href={`/profile/${mecha.userId}`} className="flex items-center gap-2 group/owner">
+                    <Avatar className="h-6 w-6">
+                        <AvatarImage src={mecha.ownerInfo.photoURL || undefined} alt={mecha.ownerInfo.displayName || 'owner'} className="pointer-events-none" />
+                        <AvatarFallback className="text-xs"><Users size={12}/></AvatarFallback>
+                    </Avatar>
+                    <span className="text-xs font-medium text-foreground truncate group-hover/owner:underline">{mecha.ownerInfo.displayName}</span>
+                </Link>
+            </div>
         )}
-        {onSell && (
-            <Button onClick={handleSell} variant="default" size="sm" className="w-full bg-green-600 hover:bg-green-700">
-                <DollarSign className="mr-2 h-4 w-4" /> Sell
+        <div className="w-full flex flex-col gap-2 mt-2">
+            {onChallenge && (
+                <Button onClick={handleChallenge} variant="outline" size="sm" className="w-full bg-primary/10 border-primary/50 text-primary hover:bg-primary/20">
+                    <Swords className="mr-2 h-4 w-4"/> Challenge
+                </Button>
+            )}
+            {onSell && (
+                <Button onClick={handleSell} variant="default" size="sm" className="w-full bg-green-600 hover:bg-green-700">
+                    <DollarSign className="mr-2 h-4 w-4" /> Sell
+                </Button>
+            )}
+            <Button asChild variant="outline" size="sm" className="border-primary text-primary hover:bg-primary hover:text-primary-foreground w-full">
+                <Link href={`/mechas/${mecha.id}`} onClick={onViewDetails ? handleViewDetails : undefined}>
+                    <Eye className="mr-2 h-4 w-4" /> View Details
+                </Link>
             </Button>
-        )}
-        <Button asChild variant="outline" size="sm" className="border-primary text-primary hover:bg-primary hover:text-primary-foreground w-full">
-            <Link href={`/mechas/${mecha.id}`} onClick={onViewDetails ? handleViewDetails : undefined}>
-                <Eye className="mr-2 h-4 w-4" /> View Details
-            </Link>
-        </Button>
+        </div>
       </CardFooter>
     </Card>
     </TooltipProvider>
@@ -304,5 +309,3 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, onChallenge
 }
 
 export const MechaCard = React.memo(MechaCardComponent);
-
-    
