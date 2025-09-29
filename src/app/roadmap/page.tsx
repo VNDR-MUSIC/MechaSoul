@@ -36,7 +36,6 @@ const timelineEvents = [
       { name: "Referral & Reward System", status: "complete", icon: Handshake },
       { name: "Daily Bounty System", status: "complete", icon: Gift },
       { name: "Trade Offer Notes/Messaging", status: "complete", icon: MessageSquare },
-      { name: "Pilot & Mecha Bond System", status: "inprogress", icon: Handshake },
     ],
   },
   {
@@ -48,7 +47,7 @@ const timelineEvents = [
       { name: "On-Chain VSD Token & Mecha NFT Integration", status: "planned", icon: Landmark },
       { name: "Auction House (Beta)", status: "planned", icon: Gavel },
       { name: "Live PvP Battle Hub (POC)", status: "planned", icon: Gamepad2 },
-      { name: "Player-Driven Bounties & Missions", status: "planned", icon: Gamepad2 },
+      { name: "Pilot & Mecha Bond System", status: "planned", icon: Handshake },
       { name: "Live Event Tournaments", status: "planned", icon: Trophy },
       { name: "NFT Minting", status: "planned", icon: ShieldCheck },
     ],
