@@ -11,7 +11,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { PageTitle } from './PageTitle';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Bot, Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, EyeOff, Eye, Handshake } from 'lucide-react';
+import { Bot, Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, EyeOff, Eye, Handshake, Download } from 'lucide-react';
 import { useState, useTransition, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { NftMintControls } from './NftMintControls';
@@ -42,6 +42,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { P2PTradeOfferModal } from './P2PTradeOfferModal';
+import { DownloadAssetModal } from './DownloadAssetModal';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
@@ -114,6 +115,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
   const [isSellModalOpen, setIsSellModalOpen] = useState(false);
   const [isTradeModalOpen, setIsTradeModalOpen] = useState(false);
   const [isScrapping, setIsScrapping] = useState(false);
+  const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
   const { user } = useAuth();
   const router = useRouter();
 
@@ -304,6 +306,11 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
               >
                 {currentMecha.rarity}
               </Badge>
+               {isOwner && (
+                <Button variant="ghost" size="icon" className="absolute bottom-2 right-2 h-8 w-8 bg-black/50 text-white/80 hover:bg-black/70 hover:text-white" onClick={() => setIsDownloadModalOpen(true)}>
+                    <Download size={16} />
+                </Button>
+               )}
             </div>
             
             <SheetTitle className="font-headline text-3xl text-primary mt-4">{currentMecha.name}</SheetTitle>
@@ -431,7 +438,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
 
             <Separator />
             
-            {isOwner ? (
+             {isOwner ? (
                  <div>
                     <h4 className="font-semibold text-lg mb-3 text-foreground">Hangar Actions</h4>
                     <div className="p-4 rounded-lg bg-muted/30 border border-border/50 space-y-4">
@@ -574,6 +581,16 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
         onOpenChange={setIsTradeModalOpen}
         mecha={currentMecha}
       />
+    )}
+    {currentMecha && isOwner && (
+        <DownloadAssetModal
+            isOpen={isDownloadModalOpen}
+            onOpenChange={setIsDownloadModalOpen}
+            assetId={currentMecha.id}
+            assetName={currentMecha.name}
+            assetImageUrl={currentMecha.imageUrl}
+            assetType="Mecha"
+        />
     )}
     </TooltipProvider>
   );
