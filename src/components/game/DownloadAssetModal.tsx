@@ -40,20 +40,21 @@ export function DownloadAssetModal({ isOpen, onOpenChange, assetId, assetName, a
 
     setIsProcessing(true);
     try {
-        // First, deduct the cost via a server action that also logs the event
-        const result = await processAssetDownload({
+        // First, deduct the cost from the user's balance
+        const spendSuccess = await spendVsdLite(DOWNLOAD_ASSET_COST);
+        if (!spendSuccess) {
+            throw new Error("Failed to process VSD Lite payment.");
+        }
+        
+        // Then, log the event on the server
+        await processAssetDownload({
             userId: user.uid,
             assetId: assetId,
             assetType: assetType,
         });
 
-        if (!result.success) {
-            throw new Error(result.error || "An unknown error occurred during transaction.");
-        }
-
         // If the cost was successfully deducted, proceed with the download
         if (assetImageUrl) {
-            // Using a fetch request to get the image as a blob, which is more reliable for initiating downloads.
             const response = await fetch(assetImageUrl);
             if (!response.ok) {
                 throw new Error('Failed to fetch the image data.');
