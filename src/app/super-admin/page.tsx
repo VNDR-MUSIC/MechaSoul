@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
-import { getAdminDashboardData, addVsdLiteToUser, toggleUserAccountStatus, type RevenueStats, toggleMarketplaceListingStatus, deleteMarketplaceListing, toggleMechaStatus, deleteMecha, forceFailVideoGeneration } from './actions';
+import { getAdminDashboardData, addVsdLiteToUser, toggleUserAccountStatus, type RevenueStats, toggleMarketplaceListingStatus, deleteMarketplaceListing, toggleMechaStatus, deleteMecha, forceFailVideoGeneration, forceFailAllLingeringVideos } from './actions';
 import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus, Species, PilotSex, EconomyStats, BattleReplay } from '@/lib/types';
 import Image from 'next/image';
 import { MechaCard } from '@/components/game/MechaCard';
@@ -74,6 +74,7 @@ export default function SuperAdminPage() {
   const [isTogglingMecha, setIsTogglingMecha] = useState(false);
   const [isDeletingMecha, setIsDeletingMecha] = useState(false);
   const [isForcingFail, setIsForcingFail] = useState(false);
+  const [isKillingAll, setIsKillingAll] = useState(false);
 
   // State for Mecha filters and pagination
   const [mechaSearch, setMechaSearch] = useState('');
@@ -345,6 +346,25 @@ export default function SuperAdminPage() {
     } finally {
         setIsForcingFail(false);
         setTargetReplayId(null);
+    }
+  };
+  
+  const handleKillAll = async () => {
+    setIsKillingAll(true);
+    try {
+        if (!user) throw new Error("Not authenticated");
+        const idToken = await user.getIdToken(true);
+        const result = await forceFailAllLingeringVideos(idToken);
+        if (result.success) {
+            toast({ title: 'Action Complete', description: `Successfully failed ${result.count} processing jobs.` });
+            if (user) fetchDashboardData(await user.getIdToken(true));
+        } else {
+            throw new Error(result.message || 'Failed to perform kill all action.');
+        }
+    } catch (err: any) {
+        toast({ variant: 'destructive', title: 'Error', description: err.message });
+    } finally {
+        setIsKillingAll(false);
     }
   };
 
@@ -685,7 +705,30 @@ export default function SuperAdminPage() {
 
            <Accordion type="single" collapsible className="w-full">
             <AccordionItem value="video-log">
-                <AccordionTrigger className="text-xl font-headline text-primary hover:no-underline"><div className="flex items-center gap-2"><Video />Video Generation Log</div></AccordionTrigger>
+                <AccordionTrigger className="text-xl font-headline text-primary hover:no-underline">
+                  <div className="flex items-center justify-between w-full">
+                    <div className="flex items-center gap-2"><Video />Video Generation Log</div>
+                     <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="destructive" size="sm" disabled={isKillingAll}>
+                              <XCircle className="h-4 w-4 mr-2"/> Kill All Processing Jobs
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    This will mark ALL currently "processing" video generation jobs as "failed". This action is useful for clearing a stuck queue but cannot be undone.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleKillAll} className="bg-destructive hover:bg-destructive/90">Confirm Kill All</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                     </AlertDialog>
+                  </div>
+                </AccordionTrigger>
                 <AccordionContent>
                     <Table>
                         <TableHeader>
@@ -1068,5 +1111,7 @@ export default function SuperAdminPage() {
     </TooltipProvider>
   );
 }
+
+    
 
     

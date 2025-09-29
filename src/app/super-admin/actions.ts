@@ -394,4 +394,31 @@ export async function forceFailVideoGeneration(idToken: string, replayId: string
     }
 }
 
+export async function forceFailAllLingeringVideos(idToken: string): Promise<{ success: boolean; count: number; message?: string }> {
+    await verifySuperAdmin(idToken);
+    if (!adminDb) throw new Error('Server not initialized.');
+
+    try {
+        const processingQuery = adminDb.collection(BATTLE_REPLAYS_COLLECTION_NAME).where('videoGenerationStatus', '==', 'processing');
+        const snapshot = await processingQuery.get();
+        
+        if (snapshot.empty) {
+            return { success: true, count: 0, message: "No processing jobs found to fail." };
+        }
+
+        const batch = adminDb.batch();
+        snapshot.docs.forEach(doc => {
+            batch.update(doc.ref, { videoGenerationStatus: 'failed' });
+        });
+        
+        await batch.commit();
+
+        return { success: true, count: snapshot.size };
+    } catch (error) {
+        console.error('Error force-failing all lingering videos:', error);
+        return { success: false, count: 0, message: (error as Error).message };
+    }
+}
+    
+
     
