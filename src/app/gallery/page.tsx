@@ -10,7 +10,7 @@ import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
 import type { Mecha, Pilot, UserProfileData } from '@/lib/types';
 import { GalleryHorizontal, Loader2, Search } from 'lucide-react';
 import { db } from '@/lib/firebase';
-import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
+import { collection, query, orderBy, limit, getDocs, where } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent } from '@/components/ui/card';
 import { toDate } from '@/lib/utils';
