@@ -41,7 +41,7 @@ export interface RevenueEvent {
 }
 
 export const PilotVoiceLinesOutputSchema = z.object({
-  pilotNarrativeAudioUrl: z.string().url().describe("Data URI for pilot narrative audio."),
+  pilotNarrativeAudioUrl: z.string().url().describe("The public URL of the generated audio file in Firebase Storage."),
   commsEffectDescription: z.string().describe("Textual description of the suggested comms effect."),
 });
 export type PilotVoiceLinesOutput = z.infer<typeof PilotVoiceLinesOutputSchema>;
@@ -117,7 +117,7 @@ export interface NftAttribute {
 }
 
 export const CustomVoiceLinesOutputSchema = z.object({
-  weaponSoundAudioUrl: z.string().url().describe('Data URI for weapon sound vocalization audio.'),
+  weaponSoundAudioUrl: z.string().url().describe('The public URL of the generated weapon sound audio file in Firebase Storage.'),
   weaponSoundVocalizationText: z.string().describe("The text that was synthesized for the weapon sound."),
 });
 export type CustomVoiceLinesOutput = z.infer<typeof CustomVoiceLinesOutputSchema>;
@@ -151,7 +151,8 @@ export interface Mecha {
   updatedAt?: Timestamp | FieldValue | string;
   userId?: string | null;
   marketValue: number;
-  voiceLines?: CustomVoiceLinesOutput;
+  weaponSoundAudioUrl?: string | null;
+  weaponSoundVocalizationText?: string | null;
   status?: 'active' | 'suspended' | 'archived';
   forgeMethod?: 'custom' | 'random';
   isFavorite?: boolean;
@@ -170,7 +171,7 @@ export interface MechaMetadata {
 }
 
 export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'pilotNarrativeAudioUrl' | 'commsEffectDescription' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId' | 'ownerInfo'>;
-export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'pilots' | 'pilotIds' | 'createdAt' | 'updatedAt' | 'userId' | 'tokenId' | 'contractAddress' | 'transactionHash' | 'tokenURI' | 'statBoost' | 'owner' | 'walletAddress' | 'actionVideoUrl' | 'ownerInfo'> & {
+export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'pilots' | 'pilotIds' | 'createdAt' | 'updatedAt' | 'userId' | 'tokenId' | 'contractAddress' | 'transactionHash' | 'tokenURI' | 'statBoost' | 'owner' | 'walletAddress' | 'actionVideoUrl' | 'ownerInfo' | 'weaponSoundAudioUrl' | 'weaponSoundVocalizationText'> & {
   pilots?: SanitizedPilot[];
   minted?: boolean;
 };

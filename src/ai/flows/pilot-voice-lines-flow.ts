@@ -10,7 +10,7 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import { type PilotSex, type Species, PilotVoiceLinesInputSchema, PilotVoiceLinesOutputSchema } from '@/lib/types';
-import { generateAudioFromText } from './google-tts-helpers';
+import { generateAndUploadAudio } from './google-tts-helpers';
 
 
 const PilotNarrativeTextOutputSchema = z.object({
@@ -116,17 +116,23 @@ const pilotNarrativeFlow = ai.defineFlow(
 
     // 2. Synthesize audio for the narrative
     const voice = getPilotVoice(input.pilotSpecies, input.pilotSex, input.pilotDescription);
+    const audioFileName = `pilot_narratives/${input.pilotName.replace(/\s+/g, '_')}_${Date.now()}.wav`;
+
     try {
-        const audioResult = await generateAudioFromText({ text: textOutput.narrativeText, voice: voice });
-        console.log('[PILOT VOICE GEN - AI] Audio synthesis successful using voice:', voice);
+        const audioResult = await generateAndUploadAudio({ 
+            text: textOutput.narrativeText, 
+            voice: voice 
+        }, audioFileName);
+        
+        console.log('[PILOT VOICE GEN - AI] Audio synthesis and upload successful using voice:', voice);
         
         return {
-            pilotNarrativeAudioUrl: audioResult.audioDataUri,
+            pilotNarrativeAudioUrl: audioResult.publicUrl,
             commsEffectDescription: textOutput.commsEffectDescription,
         };
 
     } catch (error) {
-        console.error(`[PILOT VOICE GEN - AI] Audio synthesis failed with voice '${voice}':`, error);
+        console.error(`[PILOT VOICE GEN - AI] Audio synthesis/upload failed with voice '${voice}':`, error);
         // Re-throw the error to be handled by the caller, preventing invalid data from being returned.
         throw new Error(`Failed to generate audio for pilot narrative. Details: ${(error as Error).message}`);
     }

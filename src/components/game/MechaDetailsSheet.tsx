@@ -11,7 +11,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { PageTitle } from './PageTitle';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Bot, Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, EyeOff, Eye, Handshake, Download, Users, ListX } from 'lucide-react';
+import { Bot, Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, EyeOff, Eye, Handshake } from 'lucide-react';
 import { useState, useTransition, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { NftMintControls } from './NftMintControls';
@@ -40,12 +40,12 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { P2PTradeOfferModal } from './P2PTradeOfferModal';
 import { DownloadAssetModal } from './DownloadAssetModal';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { generateVoiceLines } from '@/lib/actions';
 
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
@@ -106,6 +106,8 @@ const ensureMechaDataIntegrityLocal = (mecha: Mecha): Mecha => {
     isListed: mecha.isListed || false,
     isPublic: true, 
     actionVideoUrl: mecha.actionVideoUrl || null,
+    weaponSoundAudioUrl: mecha.weaponSoundAudioUrl || null,
+    weaponSoundVocalizationText: mecha.weaponSoundVocalizationText || null,
   };
 };
 
@@ -120,6 +122,8 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
   const [isScrapping, setIsScrapping] = useState(false);
   const [isDelisting, setIsDelisting] = useState(false);
   const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
+  const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
+  const [isLoadingSfx, startSfxTransition] = useTransition();
   const { user } = useAuth();
   const router = useRouter();
   const isMobile = useIsMobile();
@@ -288,6 +292,46 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     onOpenChange(isOpen, updatedMecha as Mecha);
   }
 
+  const handleGenerateSfx = () => {
+    if (!currentMecha || !isOwner) return;
+    startSfxTransition(async () => {
+        try {
+            const result = await generateVoiceLines({
+                mechaName: currentMecha.name,
+                mechaDescription: currentMecha.description,
+            });
+            const updatedData = {
+                weaponSoundAudioUrl: result.weaponSoundAudioUrl,
+                weaponSoundVocalizationText: result.weaponSoundVocalizationText,
+                updatedAt: serverTimestamp(),
+            };
+            const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, currentMecha.id);
+            await updateDoc(mechaDocRef, updatedData);
+            
+            const updatedMechaState = {...currentMecha, ...updatedData};
+            setCurrentMecha(updatedMechaState);
+            onOpenChange(isOpen, updatedMechaState);
+            toast({ title: "Weapon SFX Generated!", description: `Audio for ${currentMecha.name} is ready.`});
+        } catch(error) {
+            toast({ variant: "destructive", title: "SFX Generation Failed", description: (error as Error).message });
+        }
+    });
+  };
+
+   const playAudio = (audioUrl?: string) => {
+    if (audioPlayer) audioPlayer.pause();
+    if (audioUrl && audioUrl !== '') {
+      const newAudio = new Audio(audioUrl);
+      setAudioPlayer(newAudio);
+      newAudio.play().catch(e => {
+        console.error("Error playing audio:", e);
+        toast({ variant: "destructive", title: "Playback Error", description: "Could not play audio."});
+      });
+    } else {
+       toast({ variant: "default", title: "No Audio Available", description: "Audio for this is not available."});
+    }
+  };
+
 
   if (!currentMecha) return null;
 
@@ -338,14 +382,6 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
             </div>
             
             <SheetTitle className="font-headline text-3xl text-primary mt-4">{currentMecha.name}</SheetTitle>
-             <Tooltip>
-                <TooltipTrigger asChild>
-                    <p className="text-sm font-mono text-red-400/90 flex items-center gap-1 cursor-help">
-                      <Fingerprint size={14} />{currentMecha.id}
-                    </p>
-                </TooltipTrigger>
-                <TooltipContent><p>Unique Serial Number</p></TooltipContent>
-             </Tooltip>
             <SheetDescription className="text-base text-muted-foreground flex items-center gap-2 pt-1">
               <Cpu size={18} /> {currentMecha.coreClass}
             </SheetDescription>
@@ -355,26 +391,6 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
           </SheetHeader>
 
           <div className="px-6 pb-6 space-y-6">
-
-            {currentMecha.ownerInfo && currentMecha.userId && (
-              <>
-                <Separator />
-                 <div>
-                    <h4 className="font-semibold text-lg mb-2 text-foreground flex items-center gap-2">
-                        <Users size={18} /> Owner Profile
-                    </h4>
-                     <Link href={`/profile/${currentMecha.userId}`} className="flex items-center gap-3 group/owner bg-muted/30 p-2 rounded-md hover:bg-muted/50 border border-border/50">
-                        <Avatar className="h-10 w-10">
-                            <AvatarImage src={currentMecha.ownerInfo.photoURL || undefined} alt={currentMecha.ownerInfo.displayName || 'owner'} className="pointer-events-none" />
-                            <AvatarFallback className="text-xs"><Users size={16}/></AvatarFallback>
-                        </Avatar>
-                        <span className="font-medium text-foreground truncate group-hover/owner:underline">{currentMecha.ownerInfo.displayName}</span>
-                    </Link>
-                </div>
-              </>
-            )}
-
-
             <Accordion type="single" collapsible className="w-full space-y-3" defaultValue="description">
               <AccordionItem value="description" className="border-none">
                 <AccordionTrigger className="font-semibold text-lg text-foreground hover:no-underline p-0">
@@ -392,17 +408,6 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                   </AccordionTrigger>
                   <AccordionContent className="pt-2">
                     <p className="text-sm text-muted-foreground">{currentMecha.backstory}</p>
-                  </AccordionContent>
-                </AccordionItem>
-              )}
-
-              {currentMecha.designPhilosophy && (
-                 <AccordionItem value="design-philosophy" className="border-none">
-                  <AccordionTrigger className="font-semibold text-lg text-foreground hover:no-underline p-0">
-                     <div className="flex items-center gap-2"><Sparkles size={18} /> Design Philosophy</div>
-                  </AccordionTrigger>
-                  <AccordionContent className="pt-2">
-                    <p className="text-sm text-muted-foreground italic">{currentMecha.designPhilosophy}</p>
                   </AccordionContent>
                 </AccordionItem>
               )}
@@ -440,177 +445,48 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                     </Button>
                 )}
             </div>
-
-
-            {currentMecha.stats && (
-              <>
-                <Separator />
-                <div>
-                  <h4 className="font-semibold text-lg mb-3 text-foreground">
-                    {hasBoost ? "Effective Stats (with Pilot Boosts)" : "Base Stats"}
-                  </h4>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-                    {(['Power', 'Armor', 'Speed', 'SyncRate', 'Luck'] as const).map(statKey => {
-                      const baseValue = currentMecha.stats[statKey.toLowerCase() as keyof Mecha['stats']];
-                      const boostedValue = effectiveStats[statKey.toLowerCase() as keyof Mecha['stats']];
-                      const boostAmount = boostedValue - baseValue;
-                      const isBoosted = hasBoost && boostAmount > 0;
-                      return (
-                         <Tooltip key={statKey}>
-                          <TooltipTrigger asChild><div className="flex justify-between items-center text-sm cursor-help">
-                              <span className="flex items-center text-muted-foreground">
-                                {statKey === 'Power' && <Zap size={16} className="mr-2 text-red-400" />}
-                                {statKey === 'Armor' && <Shield size={16} className="mr-2 text-blue-400" />}
-                                {statKey === 'Speed' && <BarChartBig size={16} className="mr-2 text-green-400" />}
-                                {statKey === 'SyncRate' && <HelpCircle size={16} className="mr-2 text-yellow-400" />}
-                                {statKey === 'Luck' && <Star size={16} className="mr-2 text-purple-400" />}
-                                {statKey}:
-                              </span>
-                              <span className="font-medium text-foreground">
-                                {boostedValue}
-                                {isBoosted && <span className="text-xs text-green-400 ml-1">(+{boostAmount})</span>}
-                              </span>
-                            </div></TooltipTrigger>
-                          <TooltipContent><p>{statKey === 'SyncRate' ? 'Synchronization Rate with Pilot' : `Base ${statKey} Stat`}</p></TooltipContent>
-                        </Tooltip>
-                      );
-                    })}
-                  </div>
-                </div>
-              </>
-            )}
-
-            <Separator />
             
-             {isOwner ? (
-                 <div>
-                    <h4 className="font-semibold text-lg mb-3 text-foreground">Hangar Actions</h4>
-                    <div className="p-4 rounded-lg bg-muted/30 border border-border/50 space-y-4">
-                        {currentMecha.isListed ? (
-                           <div className="space-y-2">
-                                <Alert variant="default" className="border-yellow-500/30 bg-yellow-500/10 text-yellow-300">
-                                    <AlertTriangle className="h-5 w-5 text-yellow-400" />
-                                    <AlertTitle>Mecha is Listed for Sale</AlertTitle>
-                                    <AlertDescription>You must delist your Mecha before you can scrap or re-assign pilots.</AlertDescription>
-                                </Alert>
-                                <Button onClick={handleDelistMecha} disabled={isDelisting} variant="outline" className="w-full">
-                                    {isDelisting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <ListX className="mr-2 h-4 w-4"/>}
-                                    Delist from Marketplace
-                                </Button>
-                           </div>
-                        ) : (
-                            <div className="space-y-2 pt-2">
-                                <Button onClick={() => setIsSellModalOpen(true)} className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:opacity-90 shadow-lg"><DollarSign className="mr-2 h-4 w-4" /> Sell on Marketplace</Button>
-                                <AlertDialog><AlertDialogTrigger asChild><Button variant="destructive" className="w-full" disabled={isScrapping}>{isScrapping ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}Scrap Mecha</Button></AlertDialogTrigger>
-                                    <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Are you sure?</AlertDialogTitle><AlertDialogDescription>This will permanently delete your Mecha. You will receive 30% of its market value ({Math.floor(currentMecha.marketValue * 0.3)} VSD Lite).</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleScrapMecha} className="bg-destructive hover:bg-destructive/90">Confirm Scrap</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
-                                </AlertDialog>
-                            </div>
-                        )}
-                    </div>
-                 </div>
-            ) : (
-                user && !currentMecha.isListed && (
-                    <div>
-                        <h4 className="font-semibold text-lg mb-3 text-foreground">Trade Actions</h4>
-                         <Button onClick={() => setIsTradeModalOpen(true)} className="w-full">
-                            <Handshake className="mr-2 h-4 w-4" /> Make an Offer
-                        </Button>
-                    </div>
-                )
-            )}
-
-
+            <Separator/>
+            
              <div>
-              <h4 className="font-semibold text-lg mb-3 text-foreground">Media Profile</h4>
-              {currentMecha.actionVideoUrl ? (
-                <div className="space-y-2">
-                    <video key={currentMecha.actionVideoUrl} src={currentMecha.actionVideoUrl} autoPlay loop muted playsInline className="w-full rounded-md aspect-video bg-muted object-cover" />
-                    <p className="text-xs text-muted-foreground text-center">Action video generated.</p>
-                </div>
-              ) : (
-                 <p className="text-xs text-center text-muted-foreground mt-1">No action video available for this Mecha.</p>
+              <h4 className="font-semibold text-lg mb-3 text-foreground flex items-center gap-2"><History size={18}/> Battle History</h4>
+              {(!sortedBattleHistory || sortedBattleHistory.length === 0) ? <p className="text-sm text-muted-foreground">No battle records yet.</p> : (
+                <ScrollArea className="h-48"><div className="space-y-3 pr-4">
+                  {sortedBattleHistory.map(record => (
+                    <div key={record.id} className="text-xs p-2 rounded-md border bg-card/50"><div className="flex justify-between items-center mb-1"><span className={`font-semibold ${record.result === 'Victory' ? 'text-green-400' : record.result === 'Defeat' ? 'text-red-400' : 'text-yellow-400'}`}>{record.result}</span><span className="text-muted-foreground/80">{format(parseISO(record.date), 'MMM d, yyyy HH:mm')}</span></div><p className="text-muted-foreground">vs <span className="font-medium text-foreground/90">{record.opponentName}</span></p></div>
+                  ))}
+                </div></ScrollArea>
               )}
             </div>
 
             <Separator />
             <NftMintControls mecha={currentMecha} onMintSuccess={handleNftMinted} />
-            
             <Separator />
 
-            <Accordion type="single" collapsible className="w-full">
-              <AccordionItem value="battle-history" className="border-b-0">
-                <AccordionTrigger className="font-semibold text-lg text-foreground hover:no-underline py-2">
-                    <div className="flex items-center gap-2"><History size={18} /> Battle Activity Ledger</div>
-                </AccordionTrigger>
-                <AccordionContent className="pt-2">
-                  {(!sortedBattleHistory || sortedBattleHistory.length === 0) ? (
-                    <p className="text-sm text-muted-foreground">No battle records yet for {currentMecha.name}.</p>
-                  ) : (
-                    <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
-                      {sortedBattleHistory.map(record => (
-                        <div key={record.id} className="text-xs p-2 rounded-md border bg-card/50">
-                          <div className="flex justify-between items-center mb-1">
-                            <span className={`font-semibold ${record.result === 'Victory' ? 'text-green-400' : record.result === 'Defeat' ? 'text-red-400' : 'text-yellow-400'}`}>
-                              {record.result}
-                            </span>
-                            <span className="text-muted-foreground/80">{format(parseISO(record.date), 'MMM d, yyyy')}</span>
-                          </div>
-                          <p className="text-muted-foreground">
-                            vs <span className="font-medium text-foreground/90">{record.opponentName}</span>
-                            {record.opponentMechaClass && ` (${record.opponentMechaClass})`}
-                          </p>
-                          {record.details && <p className="text-muted-foreground/70 italic text-[0.7rem] mt-0.5">{record.details}</p>}
+             <div>
+                <h4 className="font-semibold text-lg mb-3 text-foreground flex items-center gap-2"><Volume2 size={18}/> Audio Profile (Weapon SFX)</h4>
+                {currentMecha.weaponSoundAudioUrl ? (
+                     <div className="space-y-2 text-sm">
+                        <div className="flex items-center justify-between">
+                            <p><strong>SFX Vocalization:</strong><span className="italic ml-2 text-muted-foreground">"{currentMecha.weaponSoundVocalizationText}"</span></p>
+                            <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.weaponSoundAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
                         </div>
-                      ))}
                     </div>
-                  )}
-                </AccordionContent>
-              </AccordionItem>
-            </Accordion>
-
-            <Separator />
-
-            <div>
-              <h4 className="font-semibold text-lg mb-2 text-foreground">QR Code & Sharing</h4>
-              <Tooltip>
-                  <TooltipTrigger asChild>
-                      <div className="flex justify-center p-2 bg-white rounded-md w-32 h-32 mx-auto shadow-md">
-                         <Link href={`/battle?challengeMechaId=${currentMecha.id}`} className="cursor-pointer">
-                            <div className="w-full h-full relative">
-                                <Image
-                                    src={currentMecha.qrCodeUrl!}
-                                    alt={`${currentMecha.name} QR Code`}
-                                    fill
-                                    sizes="128px"
-                                    style={{objectFit: 'contain'}}
-                                    className="pointer-events-none"
-                                    data-ai-hint="qr code"
-                                />
-                            </div>
-                         </Link>
-                      </div>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                      <p>Challenge this Mecha in the Battle Hub</p>
-                  </TooltipContent>
-              </Tooltip>
-              <div className="mt-4 flex flex-col sm:flex-row gap-2 justify-center">
-                <Button variant="outline" onClick={handleShareOnX} className="flex-1">
-                  <Twitter className="mr-2 h-4 w-4 text-[#1DA1F2]" />
-                   Share on X
-                </Button>
-                <Button variant="outline" onClick={() => handleCopyLink(`${window.location.origin}/mechas/${currentMecha.id}`, 'Mecha Profile Link')} className="flex-1">
-                  <ClipboardCopy className="mr-2 h-4 w-4" />
-                  Copy Link
-                </Button>
-              </div>
+                ) : (
+                    <>
+                    <p className="text-sm text-muted-foreground mb-2">No custom weapon sound effect has been generated for this Mecha.</p>
+                    <Button onClick={handleGenerateSfx} disabled={isLoadingSfx || !isOwner} className="w-full">
+                        {isLoadingSfx ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                        Generate Weapon SFX
+                    </Button>
+                    </>
+                )}
             </div>
+            
           </div>
         </ScrollArea>
         <SheetFooter className="p-6 border-t bg-background">
-          <Button variant="outline" onClick={() => {
-            onOpenChange(false, currentMecha || undefined);
-          }} className="w-full">Close</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false, currentMecha || undefined)} className="w-full">Close</Button>
         </SheetFooter>
       </SheetContent>
     </Sheet>

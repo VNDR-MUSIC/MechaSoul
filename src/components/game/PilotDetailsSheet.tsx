@@ -1,4 +1,3 @@
-
 "use client";
 
 import type { Pilot, PilotSex } from '@/lib/types';
@@ -65,11 +64,10 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
         const updatedData = {
           pilotNarrativeAudioUrl: result.pilotNarrativeAudioUrl,
           commsEffectDescription: result.commsEffectDescription,
-          updatedAt: serverTimestamp(),
         };
 
         const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, currentPilot.id);
-        await updateDoc(pilotDocRef, updatedData);
+        await updateDoc(pilotDocRef, { ...updatedData, updatedAt: serverTimestamp() });
 
         const updatedPilotForState = { ...currentPilot, ...updatedData };
         setCurrentPilot(updatedPilotForState);

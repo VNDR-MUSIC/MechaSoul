@@ -11,7 +11,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { generateAudioFromText } from './google-tts-helpers'; 
+import { generateAndUploadAudio } from './google-tts-helpers'; 
 import { type CustomVoiceLinesInput, CustomVoiceLinesInputSchema, type CustomVoiceLinesOutput, CustomVoiceLinesOutputSchema } from '@/lib/types';
 
 
@@ -56,12 +56,16 @@ const customVoiceLinesFlow = ai.defineFlow(
 
     // Use a robotic/neutral voice for SFX.
     const sfxVoice = 'Algenib'; // A deep, somewhat robotic voice from Google's catalog
+    const audioFileName = `mecha_sfx/${input.mechaName?.replace(/\s+/g, '_') || 'sfx'}_${Date.now()}.wav`;
     
     let weaponSoundAudioUrl = '';
     try {
-        const audioResult = await generateAudioFromText({ text: textLine.weaponSoundVocalizationText, voice: sfxVoice });
-        weaponSoundAudioUrl = audioResult.audioDataUri;
-        console.log('[MECHA SFX GEN - AI] Audio synthesis for SFX successful.');
+        const audioResult = await generateAndUploadAudio({ 
+            text: textLine.weaponSoundVocalizationText, 
+            voice: sfxVoice 
+        }, audioFileName);
+        weaponSoundAudioUrl = audioResult.publicUrl;
+        console.log('[MECHA SFX GEN - AI] Audio synthesis and upload for SFX successful.');
     } catch(error) {
         console.error("[MECHA SFX GEN - AI] Weapon sound audio synthesis failed:", error);
         // Keep weaponSoundAudioUrl as empty string (placeholder)
@@ -73,5 +77,3 @@ const customVoiceLinesFlow = ai.defineFlow(
     };
   }
 );
-
-    
