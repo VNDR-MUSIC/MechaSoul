@@ -4,23 +4,32 @@
 import { useState, useEffect, useCallback, useMemo, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { PageTitle } from '@/components/game/PageTitle';
-import { Swords, Loader2, ChevronsUpDown, Wand2, PlayCircle, AlertTriangle, LogIn, History } from 'lucide-react';
+import { Swords, Loader2, ChevronsUpDown, Wand2, PlayCircle, AlertTriangle, LogIn, History, Crown } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import Image from 'next/image';
 import type { Mecha, ArenaBattleInput, BattleReplay } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, addDoc, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, serverTimestamp, doc, updateDoc, onSnapshot, orderBy, limit } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { generateArenaBattle } from '@/ai/flows/arena-battle-flow';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import Link from 'next/link';
+import { formatDistanceToNow, parseISO } from 'date-fns';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const BATTLE_REPLAYS_COLLECTION_NAME = 'mechasoulv1p_db_battle_replays';
+
+const toDate = (ts: any): string | null => {
+    if (!ts) return null;
+    if (ts.toDate) return ts.toDate().toISOString();
+    if (ts._seconds) return new Date(ts._seconds * 1000).toISOString();
+    return ts;
+};
+
 
 export default function ArenaPage() {
   const { toast } = useToast();
@@ -35,7 +44,37 @@ export default function ArenaPage() {
   const [isOpponentPopoverOpen, setIsOpponentPopoverOpen] = useState(false);
 
   const [generatedVideoUrl, setGeneratedVideoUrl] = useState<string | null>(null);
+  const [recentReplays, setRecentReplays] = useState<BattleReplay[]>([]);
+  const [isLoadingReplays, setIsLoadingReplays] = useState(true);
 
+
+  useEffect(() => {
+    if (!db) {
+        setIsLoadingReplays(false);
+        return;
+    }
+    const q = query(
+      collection(db, BATTLE_REPLAYS_COLLECTION_NAME),
+      where("isArenaMatch", "==", true),
+      orderBy("battleTimestamp", "desc"),
+      limit(5)
+    );
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+        const replays = snapshot.docs.map(doc => ({
+            ...doc.data(),
+            replayId: doc.id,
+            battleTimestamp: toDate(doc.data().battleTimestamp),
+        } as BattleReplay));
+        setRecentReplays(replays);
+        setIsLoadingReplays(false);
+    }, (error) => {
+        console.error("Error fetching recent arena replays:", error);
+        setIsLoadingReplays(false);
+    });
+    
+    return () => unsubscribe();
+  }, []);
 
   const fetchOwnedMechas = useCallback(async () => {
     if (!user || !db) {
@@ -241,9 +280,6 @@ export default function ArenaPage() {
                                         <PlayCircle className="mr-2 h-4 w-4" /> View Fullscreen
                                     </a>
                                 </Button>
-                                <Button asChild>
-                                    <Link href="/replays"><History className="mr-2 h-4 w-4" /> Go to Replays</Link>
-                                </Button>
                             </div>
                          </div>
                     ) : null}
@@ -251,6 +287,48 @@ export default function ArenaPage() {
             </CardContent>
         </Card>
       )}
+
+        <Card className="bg-card/70 backdrop-blur-sm">
+            <CardHeader>
+                <CardTitle>Recent Arena Replays</CardTitle>
+                <CardDescription>View recently generated cinematic battles from the arena.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                {isLoadingReplays ? <div className="flex justify-center items-center py-10"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div> : 
+                recentReplays.length === 0 ? <p className="text-muted-foreground text-center py-4">No arena replays have been generated yet.</p> :
+                (
+                    <div className="space-y-4">
+                        {recentReplays.map(replay => (
+                            <div key={replay.replayId} className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/50">
+                                <div className="flex items-center gap-4">
+                                     <Image src={replay.playerMechaImageUrl || ''} alt={replay.playerMechaName} width={48} height={64} className="rounded-md object-cover h-16 w-12"/>
+                                    <div>
+                                        <p className="font-semibold text-sm flex items-center">
+                                            {replay.playerMechaName} vs {replay.opponentMechaName}
+                                            {replay.result === 'Victory' && replay.playerMechaName === (replay.result === 'Victory' ? replay.playerMechaName : replay.opponentMechaName) && <Crown size={14} className="ml-2 text-yellow-400" />}
+                                            {replay.result === 'Defeat' && replay.opponentMechaName === (replay.result === 'Victory' ? replay.playerMechaName : replay.opponentMechaName) && <Crown size={14} className="ml-2 text-yellow-400" />}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">{formatDistanceToNow(parseISO(replay.battleTimestamp as string), { addSuffix: true })}</p>
+                                    </div>
+                                </div>
+                                {replay.videoUrl && replay.videoGenerationStatus === 'complete' ? (
+                                    <Button asChild variant="outline" size="sm">
+                                        <a href={replay.videoUrl} target="_blank" rel="noopener noreferrer"><PlayCircle className="mr-2 h-4 w-4" /> Watch</a>
+                                    </Button>
+                                ) : (
+                                    <span className="text-xs text-muted-foreground italic">{replay.videoGenerationStatus}...</span>
+                                )}
+                            </div>
+                        ))}
+                         <div className="text-center mt-4">
+                            <Button asChild variant="link">
+                                <Link href="/replays"><History className="mr-2 h-4 w-4" /> View All Battle Replays</Link>
+                            </Button>
+                         </div>
+                    </div>
+                )}
+            </CardContent>
+        </Card>
 
       <Alert variant="default" className="border-yellow-500/30 bg-yellow-500/10">
         <AlertTriangle className="h-4 w-4 text-yellow-400" />

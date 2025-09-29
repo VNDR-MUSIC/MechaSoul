@@ -79,7 +79,7 @@ const generateArenaBattleFlow = ai.defineFlow(
 
     } catch (error) {
         console.error(`[ARENA BATTLE] An error occurred in the flow for replay ${input.replayId}:`, error);
-        await replayDocRef.update({ videoGenerationStatus: 'failed' });
+        // Do not update status here on failure, let the calling function handle it.
         // Re-throw the error so the client knows something went wrong.
         throw error;
     }
