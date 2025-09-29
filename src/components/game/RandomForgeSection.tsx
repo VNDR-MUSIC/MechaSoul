@@ -216,4 +216,3 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
     </Card>
   );
 }
-
