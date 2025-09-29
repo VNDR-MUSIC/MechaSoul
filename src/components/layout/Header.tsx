@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
 import { MechaSoulLogo } from '@/components/icons/MechaSoulLogo';
 import { useAuth } from '@/contexts/AuthContext';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { VsdLitePurchaseModal } from '@/components/game/VsdLitePurchaseModal';
 import Image from 'next/image';
 import { Separator } from '../ui/separator';
@@ -18,6 +18,7 @@ import { ScrollArea } from '../ui/scroll-area';
 import { DailyBountyModal } from '@/components/game/DailyBountyModal';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { NotificationBell } from '../game/NotificationBell';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 
 const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io']; 
@@ -80,11 +81,51 @@ export default function Header() {
   const { user, vsdLiteBalance, gameConfig } = useAuth();
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
   const [isBountyModalOpen, setIsBountyModalOpen] = useState(false);
+  const isMobile = useIsMobile();
   
   const isSuperAdmin = user?.email && SUPER_ADMINS.includes(user.email);
   const isBountyEnabled = gameConfig?.isBountyEnabled;
 
   const menuVideoUrl = "https://adilo.bigcommand.com/a328d5bd-2d3e-410a-999f-9ec37bd1bf86.mp4";
+
+  const MenuContent = () => (
+      <Tabs defaultValue="core" className="w-full max-w-lg mx-auto p-4">
+          <TabsList className={cn("grid w-full mx-auto bg-black/30 text-muted-foreground border border-border/50", isSuperAdmin ? "grid-cols-5" : "grid-cols-4")}>
+              <TabsTrigger value="core">Core</TabsTrigger>
+              <TabsTrigger value="social">Social</TabsTrigger>
+              <TabsTrigger value="intel">Intel</TabsTrigger>
+              <TabsTrigger value="account">Account</TabsTrigger>
+              {isSuperAdmin && <TabsTrigger value="admin">Admin</TabsTrigger>}
+          </TabsList>
+          <TabsContent value="core" className="mt-4">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                  {coreNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+              </div>
+          </TabsContent>
+            <TabsContent value="social" className="mt-4">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                  {socialNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+              </div>
+          </TabsContent>
+          <TabsContent value="intel" className="mt-4">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                  {intelNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+              </div>
+          </TabsContent>
+          <TabsContent value="account" className="mt-4">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                  {accountNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+              </div>
+          </TabsContent>
+          {isSuperAdmin && (
+              <TabsContent value="admin" className="mt-4">
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                      {adminNavItems.map(item => <MenuCard key={item.title} {...item} />)}
+                  </div>
+              </TabsContent>
+          )}
+      </Tabs>
+  );
 
   return (
     <>
@@ -200,44 +241,15 @@ export default function Header() {
                          )}
                     </div>
                   
-                    <ScrollArea className="flex-grow md:overflow-y-auto overflow-y-hidden">
-                        <Tabs defaultValue="core" className="w-full max-w-lg mx-auto p-4">
-                            <TabsList className={cn("grid w-full mx-auto bg-black/30 text-muted-foreground border border-border/50", isSuperAdmin ? "grid-cols-5" : "grid-cols-4")}>
-                                <TabsTrigger value="core">Core</TabsTrigger>
-                                <TabsTrigger value="social">Social</TabsTrigger>
-                                <TabsTrigger value="intel">Intel</TabsTrigger>
-                                <TabsTrigger value="account">Account</TabsTrigger>
-                                {isSuperAdmin && <TabsTrigger value="admin">Admin</TabsTrigger>}
-                            </TabsList>
-                            <TabsContent value="core" className="mt-4">
-                                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                    {coreNavItems.map(item => <MenuCard key={item.title} {...item} />)}
-                                </div>
-                            </TabsContent>
-                             <TabsContent value="social" className="mt-4">
-                                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                    {socialNavItems.map(item => <MenuCard key={item.title} {...item} />)}
-                                </div>
-                            </TabsContent>
-                            <TabsContent value="intel" className="mt-4">
-                                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                    {intelNavItems.map(item => <MenuCard key={item.title} {...item} />)}
-                                </div>
-                            </TabsContent>
-                            <TabsContent value="account" className="mt-4">
-                                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                    {accountNavItems.map(item => <MenuCard key={item.title} {...item} />)}
-                                </div>
-                            </TabsContent>
-                            {isSuperAdmin && (
-                                <TabsContent value="admin" className="mt-4">
-                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                        {adminNavItems.map(item => <MenuCard key={item.title} {...item} />)}
-                                    </div>
-                                </TabsContent>
-                            )}
-                        </Tabs>
-                    </ScrollArea>
+                   {isMobile ? (
+                        <div className="flex-grow overflow-y-auto">
+                            <MenuContent />
+                        </div>
+                    ) : (
+                        <ScrollArea className="flex-grow">
+                            <MenuContent />
+                        </ScrollArea>
+                    )}
                     
                     <div className="p-4 mt-auto flex-shrink-0">
                        <SheetTrigger asChild>
