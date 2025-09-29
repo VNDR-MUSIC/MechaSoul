@@ -6,7 +6,7 @@ import type { Mecha } from '@/lib/types';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode, Fingerprint, Eye, Trash2, DollarSign, Swords, Sparkles, Dices } from 'lucide-react';
+import { Shield, Zap, Cpu, BarChartBig, UserCircle, QrCode, Fingerprint, Eye, Trash2, DollarSign, Swords, Sparkles, Dices, Download } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ImagePlaceholder } from './ImagePlaceholder';
 import Link from 'next/link';
@@ -215,14 +215,13 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, onChallenge
             </Tooltip>
           )}
 
-
-          {onScrap && (
+           {onScrap && (
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="absolute bottom-1 left-1 h-7 w-7 text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10"
+                  className="absolute bottom-1 left-1 h-7 w-7 text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 touch:opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity"
                   onClick={handleScrap}
                 >
                   <Trash2 size={16} />
@@ -305,3 +304,5 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, onChallenge
 }
 
 export const MechaCard = React.memo(MechaCardComponent);
+
+    
