@@ -12,7 +12,7 @@ import { googleAI } from '@genkit-ai/googleai';
 import { adminDb } from '@/ai/firebase-admin';
 import { v4 as uuidv4 } from 'uuid';
 import { z } from 'zod';
-import { ArenaBattleInputSchema, type ArenaBattleInput } from '@/lib/types';
+import { ArenaBattleInputSchema, type ArenaBattleInput, ArenaBattleOutputSchema, ArenaBattleOutput } from '@/lib/types';
 import { uploadVideoToFirebase } from './theme-generation-flow'; // Use the consolidated helper
 
 const BATTLE_REPLAYS_COLLECTION_NAME = 'mechasoulv1p_db_battle_replays';
@@ -21,10 +21,10 @@ const generateArenaBattleFlow = ai.defineFlow(
   {
     name: 'generateArenaBattleFlow',
     inputSchema: ArenaBattleInputSchema,
-    outputSchema: z.void(), // This flow no longer returns directly to the client
+    outputSchema: ArenaBattleOutputSchema, // This flow now returns the URL
   },
   async (input) => {
-    console.log('[ARENA BATTLE] Starting background battle video generation.', input);
+    console.log('[ARENA BATTLE] Starting battle video generation.', input);
 
     if (!adminDb) {
       throw new Error("Firestore Admin is not initialized.");
@@ -75,18 +75,19 @@ const generateArenaBattleFlow = ai.defineFlow(
           videoGenerationStatus: 'complete'
         });
 
+        return { videoUrl: publicUrl };
+
     } catch (error) {
         console.error(`[ARENA BATTLE] An error occurred in the flow for replay ${input.replayId}:`, error);
         await replayDocRef.update({ videoGenerationStatus: 'failed' });
-        // We don't re-throw here because the flow is running in the background.
-        // The 'failed' status in Firestore is the user's feedback.
+        // Re-throw the error so the client knows something went wrong.
+        throw error;
     }
   }
 );
 
 
-export async function generateArenaBattle(input: ArenaBattleInput): Promise<void> {
-  // We don't await this. Let it run in the background.
-  generateArenaBattleFlow(input);
-  return;
+export async function generateArenaBattle(input: ArenaBattleInput): Promise<ArenaBattleOutput> {
+  // Await the flow directly to get the result.
+  return generateArenaBattleFlow(input);
 }

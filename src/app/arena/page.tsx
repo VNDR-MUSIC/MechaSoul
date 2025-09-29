@@ -4,21 +4,20 @@
 import { useState, useEffect, useCallback, useMemo, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { PageTitle } from '@/components/game/PageTitle';
-import { Swords, Loader2, ChevronsUpDown, Wand2, PlayCircle, AlertTriangle, LogIn } from 'lucide-react';
+import { Swords, Loader2, ChevronsUpDown, Wand2, PlayCircle, AlertTriangle, LogIn, History } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import Image from 'next/image';
 import type { Mecha, ArenaBattleInput, BattleReplay } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { generateArenaBattle } from '@/ai/flows/arena-battle-flow';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const BATTLE_REPLAYS_COLLECTION_NAME = 'mechasoulv1p_db_battle_replays';
@@ -27,7 +26,6 @@ export default function ArenaPage() {
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth();
   const [isGenerating, startGenerationTransition] = useTransition();
-  const router = useRouter();
 
   const [playerMecha, setPlayerMecha] = useState<Mecha | null>(null);
   const [opponentMecha, setOpponentMecha] = useState<Mecha | null>(null);
@@ -35,6 +33,8 @@ export default function ArenaPage() {
   
   const [isPlayerPopoverOpen, setIsPlayerPopoverOpen] = useState(false);
   const [isOpponentPopoverOpen, setIsOpponentPopoverOpen] = useState(false);
+
+  const [generatedVideoUrl, setGeneratedVideoUrl] = useState<string | null>(null);
 
 
   const fetchOwnedMechas = useCallback(async () => {
@@ -60,6 +60,7 @@ export default function ArenaPage() {
   }, [user, fetchOwnedMechas]);
 
   const handleSelectMecha = (mecha: Mecha, type: 'player' | 'opponent') => {
+    setGeneratedVideoUrl(null); // Clear video when selection changes
     if (type === 'player') {
         setPlayerMecha(mecha);
         setIsPlayerPopoverOpen(false);
@@ -80,13 +81,15 @@ export default function ArenaPage() {
         toast({ variant: 'destructive', title: 'Missing Image', description: 'Both Mechas must have an image to generate an animation.'});
         return;
     }
+    setGeneratedVideoUrl(null);
 
     startGenerationTransition(async () => {
         const winner = Math.random() > 0.5 ? playerMecha : opponentMecha;
-        toast({ title: "Animation Queued", description: `The AI is generating a battle where ${winner.name} is the victor. You'll be redirected to the Replays page.` });
+        toast({ title: "Animation Queued", description: `The AI is generating a battle where ${winner.name} is the victor. This can take a minute.` });
 
+        let replayId = '';
         try {
-            // 1. Create a placeholder replay document in Firestore
+            // 1. Create placeholder replay document
             const replayDocRef = await addDoc(collection(db, BATTLE_REPLAYS_COLLECTION_NAME), {
                 playerMechaId: playerMecha.id,
                 playerMechaName: playerMecha.name,
@@ -96,17 +99,15 @@ export default function ArenaPage() {
                 opponentMechaImageUrl: opponentMecha.imageUrl,
                 result: winner.id === playerMecha.id ? 'Victory' : 'Defeat',
                 battleTimestamp: serverTimestamp(),
-                videoGenerationStatus: 'processing', // Start as processing
+                videoGenerationStatus: 'processing',
                 userId: user.uid,
-                isArenaMatch: true, // Flag as an arena match
+                isArenaMatch: true,
             });
-            
-            // Redirect immediately
-            router.push('/replays');
+            replayId = replayDocRef.id;
 
-            // 2. Start the background generation process
-            await generateArenaBattle({
-                replayId: replayDocRef.id,
+            // 2. Start and wait for the generation process
+            const result = await generateArenaBattle({
+                replayId: replayId,
                 playerMechaName: playerMecha.name,
                 playerMechaImageUrl: playerMecha.imageUrl!,
                 opponentMechaName: opponentMecha.name,
@@ -114,12 +115,17 @@ export default function ArenaPage() {
                 winnerName: winner.name,
             });
 
-            // No need to set local state, the flow updates Firestore directly.
-            // The user will see the update on the replays page.
+            // 3. Display the result
+            setGeneratedVideoUrl(result.videoUrl);
+            toast({ title: "Animation Complete!", description: `Battle video is ready to view.` });
 
         } catch (err) {
             toast({ variant: 'destructive', title: 'Animation Failed', description: (err as Error).message });
-             // Optionally, update the Firestore doc to 'failed' state here
+            if (replayId) {
+                await updateDoc(doc(db, BATTLE_REPLAYS_COLLECTION_NAME, replayId), {
+                    videoGenerationStatus: 'failed'
+                });
+            }
         }
     });
   };
@@ -207,22 +213,40 @@ export default function ArenaPage() {
             <div className="text-center pt-4">
                 <Button onClick={handleGenerateBattle} size="lg" disabled={isGenerating || !playerMecha || !opponentMecha}>
                     {isGenerating ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Wand2 className="mr-2 h-5 w-5" />}
-                    Generate Battle & View in Replays
+                    Generate Battle Animation
                 </Button>
             </div>
         </CardContent>
       </Card>
 
-      {isGenerating && (
+      {(isGenerating || generatedVideoUrl) && (
         <Card>
             <CardHeader>
-                <CardTitle className="font-headline text-2xl text-center">Generation in Progress</CardTitle>
+                <CardTitle className="font-headline text-2xl text-center">Generation Result</CardTitle>
             </CardHeader>
             <CardContent className="flex justify-center">
                 <div className="w-full max-w-lg aspect-video bg-muted rounded-lg flex flex-col items-center justify-center text-muted-foreground space-y-2">
-                    <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                    <p>Redirecting to Replays page...</p>
-                    <p className="text-xs">(Your video will appear there shortly)</p>
+                    {isGenerating ? (
+                        <>
+                            <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                            <p>AI is generating your battle...</p>
+                            <p className="text-xs">(This can take up to a minute)</p>
+                        </>
+                    ) : generatedVideoUrl ? (
+                         <div className="w-full h-full">
+                            <video key={generatedVideoUrl} src={generatedVideoUrl} controls autoPlay muted loop className="w-full h-full rounded-lg object-cover" />
+                            <div className="flex justify-center gap-4 mt-2">
+                                <Button asChild variant="outline">
+                                    <a href={generatedVideoUrl} target="_blank" rel="noopener noreferrer">
+                                        <PlayCircle className="mr-2 h-4 w-4" /> View Fullscreen
+                                    </a>
+                                </Button>
+                                <Button asChild>
+                                    <Link href="/replays"><History className="mr-2 h-4 w-4" /> Go to Replays</Link>
+                                </Button>
+                            </div>
+                         </div>
+                    ) : null}
                 </div>
             </CardContent>
         </Card>
