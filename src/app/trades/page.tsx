@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -7,9 +8,9 @@ import { useToast } from '@/hooks/use-toast';
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Handshake, Loader2, AlertTriangle, ArrowRightLeft, Check, X, Hourglass, Trash2, LogIn, UserPlus, Info, Send, Bot, FileQuestion, MessageSquare } from 'lucide-react';
+import { Handshake, Loader2, AlertTriangle, ArrowRightLeft, Check, X, Hourglass, Trash2, LogIn, UserPlus, Info, Send, Bot, FileQuestion, MessageSquare, Coins } from 'lucide-react';
 import type { P2PTrade, UserProfileData, Pilot, Mecha, P2PAsset } from '@/lib/types';
-import { getTradesForUser, acceptP2PTrade, rejectP2PTrade, cancelP2PTrade, createP2PTradeOffer } from '@/lib/p2p-trade-actions';
+import { getTradesForUser, acceptP2PTrade, rejectP2PTrade, cancelP2PTrade, createP2PTradeOffer, sendVsd, requestVsd } from '@/lib/p2p-trade-actions';
 import Image from 'next/image';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
@@ -38,12 +39,13 @@ type AssetWithSelection = (P2PAsset & { selected?: boolean });
 export default function TradesPage() {
   const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState('incoming');
+  const [activeTab, setActiveTab] = useState('create');
+  const [createSubTab, setCreateSubTab] = useState('send');
   const [trades, setTrades] = useState<P2PTrade[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
-  // State for creating a trade
+  // State for creating a trade/transfer
   const [usersList, setUsersList] = useState<UserProfileData[]>([]);
   const [selectedUser, setSelectedUser] = useState<UserProfileData | null>(null);
   const [isUsersComboboxOpen, setIsUsersComboboxOpen] = useState(false);
@@ -52,65 +54,54 @@ export default function TradesPage() {
   const [theirMechas, setTheirMechas] = useState<AssetWithSelection[]>([]);
   const [myOfferedVsd, setMyOfferedVsd] = useState(0);
   const [theirOfferedVsd, setTheirOfferedVsd] = useState(0);
+  const [vsdTransferAmount, setVsdTransferAmount] = useState(0);
   const [tradeNote, setTradeNote] = useState('');
   const [isCreatingOffer, setIsCreatingOffer] = useState(false);
 
   // State for confirmation modal
   const [tradeToConfirm, setTradeToConfirm] = useState<P2PTrade | null>(null);
 
-
-  const fetchInitialData = useCallback(async () => {
-    if (!user || !db) {
-        setUsersList([]);
-        setMyMechas([]);
-        return;
-    }
-    
-    try {
+  // Fetch users for combo box
+  useEffect(() => {
+    if (!user || !db) return;
+    const fetchUsers = async () => {
+      try {
         const usersQuery = query(collection(db, USER_PROFILES_COLLECTION), where('uid', '!=', user.uid));
         const usersSnapshot = await getDocs(usersQuery);
         setUsersList(usersSnapshot.docs.map(doc => doc.data() as UserProfileData));
-
-        const myMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('userId', '==', user.uid), where('isListed', '!=', true));
-        const myMechasSnapshot = await getDocs(myMechasQuery);
-        setMyMechas(myMechasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mecha)).map(({id, name, imageUrl, rarity, coreClass}) => ({id, name, imageUrl, rarity, coreClass})));
-
-    } catch (error) {
-      toast({ variant: 'destructive', title: 'Error Loading Data', description: 'Could not fetch users or your mechas.' });
-    }
+      } catch (error) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch users.' });
+      }
+    };
+    fetchUsers();
   }, [user, toast]);
   
-  useEffect(() => {
-    if (activeTab === 'create' && user) {
-      fetchInitialData();
-    }
-  }, [activeTab, user, fetchInitialData]);
-
-  const fetchTheirMechas = useCallback(async (targetUserId: string) => {
-    if (!db || !targetUserId) {
-        setTheirMechas([]);
-        return;
+  // Fetch Mechas when a user is selected for a complex trade
+  const fetchMechasForTrade = useCallback(async () => {
+    if (!user || !selectedUser || !db) {
+      setMyMechas([]);
+      setTheirMechas([]);
+      return;
     }
     try {
-      // This query fails if a composite index (userId, isListed) doesn't exist.
-      // To ensure functionality for the demo, we simplify it to just query by userId.
-      // The backend 'createP2PTradeOffer' action will still validate if a selected mecha is listed.
-      const theirMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('userId', '==', targetUserId));
+      const myMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('userId', '==', user.uid), where('isListed', '!=', true));
+      const myMechasSnapshot = await getDocs(myMechasQuery);
+      setMyMechas(myMechasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mecha)).map(({id, name, imageUrl, rarity, coreClass}) => ({id, name, imageUrl, rarity, coreClass})));
+
+      const theirMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('userId', '==', selectedUser.uid), where('isListed', '!=', true));
       const theirMechasSnapshot = await getDocs(theirMechasQuery);
       setTheirMechas(theirMechasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mecha)).map(({id, name, imageUrl, rarity, coreClass}) => ({id, name, imageUrl, rarity, coreClass})));
-    } catch (error) {
-      console.error("Error fetching other user's mechas:", error);
-      toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch the selected user\'s mechas. They may have no public mechas or an index is required.' });
+    } catch(e) {
+      console.error("Error fetching mechas for trade:", e);
+      toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch mechas for the selected players.'});
     }
-  }, [toast]);
-  
+  }, [user, selectedUser, toast]);
+
   useEffect(() => {
-      if (selectedUser) {
-          fetchTheirMechas(selectedUser.uid);
-      } else {
-          setTheirMechas([]);
-      }
-  }, [selectedUser, fetchTheirMechas]);
+    if (createSubTab === 'complex' && selectedUser) {
+        fetchMechasForTrade();
+    }
+  }, [createSubTab, selectedUser, fetchMechasForTrade]);
 
 
   const fetchTrades = useCallback(async () => {
@@ -168,7 +159,16 @@ export default function TradesPage() {
     await handleAction('accept', tradeToConfirm.id, { success: 'Trade Accepted!', failure: 'Could not accept trade.' });
     setTradeToConfirm(null); // Close the modal on completion
   };
-
+  
+  const resetCreateForm = () => {
+    setSelectedUser(null);
+    setMyMechas([]);
+    setTheirMechas([]);
+    setMyOfferedVsd(0);
+    setTheirOfferedVsd(0);
+    setTradeNote('');
+    setVsdTransferAmount(0);
+  };
 
   const handleCreateOffer = async () => {
     if (!user || !selectedUser) {
@@ -184,13 +184,7 @@ export default function TradesPage() {
         const result = await createP2PTradeOffer(user.uid, selectedUser.uid, myOfferedVsd, offeredMechaIds, theirOfferedVsd, requestedMechaIds, tradeNote || undefined);
         if (result.success) {
             toast({ title: "Offer Sent!", description: `Your trade offer has been sent to ${selectedUser.displayName}.` });
-            // Reset form state
-            setSelectedUser(null);
-            setMyMechas(myMechas.map(m => ({...m, selected: false})));
-            setTheirMechas([]);
-            setMyOfferedVsd(0);
-            setTheirOfferedVsd(0);
-            setTradeNote('');
+            resetCreateForm();
             fetchTrades();
             setActiveTab('outgoing');
         } else {
@@ -202,6 +196,32 @@ export default function TradesPage() {
         setIsCreatingOffer(false);
     }
   }
+
+  const handleVsdTransfer = async (type: 'send' | 'request') => {
+    if (!user || !selectedUser || vsdTransferAmount <= 0) {
+        toast({ variant: 'destructive', title: 'Invalid Input', description: 'Please select a user and enter a valid VSD amount.' });
+        return;
+    }
+    setIsCreatingOffer(true);
+    try {
+        const result = type === 'send' 
+            ? await sendVsd(user.uid, selectedUser.uid, vsdTransferAmount) 
+            : await requestVsd(user.uid, selectedUser.uid, vsdTransferAmount);
+        
+        if (result.success) {
+             toast({ title: 'Success!', description: `Your VSD ${type === 'send' ? 'transfer' : 'request'} has been processed.` });
+             resetCreateForm();
+             fetchTrades();
+             setActiveTab(type === 'send' ? 'history' : 'outgoing');
+        } else {
+            throw new Error(result.error || `Failed to ${type} VSD.`);
+        }
+    } catch (error) {
+         toast({ variant: 'destructive', title: `${type === 'send' ? 'Send' : 'Request'} Failed`, description: (error as Error).message });
+    } finally {
+        setIsCreatingOffer(false);
+    }
+  };
 
 
   if (authLoading) {
@@ -253,83 +273,90 @@ export default function TradesPage() {
   const CreateTradeContent = () => (
      <Card>
         <CardHeader>
-            <CardTitle>Create a New Trade Offer</CardTitle>
-            <CardDescription>Select a player, choose the assets you want to offer, and what you want in return.</CardDescription>
+            <CardTitle>Create a New Trade</CardTitle>
+            <CardDescription>Select an action and a player to trade with.</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
-            <div>
-                <Label>1. Select Player to Trade With</Label>
-                <Popover open={isUsersComboboxOpen} onOpenChange={setIsUsersComboboxOpen}>
-                    <PopoverTrigger asChild>
-                        <Button variant="outline" role="combobox" className="w-full justify-between mt-1">
-                            {selectedUser ? selectedUser.displayName : "Select player..."}
-                            <UserPlus className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                        </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[300px] p-0">
-                        <Command>
-                            <CommandInput placeholder="Search users..." />
-                            <CommandList>
-                                <CommandEmpty>No users found.</CommandEmpty>
-                                <CommandGroup>
-                                    {usersList.map(u => (
-                                        <CommandItem 
-                                            key={u.uid} 
-                                            value={u.displayName || u.uid}
-                                            onSelect={() => { setSelectedUser(u); setIsUsersComboboxOpen(false); }}
-                                        >
-                                            {u.displayName}
-                                        </CommandItem>
-                                    ))}
-                                </CommandGroup>
-                            </CommandList>
-                        </Command>
-                    </PopoverContent>
-                </Popover>
-            </div>
+        <CardContent className="space-y-4">
+             <Tabs value={createSubTab} onValueChange={(value) => { resetCreateForm(); setCreateSubTab(value); }} className="w-full">
+                <TabsList className="grid w-full grid-cols-3">
+                    <TabsTrigger value="send">Send VSD</TabsTrigger>
+                    <TabsTrigger value="request">Request VSD</TabsTrigger>
+                    <TabsTrigger value="complex">Complex Trade</TabsTrigger>
+                </TabsList>
+                <div className="pt-4">
+                    <Label>Select Player</Label>
+                    <Popover open={isUsersComboboxOpen} onOpenChange={setIsUsersComboboxOpen}>
+                        <PopoverTrigger asChild>
+                            <Button variant="outline" role="combobox" className="w-full justify-between mt-1">
+                                {selectedUser ? selectedUser.displayName : "Select player..."}
+                                <UserPlus className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[300px] p-0">
+                            <Command>
+                                <CommandInput placeholder="Search users..." />
+                                <CommandList>
+                                    <CommandEmpty>No users found.</CommandEmpty>
+                                    <CommandGroup>
+                                        {usersList.map(u => (
+                                            <CommandItem key={u.uid} value={u.displayName || u.uid} onSelect={() => { setSelectedUser(u); setIsUsersComboboxOpen(false); }}>
+                                                {u.displayName}
+                                            </CommandItem>
+                                        ))}
+                                    </CommandGroup>
+                                </CommandList>
+                            </Command>
+                        </PopoverContent>
+                    </Popover>
+                </div>
 
-            {selectedUser && (
-                <>
-                    <Separator />
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="space-y-4 p-4 rounded-lg bg-muted/30">
-                            <h3 className="font-bold text-lg text-primary">You Offer</h3>
-                            <AssetGrid mechas={myMechas} onToggle={(id) => setMyMechas(myMechas.map(m => m.id === id ? {...m, selected: !m.selected} : m))} title="Your Mechas"/>
-                             <div>
-                                <Label>Offer VSD Lite</Label>
-                                <Input type="number" value={myOfferedVsd} onChange={e => setMyOfferedVsd(Number(e.target.value))} placeholder="0" />
-                            </div>
-                        </div>
-                         <div className="space-y-4 p-4 rounded-lg bg-muted/30">
-                            <h3 className="font-bold text-lg text-accent">You Request</h3>
-                             <AssetGrid mechas={theirMechas} onToggle={(id) => setTheirMechas(theirMechas.map(m => m.id === id ? {...m, selected: !m.selected} : m))} title={`${selectedUser.displayName}'s Mechas`}/>
-                             <div>
-                                <Label>Request VSD Lite</Label>
-                                <Input type="number" value={theirOfferedVsd} onChange={e => setTheirOfferedVsd(Number(e.target.value))} placeholder="0" />
-                            </div>
-                        </div>
-                    </div>
-                    <Separator />
-                    <div>
-                        <Label htmlFor="tradeNote">Add a Note (Optional)</Label>
-                        <Textarea 
-                            id="tradeNote"
-                            value={tradeNote}
-                            onChange={(e) => setTradeNote(e.target.value)}
-                            placeholder="e.g., 'Willing to negotiate on the VSD amount if you add the 'Warden' mecha.'"
-                            maxLength={NOTE_MAX_LENGTH}
-                            className="mt-1"
-                        />
-                        <p className="text-xs text-muted-foreground text-right mt-1">{tradeNote.length}/{NOTE_MAX_LENGTH}</p>
-                    </div>
-                    <Separator />
-                    <Button className="w-full" onClick={handleCreateOffer} disabled={isCreatingOffer}>
-                        {isCreatingOffer ? <Loader2 className="animate-spin mr-2"/> : <Send className="mr-2"/>}
-                        Send Trade Offer
+                 <TabsContent value="send" className="pt-4 space-y-4">
+                    <Label>Amount to Send</Label>
+                    <Input type="number" value={vsdTransferAmount} onChange={(e) => setVsdTransferAmount(Number(e.target.value))} placeholder="0" />
+                    <Button className="w-full" onClick={() => handleVsdTransfer('send')} disabled={isCreatingOffer || !selectedUser || vsdTransferAmount <= 0}>
+                        {isCreatingOffer ? <Loader2 className="animate-spin mr-2"/> : <Send className="mr-2"/>} Send VSD
                     </Button>
-                </>
-            )}
-
+                 </TabsContent>
+                 <TabsContent value="request" className="pt-4 space-y-4">
+                     <Label>Amount to Request</Label>
+                    <Input type="number" value={vsdTransferAmount} onChange={(e) => setVsdTransferAmount(Number(e.target.value))} placeholder="0" />
+                     <Button className="w-full" onClick={() => handleVsdTransfer('request')} disabled={isCreatingOffer || !selectedUser || vsdTransferAmount <= 0}>
+                        {isCreatingOffer ? <Loader2 className="animate-spin mr-2"/> : <Coins className="mr-2"/>} Request VSD
+                    </Button>
+                 </TabsContent>
+                 <TabsContent value="complex" className="pt-4 space-y-4">
+                    {selectedUser ? (
+                        <>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="space-y-4 p-4 rounded-lg bg-muted/30">
+                                    <h3 className="font-bold text-lg text-primary">You Offer</h3>
+                                    <AssetGrid mechas={myMechas} onToggle={(id) => setMyMechas(myMechas.map(m => m.id === id ? {...m, selected: !m.selected} : m))} title="Your Mechas"/>
+                                    <div>
+                                        <Label>Offer VSD Lite</Label>
+                                        <Input type="number" value={myOfferedVsd} onChange={e => setMyOfferedVsd(Number(e.target.value))} placeholder="0" />
+                                    </div>
+                                </div>
+                                <div className="space-y-4 p-4 rounded-lg bg-muted/30">
+                                    <h3 className="font-bold text-lg text-accent">You Request</h3>
+                                    <AssetGrid mechas={theirMechas} onToggle={(id) => setTheirMechas(theirMechas.map(m => m.id === id ? {...m, selected: !m.selected} : m))} title={`${selectedUser.displayName}'s Mechas`}/>
+                                    <div>
+                                        <Label>Request VSD Lite</Label>
+                                        <Input type="number" value={theirOfferedVsd} onChange={e => setTheirOfferedVsd(Number(e.target.value))} placeholder="0" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <Label htmlFor="tradeNote">Add a Note (Optional)</Label>
+                                <Textarea id="tradeNote" value={tradeNote} onChange={(e) => setTradeNote(e.target.value)} placeholder="e.g., 'Willing to negotiate...'" maxLength={NOTE_MAX_LENGTH} className="mt-1"/>
+                                <p className="text-xs text-muted-foreground text-right mt-1">{tradeNote.length}/{NOTE_MAX_LENGTH}</p>
+                            </div>
+                            <Button className="w-full" onClick={handleCreateOffer} disabled={isCreatingOffer}>
+                                {isCreatingOffer ? <Loader2 className="animate-spin mr-2"/> : <Send className="mr-2"/>} Send Trade Offer
+                            </Button>
+                        </>
+                    ) : <p className="text-center text-muted-foreground pt-4">Select a player to begin building a complex trade.</p>}
+                 </TabsContent>
+            </Tabs>
         </CardContent>
      </Card>
   );

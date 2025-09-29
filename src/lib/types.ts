@@ -55,6 +55,7 @@ export interface Pilot {
   avatarUrl?: string | null;
   backstory?: string;
   pronouns?: string;
+  pilotTrait: string;
   pilotNarrativeAudioUrl?: string;
   commsEffectDescription?: string;
   assignedMechaId?: string | null;
@@ -170,7 +171,7 @@ export interface MechaMetadata {
   attributes: NftAttribute[];
 }
 
-export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'pilotNarrativeAudioUrl' | 'commsEffectDescription' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId' | 'ownerInfo'>;
+export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'pilotNarrativeAudioUrl' | 'commsEffectDescription' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId' | 'ownerInfo' | 'pilotTrait'>;
 export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'pilots' | 'pilotIds' | 'createdAt' | 'updatedAt' | 'userId' | 'tokenId' | 'contractAddress' | 'transactionHash' | 'tokenURI' | 'statBoost' | 'owner' | 'walletAddress' | 'actionVideoUrl' | 'ownerInfo' | 'narrativeAudioUrl' | 'narrativeText'> & {
   pilots?: SanitizedPilot[];
   minted?: boolean;
@@ -430,7 +431,7 @@ export const GenerateImageOutputSchema = z.object({
 export type GenerateImageOutput = z.infer<typeof GenerateImageOutputSchema>;
 
 export const CustomVoiceLinesInputSchema = z.object({
-  mechaDescription: z.string().describe('A detailed description of the Mecha to inspire its weapon sound effects.'),
+  mechaDescription: z.string().describe('A detailed description of the Mecha to inspire its narrative.'),
   mechaName: z.string().optional().describe('The name of the Mecha.'),
 });
 export type CustomVoiceLinesInput = z.infer<typeof CustomVoiceLinesInputSchema>;
@@ -490,4 +491,3 @@ export const DownloadAssetOutputSchema = z.object({
   error: z.string().optional(),
 });
 export type DownloadAssetOutput = z.infer<typeof DownloadAssetOutputSchema>;
-
