@@ -1,4 +1,5 @@
 
+
 import type { Timestamp, FieldValue } from 'firebase/firestore';
 import { z } from 'zod';
 
@@ -64,6 +65,10 @@ export interface Pilot {
   createdAt?: Timestamp | FieldValue | string;
   updatedAt?: Timestamp | FieldValue | string;
   userId?: string | null;
+  ownerInfo?: {
+    displayName: string | null;
+    photoURL: string | null;
+  }
 }
 
 export interface BattleRecord {
@@ -162,7 +167,7 @@ export interface MechaMetadata {
   attributes: NftAttribute[];
 }
 
-export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'voiceLines' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId'>;
+export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'voiceLines' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId' | 'ownerInfo'>;
 export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'pilots' | 'pilotIds' | 'createdAt' | 'updatedAt' | 'userId' | 'tokenId' | 'contractAddress' | 'transactionHash' | 'tokenURI' | 'statBoost' | 'owner' | 'walletAddress' | 'actionVideoUrl' | 'ownerInfo'> & {
   pilots?: SanitizedPilot[];
   minted?: boolean;

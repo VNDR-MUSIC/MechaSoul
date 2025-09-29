@@ -5,10 +5,13 @@ import Image from 'next/image';
 import type { Pilot, Mecha } from '@/lib/types';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { UserCircle, Sparkles, Users2, Brain, Binary, Eye, VenetianMask, UserSquare2, Link2 } from 'lucide-react';
+import { UserCircle, Sparkles, Users2, Brain, Binary, Eye, VenetianMask, UserSquare2, Link2, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ImagePlaceholder } from './ImagePlaceholder';
 import React from 'react';
+import Link from 'next/link';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+
 
 interface PilotCardProps {
   pilot: Pilot;
@@ -78,7 +81,19 @@ const PilotCardComponent = ({ pilot, assignedMecha, onViewDetails, className }: 
           Trait: {pilot.pilotTrait}
         </p>
       </CardContent>
-      <CardFooter className="p-3 pt-1 flex flex-col items-start gap-2">
+      <CardFooter className="p-3 pt-1 flex flex-col items-start gap-2 mt-auto">
+        {pilot.ownerInfo?.displayName && pilot.userId && (
+            <div className="w-full text-left pt-2 border-t border-border/30">
+                <p className="text-xs text-muted-foreground mb-1">Owner</p>
+                <Link href={`/profile/${pilot.userId}`} className="flex items-center gap-2 group/owner">
+                    <Avatar className="h-6 w-6">
+                        <AvatarImage src={pilot.ownerInfo.photoURL || undefined} alt={pilot.ownerInfo.displayName || 'owner'} className="pointer-events-none" />
+                        <AvatarFallback className="text-xs"><Users size={12}/></AvatarFallback>
+                    </Avatar>
+                    <span className="text-xs font-medium text-foreground truncate group-hover/owner:underline">{pilot.ownerInfo.displayName}</span>
+                </Link>
+            </div>
+        )}
         {assignedMecha && (
           <div className="w-full p-2 rounded-md bg-primary/10 border border-primary/30 text-xs">
               <div className="flex items-center gap-2">
@@ -97,7 +112,7 @@ const PilotCardComponent = ({ pilot, assignedMecha, onViewDetails, className }: 
           </div>
         )}
         {onViewDetails && (
-          <Button variant="outline" size="sm" onClick={() => onViewDetails(pilot)} className="border-accent text-accent hover:bg-accent hover:text-accent-foreground w-full text-xs">
+          <Button variant="outline" size="sm" onClick={() => onViewDetails(pilot)} className="border-accent text-accent hover:bg-accent hover:text-accent-foreground w-full text-xs mt-auto">
             <Eye className="mr-2 h-4 w-4" /> View Details
           </Button>
         )}

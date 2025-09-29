@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
 import { PilotCard } from '@/components/game/PilotCard';
 import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
-import type { Pilot, Mecha, Species, PilotSex } from '@/lib/types';
+import type { Pilot, Mecha, Species, PilotSex, UserProfileData } from '@/lib/types';
 import { User, Info, PlusCircle, Loader2, AlertTriangle, LogIn, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
@@ -25,7 +25,7 @@ const PILOT_SPECIES: Species[] = ['Human', 'Alien Humanoid', 'AI Construct'];
 const PILOT_SEXES: PilotSex[] = ['Male', 'Female', 'Non-binary', 'Unspecified'];
 
 
-const ensurePilotDataIntegrity = (pilotData: any): Pilot => {
+const ensurePilotDataIntegrity = (pilotData: any, ownerInfo?: Pilot['ownerInfo']): Pilot => {
   const pilot = { ...pilotData } as Pilot;
 
   return {
@@ -41,6 +41,7 @@ const ensurePilotDataIntegrity = (pilotData: any): Pilot => {
     lastPilotedMechaId: pilot.lastPilotedMechaId || null,
     createdAt: toDate(pilot.createdAt),
     updatedAt: toDate(pilot.updatedAt),
+    ownerInfo: ownerInfo || undefined,
   };
 };
 
@@ -58,7 +59,7 @@ export default function MyPilotsPage() {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isClient, setIsClient] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, userProfile } = useAuth();
   const isOnline = useNetworkStatus();
 
   // States for filtering and sorting
@@ -86,6 +87,8 @@ export default function MyPilotsPage() {
         return;
       }
       
+      const ownerInfo = { displayName: userProfile?.displayName || user.displayName, photoURL: userProfile?.photoURL || user.photoURL };
+
       // Fetch both pilots and mechas in parallel
       const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), where("userId", "==", user.uid));
       const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid));
@@ -99,7 +102,7 @@ export default function MyPilotsPage() {
           console.log("MyPilotsPage: Data served from cache while offline.");
       }
 
-      const fetchedPilots = pilotSnapshots.docs.map(doc => ensurePilotDataIntegrity({ id: doc.id, ...doc.data() }));
+      const fetchedPilots = pilotSnapshots.docs.map(doc => ensurePilotDataIntegrity({ id: doc.id, ...doc.data() }, ownerInfo));
       const fetchedMechas = mechaSnapshots.docs.map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }));
 
       setMyPilots(fetchedPilots);
@@ -112,7 +115,7 @@ export default function MyPilotsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [isClient, user, authLoading, isOnline]);
+  }, [isClient, user, authLoading, isOnline, userProfile]);
   
   const filteredAndSortedPilots = useMemo(() => {
     let result = myPilots;

@@ -26,15 +26,16 @@ const ensureMechaDataIntegrity = (mechaData: any, ownerInfo?: Mecha['ownerInfo']
   ...mechaData,
   createdAt: toDate(mechaData.createdAt),
   updatedAt: toDate(mechaData.updatedAt),
-  ownerInfo: ownerInfo || undefined,
+  ownerInfo: ownerInfo || mechaData.ownerInfo || undefined,
   pilots: mechaData.pilots || [],
   pilotIds: mechaData.pilotIds || [],
 });
 
-const ensurePilotDataIntegrity = (pilotData: any): Pilot => ({
+const ensurePilotDataIntegrity = (pilotData: any, ownerInfo?: Pilot['ownerInfo']): Pilot => ({
     ...pilotData,
     createdAt: toDate(pilotData.createdAt),
     updatedAt: toDate(pilotData.updatedAt),
+    ownerInfo: ownerInfo || pilotData.ownerInfo || undefined,
 });
 
 export default function GalleryPage() {
@@ -86,7 +87,10 @@ export default function GalleryPage() {
         return ensureMechaDataIntegrity(m, owner ? { displayName: owner.displayName, photoURL: owner.photoURL } : undefined);
       });
       
-      const pilotsWithOwners = pilots.map(ensurePilotDataIntegrity);
+      const pilotsWithOwners = pilots.map(p => {
+        const owner = p.userId ? userProfiles.get(p.userId) : null;
+        return ensurePilotDataIntegrity(p, owner ? { displayName: owner.displayName, photoURL: owner.photoURL } : undefined);
+      });
       
       const allItems = [...mechasWithOwners, ...pilotsWithOwners];
       
@@ -195,7 +199,7 @@ export default function GalleryPage() {
       ) : (
         <div className="w-full columns-2 sm:columns-3 md:columns-4 lg:columns-5 gap-4">
           {filteredAndSortedItems.map((item) => (
-            <div key={'coreClass' in item ? `mecha-${item.id}` : `pilot-${item.id}`} className="mb-4">
+            <div key={'coreClass' in item ? `mecha-${item.id}` : `pilot-${item.id}`} className="mb-4 break-inside-avoid">
               {'coreClass' in item ? (
                 <MechaCard mecha={item as Mecha} onViewDetails={viewMechaDetails} />
               ) : (
