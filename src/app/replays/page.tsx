@@ -5,7 +5,7 @@ import { useState, useEffect, useTransition } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { History as HistoryIcon, Loader2, Video, AlertTriangle, PlayCircle, Bot, User, Wand2, Coins, Crown, Fingerprint, Swords } from 'lucide-react';
+import { History as HistoryIcon, Loader2, Video, AlertTriangle, PlayCircle, Bot, User, Wand2, Coins, Crown, Fingerprint, Swords, RefreshCw } from 'lucide-react';
 import { db } from '@/lib/firebase';
 import { collection, query, orderBy, limit, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import type { BattleReplay } from '@/lib/types';
@@ -151,7 +151,11 @@ export default function ReplaysPage() {
       case 'processing':
         return <Badge variant="outline" className="text-blue-400 border-blue-500/50 animate-pulse text-lg py-2 px-4"><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Processing</Badge>;
       case 'failed':
-        return <Badge variant="destructive" className="text-lg py-2 px-4">Failed</Badge>;
+        return (
+            <Button onClick={(e) => { e.stopPropagation(); handleAnimateBattle(replay); }} variant="destructive" size="lg" disabled={!user}>
+                <RefreshCw className="mr-2 h-5 w-5" /> Regenerate
+            </Button>
+        );
       case 'pending':
       default:
         // Now anyone can animate, so the button is enabled for any logged-in user.
