@@ -367,32 +367,44 @@ export default function SuperAdminPage() {
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 pt-2">
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">VSD in Circulation</CardTitle>
-                        <DollarSign className="h-4 w-4 text-muted-foreground" />
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <CardTitle className="text-sm font-medium cursor-help">VSD in Circulation</CardTitle>
+                                </TooltipTrigger>
+                                <TooltipContent><p>Total liquid VSD Lite held across all player accounts.</p></TooltipContent>
+                            </Tooltip>
+                            <DollarSign className="h-4 w-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
-                        <div className="text-2xl font-bold">{(dashboardData?.economyStats?.totalVsdInCirculation || 0).toLocaleString()}</div>
-                        <p className="text-xs text-muted-foreground">Total liquid VSD held by all players.</p>
+                            <div className="text-2xl font-bold">{(dashboardData?.economyStats?.totalVsdInCirculation || 0).toLocaleString()}</div>
                         </CardContent>
                     </Card>
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Total VSD Created</CardTitle>
-                        <PlusCircle className="h-4 w-4 text-muted-foreground" />
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <CardTitle className="text-sm font-medium cursor-help">Total VSD Created</CardTitle>
+                                </TooltipTrigger>
+                                <TooltipContent><p>All-time VSD Lite generated from purchases and admin grants.</p></TooltipContent>
+                            </Tooltip>
+                            <PlusCircle className="h-4 w-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
-                        <div className="text-2xl font-bold">{(dashboardData?.economyStats?.totalVsdCreated || 0).toLocaleString()}</div>
-                        <p className="text-xs text-muted-foreground">All-time VSD from purchases and grants.</p>
+                            <div className="text-2xl font-bold">{(dashboardData?.economyStats?.totalVsdCreated || 0).toLocaleString()}</div>
                         </CardContent>
                     </Card>
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Total VSD Burned</CardTitle>
-                        <Trash className="h-4 w-4 text-muted-foreground" />
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <CardTitle className="text-sm font-medium cursor-help">Total VSD Burned</CardTitle>
+                                </TooltipTrigger>
+                                <TooltipContent><p>All-time VSD Lite removed from the economy through fees (e.g., forging, minting, trades).</p></TooltipContent>
+                            </Tooltip>
+                            <Trash className="h-4 w-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
-                        <div className="text-2xl font-bold">{(dashboardData?.economyStats?.totalVsdBurned || 0).toLocaleString()}</div>
-                        <p className="text-xs text-muted-foreground">All-time VSD spent on platform fees.</p>
+                            <div className="text-2xl font-bold">{(dashboardData?.economyStats?.totalVsdBurned || 0).toLocaleString()}</div>
                         </CardContent>
                     </Card>
                 </div>
@@ -404,12 +416,16 @@ export default function SuperAdminPage() {
        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Gross Revenue (VSD)</CardTitle>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                       <CardTitle className="text-sm font-medium cursor-help">Gross Revenue (VSD)</CardTitle>
+                    </TooltipTrigger>
+                    <TooltipContent><p>Total VSD Lite spent by all players on platform activities (forging, fees, etc.).</p></TooltipContent>
+                </Tooltip>
               <DollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{dashboardData?.revenueStats.totalRevenue.toLocaleString()}</div>
-              <p className="text-xs text-muted-foreground">All-time VSD spent by players.</p>
             </CardContent>
           </Card>
           <Card>
@@ -419,7 +435,6 @@ export default function SuperAdminPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{dashboardData?.users.length}</div>
-              <p className="text-xs text-muted-foreground">Total number of created profiles.</p>
             </CardContent>
           </Card>
            <Card>
@@ -429,7 +444,6 @@ export default function SuperAdminPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{dashboardData?.allMechas.length}</div>
-               <p className="text-xs text-muted-foreground">Total mechas forged in the game.</p>
             </CardContent>
           </Card>
           <Card>
@@ -439,7 +453,6 @@ export default function SuperAdminPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{dashboardData?.allPilots.length}</div>
-              <p className="text-xs text-muted-foreground">Total pilots recruited in the game.</p>
             </CardContent>
           </Card>
         </div>
@@ -941,7 +954,3 @@ export default function SuperAdminPage() {
     </TooltipProvider>
   );
 }
-
-
-
-    

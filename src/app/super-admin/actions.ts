@@ -132,7 +132,7 @@ export async function getAdminDashboardData(idToken: string): Promise<{
   
   // Fetch Economy Stats and perform live calculation for circulation
   const economyStatsDoc = await adminDb.collection(ECONOMY_STATS_COLLECTION).doc('main').get();
-  let economyStats = economyStatsDoc.exists ? economyStatsDoc.data() as EconomyStats : { totalVsdCreated: 0, totalVsdBurned: 0 };
+  let economyStats = economyStatsDoc.exists ? economyStatsDoc.data() as EconomyStats : { totalVsdCreated: 0, totalVsdBurned: 0, totalVsdInCirculation: 0 };
 
   // Live calculation of VSD in circulation
   const totalVsdInCirculation = users.reduce((acc, user) => acc + (user.vsdLiteBalance || 0), 0);
