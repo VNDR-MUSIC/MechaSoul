@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { generateMechaBot } from '@/ai/flows/mecha-soul-bot-design';
@@ -44,26 +43,109 @@ import { logRevenueEvent } from './revenue-actions';
 import { v4 as uuidv4 } from 'uuid';
 
 const DOWNLOAD_ASSET_COST = 1; // VSD Lite
+const CUSTOM_FORGE_COST = 7;
+const RANDOM_FORGE_COST = 3;
+const CUSTOM_PILOT_COST = 3;
+const RANDOM_PILOT_COST = 1;
+
+const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
+const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 
 // Placeholder for IPFS CID - in a real scenario this would come from an IPFS upload service
 let lastUploadedImageCID: string | null = "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"; // Example IPFS CID
 
-export async function generateMechaDesign(input: GenerateMechaBotInput): Promise<GenerateMechaBotOutput> {
+
+// --- Helper Functions ---
+
+const getInitialMarketValueByRarity = (rarity: Mecha['rarity']): number => {
+  switch (rarity) {
+    case 'Common': return 50;
+    case 'Rare': return 75;
+    case 'Epic': return 120;
+    case 'Legendary': return 200;
+    case 'Mythic': return 300;
+    case 'Oni': return 500;
+    case "Founder's Legacy": return 250;
+    default: return 50;
+  }
+};
+
+const determineRarityFromAI = (description: string, designPhilosophy: string): Mecha['rarity'] => {
+    const descLower = description?.toLowerCase() || "";
+    const philosophyLower = designPhilosophy?.toLowerCase() || "";
+    if (!descLower && !philosophyLower) return 'Common';
+    if (descLower.includes("oni") || philosophyLower.includes("oni")) return 'Oni';
+    if (descLower.includes("prototype") || descLower.includes("experimental") || philosophyLower.includes("unstable power") || descLower.includes("mythic")) return 'Mythic';
+    if (descLower.includes("legendary") || descLower.includes("ancient tech") || philosophyLower.includes("unparalleled")) return 'Legendary';
+    if (descLower.includes("advanced alloy") || descLower.includes("elite unit") || philosophyLower.includes("superior design") || descLower.includes("epic")) return 'Epic';
+    if (descLower.includes("reinforced plating") || descLower.includes("veteran") || philosophyLower.includes("reliable") || descLower.includes("rare")) return 'Rare';
+    return 'Common';
+};
+
+const assignCoreClassFromAI = (description: string): string => {
+    const descLower = description?.toLowerCase() || "";
+    if (!descLower) return 'Versatile Frame';
+    if (descLower.includes("heavy armor") || descLower.includes("tank") || descLower.includes("fortress")) return 'Juggernaut';
+    if (descLower.includes("fast") || descLower.includes("agile") || descLower.includes("scout")) return 'Scout';
+    if (descLower.includes("energy blade") || descLower.includes("swift strikes") || descLower.includes("close combat")) return 'Aetherblade';
+    if (descLower.includes("long range") || descLower.includes("sniper") || descLower.includes("precision rifle")) return 'Sniper';
+    if (descLower.includes("stealth") || descLower.includes("cloak") || descLower.includes("infiltrator")) return 'Infiltrator';
+    if (descLower.includes("artillery") || descLower.includes("bombardment") || descLower.includes("missiles")) return 'Artillery';
+    if (descLower.includes("support") || descLower.includes("repair") || descLower.includes("shielding allies")) return 'Support';
+    return 'Versatile Frame';
+};
+
+
+// --- Main Actions ---
+
+export async function generateMechaDesign(input: GenerateMechaBotInput, userId: string, forgeMethod: 'custom' | 'random'): Promise<Mecha> {
   console.log('[ACTION] generateMechaDesign called with:', JSON.stringify(input));
+  if (!adminDb) throw new Error('Database not initialized');
+  
   try {
     const result = await generateMechaBot(input);
-    console.log('[ACTION] generateMechaDesign result:', JSON.stringify(result));
-    
-    if (result.botImage && result.botImage.startsWith('https://storage.googleapis.com/')) {
-        const { ipfsCid } = await simulateIpfsUpload(result.botImage);
-        lastUploadedImageCID = ipfsCid;
-        console.log(`[ACTION_SIM] Simulated IPFS CID for ${result.botImage}: ${ipfsCid}`);
-    } else if (result.botImage && result.botImage.startsWith('data:image')) {
-        console.log('[ACTION_SIM] Mecha image is a data URI, would need actual upload for real IPFS CID.');
-        lastUploadedImageCID = `simulated-cid-for-data-uri-${input.botName || 'mecha'}`;
-    }
+    console.log('[ACTION] generateMechaDesign AI result:', JSON.stringify(result));
 
-    return result;
+    if (!result.description) {
+      throw new Error("AI failed to generate a description, which is required for Mecha creation.");
+    }
+    
+    const mechaId = `mecha-${uuidv4()}`;
+    const rarity = determineRarityFromAI(result.description, result.designPhilosophy);
+    const coreClass = assignCoreClassFromAI(result.description);
+    const marketValue = getInitialMarketValueByRarity(rarity);
+
+    const newMechaData: Omit<Mecha, 'createdAt' | 'updatedAt'> = {
+      id: mechaId,
+      name: result.botName,
+      coreClass: coreClass,
+      rarity: rarity,
+      description: result.description,
+      backstory: result.backstory,
+      designPhilosophy: result.designPhilosophy,
+      imageUrl: result.botImage,
+      actionVideoUrl: result.actionVideoUrl,
+      qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MechaProfile::${mechaId}`,
+      stats: { power: 50, armor: 50, speed: 50, syncRate: 50, luck: 50 },
+      marketValue: marketValue,
+      battleHistory: [],
+      userId: userId,
+      pilotIds: [],
+      pilots: [],
+      forgeMethod: forgeMethod,
+    };
+    
+    const mechaToSave = { ...newMechaData, createdAt: adminDb.FieldValue.serverTimestamp(), updatedAt: adminDb.FieldValue.serverTimestamp() };
+    await adminDb.collection(MECHA_COLLECTION_NAME).doc(mechaId).set(mechaToSave);
+
+    await logRevenueEvent({
+      userId: userId,
+      eventType: forgeMethod === 'custom' ? 'custom_forge' : 'random_forge',
+      amount: forgeMethod === 'custom' ? CUSTOM_FORGE_COST : RANDOM_FORGE_COST,
+      details: `Mecha: ${newMechaData.name} (${newMechaData.id})`,
+    });
+
+    return newMechaData as Mecha;
   } catch (error) {
     console.error("Error in generateMechaDesign action:", error);
     if (error instanceof Error && error.message) {
@@ -73,12 +155,47 @@ export async function generateMechaDesign(input: GenerateMechaBotInput): Promise
   }
 }
 
-export async function generatePilot(input: PilotGenerationInput): Promise<PilotGenerationOutput> {
+export async function generatePilot(input: PilotGenerationInput, userId: string, forgeMethod: 'custom' | 'random'): Promise<Pilot> {
   console.log('[ACTION] generatePilot called with:', JSON.stringify(input));
+  if (!adminDb) throw new Error('Database not initialized');
+
   try {
     const result = await generatePilotCharacter(input);
-    console.log('[ACTION] generatePilot result:', JSON.stringify(result));
-    return result;
+    console.log('[ACTION] generatePilot AI result:', JSON.stringify(result));
+    
+    if (!result.name || !result.species || !result.sex || !result.pilotTrait) {
+        throw new Error("AI failed to generate one or more required pilot attributes.");
+    }
+    
+    const pilotId = `pilot-${uuidv4()}`;
+    const newPilotData: Omit<Pilot, 'createdAt' | 'updatedAt'> = {
+      id: pilotId,
+      name: result.name,
+      species: result.species,
+      sex: result.sex,
+      avatarUrl: result.avatarUrl,
+      backstory: result.backstory,
+      pronouns: result.pronouns,
+      pilotTrait: result.pilotTrait,
+      boostType: result.boostType || 'None',
+      boostAmount: result.boostAmount || 0,
+      assignedMechaId: null,
+      lastPilotedTimestamp: null,
+      lastPilotedMechaId: null,
+      userId: userId,
+    };
+
+    const pilotToSave = { ...newPilotData, createdAt: adminDb.FieldValue.serverTimestamp(), updatedAt: adminDb.FieldValue.serverTimestamp() };
+    await adminDb.collection(PILOT_COLLECTION_NAME).doc(pilotId).set(pilotToSave);
+    
+    await logRevenueEvent({
+        userId: userId,
+        eventType: forgeMethod === 'custom' ? 'custom_pilot' : 'random_pilot',
+        amount: forgeMethod === 'custom' ? CUSTOM_PILOT_COST : RANDOM_PILOT_COST,
+        details: `Pilot: ${newPilotData.name} (${newPilotData.id})`,
+    });
+
+    return newPilotData as Pilot;
   } catch (error) {
     console.error("Error in generatePilot action:", error);
     if (error instanceof Error && error.message) {
@@ -88,12 +205,12 @@ export async function generatePilot(input: PilotGenerationInput): Promise<PilotG
   }
 }
 
+
 export async function generatePilotVoiceLines(input: PilotVoiceLinesInput): Promise<PilotVoiceLinesOutput> {
   console.log('[ACTION] generatePilotVoiceLines called with:', JSON.stringify(input));
   try {
     const result = await generatePilotAudio(input);
     console.log('[ACTION] generatePilotVoiceLines result obtained.');
-    // Return only the properties defined in PilotVoiceLinesOutput
     return {
         pilotNarrativeAudioUrl: result.pilotNarrativeAudioUrl,
         commsEffectDescription: result.commsEffectDescription,
@@ -258,44 +375,6 @@ const randomPromptThemes = [
   "A mysterious, alien-tech inspired Mecha with bio-luminescent parts, GITS anime style."
 ];
 
-const determineRarityFromAI = (description: string, designPhilosophy: string): Mecha['rarity'] => {
-    const descLower = description?.toLowerCase() || "";
-    const philosophyLower = designPhilosophy?.toLowerCase() || "";
-    if (!descLower && !philosophyLower) return 'Common';
-    if (descLower.includes("oni") || philosophyLower.includes("oni")) return 'Oni';
-    if (descLower.includes("prototype") || descLower.includes("experimental") || philosophyLower.includes("unstable power") || descLower.includes("mythic")) return 'Mythic';
-    if (descLower.includes("legendary") || descLower.includes("ancient tech") || philosophyLower.includes("unparalleled")) return 'Legendary';
-    if (descLower.includes("advanced alloy") || descLower.includes("elite unit") || philosophyLower.includes("superior design") || descLower.includes("epic")) return 'Epic';
-    if (descLower.includes("reinforced plating") || descLower.includes("veteran") || philosophyLower.includes("reliable") || descLower.includes("rare")) return 'Rare';
-    return 'Common';
-};
-
-const assignCoreClassFromAI = (description: string): string => {
-    const descLower = description?.toLowerCase() || "";
-    if (!descLower) return 'Versatile Frame';
-    if (descLower.includes("heavy armor") || descLower.includes("tank") || descLower.includes("fortress")) return 'Juggernaut';
-    if (descLower.includes("fast") || descLower.includes("agile") || descLower.includes("scout")) return 'Scout';
-    if (descLower.includes("energy blade") || descLower.includes("swift strikes") || descLower.includes("close combat")) return 'Aetherblade';
-    if (descLower.includes("long range") || descLower.includes("sniper") || descLower.includes("precision rifle")) return 'Sniper';
-    if (descLower.includes("stealth") || descLower.includes("cloak") || descLower.includes("infiltrator")) return 'Infiltrator';
-    if (descLower.includes("artillery") || descLower.includes("bombardment") || descLower.includes("missiles")) return 'Artillery';
-    if (descLower.includes("support") || descLower.includes("repair") || descLower.includes("shielding allies")) return 'Support';
-    return 'Versatile Frame';
-};
-
-const getInitialMarketValueByRarity = (rarity: Mecha['rarity']): number => {
-  switch (rarity) {
-    case 'Common': return 50;
-    case 'Rare': return 75;
-    case 'Epic': return 120;
-    case 'Legendary': return 200;
-    case 'Mythic': return 300;
-    case 'Oni': return 500;
-    case "Founder's Legacy": return 250;
-    default: return 50;
-  }
-};
-
 export async function claimDailyBounty(userId: string, bountyCost: number): Promise<DailyBountyResult> {
     if (!adminDb) {
         throw new Error('Database not initialized');
@@ -328,8 +407,8 @@ export async function claimDailyBounty(userId: string, bountyCost: number): Prom
 
             // Deduct cost and update claim timestamp
             transaction.update(userProfileRef, { 
-                vsdLiteBalance: FieldValue.increment(-bountyCost),
-                lastBountyClaim: FieldValue.serverTimestamp()
+                vsdLiteBalance: adminDb.FieldValue.increment(-bountyCost),
+                lastBountyClaim: adminDb.FieldValue.serverTimestamp()
             });
 
             // Determine prize
@@ -353,8 +432,8 @@ export async function claimDailyBounty(userId: string, bountyCost: number): Prom
                     stats: { power: 40, armor: 40, speed: 40, syncRate: 40, luck: 40 },
                     marketValue: getInitialMarketValueByRarity(rarity),
                     userId: userId,
-                    createdAt: FieldValue.serverTimestamp() as any,
-                    updatedAt: FieldValue.serverTimestamp() as any,
+                    createdAt: adminDb.FieldValue.serverTimestamp() as any,
+                    updatedAt: adminDb.FieldValue.serverTimestamp() as any,
                     forgeMethod: 'random',
                     pilotIds: [],
                     pilots: []
@@ -366,7 +445,7 @@ export async function claimDailyBounty(userId: string, bountyCost: number): Prom
             } else {
                 // User wins VSD
                 const vsdWinAmount = Math.floor(Math.random() * 40) + 10; // 10-50 VSD
-                transaction.update(userProfileRef, { vsdLiteBalance: FieldValue.increment(vsdWinAmount) });
+                transaction.update(userProfileRef, { vsdLiteBalance: adminDb.FieldValue.increment(vsdWinAmount) });
                 await logRevenueEvent({ userId, eventType: 'daily_bounty_won_vsd', amount: vsdWinAmount, details: 'Won VSD from daily bounty' });
                 return { success: true, result: { type: 'vsd', value: vsdWinAmount } };
             }
@@ -395,7 +474,7 @@ export async function processAssetDownload(input: DownloadAssetInput): Promise<D
         throw new Error('Insufficient VSD Lite balance for download.');
       }
       transaction.update(userProfileRef, {
-        vsdLiteBalance: FieldValue.increment(-DOWNLOAD_ASSET_COST),
+        vsdLiteBalance: adminDb.FieldValue.increment(-DOWNLOAD_ASSET_COST),
       });
     });
 
@@ -412,3 +491,5 @@ export async function processAssetDownload(input: DownloadAssetInput): Promise<D
     return { success: false, error: (error as Error).message };
   }
 }
+
+    

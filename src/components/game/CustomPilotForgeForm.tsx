@@ -12,17 +12,12 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, UserPlus, AlertTriangle, Sparkles } from 'lucide-react';
 import { generatePilot } from '@/lib/actions';
-import { logRevenueEvent } from '@/lib/revenue-actions';
-import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, PilotSex } from '@/lib/types';
+import type { Pilot, PilotGenerationInput, Species, PilotSex } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
-import { db } from '@/lib/firebase';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
-import { v4 as uuidv4 } from 'uuid';
 
-const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 const CUSTOM_PILOT_COST = 3; // VSD Lite
 
 // List of forbidden keywords to prevent copyright infringement.
@@ -32,8 +27,6 @@ const forbiddenKeywords = [
     'char aznable', 'amuro ray', 'spike spiegel', 'motoko kusanagi'
 ];
 
-
-// Re-define enums for local Zod schema use
 const SpeciesEnumOptions = ['Human', 'Alien Humanoid', 'AI Construct'] as const;
 const PilotSexEnumOptions = ['Male', 'Female', 'Non-binary', 'Unspecified'] as const;
 
@@ -107,74 +100,29 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
           return;
         }
 
-        // Convert form data into a natural language sentence.
         let naturalPrompt = `Core idea for the pilot: "${data.pilotDescription}".`;
-        if (data.speciesPreference !== 'Any') {
-          naturalPrompt += ` The preferred species is ${data.speciesPreference}.`;
-        }
-        if (data.sexPreference !== 'Any') {
-          naturalPrompt += ` The preferred sex/gender is ${data.sexPreference}.`;
-        }
+        if (data.speciesPreference !== 'Any') naturalPrompt += ` The preferred species is ${data.speciesPreference}.`;
+        if (data.sexPreference !== 'Any') naturalPrompt += ` The preferred sex/gender is ${data.sexPreference}.`;
         
         const inputData: PilotGenerationInput = {
-          pilotDescription: naturalPrompt, // Use the combined natural language prompt
+          pilotDescription: naturalPrompt,
           pilotNameSuggestion: data.pilotNameSuggestion,
-          // The AI will infer species/sex from the natural prompt now, but we can keep these as hints
           speciesPreference: data.speciesPreference as Species | 'Any', 
           sexPreference: data.sexPreference as PilotSex | 'Any',
         };
 
-        const result: PilotGenerationOutput = await generatePilot(inputData);
+        const newPilotData = await generatePilot(inputData, user.uid, 'custom');
         
-        if (!result.name || !result.species || !result.sex || !result.pilotTrait) {
-            throw new Error("AI failed to generate one or more required pilot attributes. Please try a different prompt.");
-        }
-
-        const pilotId = `pilot-${uuidv4()}`;
-        
-        const newPilotData: Omit<Pilot, 'createdAt' | 'updatedAt'> = {
-          id: pilotId,
-          name: result.name,
-          species: result.species,
-          sex: result.sex,
-          avatarUrl: result.avatarUrl,
-          backstory: result.backstory,
-          pronouns: result.pronouns,
-          pilotTrait: result.pilotTrait,
-          boostType: result.boostType || 'None',
-          boostAmount: result.boostAmount || 0,
-          assignedMechaId: null,
-          lastPilotedTimestamp: null,
-          lastPilotedMechaId: null,
-          userId: user.uid,
-        };
-
-        const pilotToSave = {
-          ...newPilotData,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        };
-
-        const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, pilotId);
-        await setDoc(pilotDocRef, pilotToSave);
-        
-        await logRevenueEvent({
-            userId: user.uid,
-            eventType: 'custom_pilot',
-            amount: CUSTOM_PILOT_COST,
-            details: `Pilot: ${newPilotData.name} (${newPilotData.id})`,
-        });
-
         localStorage.setItem(LAST_FORGED_PILOT_KEY, JSON.stringify(newPilotData));
         let recentlyForged: Pilot[] = [];
         const storedRecentlyRaw = localStorage.getItem(RECENTLY_FORGED_PILOTS_KEY);
         if (storedRecentlyRaw) {
           try { recentlyForged = JSON.parse(storedRecentlyRaw); } catch (e) { /* ignore */ }
         }
-        recentlyForged.unshift(newPilotData as Pilot);
+        recentlyForged.unshift(newPilotData);
         localStorage.setItem(RECENTLY_FORGED_PILOTS_KEY, JSON.stringify(recentlyForged.slice(0, MAX_RECENT_PILOTS_LOG)));
 
-        onPilotGenerated(newPilotData as Pilot);
+        onPilotGenerated(newPilotData);
         toast({
           title: "Pilot Designed & Saved to Cloud!",
           description: `${newPilotData.name} (${newPilotData.sex} ${newPilotData.species}) is ready. Boost: ${newPilotData.boostType !== 'None' ? '+' + newPilotData.boostAmount + ' ' + newPilotData.boostType : 'None'}. ${CUSTOM_PILOT_COST} VSD Lite spent.`,
@@ -296,3 +244,5 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
     </Card>
   );
 }
+
+    
