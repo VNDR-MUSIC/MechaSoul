@@ -55,7 +55,8 @@ export interface Pilot {
   backstory?: string;
   pronouns?: string;
   pilotTrait: string;
-  voiceLines?: PilotVoiceLinesOutput;
+  pilotNarrativeAudioUrl?: string | null;
+  commsEffectDescription?: string | null;
   assignedMechaId?: string | null;
   lastPilotedTimestamp?: string | null;
   lastPilotedMechaId?: string | null;
@@ -168,7 +169,7 @@ export interface MechaMetadata {
   attributes: NftAttribute[];
 }
 
-export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'voiceLines' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId' | 'ownerInfo'>;
+export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'pilotNarrativeAudioUrl' | 'commsEffectDescription' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId' | 'ownerInfo'>;
 export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'pilots' | 'pilotIds' | 'createdAt' | 'updatedAt' | 'userId' | 'tokenId' | 'contractAddress' | 'transactionHash' | 'tokenURI' | 'statBoost' | 'owner' | 'walletAddress' | 'actionVideoUrl' | 'ownerInfo'> & {
   pilots?: SanitizedPilot[];
   minted?: boolean;
@@ -488,5 +489,3 @@ export const DownloadAssetOutputSchema = z.object({
   error: z.string().optional(),
 });
 export type DownloadAssetOutput = z.infer<typeof DownloadAssetOutputSchema>;
-
-    

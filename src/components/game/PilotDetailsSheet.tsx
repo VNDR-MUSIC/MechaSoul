@@ -38,7 +38,7 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
 
 
   useEffect(() => {
-    setCurrentPilot(initialPilot ? { ...initialPilot, voiceLines: initialPilot.voiceLines || undefined } : null);
+    setCurrentPilot(initialPilot);
   }, [initialPilot]);
 
   useEffect(() => {
@@ -63,17 +63,15 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
         });
         
         const updatedData = {
-          voiceLines: {
-            pilotNarrativeAudioUrl: result.pilotNarrativeAudioUrl,
-            commsEffectDescription: result.commsEffectDescription,
-          },
+          pilotNarrativeAudioUrl: result.pilotNarrativeAudioUrl,
+          commsEffectDescription: result.commsEffectDescription,
           updatedAt: serverTimestamp(),
         };
 
         const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, currentPilot.id);
         await updateDoc(pilotDocRef, updatedData);
 
-        const updatedPilotForState = { ...currentPilot, voiceLines: updatedData.voiceLines };
+        const updatedPilotForState = { ...currentPilot, ...updatedData };
         setCurrentPilot(updatedPilotForState);
         onOpenChange(isOpen, updatedPilotForState); // Pass back updated data
 
@@ -125,7 +123,7 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
   const pilotSpeciesHint = (currentPilot.species || 'unknown').toLowerCase().split(' ')[0];
   const pilotSexHint = (currentPilot.sex || 'unknown').toLowerCase();
   const dataAiHint = `${pilotSpeciesHint} ${pilotSexHint} pilot GITS anime`;
-  const hasActualAudio = currentPilot.voiceLines && currentPilot.voiceLines.pilotNarrativeAudioUrl;
+  const hasActualAudio = currentPilot.pilotNarrativeAudioUrl;
   const shouldUsePlaceholderImage = !currentPilot.avatarUrl || currentPilot.avatarUrl.includes('placehold.co');
   const isOwner = user && user.uid === currentPilot.userId;
 
@@ -188,7 +186,7 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
 
             <div>
               <h4 className="font-semibold text-lg mb-3 text-foreground flex items-center gap-2"><Volume2 size={18}/> Audio Profile (Pilot Narrative)</h4>
-              {!currentPilot.voiceLines?.pilotNarrativeAudioUrl ? (
+              {!currentPilot.pilotNarrativeAudioUrl ? (
                 <Button onClick={handleGenerateLines} disabled={isLoadingVoiceLines || !isOwner} className="w-full bg-accent hover:bg-accent/90">
                   {isLoadingVoiceLines ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
                   Generate Narrative Audio
@@ -198,18 +196,18 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
               )}
               {!isOwner && <p className="text-xs text-center text-muted-foreground mt-1">Only the owner can generate audio.</p>}
               
-              {currentPilot.voiceLines && hasActualAudio && (
+              {currentPilot && hasActualAudio && (
                 <div className="space-y-2 text-sm mt-3">
-                   {currentPilot.voiceLines.pilotNarrativeAudioUrl && (
+                   {currentPilot.pilotNarrativeAudioUrl && (
                     <div className="flex items-center justify-between">
                         <p><strong>Pilot Narrative</strong></p>
-                        <Button variant="outline" size="sm" onClick={() => playAudio(currentPilot.voiceLines?.pilotNarrativeAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
+                        <Button variant="outline" size="sm" onClick={() => playAudio(currentPilot.pilotNarrativeAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
                     </div>
                   )}
-                  {currentPilot.voiceLines.commsEffectDescription && (
+                  {currentPilot.commsEffectDescription && (
                      <p>
                         <strong>Comms Effect (Desc):</strong> 
-                        <span className="text-muted-foreground italic ml-1">{currentPilot.voiceLines.commsEffectDescription}</span>
+                        <span className="text-muted-foreground italic ml-1">{currentPilot.commsEffectDescription}</span>
                      </p>
                   )}
                 </div>
