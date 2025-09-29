@@ -3,7 +3,7 @@
 "use client";
 
 import Link from 'next/link';
-import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map, Briefcase, Theater, Lightbulb, FlaskConical, Award, Wand2, Settings, History, Handshake, Gavel, X, BookOpen, Gift, Bug, Dices, Swords, ShieldQuestion, Image as ImageIcon } from 'lucide-react';
+import { Gamepad2, ShieldCheck, Sparkles, Trophy, Users, Bot, CandlestickChart, Info, HelpCircle, User as UserIcon, Menu, Coins, Wallet, Route, Map, Briefcase, Theater, Lightbulb, FlaskConical, Award, Wand2, Settings, History, Handshake, Gavel, X, BookOpen, Gift, Bug, Dices, Swords, ShieldQuestion, Image as ImageIcon, LogOut } from 'lucide-react';
 import WalletConnectButton from '@/components/game/WalletConnectButton';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
@@ -116,6 +116,12 @@ export default function Header() {
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                   {accountNavItems.map(item => <MenuCard key={item.title} {...item} />)}
               </div>
+              {user && (
+                 <div className="md:col-span-3">
+                    <Separator className="my-4 border-white/10" />
+                    <WalletConnectButton />
+                 </div>
+              )}
           </TabsContent>
           {isSuperAdmin && (
               <TabsContent value="admin" className="mt-4">
@@ -241,15 +247,9 @@ export default function Header() {
                          )}
                     </div>
                   
-                   {isMobile ? (
-                        <div className="flex-grow overflow-y-auto">
-                            <MenuContent />
-                        </div>
-                    ) : (
-                        <ScrollArea className="flex-grow">
-                            <MenuContent />
-                        </ScrollArea>
-                    )}
+                    <div className="flex-grow overflow-y-auto pb-20">
+                        <MenuContent />
+                    </div>
                     
                     <div className="p-4 mt-auto flex-shrink-0">
                        <SheetTrigger asChild>
