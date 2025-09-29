@@ -26,55 +26,55 @@ const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@m
 const MenuCard = ({ href, title, description, icon, className, bgColor, isExternal }: { href: string; title: string; description: string; icon: React.ReactNode; className?: string; bgColor?: string; isExternal?: boolean }) => (
     <SheetClose asChild>
         <Link href={href} className={cn(
-            "group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-32 md:h-36",
+            "group relative block w-full rounded-lg overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg h-24 md:h-36",
             className
         )} target={isExternal ? '_blank' : undefined} rel={isExternal ? 'noopener noreferrer' : undefined}>
             <div className={cn("absolute inset-0 transition-colors duration-300", bgColor || 'bg-gradient-to-br from-gray-700 to-gray-900 opacity-80 group-hover:opacity-100')} />
             <div className="absolute inset-0 bg-black/50 z-0"/>
-            <div className="relative flex flex-col justify-end h-full p-4 text-white z-10">
-                <div className="mb-2 text-white/90 group-hover:text-white transition-colors duration-300">{icon}</div>
-                <h4 className="font-headline text-lg font-semibold text-white">{title}</h4>
-                <p className="text-xs text-white/70 group-hover:text-white/90 transition-colors duration-300">{description}</p>
+            <div className="relative flex flex-col justify-end h-full p-3 text-white z-10">
+                <div className="mb-1 text-white/90 group-hover:text-white transition-colors duration-300">{icon}</div>
+                <h4 className="font-headline text-base font-semibold text-white">{title}</h4>
+                <p className="text-[0.65rem] text-white/70 group-hover:text-white/90 transition-colors duration-300">{description}</p>
             </div>
         </Link>
     </SheetClose>
 );
 
 const coreNavItems = [
-  { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={24} />, bgColor: 'bg-gradient-to-br from-gray-800 to-gray-900' },
-  { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={24} />, bgColor: 'bg-gradient-to-br from-slate-800 to-slate-900' },
-  { href: '/my-pilots', title: 'Pilot Roster', description: 'View your recruited pilots.', icon: <UserIcon size={24} />, bgColor: 'bg-gradient-to-br from-zinc-800 to-zinc-900' },
-  { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-red-800 to-red-900' },
-  { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={24} />, bgColor: 'bg-gradient-to-br from-neutral-800 to-neutral-900' },
-  { href: '/arena', title: 'Arena', description: 'Test instant battle animations.', icon: <Swords size={24} />, bgColor: 'bg-gradient-to-br from-red-700 to-red-800' },
-  { href: '/image-to-video', title: 'Image to Video', description: 'Animate a static image.', icon: <ImageIcon size={24} />, bgColor: 'bg-gradient-to-br from-blue-800 to-blue-900' },
+  { href: '/forge', title: 'The Forge', description: 'Create Mechas & Pilots.', icon: <Sparkles size={20} />, bgColor: 'bg-gradient-to-br from-gray-800 to-gray-900' },
+  { href: '/my-mechas', title: 'Mecha Hangar', description: 'Manage your bot collection.', icon: <Bot size={20} />, bgColor: 'bg-gradient-to-br from-slate-800 to-slate-900' },
+  { href: '/my-pilots', title: 'Pilot Roster', description: 'View your recruited pilots.', icon: <UserIcon size={20} />, bgColor: 'bg-gradient-to-br from-zinc-800 to-zinc-900' },
+  { href: '/battle', title: 'Battle Hub', description: 'Challenge rivals.', icon: <Gamepad2 size={20} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-red-800 to-red-900' },
+  { href: '/order', title: 'Marketplace', description: 'Buy & sell Mechas.', icon: <CandlestickChart size={20} />, bgColor: 'bg-gradient-to-br from-neutral-800 to-neutral-900' },
+  { href: '/arena', title: 'Arena', description: 'Test instant battle animations.', icon: <Swords size={20} />, bgColor: 'bg-gradient-to-br from-red-700 to-red-800' },
+  { href: '/image-to-video', title: 'Image to Video', description: 'Animate a static image.', icon: <ImageIcon size={20} />, bgColor: 'bg-gradient-to-br from-blue-800 to-blue-900' },
 ];
 
 const socialNavItems = [
-  { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={24} />, bgColor: 'bg-gradient-to-br from-slate-700 to-slate-800' },
-  { href: '/community', title: 'Community', description: 'Find other players.', icon: <Users size={24} />, bgColor: 'bg-gradient-to-br from-sky-800 to-sky-900' },
-  { href: '/trades', title: 'P2P Trading', description: 'Directly trade with players.', icon: <Handshake size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-gray-700 to-gray-800' },
-  { href: '/replays', title: 'Battle Replays', description: 'Watch past battles.', icon: <History size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-zinc-700 to-zinc-800' },
+  { href: '/championship', title: 'Championship', description: 'Climb the leaderboards.', icon: <Trophy size={20} />, bgColor: 'bg-gradient-to-br from-slate-700 to-slate-800' },
+  { href: '/community', title: 'Community', description: 'Find other players.', icon: <Users size={20} />, bgColor: 'bg-gradient-to-br from-sky-800 to-sky-900' },
+  { href: '/trades', title: 'P2P Trading', description: 'Directly trade with players.', icon: <Handshake size={20} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-gray-700 to-gray-800' },
+  { href: '/replays', title: 'Battle Replays', description: 'Watch past battles.', icon: <History size={20} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-zinc-700 to-zinc-800' },
 ];
 
 const intelNavItems = [
-  { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={24} />, bgColor: 'bg-gradient-to-br from-neutral-600 to-neutral-800' },
-  { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={24} />, bgColor: 'bg-gradient-to-br from-stone-600 to-stone-800' },
-  { href: '/mechalm', title: 'MechaPedia', description: 'The official game guide.', icon: <BookOpen size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-gray-600 to-gray-800' },
-  { href: '/faq', title: 'FAQ', description: 'Find answers.', icon: <HelpCircle size={24} />, bgColor: 'bg-gradient-to-br from-slate-500 to-slate-700' },
-  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={24} />, bgColor: 'bg-gradient-to-br from-gray-500 to-gray-700' },
+  { href: '/how-it-works', title: 'How It Works', description: 'Learn the game mechanics.', icon: <Info size={20} />, bgColor: 'bg-gradient-to-br from-neutral-600 to-neutral-800' },
+  { href: '/legacy', title: 'The Legacy', description: 'Discover the story.', icon: <Award size={20} />, bgColor: 'bg-gradient-to-br from-stone-600 to-stone-800' },
+  { href: '/mechalm', title: 'MechaPedia', description: 'The official game guide.', icon: <BookOpen size={20} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-gray-600 to-gray-800' },
+  { href: '/faq', title: 'FAQ', description: 'Find answers.', icon: <HelpCircle size={20} />, bgColor: 'bg-gradient-to-br from-slate-500 to-slate-700' },
+  { href: '/hidden-agenda', title: 'The Vision', description: 'Our deeper purpose.', icon: <Lightbulb size={20} />, bgColor: 'bg-gradient-to-br from-gray-500 to-gray-700' },
 ];
 
 const accountNavItems = [
-  { href: '/profile', title: 'My Profile', description: 'Manage your account.', icon: <UserIcon size={24} />, bgColor: 'bg-gradient-to-br from-zinc-500 to-zinc-700' },
-  { href: '/safety', title: 'Community Safety', description: 'Rules and reporting.', icon: <ShieldQuestion size={24} />, bgColor: 'bg-gradient-to-br from-blue-800 to-blue-900' },
-  { href: 'mailto:support@mechasoul-forge.com', title: 'Report a Bug', description: 'Help us improve the game.', icon: <Bug size={24} />, bgColor: 'bg-gradient-to-br from-red-800 to-red-900', isExternal: true },
+  { href: '/profile', title: 'My Profile', description: 'Manage your account.', icon: <UserIcon size={20} />, bgColor: 'bg-gradient-to-br from-zinc-500 to-zinc-700' },
+  { href: '/safety', title: 'Community Safety', description: 'Rules and reporting.', icon: <ShieldQuestion size={20} />, bgColor: 'bg-gradient-to-br from-blue-800 to-blue-900' },
+  { href: 'mailto:support@mechasoul-forge.com', title: 'Report a Bug', description: 'Help us improve the game.', icon: <Bug size={20} />, bgColor: 'bg-gradient-to-br from-red-800 to-red-900', isExternal: true },
 ];
 
 const adminNavItems = [
-  { href: '/super-admin', title: 'Super Admin', description: 'Manage users and platform.', icon: <ShieldCheck size={24} />, bgColor: 'bg-gradient-to-br from-stone-800 to-black' },
-  { href: '/theme-studio', title: 'Theme Studio', description: 'Customize app visuals.', icon: <Wand2 size={24} />, bgColor: 'bg-gradient-to-br from-black to-slate-800' },
-  { href: '/test-generating', title: 'AI Testbed', description: 'Test generation functions.', icon: <FlaskConical size={24} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-zinc-800 to-black' },
+  { href: '/super-admin', title: 'Super Admin', description: 'Manage users and platform.', icon: <ShieldCheck size={20} />, bgColor: 'bg-gradient-to-br from-stone-800 to-black' },
+  { href: '/theme-studio', title: 'Theme Studio', description: 'Customize app visuals.', icon: <Wand2 size={20} />, bgColor: 'bg-gradient-to-br from-black to-slate-800' },
+  { href: '/test-generating', title: 'AI Testbed', description: 'Test generation functions.', icon: <FlaskConical size={20} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-zinc-800 to-black' },
 ];
 
 export default function Header() {
@@ -117,7 +117,7 @@ export default function Header() {
                   {accountNavItems.map(item => <MenuCard key={item.title} {...item} />)}
               </div>
               {user && (
-                 <div className="md:col-span-3">
+                 <div className="col-span-full md:col-span-3">
                     <Separator className="my-4 border-white/10" />
                     <WalletConnectButton />
                  </div>
@@ -247,20 +247,8 @@ export default function Header() {
                          )}
                     </div>
                   
-                    <div className="flex-grow overflow-y-auto pb-20">
+                    <div className="flex-grow overflow-y-auto pb-40">
                         <MenuContent />
-                    </div>
-                    
-                    <div className="p-4 mt-auto flex-shrink-0">
-                       <SheetTrigger asChild>
-                           <div id="web-series-teaser-trigger-placeholder" className="motion_popover md:col-span-1 col-span-2 rounded-lg cursor-pointer relative"
-                            loading='lazy' 
-                            data-id='oxjErUzO' 
-                            data-play-type='' 
-                            style={{width: '100%', height: '0', paddingTop: '56.25%', position: 'relative'}}
-                            data-type='thumbnail'
-                           ></div>
-                       </SheetTrigger>
                     </div>
                 </div>
               </SheetContent>

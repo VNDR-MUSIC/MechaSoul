@@ -130,13 +130,13 @@ export async function generateMechaDesign(input: GenerateMechaBotInput, userId: 
     
     const mechaId = `mecha-${uuidv4()}`;
     const coreClass = assignCoreClassFromAI(result.description);
-    const marketValue = getInitialMarketValueByRarity(rarity);
+    const marketValue = getInitialMarketValueByRarity(finalInput.rarity as Mecha['rarity']);
 
     const newMechaData: Omit<Mecha, 'createdAt' | 'updatedAt'> = {
       id: mechaId,
       name: result.botName,
       coreClass: coreClass,
-      rarity: rarity, // Use the pre-determined rarity
+      rarity: finalInput.rarity as Mecha['rarity'], // Use the pre-determined rarity
       description: result.description,
       backstory: result.backstory,
       designPhilosophy: result.designPhilosophy,
@@ -512,4 +512,5 @@ export async function processAssetDownload(input: DownloadAssetInput): Promise<D
     return { success: false, error: (error as Error).message };
   }
 }
+
 
