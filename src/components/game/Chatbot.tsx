@@ -55,7 +55,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
   
   return (
     <TooltipProvider>
-      <div className="fixed bottom-6 right-6 z-50">
+      <div className="fixed bottom-20 right-6 z-50">
         <Tooltip>
           <TooltipTrigger asChild>
             <button 
@@ -84,7 +84,7 @@ export function Chatbot({ chatbotVideoUrl }: ChatbotProps) {
 
       <div
         className={cn(
-          "fixed bottom-24 right-6 z-50 w-[calc(100vw-3rem)] max-w-md h-[70vh] max-h-[600px] bg-card/95 backdrop-blur-xl border border-border rounded-xl shadow-2xl flex flex-col transition-all duration-300 ease-in-out overflow-hidden",
+          "fixed bottom-40 right-6 z-50 w-[calc(100vw-3rem)] max-w-md h-[70vh] max-h-[600px] bg-card/95 backdrop-blur-xl border border-border rounded-xl shadow-2xl flex flex-col transition-all duration-300 ease-in-out overflow-hidden",
           isOpen ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10 pointer-events-none'
         )}
       >
