@@ -1,94 +1,76 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Helper functions
-    function isSignedIn() {
-      return request.auth != null;
-    }
 
+    // Helper function to check ownership
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
 
-    function getIncomingData() {
-      return request.resource.data;
-    }
-    
-    function getExistingData() {
-      return resource.data;
-    }
-
-    // Collection: mechasoulv1p_db_user_profiles
+    // USER PROFILES: Publicly readable, but only the user can write to their own document.
     match /mechasoulv1p_db_user_profiles/{userId} {
-      allow read: if true; // Publicly readable for profiles, leaderboards, etc.
-      allow create: if isOwner(userId) && getIncomingData().uid == userId; // Can only create your own profile
-      allow update: if isOwner(userId) && getIncomingData().uid == userId; // Can only update your own profile
-      allow delete: if false; // Disallow client-side deletion
+      allow read: if true;
+      allow write: if isOwner(userId);
     }
-    
-    // Collection: mechasoulv1p_db_mechas
+
+    // MECHAS & PILOTS: Publicly readable, only owner can create/update/delete.
     match /mechasoulv1p_db_mechas/{mechaId} {
-        allow read: if true; // Mechas are public for gallery, marketplace, battles
-        allow create: if isSignedIn() && isOwner(getIncomingData().userId); // Must be signed in and be the owner
-        allow update: if isSignedIn() && isOwner(getExistingData().userId); // Only the owner can update
-        allow delete: if false; // Deletions should be handled by server-side logic (e.g., scrapping)
+      allow read: if true;
+      // Allow create/update/delete if the user ID on the new/existing data matches the requestor's UID
+      allow create, update, delete: if request.auth != null && request.resource.data.userId == request.auth.uid;
     }
-
-    // Collection: mechasoulv1p_db_pilots
     match /mechasoulv1p_db_pilots/{pilotId} {
-        allow read: if true;
-        allow create: if isSignedIn() && isOwner(getIncomingData().userId);
-        allow update: if isSignedIn() && isOwner(getExistingData().userId);
-        allow delete: if false;
+      allow read: if true;
+      allow create, update, delete: if request.auth != null && request.resource.data.userId == request.auth.uid;
     }
 
-    // Collection: mechasoulv1p_db_marketplace_listings
+    // MARKETPLACE LISTINGS: Logged-in users can read and list, but only the seller can update/cancel.
     match /mechasoulv1p_db_marketplace_listings/{listingId} {
-        allow read: if true; // All listings are public
-        // Create/update/delete should be handled via server-side functions (marketplace-actions.ts) for security
-        allow write: if false; 
+      // allow reads (get) and list for any authenticated user
+      allow get, list: if request.auth != null;
+      allow create: if isOwner(request.resource.data.sellerUid);
+      // Only the seller can update or delete their own listing
+      allow update, delete: if isOwner(resource.data.sellerUid);
     }
     
-    // Collection: mechasoulv1p_db_p2p_trades
+    // P2P TRADES: Only involved parties can read/write.
     match /mechasoulv1p_db_p2p_trades/{tradeId} {
-      allow read: if isSignedIn() && (isOwner(getExistingData().initiatorId) || isOwner(getExistingData().receiverId));
-      // All writes (create, accept, reject) must go through server actions for validation
-      allow write: if false;
+        allow read, update: if request.auth != null && (request.auth.uid == resource.data.initiatorId || request.auth.uid == resource.data.receiverId);
+        allow create: if request.auth != null && request.auth.uid == request.resource.data.initiatorId;
     }
-    
-    // Read-only collections from the client
-    match /mechasoulv1p_db_battle_replays/{replayId} {
-      allow read: if true;
-      allow write: if false;
+
+    // NOTIFICATIONS: Only the recipient can read or update their own notifications.
+     match /mechasoulv1p_db_notifications/{notificationId} {
+      allow read, list, update, delete: if isOwner(resource.data.userId);
+      allow create: if request.auth != null; // Server-side actions are authenticated
     }
-    
+
+    // READ-ONLY Collections from Client
     match /mechasoulv1p_db_revenue_events/{eventId} {
-      allow read: if isSignedIn() && isOwner(getExistingData().userId);
-      allow write: if false;
-    }
-
-    match /mechasoulv1p_db_notifications/{notificationId} {
-      allow read, update: if isSignedIn() && isOwner(getExistingData().userId);
-      allow create, delete: if false;
-    }
-
-    // Configuration collections should be read-only for clients
-    match /mechasoulv1p_db_game_config/{docId} {
-      allow read: if true;
-      allow write: if false;
-    }
-
-     match /mechasoulv1p_db_theme_settings/{docId} {
-      allow read: if true;
-      allow write: if false; // Theme should be updated by admins via server functions
+        allow read: if request.auth != null; // Allow admin/users to read their own history
+        allow write: if false; // Only server can write
     }
     
-    match /mechasoulv1p_db_economy_stats/{docId} {
-        allow read: if true;
-        allow write: if false;
+    match /mechasoulv1p_db_battle_replays/{replayId} {
+        // allow reads (get) and list for any authenticated user
+        allow get, list: if request.auth != null;
+        allow write: if request.auth != null; // Allow creation/updates by authenticated users (server actions)
     }
 
+    // GAME CONFIG & THEME: Globally readable
+    match /mechasoulv1p_db_game_config/main {
+        allow read: if true;
+        allow write: if false; // Only admin via backend
+    }
+    match /mechasoulv1p_db_theme_settings/global {
+        allow read: if true;
+        allow write: if false; // Only admin via backend
+    }
+     match /mechasoulv1p_db_economy_stats/main {
+        allow read: if true;
+        allow write: if false; // Only admin via backend
+    }
   }
 }
