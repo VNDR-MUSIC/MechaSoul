@@ -186,6 +186,16 @@ export default function ForgePage() {
     setIsPilotSheetOpen(true); 
     setIsMechaSheetOpen(false);
     loadGalleryItems(); // Refresh gallery from Firestore
+
+    // Trigger confetti for the new pilot
+    if ((newPilot.boostAmount || 0) >= 15) {
+        setConfettiPieces(500); // Big celebration for high-stat pilots
+    } else if ((newPilot.boostAmount || 0) >= 10) {
+        setConfettiPieces(300);
+    } else {
+        setConfettiPieces(200);
+    }
+    setShowConfetti(true);
   };
 
   const viewMechaDetails = (mecha: Mecha) => {
