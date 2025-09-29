@@ -86,11 +86,11 @@ export default function TradesPage() {
     try {
       const myMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('userId', '==', user.uid), where('isListed', '!=', true));
       const myMechasSnapshot = await getDocs(myMechasQuery);
-      setMyMechas(myMechasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mecha)).map(({id, name, imageUrl, rarity, coreClass}) => ({id, name, imageUrl, rarity, coreClass})));
+      setMyMechas(myMechasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mecha)).map(({id, name, imageUrl, rarity, coreClass, marketValue}) => ({id, name, imageUrl, rarity, coreClass, marketValue})));
 
       const theirMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('userId', '==', selectedUser.uid), where('isListed', '!=', true));
       const theirMechasSnapshot = await getDocs(theirMechasQuery);
-      setTheirMechas(theirMechasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mecha)).map(({id, name, imageUrl, rarity, coreClass}) => ({id, name, imageUrl, rarity, coreClass})));
+      setTheirMechas(theirMechasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mecha)).map(({id, name, imageUrl, rarity, coreClass, marketValue}) => ({id, name, imageUrl, rarity, coreClass, marketValue})));
     } catch(e) {
       console.error("Error fetching mechas for trade:", e);
       toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch mechas for the selected players.'});
@@ -263,6 +263,7 @@ export default function TradesPage() {
                         {mecha.imageUrl ? <Image src={mecha.imageUrl} alt={mecha.name} layout="fill" objectFit="cover" /> : <ImagePlaceholder iconType="mecha" />}
                     </div>
                     <p className="text-xs font-medium truncate mt-1">{mecha.name}</p>
+                    <p className="text-xs text-muted-foreground">{mecha.marketValue.toLocaleString()} VSD</p>
                 </div>
             ))}
             {mechas.length === 0 && <p className="text-xs text-muted-foreground col-span-full text-center py-4">No available mechas.</p>}

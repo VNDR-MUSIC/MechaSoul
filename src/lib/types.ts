@@ -1,4 +1,5 @@
 
+
 import type { Timestamp, FieldValue } from 'firebase/firestore';
 import { z } from 'zod';
 
@@ -213,7 +214,7 @@ export interface MarketplaceListing {
 
 export type P2PTradeStatus = 'pending' | 'completed' | 'rejected' | 'cancelled' | 'suspended';
 
-export type P2PAsset = Pick<Mecha, 'id' | 'name' | 'imageUrl' | 'rarity' | 'coreClass'>;
+export type P2PAsset = Pick<Mecha, 'id' | 'name' | 'imageUrl' | 'rarity' | 'coreClass' | 'marketValue'>;
 
 
 export interface P2PTrade {

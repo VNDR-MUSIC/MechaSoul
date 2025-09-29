@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -35,7 +36,10 @@ const AssetList = ({ title, vsd, mechas }: { title: string, vsd: number, mechas:
                     <div className="w-10 h-10 relative rounded-sm overflow-hidden border flex-shrink-0">
                         {mecha.imageUrl ? <Image src={mecha.imageUrl} alt={mecha.name} layout="fill" objectFit="cover" /> : <ImagePlaceholder iconType="mecha" />}
                     </div>
-                    <span className="truncate">{mecha.name}</span>
+                    <div>
+                      <p className="truncate font-medium">{mecha.name}</p>
+                      <p className="text-xs text-muted-foreground">{mecha.marketValue.toLocaleString()} VSD</p>
+                    </div>
                 </div>
             ))}
             {(vsd === 0 || vsd === undefined) && (mechas === undefined || mechas.length === 0) && <p className="text-sm text-muted-foreground text-center py-2">Nothing</p>}
@@ -47,8 +51,11 @@ const AssetList = ({ title, vsd, mechas }: { title: string, vsd: number, mechas:
 export function P2PTradeConfirmationModal({ isOpen, onOpenChange, trade, onConfirm, isProcessing }: P2PTradeConfirmationModalProps) {
   const { toast } = useToast();
   
-  const totalVsdExchanged = (trade.offeredVsd || 0) + (trade.requestedVsd || 0);
-  const platformFee = totalVsdExchanged * 0.07;
+  const offeredMechaValue = trade.offeredMechas?.reduce((sum, m) => sum + m.marketValue, 0) || 0;
+  const requestedMechaValue = trade.requestedMechas?.reduce((sum, m) => sum + m.marketValue, 0) || 0;
+  
+  const totalTransactionValue = (trade.offeredVsd || 0) + (trade.requestedVsd || 0) + offeredMechaValue + requestedMechaValue;
+  const platformFee = totalTransactionValue * 0.07;
   const netVsdChange = (trade.offeredVsd || 0) - (trade.requestedVsd || 0) - platformFee;
 
   return (
@@ -79,7 +86,7 @@ export function P2PTradeConfirmationModal({ isOpen, onOpenChange, trade, onConfi
                                 <HelpCircle className="h-4 w-4 ml-1.5 cursor-help" />
                             </TooltipTrigger>
                             <TooltipContent>
-                                <p>A 7% fee is applied to the total VSD value of a successful trade to maintain the platform.</p>
+                                <p className="max-w-xs">A 7% fee is applied to the total value transacted (VSD + Mecha Market Values) to maintain the platform. This fee is paid by the trade acceptor.</p>
                             </TooltipContent>
                         </Tooltip>
                         </TooltipProvider>

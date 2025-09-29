@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import '@/ai/firebase-admin'; // Ensure Firebase Admin is initialized
@@ -60,7 +61,7 @@ export async function createP2PTradeOffer(
             const mecha = doc.data() as Mecha;
             if (mecha.userId !== expectedOwnerId) throw new Error(`Mecha ${mecha.name} is not owned by the correct player.`);
             if (mecha.isListed) throw new Error(`Mecha ${mecha.name} is listed on the marketplace and cannot be traded directly.`);
-            return { id: doc.id, name: mecha.name, imageUrl: mecha.imageUrl, rarity: mecha.rarity, coreClass: mecha.coreClass };
+            return { id: doc.id, name: mecha.name, imageUrl: mecha.imageUrl, rarity: mecha.rarity, coreClass: mecha.coreClass, marketValue: mecha.marketValue };
         });
     };
 
@@ -257,9 +258,18 @@ export async function acceptP2PTrade(tradeId: string, acceptingUserId: string): 
 
             // --- Perform the exchange ---
             
-            const totalVsdExchanged = (tradeData.offeredVsd || 0) + (tradeData.requestedVsd || 0);
-            const platformFee = totalVsdExchanged * PLATFORM_FEE_PERCENTAGE;
+            const offeredMechaValue = tradeData.offeredMechas.reduce((sum, m) => sum + m.marketValue, 0);
+            const requestedMechaValue = tradeData.requestedMechas.reduce((sum, m) => sum + m.marketValue, 0);
+
+            // Fee is based on the TOTAL value transacted (sum of VSD and mecha market values from BOTH sides)
+            const totalTransactionValue = (tradeData.offeredVsd || 0) + (tradeData.requestedVsd || 0) + offeredMechaValue + requestedMechaValue;
+            const platformFee = totalTransactionValue * PLATFORM_FEE_PERCENTAGE;
             
+            // The receiver (accepting user) pays the fee.
+            if ((receiverData.vsdLiteBalance || 0) < (tradeData.requestedVsd || 0) + platformFee) {
+                throw new Error(`You have insufficient funds to cover your offered VSD and the platform fee of ${platformFee.toFixed(2)} VSD.`);
+            }
+
             // VSD transfers
             transaction.update(initiatorProfileRef, { vsdLiteBalance: FieldValue.increment((tradeData.requestedVsd || 0) - (tradeData.offeredVsd || 0)) });
             transaction.update(receiverProfileRef, { vsdLiteBalance: FieldValue.increment((tradeData.offeredVsd || 0) - (tradeData.requestedVsd || 0) - platformFee) });
