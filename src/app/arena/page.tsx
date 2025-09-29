@@ -308,7 +308,7 @@ export default function ArenaPage() {
                                             {replay.result === 'Victory' && replay.playerMechaName === (replay.result === 'Victory' ? replay.playerMechaName : replay.opponentMechaName) && <Crown size={14} className="ml-2 text-yellow-400" />}
                                             {replay.result === 'Defeat' && replay.opponentMechaName === (replay.result === 'Victory' ? replay.playerMechaName : replay.opponentMechaName) && <Crown size={14} className="ml-2 text-yellow-400" />}
                                         </p>
-                                        <p className="text-xs text-muted-foreground">{formatDistanceToNow(parseISO(replay.battleTimestamp as string), { addSuffix: true })}</p>
+                                        <p className="text-xs text-muted-foreground">{replay.battleTimestamp ? formatDistanceToNow(parseISO(replay.battleTimestamp as string), { addSuffix: true }) : 'Just now'}</p>
                                     </div>
                                 </div>
                                 {replay.videoUrl && replay.videoGenerationStatus === 'complete' ? (
@@ -340,4 +340,5 @@ export default function ArenaPage() {
 
     </div>
   );
-}
+
+    
