@@ -1,6 +1,7 @@
 
 'use server';
 
+import '@/ai/firebase-admin'; // Ensure Firebase Admin is initialized
 import { generateMechaBot } from '@/ai/flows/mecha-soul-bot-design';
 import { generatePilotCharacter } from '@/ai/flows/pilot-generation-flow';
 import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-voice-lines-flow';
@@ -499,4 +500,3 @@ export async function processAssetDownload(input: DownloadAssetInput): Promise<D
     return { success: false, error: (error as Error).message };
   }
 }
-
