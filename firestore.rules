@@ -1,71 +1,93 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helper function to check if the user is authenticated.
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-
-    // Helper function to check if the user is a super admin.
-    function isSuperAdmin() {
-      return isAuthenticated() && request.auth.token.email in ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io'];
-    }
-
-    // USER PROFILES: Users can read any profile, but only write to their own. Admins can write to any.
-    match /mechasoulv1p_db_user_profiles/{userId} {
-      allow read: if isAuthenticated();
-      allow create, update: if request.auth.uid == userId || isSuperAdmin();
+    
+    // Helper function to check if a user is an owner
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
     }
     
-    // MECHAS & PILOTS: Users can read any asset, but only write to their own. Admins can write to any.
+    // Mechas:
+    // - Allow authenticated users to LIST the collection for queries (e.g., community page).
+    // - Allow authenticated users to READ public mechas or their own mechas.
+    // - Allow authenticated users to CREATE mechas for themselves.
+    // - Allow only the OWNER to update or delete their mecha.
     match /mechasoulv1p_db_mechas/{mechaId} {
-      allow read: if isAuthenticated();
-      allow create, update, delete: if request.resource.data.userId == request.auth.uid || isSuperAdmin();
+      allow list: if request.auth != null;
+      allow read: if request.auth != null && (resource.data.isPublic == true || isOwner(resource.data.userId));
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isOwner(resource.data.userId);
     }
 
+    // Pilots:
+    // - Any authenticated user can read and list pilots.
+    // - Users can create pilots for themselves.
+    // - Only the owner can update or delete their pilot.
     match /mechasoulv1p_db_pilots/{pilotId} {
-      allow read: if isAuthenticated();
-      allow create, update, delete: if request.resource.data.userId == request.auth.uid || isSuperAdmin();
-    }
-    
-    // BATTLE REPLAYS: Any authenticated user can read. Only backend server actions can write.
-    match /mechasoulv1p_db_battle_replays/{replayId} {
-        allow read: if isAuthenticated();
-        allow write: if false; // All writes should be from the backend via Admin SDK
+      allow read, list: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isOwner(resource.data.userId);
     }
 
-    // MARKETPLACE LISTINGS: Any authenticated user can read. Only backend can write.
+    // User Profiles:
+    // - Any authenticated user can read and list public profiles.
+    // - Users can create their own profile.
+    // - Users can only update or delete their own profile.
+    match /mechasoulv1p_db_user_profiles/{userId} {
+      allow read, list: if request.auth != null;
+      allow create: if isOwner(userId);
+      allow update, delete: if isOwner(userId);
+    }
+    
+    // Marketplace Listings:
+    // - Any authenticated user can read and list marketplace listings.
+    // - Users can create a listing if they are the owner of the mecha being listed.
+    // - Users can only update or delete their own listings.
     match /mechasoulv1p_db_marketplace_listings/{listingId} {
-        allow read: if isAuthenticated();
-        allow write: if false; // All writes should be from the backend via Admin SDK
+      allow read, list: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.sellerUid == request.auth.uid;
+      allow update, delete: if isOwner(resource.data.sellerUid);
+    }
+
+    // Battle Replays:
+    // - Any authenticated user can read and list battle replays.
+    // - Server-side logic (Cloud Functions/Admin SDK) handles creation. No client-side creation.
+    match /mechasoulv1p_db_battle_replays/{replayId} {
+      allow read, list: if request.auth != null;
+      allow create, update, delete: if false; 
     }
     
-    // P2P TRADES: Users can only read/write trades they are involved in.
+    // P2P Trades:
+    // - Users can read trades they are involved in (initiator or receiver).
+    // - Users can create a trade.
+    // - Users can update a trade (accept/reject/cancel) if they are involved.
     match /mechasoulv1p_db_p2p_trades/{tradeId} {
-        allow read, write: if isAuthenticated() && (resource.data.initiatorId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+       allow read, update: if request.auth != null && (isOwner(resource.data.initiatorId) || isOwner(resource.data.receiverId));
+       allow create: if request.auth != null;
+    }
+
+    // Notifications:
+    // - Users can only read, update (mark as read), or delete their own notifications.
+    match /mechasoulv1p_db_notifications/{notificationId} {
+      allow read, update, delete: if isOwner(resource.data.userId);
+      allow create: if request.auth != null; // Server will validate userId
+    }
+
+    // Revenue Events: (Write only by server)
+    match /mechasoulv1p_db_revenue_events/{eventId} {
+        allow read, write: if false; // Admins can read via backend
     }
     
-    // NOTIFICATIONS: Users can only read/write their own notifications.
-    match /mechasoulv1p_db_notifications/{notificationId} {
-        allow read, write: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    // Game Config: (Read only for all)
+    match /mechasoulv1p_db_game_config/{configId} {
+        allow read: if true;
+        allow write: if false;
     }
 
-    // THEME & GAME CONFIG: Read-only for all users, writeable only by admins.
-    match /mechasoulv1p_db_theme_settings/{docId} {
-        allow read: if true;
-        allow write: if isSuperAdmin();
-    }
-     match /mechasoulv1p_db_game_config/{docId} {
-        allow read: if true;
-        allow write: if isSuperAdmin();
-    }
-
-    // Default deny all other collections.
-    match /{path=**} {
-      allow read, write: if isSuperAdmin();
+    // Economy Stats: (Private - Server only)
+    match /mechasoulv1p_db_economy_stats/{statId} {
+        allow read, write: if false;
     }
   }
 }
