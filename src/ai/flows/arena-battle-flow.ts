@@ -63,7 +63,7 @@ const generateArenaBattleFlow = ai.defineFlow(
           throw new Error(`Video generation failed: ${operation.error.message}`);
         }
 
-        const videoPart = operation.output?.message?.content.find(p => p.media && p.media.contentType?.startsWith('video/'));
+        const videoPart = operation.output?.message?.content.find(p => p.media && p.media.contentType?.includes('video'));
         if (!videoPart || !videoPart.media?.url) {
           throw new Error('No video content found in the completed operation result.');
         }

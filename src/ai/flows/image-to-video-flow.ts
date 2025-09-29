@@ -54,7 +54,7 @@ const generateImageToVideoFlow = ai.defineFlow(
     }
 
     // Correctly find the video part, allowing for generic video/* content type
-    const videoPart = operation.output?.message?.content.find(p => p.media && p.media.contentType?.startsWith('video/'));
+    const videoPart = operation.output?.message?.content.find(p => p.media && p.media.contentType?.includes('video'));
     if (!videoPart || !videoPart.media?.url) {
       throw new Error('No video content found in the completed operation result.');
     }
