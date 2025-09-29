@@ -63,14 +63,17 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
         });
         
         const updatedData = {
-          voiceLines: result,
+          voiceLines: {
+            pilotNarrativeAudioUrl: result.pilotNarrativeAudioUrl,
+            commsEffectDescription: result.commsEffectDescription,
+          },
           updatedAt: serverTimestamp(),
         };
 
         const pilotDocRef = doc(db, PILOT_COLLECTION_NAME, currentPilot.id);
         await updateDoc(pilotDocRef, updatedData);
 
-        const updatedPilotForState = { ...currentPilot, voiceLines: result };
+        const updatedPilotForState = { ...currentPilot, voiceLines: updatedData.voiceLines };
         setCurrentPilot(updatedPilotForState);
         onOpenChange(isOpen, updatedPilotForState); // Pass back updated data
 
@@ -236,4 +239,3 @@ export function PilotDetailsSheet({ pilot: initialPilot, isOpen, onOpenChange }:
     </>
   );
 }
-
