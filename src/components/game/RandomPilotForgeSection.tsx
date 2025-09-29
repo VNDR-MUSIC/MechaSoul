@@ -5,17 +5,12 @@ import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, Dices, AlertTriangle, UserRoundPlus, Users } from 'lucide-react';
 import { generatePilot } from '@/lib/actions';
-import { logRevenueEvent } from '@/lib/revenue-actions';
-import type { Pilot, PilotGenerationInput, PilotGenerationOutput, Species, PilotSex } from '@/lib/types';
+import type { Pilot, PilotGenerationInput, Species, PilotSex } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import Image from 'next/image';
-import { db } from '@/lib/firebase';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
-import { v4 as uuidv4 } from 'uuid';
 
-const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 const RANDOM_PILOT_COST = 1; // VSD Lite
 
 interface RandomPilotForgeSectionProps {
@@ -102,7 +97,7 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
   };
 
   return (
-    <Card className="bg-card/80 backdrop-blur-sm shadow-lg hover:shadow-accent/20 transition-shadow duration-300">
+    <Card className="bg-card/70 backdrop-blur-sm border-0 shadow-none">
       <CardHeader className="pb-4">
         <CardTitle className="font-headline text-2xl flex items-center">
           <UserRoundPlus className="mr-3 h-7 w-7 text-accent" />

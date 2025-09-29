@@ -96,10 +96,6 @@ const randomPromptThemes = [
   "An ancient, stone-golem like Mecha, seemingly awakened after centuries of slumber.",
 ];
 
-const RECENTLY_FORGED_MECHAS_KEY = 'recentlyForgedMechas';
-const LAST_FORGED_MECHA_KEY = 'lastForgedMecha';
-const MAX_RECENT_FORGED_LOG = 7;
-
 export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps) {
   const [isForging, startForgingTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -135,15 +131,6 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
 
         const newMechaData = await generateMechaDesign(input, user.uid, 'random');
         
-        localStorage.setItem(LAST_FORGED_MECHA_KEY, JSON.stringify(newMechaData));
-        let recentlyForged: Mecha[] = [];
-        const storedRecentlyRaw = localStorage.getItem(RECENTLY_FORGED_MECHAS_KEY);
-        if (storedRecentlyRaw) {
-          try { recentlyForged = JSON.parse(storedRecentlyRaw); } catch (e) { /*ignore*/ }
-        }
-        recentlyForged.unshift(newMechaData);
-        localStorage.setItem(RECENTLY_FORGED_MECHAS_KEY, JSON.stringify(recentlyForged.slice(0, MAX_RECENT_FORGED_LOG)));
-        
         onMechaGenerated(newMechaData);
         toast({
           title: "Random Mecha Forged & Saved to Cloud!",
@@ -162,7 +149,7 @@ export function RandomForgeSection({ onMechaGenerated }: RandomForgeSectionProps
   };
 
   return (
-    <Card className="bg-card/80 backdrop-blur-sm shadow-lg hover:shadow-accent/20 transition-shadow duration-300">
+    <Card className="bg-card/70 backdrop-blur-sm border-0 shadow-none">
       <CardHeader className="pb-4">
         <CardTitle className="font-headline text-2xl flex items-center">
           <Dices className="mr-3 h-7 w-7 text-accent" />

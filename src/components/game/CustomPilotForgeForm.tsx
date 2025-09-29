@@ -43,11 +43,6 @@ interface CustomPilotForgeFormProps {
   onPilotGenerated: (pilot: Pilot) => void;
 }
 
-const RECENTLY_FORGED_PILOTS_KEY = 'recentlyForgedPilots';
-const LAST_FORGED_PILOT_KEY = 'lastForgedPilot';
-const MAX_RECENT_PILOTS_LOG = 15;
-
-
 export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormProps) {
   const [isForging, startForgingTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -100,7 +95,6 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
           return;
         }
 
-        // The AI prompt for pilots is already designed to be quite open, so we can pass the data more directly.
         const inputData: PilotGenerationInput = {
           pilotDescription: data.pilotDescription,
           pilotNameSuggestion: data.pilotNameSuggestion,
@@ -110,15 +104,6 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
 
         const newPilotData = await generatePilot(inputData, user.uid, 'custom');
         
-        localStorage.setItem(LAST_FORGED_PILOT_KEY, JSON.stringify(newPilotData));
-        let recentlyForged: Pilot[] = [];
-        const storedRecentlyRaw = localStorage.getItem(RECENTLY_FORGED_PILOTS_KEY);
-        if (storedRecentlyRaw) {
-          try { recentlyForged = JSON.parse(storedRecentlyRaw); } catch (e) { /* ignore */ }
-        }
-        recentlyForged.unshift(newPilotData);
-        localStorage.setItem(RECENTLY_FORGED_PILOTS_KEY, JSON.stringify(recentlyForged.slice(0, MAX_RECENT_PILOTS_LOG)));
-
         onPilotGenerated(newPilotData);
         toast({
           title: "Pilot Designed & Saved to Cloud!",
@@ -138,7 +123,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
   };
 
   return (
-    <Card className="bg-gradient-to-br from-blue-900/50 to-purple-900/50 border-accent/30">
+    <Card className="bg-card/70 backdrop-blur-sm border-0 shadow-none">
       <CardHeader>
         <CardTitle className="font-headline text-2xl flex items-center"><UserPlus className="mr-2 h-6 w-6 text-accent" />Custom Pilot Design</CardTitle>
         <CardDescription>

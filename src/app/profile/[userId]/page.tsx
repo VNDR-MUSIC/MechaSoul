@@ -188,11 +188,11 @@ export default function UserProfilePage() {
             
             <Tabs defaultValue="mechas" className="w-full">
                 <TabsList>
-                    <TabsTrigger value="mechas"><Bot className="mr-2 h-4 w-4" /> Public Hangar ({mechas.length})</TabsTrigger>
-                     <TabsTrigger value="pilots"><Users className="mr-2 h-4 w-4" /> Pilot Roster ({pilots.length})</TabsTrigger>
-                    <TabsTrigger value="activity"><HistoryIcon className="mr-2 h-4 w-4" /> Recent Activity</TabsTrigger>
+                    <TabsTrigger value="mechas" data-tab-color="blue"><Bot className="mr-2 h-4 w-4" /> Public Hangar ({mechas.length})</TabsTrigger>
+                     <TabsTrigger value="pilots" data-tab-color="purple"><Users className="mr-2 h-4 w-4" /> Pilot Roster ({pilots.length})</TabsTrigger>
+                    <TabsTrigger value="activity" data-tab-color="green"><HistoryIcon className="mr-2 h-4 w-4" /> Recent Activity</TabsTrigger>
                 </TabsList>
-                <TabsContent value="mechas" className="mt-6">
+                <TabsContent value="mechas" data-content-for="blue">
                     {mechas.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                         {mechas.map(mecha => (
@@ -205,7 +205,7 @@ export default function UserProfilePage() {
                     </div>
                     )}
                 </TabsContent>
-                <TabsContent value="pilots" className="mt-6">
+                <TabsContent value="pilots" data-content-for="purple">
                     {pilots.length > 0 ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                             {pilots.map(pilot => (
@@ -218,7 +218,7 @@ export default function UserProfilePage() {
                         </div>
                     )}
                 </TabsContent>
-                <TabsContent value="activity" className="mt-6">
+                <TabsContent value="activity" data-content-for="green">
                     {recentBattles.length > 0 ? (
                         <Card>
                             <CardHeader><CardTitle>Recent Battle Log</CardTitle></CardHeader>

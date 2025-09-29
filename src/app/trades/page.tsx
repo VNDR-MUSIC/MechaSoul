@@ -177,11 +177,11 @@ export default function TradesPage() {
     }
 
     setIsCreatingOffer(true);
-    const offeredMechaIds = myMechas.filter(m => m.selected).map(m => m.id);
-    const requestedMechaIds = theirMechas.filter(m => m.selected).map(m => m.id);
+    const offeredMechas = myMechas.filter(m => m.selected);
+    const requestedMechas = theirMechas.filter(m => m.selected);
 
     try {
-        const result = await createP2PTradeOffer(user.uid, selectedUser.uid, myOfferedVsd, offeredMechaIds, theirOfferedVsd, requestedMechaIds, tradeNote || undefined);
+        const result = await createP2PTradeOffer(user.uid, selectedUser.uid, myOfferedVsd, offeredMechas, theirOfferedVsd, requestedMechas, tradeNote || undefined);
         if (result.success) {
             toast({ title: "Offer Sent!", description: `Your trade offer has been sent to ${selectedUser.displayName}.` });
             resetCreateForm();
@@ -272,7 +272,7 @@ export default function TradesPage() {
   );
 
   const CreateTradeContent = () => (
-     <Card>
+     <Card className="bg-card/70 backdrop-blur-sm">
         <CardHeader>
             <CardTitle>Create a New Trade</CardTitle>
             <CardDescription>Select an action and a player to trade with.</CardDescription>
@@ -382,7 +382,7 @@ export default function TradesPage() {
     return (
       <div className="space-y-4">
         {trades.map(trade => (
-          <Card key={trade.id} className="bg-card/80 backdrop-blur-sm">
+          <Card key={trade.id} className="bg-card/70 backdrop-blur-sm">
             <CardHeader className="p-4 border-b">
                  <p className="text-xs text-muted-foreground">
                     {type === 'incoming' ? `From: ${trade.initiatorId.substring(0,8)}...` : `To: ${trade.receiverId.substring(0,8)}...`}
@@ -442,10 +442,13 @@ export default function TradesPage() {
                 <div className="w-8 h-8 relative rounded-sm overflow-hidden border">
                     {mecha.imageUrl ? <Image src={mecha.imageUrl} alt={mecha.name} layout="fill" objectFit="cover" /> : <ImagePlaceholder iconType="mecha" />}
                 </div>
-                <span>{mecha.name}</span>
+                 <div>
+                    <p className="truncate font-medium text-foreground">{mecha.name}</p>
+                    <p className="text-xs text-muted-foreground">{mecha.marketValue.toLocaleString()} VSD</p>
+                </div>
              </div>
         ))}
-        {vsd === 0 && mechas.length === 0 && <p className="text-sm text-muted-foreground">Nothing</p>}
+        {(vsd === 0 || vsd === undefined) && (mechas === undefined || mechas.length === 0) && <p className="text-sm text-muted-foreground">Nothing</p>}
     </div>
   );
 
@@ -456,18 +459,18 @@ export default function TradesPage() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="create">Create Offer</TabsTrigger>
-              <TabsTrigger value="incoming">Incoming</TabsTrigger>
-              <TabsTrigger value="outgoing">Outgoing</TabsTrigger>
+              <TabsTrigger value="create" data-tab-color="purple">Create Offer</TabsTrigger>
+              <TabsTrigger value="incoming" data-tab-color="blue">Incoming</TabsTrigger>
+              <TabsTrigger value="outgoing" data-tab-color="green">Outgoing</TabsTrigger>
               <TabsTrigger value="history">History</TabsTrigger>
           </TabsList>
-          <TabsContent value="create">
+          <TabsContent value="create" data-content-for="purple">
               <CreateTradeContent />
           </TabsContent>
-          <TabsContent value="incoming">
+          <TabsContent value="incoming" data-content-for="blue">
              <TradeList trades={incomingTrades} type="incoming" />
           </TabsContent>
-          <TabsContent value="outgoing">
+          <TabsContent value="outgoing" data-content-for="green">
             <TradeList trades={outgoingTrades} type="outgoing" />
           </TabsContent>
           <TabsContent value="history">

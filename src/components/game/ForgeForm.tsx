@@ -45,10 +45,6 @@ interface ForgeFormProps {
   onMechaGenerated: (mecha: Mecha) => void;
 }
 
-const RECENTLY_FORGED_MECHAS_KEY = 'recentlyForgedMechas';
-const LAST_FORGED_MECHA_KEY = 'lastForgedMecha';
-const MAX_RECENT_FORGED_LOG = 7;
-
 export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
   const [isForging, startForgingTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -113,19 +109,6 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
 
         const newMechaData = await generateMechaDesign(input, user.uid, 'custom');
         
-        localStorage.setItem(LAST_FORGED_MECHA_KEY, JSON.stringify(newMechaData));
-        let recentlyForged: Mecha[] = [];
-        const storedRecentlyRaw = localStorage.getItem(RECENTLY_FORGED_MECHAS_KEY);
-        if (storedRecentlyRaw) {
-          try { recentlyForged = JSON.parse(storedRecentlyRaw); } catch (e) { /* ignore */ }
-        }
-        recentlyForged.unshift(newMechaData);
-        localStorage.setItem(RECENTLY_FORGED_MECHAS_KEY, JSON.stringify(recentlyForged.slice(0, MAX_RECENT_FORGED_LOG)));
-
-        if (['Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"].includes(newMechaData.rarity)) {
-            localStorage.setItem('preferredMechaTokenIcon', JSON.stringify({ imageUrl: newMechaData.imageUrl, name: newMechaData.name }));
-        }
-        
         onMechaGenerated(newMechaData);
         toast({
           title: "Mecha Forged & Saved to Cloud!",
@@ -145,7 +128,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
   };
 
   return (
-    <Card className="bg-gradient-to-br from-blue-900/50 to-purple-900/50 border-primary/30">
+    <Card className="bg-card/70 backdrop-blur-sm border-0 shadow-none">
       <CardHeader>
         <CardTitle className="font-headline text-2xl flex items-center"><Sparkles className="mr-2 h-6 w-6 text-accent" />Custom Forge</CardTitle>
         <CardDescription>

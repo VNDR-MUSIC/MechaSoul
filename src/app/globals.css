@@ -46,16 +46,6 @@ body {
     --chart-3: 180 50% 50%; /* Teal */
     --chart-4: 45 80% 55%;  /* Yellow/Orange */
     --chart-5: 0 60% 60%;   /* Reddish */
-
-    /* Sidebar specific colors (might not be used extensively if using top nav) */
-    --sidebar-background: 0 0% 15%; /* Even darker for sidebar */
-    --sidebar-foreground: 0 0% 85%;
-    --sidebar-primary: 231 48% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 288 63% 40%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 0 0% 20%;
-    --sidebar-ring: 288 63% 50%;
   }
 
   /* Remove .dark selector as dark theme is default */
@@ -78,6 +68,28 @@ body {
   
   .menu-gradient {
     @apply bg-gradient-to-br from-primary to-accent;
+  }
+
+  /* Tab-specific coloring */
+  [data-state=active][data-tab-color='blue'] {
+    @apply bg-primary text-primary-foreground;
+  }
+  [data-content-for='blue'] {
+    @apply border-primary/50;
+  }
+
+  [data-state=active][data-tab-color='purple'] {
+    @apply bg-accent text-accent-foreground;
+  }
+  [data-content-for='purple'] {
+    @apply border-accent/50;
+  }
+
+  [data-state=active][data-tab-color='green'] {
+    @apply bg-green-600 text-white;
+  }
+  [data-content-for='green'] {
+    @apply border-green-600/50;
   }
 }
 
