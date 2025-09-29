@@ -13,7 +13,7 @@ import { ForgeForm } from '@/components/game/ForgeForm';
 import { RandomForgeSection } from '@/components/game/RandomForgeSection';
 import { CustomPilotForgeForm } from '@/components/game/CustomPilotForgeForm';
 import { RandomPilotForgeSection } from '@/components/game/RandomPilotForgeSection';
-import { Card } from '@/components/ui/card'; 
+import { Card, CardContent } from '@/components/ui/card'; 
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
