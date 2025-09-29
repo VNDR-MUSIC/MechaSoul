@@ -6,6 +6,7 @@ import { adminDb } from '@/ai/firebase-admin';
 import type { P2PTrade, Mecha, Pilot, UserProfileData, P2PAsset } from './types';
 import { FieldValue } from 'firebase-admin/firestore';
 import { logRevenueEvent } from './revenue-actions';
+import { createNotification } from './notification-actions';
 
 const P2P_TRADES_COLLECTION = 'mechasoulv1p_db_p2p_trades';
 const MECHA_COLLECTION = 'mechasoulv1p_db_mechas';
@@ -96,36 +97,72 @@ export async function sendVsd(
     amount: number
 ): Promise<{ success: boolean; error?: string }> {
     if (!adminDb) throw new Error('Firestore admin not initialized.');
-
     if (amount <= 0) return { success: false, error: 'Amount must be positive.' };
 
     const senderRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(senderId);
     const receiverRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(receiverId);
 
     try {
+        let senderDisplayName = 'A player';
+
         await adminDb.runTransaction(async (transaction) => {
-            const senderDoc = await transaction.get(senderRef);
+            const [senderDoc, receiverDoc] = await Promise.all([
+                transaction.get(senderRef),
+                transaction.get(receiverRef)
+            ]);
+
             if (!senderDoc.exists) throw new Error('Sender profile not found.');
+            if (!receiverDoc.exists) throw new Error('Receiver profile not found.');
 
             const senderData = senderDoc.data() as UserProfileData;
+            senderDisplayName = senderData.displayName || senderDisplayName;
+
             if ((senderData.vsdLiteBalance || 0) < amount) {
                 throw new Error('Insufficient funds.');
             }
 
+            // Perform the transfer
             transaction.update(senderRef, { vsdLiteBalance: FieldValue.increment(-amount) });
             transaction.update(receiverRef, { vsdLiteBalance: FieldValue.increment(amount) });
+
+            // Create a completed trade record for history
+            const tradeRecord: Omit<P2PTrade, 'id'> = {
+                initiatorId: senderId,
+                receiverId: receiverId,
+                offeredVsd: amount,
+                offeredMechas: [],
+                requestedVsd: 0,
+                requestedMechas: [],
+                status: 'completed',
+                note: `Direct VSD Transfer`,
+                createdAt: FieldValue.serverTimestamp(),
+            };
+            transaction.set(adminDb.collection(P2P_TRADES_COLLECTION).doc(), tradeRecord);
         });
+
+        // Create a notification for the receiver outside the transaction
+        await createNotification({
+            userId: receiverId,
+            title: "VSD Received!",
+            message: `You have received ${amount.toLocaleString()} VSD Lite from ${senderDisplayName}.`,
+            link: '/profile',
+        });
+
         return { success: true };
+
     } catch (error) {
+        console.error("Error sending VSD:", error);
         return { success: false, error: (error as Error).message };
     }
 }
+
 
 export async function requestVsd(
     requesterId: string,
     fromId: string,
     amount: number
 ): Promise<{ success: boolean; error?: string }> {
+    // This simply creates a P2P trade offer where only VSD is requested.
     return createP2PTradeOffer(requesterId, fromId, 0, [], amount, []);
 }
 
@@ -300,5 +337,3 @@ export async function cancelP2PTrade(tradeId: string, initiatorId: string): Prom
         return { success: false, error: (error as Error).message };
     }
 }
-
-    
