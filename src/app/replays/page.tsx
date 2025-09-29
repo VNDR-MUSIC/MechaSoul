@@ -90,6 +90,7 @@ export default function ReplaysPage() {
     
     setAnimatingReplayId(replay.replayId);
     startAnimationTransition(async () => {
+        const replayDocRef = doc(db, BATTLE_REPLAYS_COLLECTION_NAME, replay.replayId);
         try {
             const spent = await spendVsdLite(ANIMATION_COST);
             if (!spent) {
@@ -103,25 +104,25 @@ export default function ReplaysPage() {
                 details: `Replay ID: ${replay.replayId}`,
             });
             
-            const replayDocRef = doc(db, BATTLE_REPLAYS_COLLECTION_NAME, replay.replayId);
             await updateDoc(replayDocRef, { videoGenerationStatus: 'processing' });
 
             toast({ title: "Animation Queued", description: "The AI is now generating your battle video. This may take a minute or two." });
 
             const result = await createBattleAnimation({
                 playerMechaName: replay.playerMechaName,
-                playerMechaImageUrl: replay.playerMechaImageUrl,
+                playerMechaImageUrl: replay.playerMechaImageUrl!, // Already checked this is not null
                 opponentMechaName: replay.opponentMechaName,
-                opponentMechaImageUrl: replay.opponentMechaImageUrl,
+                opponentMechaImageUrl: replay.opponentMechaImageUrl!, // Already checked this is not null
                 battleResult: replay.result,
             });
 
             await updateDoc(replayDocRef, { videoUrl: result.videoUrl, videoGenerationStatus: 'complete' });
             
+            toast({ title: "Animation Complete!", description: "Video is now ready to watch." });
+
         } catch (err) {
             console.error("Error generating battle animation:", err);
             toast({ variant: "destructive", title: "Animation Failed", description: (err as Error).message });
-            const replayDocRef = doc(db, BATTLE_REPLAYS_COLLECTION_NAME, replay.replayId);
             await updateDoc(replayDocRef, { videoGenerationStatus: 'failed' });
         } finally {
             setAnimatingReplayId(null);
