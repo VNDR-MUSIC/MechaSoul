@@ -2,7 +2,7 @@
 'use server';
 
 import { adminDb, admin } from '@/ai/firebase-admin';
-import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus, EconomyStats } from '@/lib/types';
+import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus, EconomyStats, BattleReplay } from '@/lib/types';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { Timestamp } from 'firebase-admin/firestore';
 import { toDate } from '@/lib/utils';
@@ -16,6 +16,7 @@ const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
 const REVENUE_EVENTS_COLLECTION = 'mechasoulv1p_db_revenue_events';
 const MARKETPLACE_COLLECTION = 'mechasoulv1p_db_marketplace_listings';
 const ECONOMY_STATS_COLLECTION = 'mechasoulv1p_db_economy_stats';
+const BATTLE_REPLAYS_COLLECTION_NAME = 'mechasoulv1p_db_battle_replays';
 
 
 // Helper to verify if the caller is a Super Admin
@@ -53,6 +54,7 @@ export async function getAdminDashboardData(idToken: string): Promise<{
   allRevenueEvents: RevenueEvent[];
   marketplaceListings: MarketplaceListing[];
   economyStats: EconomyStats | null;
+  videoGenerations: BattleReplay[];
 }> {
   await verifySuperAdmin(idToken);
   if (!adminDb) {
@@ -138,6 +140,19 @@ export async function getAdminDashboardData(idToken: string): Promise<{
   const totalVsdInCirculation = users.reduce((acc, user) => acc + (user.vsdLiteBalance || 0), 0);
   economyStats = { ...economyStats, totalVsdInCirculation };
 
+  // Fetch Video Generations
+  const videoGenerationsSnapshot = await adminDb.collection(BATTLE_REPLAYS_COLLECTION_NAME).orderBy('battleTimestamp', 'desc').get();
+  const videoGenerations = videoGenerationsSnapshot.docs.map(doc => {
+    const data = doc.data();
+    const userProfile = userMap.get(data.userId);
+    return {
+      ...data,
+      replayId: doc.id,
+      battleTimestamp: toDate(data.battleTimestamp),
+      userDisplayName: userProfile?.displayName, // Add user display name for context
+    } as BattleReplay & { userDisplayName?: string };
+  });
+
 
   const now = new Date();
   const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
@@ -175,6 +190,7 @@ export async function getAdminDashboardData(idToken: string): Promise<{
     allRevenueEvents,
     marketplaceListings,
     economyStats,
+    videoGenerations,
   };
 }
 

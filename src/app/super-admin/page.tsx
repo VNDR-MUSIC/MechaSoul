@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
-import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart, BadgePercent, Ban, CheckCircle, Trash, Play, Pause, ShoppingCart, Search, Mail, ChevronLeft, ChevronRight, BarChart, Package, PiggyBank } from 'lucide-react';
+import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart, BadgePercent, Ban, CheckCircle, Trash, Play, Pause, ShoppingCart, Search, Mail, ChevronLeft, ChevronRight, BarChart, Package, PiggyBank, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { getAdminDashboardData, addVsdLiteToUser, toggleUserAccountStatus, type RevenueStats, toggleMarketplaceListingStatus, deleteMarketplaceListing, toggleMechaStatus, deleteMecha } from './actions';
-import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus, Species, PilotSex, EconomyStats } from '@/lib/types';
+import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus, Species, PilotSex, EconomyStats, BattleReplay } from '@/lib/types';
 import Image from 'next/image';
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotCard } from '@/components/game/PilotCard';
@@ -59,6 +59,7 @@ export default function SuperAdminPage() {
     allRevenueEvents: RevenueEvent[];
     marketplaceListings: MarketplaceListing[];
     economyStats: EconomyStats | null;
+    videoGenerations: BattleReplay[];
   } | null>(null);
 
   const [vsdAmount, setVsdAmount] = useState<number>(100);
@@ -322,6 +323,16 @@ export default function SuperAdminPage() {
     }).catch(err => {
       toast({ variant: 'destructive', title: 'Copy Failed', description: 'Could not copy emails to clipboard.' });
     });
+  };
+
+  const getVideoStatusBadgeVariant = (status: BattleReplay['videoGenerationStatus']) => {
+      switch (status) {
+          case 'complete': return 'bg-green-500/20 text-green-300 border-green-500/30';
+          case 'processing': return 'bg-blue-500/20 text-blue-300 border-blue-500/30 animate-pulse';
+          case 'failed': return 'bg-destructive/20 text-destructive-foreground border-destructive/30';
+          case 'pending':
+          default: return 'bg-gray-500/20 text-gray-300 border-gray-500/30';
+      }
   };
 
 
@@ -648,6 +659,48 @@ export default function SuperAdminPage() {
                 </Table>
             </CardContent>
           </Card>
+
+           <Accordion type="single" collapsible className="w-full">
+            <AccordionItem value="video-log">
+                <AccordionTrigger className="text-xl font-headline text-primary hover:no-underline"><div className="flex items-center gap-2"><Video />Video Generation Log</div></AccordionTrigger>
+                <AccordionContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Participants</TableHead>
+                                <TableHead>User</TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead>Timestamp</TableHead>
+                                <TableHead className="text-right">Action</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {dashboardData?.videoGenerations.map(replay => (
+                                <TableRow key={replay.replayId} className="text-xs">
+                                    <TableCell className="font-medium truncate max-w-xs">{replay.playerMechaName} vs {replay.opponentMechaName}</TableCell>
+                                    <TableCell className="text-muted-foreground">{replay.userId.substring(0, 10)}...</TableCell>
+                                    <TableCell>
+                                        <Badge variant="outline" className={cn("text-xs", getVideoStatusBadgeVariant(replay.videoGenerationStatus))}>
+                                            {replay.videoGenerationStatus}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell className="text-muted-foreground">{replay.battleTimestamp ? formatDistanceToNow(parseISO(replay.battleTimestamp as string), { addSuffix: true }) : 'N/A'}</TableCell>
+                                    <TableCell className="text-right">
+                                        {replay.videoUrl ? (
+                                            <Button variant="outline" size="sm" asChild>
+                                                <a href={replay.videoUrl} target="_blank" rel="noopener noreferrer"><Play className="h-3 w-3 mr-1" /> Watch</a>
+                                            </Button>
+                                        ) : (
+                                            <span className="text-muted-foreground italic">No Video</span>
+                                        )}
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </AccordionContent>
+            </AccordionItem>
+           </Accordion>
 
            <Card>
             <CardHeader>
