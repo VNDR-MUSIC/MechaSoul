@@ -1,7 +1,8 @@
 
 'use server';
 
-import { adminDb } from '@/ai/firebase-admin'; // Ensure Firebase Admin is initialized
+import '@/ai/firebase-admin'; // Ensure Firebase Admin is initialized
+import { adminDb } from '@/ai/firebase-admin';
 import { generateMechaBot } from '@/ai/flows/mecha-soul-bot-design';
 import { generatePilotCharacter } from '@/ai/flows/pilot-generation-flow';
 import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-voice-lines-flow';
@@ -41,7 +42,7 @@ import type {
     DownloadAssetOutput
 } from './types';
 
-import type { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue } from 'firebase-admin/firestore';
 import { logRevenueEvent } from './revenue-actions';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -138,7 +139,7 @@ export async function generateMechaDesign(input: GenerateMechaBotInput, userId: 
       forgeMethod: forgeMethod,
     };
     
-    const mechaToSave = { ...newMechaData, createdAt: adminDb.FieldValue.serverTimestamp(), updatedAt: adminDb.FieldValue.serverTimestamp() };
+    const mechaToSave = { ...newMechaData, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() };
     await adminDb.collection(MECHA_COLLECTION_NAME).doc(mechaId).set(mechaToSave);
 
     await logRevenueEvent({
@@ -188,7 +189,7 @@ export async function generatePilot(input: PilotGenerationInput, userId: string,
       userId: userId,
     };
 
-    const pilotToSave = { ...newPilotData, createdAt: adminDb.FieldValue.serverTimestamp(), updatedAt: adminDb.FieldValue.serverTimestamp() };
+    const pilotToSave = { ...newPilotData, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() };
     await adminDb.collection(PILOT_COLLECTION_NAME).doc(pilotId).set(pilotToSave);
     
     await logRevenueEvent({
@@ -415,8 +416,8 @@ export async function claimDailyBounty(userId: string, bountyCost: number): Prom
 
             // Deduct cost and update claim timestamp
             transaction.update(userProfileRef, { 
-                vsdLiteBalance: adminDb.FieldValue.increment(-bountyCost),
-                lastBountyClaim: adminDb.FieldValue.serverTimestamp()
+                vsdLiteBalance: FieldValue.increment(-bountyCost),
+                lastBountyClaim: FieldValue.serverTimestamp()
             });
 
             // Determine prize
@@ -440,8 +441,8 @@ export async function claimDailyBounty(userId: string, bountyCost: number): Prom
                     stats: { power: 40, armor: 40, speed: 40, syncRate: 40, luck: 40 },
                     marketValue: getInitialMarketValueByRarity(rarity),
                     userId: userId,
-                    createdAt: adminDb.FieldValue.serverTimestamp() as any,
-                    updatedAt: adminDb.FieldValue.serverTimestamp() as any,
+                    createdAt: FieldValue.serverTimestamp() as any,
+                    updatedAt: FieldValue.serverTimestamp() as any,
                     forgeMethod: 'random',
                     pilotIds: [],
                     pilots: []
@@ -453,7 +454,7 @@ export async function claimDailyBounty(userId: string, bountyCost: number): Prom
             } else {
                 // User wins VSD
                 const vsdWinAmount = Math.floor(Math.random() * 40) + 10; // 10-50 VSD
-                transaction.update(userProfileRef, { vsdLiteBalance: adminDb.FieldValue.increment(vsdWinAmount) });
+                transaction.update(userProfileRef, { vsdLiteBalance: FieldValue.increment(vsdWinAmount) });
                 await logRevenueEvent({ userId, eventType: 'daily_bounty_won_vsd', amount: vsdWinAmount, details: 'Won VSD from daily bounty' });
                 return { success: true, result: { type: 'vsd', value: vsdWinAmount } };
             }
@@ -482,7 +483,7 @@ export async function processAssetDownload(input: DownloadAssetInput): Promise<D
         throw new Error('Insufficient VSD Lite balance for download.');
       }
       transaction.update(userProfileRef, {
-        vsdLiteBalance: adminDb.FieldValue.increment(-DOWNLOAD_ASSET_COST),
+        vsdLiteBalance: FieldValue.increment(-DOWNLOAD_ASSET_COST),
       });
     });
 

@@ -6,7 +6,7 @@ import { createContext, useContext, useEffect, useState, useCallback } from 'rea
 import { onAuthStateChanged, type User, updateProfile as updateFirebaseProfile } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
 import { Loader2, AlertTriangle, CheckCircle } from 'lucide-react';
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp, increment } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp, increment, FieldValue } from 'firebase/firestore';
 import type { UserProfileData, GameConfig } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { PageTitle } from '@/components/game/PageTitle';

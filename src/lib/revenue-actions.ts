@@ -4,7 +4,7 @@
 import { adminDb } from '@/ai/firebase-admin';
 import type { RevenueEvent, RevenueEventType, EconomyStats } from './types';
 import { v4 as uuidv4 } from 'uuid';
-import type { Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, type Timestamp } from 'firebase-admin/firestore';
 
 const REVENUE_EVENTS_COLLECTION = 'mechasoulv1p_db_revenue_events';
 const ECONOMY_STATS_COLLECTION = 'mechasoulv1p_db_economy_stats';
@@ -48,7 +48,7 @@ async function updateEconomyStats(eventType: RevenueEventType, amount: number) {
             }
 
             const updates: { [key: string]: any } = {};
-            const increment = adminDb.FieldValue.increment;
+            const increment = FieldValue.increment;
 
             switch (eventType) {
                 // Events that CREATE VSD Lite
@@ -128,7 +128,7 @@ export async function logRevenueEvent(data: LogRevenueEventData): Promise<{ succ
     await eventRef.set({
       ...data,
       id: eventId,
-      createdAt: adminDb.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
     });
 
     // Asynchronously update the aggregate economy stats

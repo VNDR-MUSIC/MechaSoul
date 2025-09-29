@@ -1,6 +1,7 @@
 
 'use server';
 
+import '@/ai/firebase-admin'; // Ensure Firebase Admin is initialized
 import { adminDb } from '@/ai/firebase-admin';
 import type { P2PTrade, Mecha, Pilot, UserProfileData, P2PAsset } from './types';
 import { FieldValue } from 'firebase-admin/firestore';
