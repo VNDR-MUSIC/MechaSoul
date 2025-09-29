@@ -8,6 +8,7 @@ import type { P2PTrade, Mecha, Pilot, UserProfileData, P2PAsset } from './types'
 import { FieldValue } from 'firebase-admin/firestore';
 import { logRevenueEvent } from './revenue-actions';
 import { createNotification } from './notification-actions';
+import { toDate } from './utils';
 
 const P2P_TRADES_COLLECTION = 'mechasoulv1p_db_p2p_trades';
 const MECHA_COLLECTION = 'mechasoulv1p_db_mechas';
@@ -158,15 +159,6 @@ export async function sendVsd(
 }
 
 
-export async function requestVsd(
-    requesterId: string,
-    fromId: string,
-    amount: number
-): Promise<{ success: boolean; error?: string }> {
-    // This simply creates a P2P trade offer where only VSD is requested.
-    return createP2PTradeOffer(requesterId, fromId, 0, [], amount, []);
-}
-
 export async function getTradesForUser(userId: string): Promise<P2PTrade[]> {
     if (!adminDb) throw new Error('Firestore admin not initialized.');
 
@@ -186,6 +178,7 @@ export async function getTradesForUser(userId: string): Promise<P2PTrade[]> {
             tradesMap.set(doc.id, {
                  id: doc.id,
                  ...data,
+                 createdAt: toDate(data.createdAt),
                  // Ensure nested arrays exist
                  offeredMechas: data.offeredMechas || [],
                  requestedMechas: data.requestedMechas || [],
@@ -199,9 +192,9 @@ export async function getTradesForUser(userId: string): Promise<P2PTrade[]> {
     const trades = Array.from(tradesMap.values());
     
     trades.sort((a, b) => {
-        const dateA = (a.createdAt as unknown as FirebaseFirestore.Timestamp)?.toDate() || new Date(0);
-        const dateB = (b.createdAt as unknown as FirebaseFirestore.Timestamp)?.toDate() || new Date(0);
-        return dateB.getTime() - dateA.getTime();
+        const dateA = new Date(a.createdAt as string).getTime() || 0;
+        const dateB = new Date(b.createdAt as string).getTime() || 0;
+        return dateB - dateA;
     });
 
     return trades;
@@ -237,7 +230,15 @@ export async function acceptP2PTrade(tradeId: string, acceptingUserId: string): 
             
             // Verify balances
             if ((initiatorData.vsdLiteBalance || 0) < (tradeData.offeredVsd || 0)) throw new Error("Initiator has insufficient funds.");
-            if ((receiverData.vsdLiteBalance || 0) < (tradeData.requestedVsd || 0)) throw new Error("You have insufficient funds to complete this trade.");
+            
+            const offeredMechaValue = tradeData.offeredMechas.reduce((sum, m) => sum + m.marketValue, 0);
+            const requestedMechaValue = tradeData.requestedMechas.reduce((sum, m) => sum + m.marketValue, 0);
+            const totalTransactionValue = (tradeData.offeredVsd || 0) + (tradeData.requestedVsd || 0) + offeredMechaValue + requestedMechaValue;
+            const platformFee = totalTransactionValue * PLATFORM_FEE_PERCENTAGE;
+
+            if ((receiverData.vsdLiteBalance || 0) < (tradeData.requestedVsd || 0) + platformFee) {
+                throw new Error(`You have insufficient funds to cover your offered VSD and the platform fee of ${platformFee.toFixed(2)} VSD.`);
+            }
             
             // Verify Mecha ownership
             const verifyOwnership = async (mechaSummaries: P2PTrade['offeredMechas'], expectedOwnerId: string) => {
@@ -257,18 +258,6 @@ export async function acceptP2PTrade(tradeId: string, acceptingUserId: string): 
 
 
             // --- Perform the exchange ---
-            
-            const offeredMechaValue = tradeData.offeredMechas.reduce((sum, m) => sum + m.marketValue, 0);
-            const requestedMechaValue = tradeData.requestedMechas.reduce((sum, m) => sum + m.marketValue, 0);
-
-            // Fee is based on the TOTAL value transacted (sum of VSD and mecha market values from BOTH sides)
-            const totalTransactionValue = (tradeData.offeredVsd || 0) + (tradeData.requestedVsd || 0) + offeredMechaValue + requestedMechaValue;
-            const platformFee = totalTransactionValue * PLATFORM_FEE_PERCENTAGE;
-            
-            // The receiver (accepting user) pays the fee.
-            if ((receiverData.vsdLiteBalance || 0) < (tradeData.requestedVsd || 0) + platformFee) {
-                throw new Error(`You have insufficient funds to cover your offered VSD and the platform fee of ${platformFee.toFixed(2)} VSD.`);
-            }
 
             // VSD transfers
             transaction.update(initiatorProfileRef, { vsdLiteBalance: FieldValue.increment((tradeData.requestedVsd || 0) - (tradeData.offeredVsd || 0)) });
@@ -289,7 +278,7 @@ export async function acceptP2PTrade(tradeId: string, acceptingUserId: string): 
             if (platformFee > 0) {
                 const revenueEventRef = adminDb.collection('mechasoulv1p_db_revenue_events').doc();
                 transaction.set(revenueEventRef, {
-                    userId: 'platform',
+                    userId: acceptingUserId, // Fee is paid by the acceptor
                     eventType: 'trade_fee',
                     amount: platformFee,
                     details: `7% fee from P2P trade ID: ${tradeId}`,

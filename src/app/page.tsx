@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Link from 'next/link';
@@ -93,8 +94,8 @@ const ensurePilotDataIntegrity = (pilotData: any): Pilot => {
     backstory: pilot.backstory || "A skilled operative.",
     pronouns: pilot.pronouns || undefined,
     voiceLines: pilot.voiceLines || undefined,
-    createdAt: toDate(pilot.createdAt),
-    updatedAt: toDate(pilot.updatedAt),
+    createdAt: toDate(pilotData.createdAt),
+    updatedAt: toDate(pilotData.updatedAt),
   };
 };
 
@@ -349,12 +350,12 @@ export default function HomePage() {
                     <p className="text-sm text-muted-foreground/90 italic mb-3">
                      "{featuredPilot.pilotTrait}"
                     </p>
-                    {featuredPilot.voiceLines?.pilotNarrativeAudioUrl && (
+                    {featuredPilot.pilotNarrativeAudioUrl && (
                         <Button 
                             variant="link" 
                             size="sm" 
                             className="text-accent p-0 h-auto text-xs"
-                            onClick={() => playAudio(featuredPilot.voiceLines?.pilotNarrativeAudioUrl)}
+                            onClick={() => playAudio(featuredPilot.pilotNarrativeAudioUrl)}
                         >
                             <PlayCircle className="mr-1 h-4 w-4"/> Listen to Pilot Narrative
                         </Button>

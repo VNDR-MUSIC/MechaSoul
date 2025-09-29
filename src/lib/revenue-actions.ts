@@ -1,10 +1,12 @@
 
+
 'use server';
 
 import { adminDb } from '@/ai/firebase-admin';
 import type { RevenueEvent, RevenueEventType, EconomyStats } from './types';
 import { v4 as uuidv4 } from 'uuid';
 import { FieldValue, type Timestamp } from 'firebase-admin/firestore';
+import { toDate } from './utils';
 
 const REVENUE_EVENTS_COLLECTION = 'mechasoulv1p_db_revenue_events';
 const ECONOMY_STATS_COLLECTION = 'mechasoulv1p_db_economy_stats';
@@ -17,13 +19,6 @@ interface LogRevenueEventData {
     amount: number;
     details: string; 
 }
-
-const toDate = (ts: any): string | null => {
-    if (!ts) return null;
-    if (ts.toDate) return ts.toDate().toISOString();
-    if (ts._seconds) return new Date(ts._seconds * 1000).toISOString();
-    return ts;
-};
 
 async function updateEconomyStats(eventType: RevenueEventType, amount: number) {
     if (!adminDb) {
