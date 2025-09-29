@@ -8,7 +8,7 @@ import { generateMechaBot } from '@/ai/flows/mecha-soul-bot-design';
 import { generatePilotCharacter } from '@/ai/flows/pilot-generation-flow';
 import { generatePilotVoiceLines as generatePilotAudio } from '@/ai/flows/pilot-voice-lines-flow';
 import { generateThemeVideo as generateVideoFlow, generateThemeImage as generateImageFlow } from '@/ai/flows/theme-generation-flow';
-import { generateCustomVoiceLines as generateMechaAudio } from '@/ai/flows/custom-voice-lines';
+import { generateMechaNarrative as generateMechaAudio } from '@/ai/flows/custom-voice-lines';
 import { generateBattleAnimation as generateBattleAnimationFlow } from '@/ai/flows/battle-animation-flow';
 import { generateImageToVideo as generateImageToVideoFlow } from '@/ai/flows/image-to-video-flow';
 
@@ -241,8 +241,8 @@ export async function generatePilotVoiceLines(input: PilotVoiceLinesInput): Prom
   }
 }
 
-export async function generateVoiceLines(input: CustomVoiceLinesInput): Promise<CustomVoiceLinesOutput> {
-    console.log('[ACTION] generateVoiceLines (for Mecha) called with:', JSON.stringify(input));
+export async function generateMechaNarrative(input: CustomVoiceLinesInput): Promise<CustomVoiceLinesOutput> {
+    console.log('[ACTION] generateMechaNarrative (for Mecha) called with:', JSON.stringify(input));
     return generateMechaAudio(input);
 }
 
@@ -512,3 +512,4 @@ export async function processAssetDownload(input: DownloadAssetInput): Promise<D
     return { success: false, error: (error as Error).message };
   }
 }
+

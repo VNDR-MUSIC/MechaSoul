@@ -117,8 +117,8 @@ export interface NftAttribute {
 }
 
 export const CustomVoiceLinesOutputSchema = z.object({
-  weaponSoundAudioUrl: z.string().url().describe('The public URL of the generated weapon sound audio file in Firebase Storage.'),
-  weaponSoundVocalizationText: z.string().describe("The text that was synthesized for the weapon sound."),
+  narrativeAudioUrl: z.string().url().describe('The public URL of the generated mecha narrative audio file in Firebase Storage.'),
+  narrativeText: z.string().describe("The text that was synthesized for the narrative."),
 });
 export type CustomVoiceLinesOutput = z.infer<typeof CustomVoiceLinesOutputSchema>;
 
@@ -151,8 +151,8 @@ export interface Mecha {
   updatedAt?: Timestamp | FieldValue | string;
   userId?: string | null;
   marketValue: number;
-  weaponSoundAudioUrl?: string | null;
-  weaponSoundVocalizationText?: string | null;
+  narrativeAudioUrl?: string | null;
+  narrativeText?: string | null;
   status?: 'active' | 'suspended' | 'archived';
   forgeMethod?: 'custom' | 'random';
   isFavorite?: boolean;
@@ -171,7 +171,7 @@ export interface MechaMetadata {
 }
 
 export type SanitizedPilot = Omit<Pilot, 'avatarUrl' | 'pilotNarrativeAudioUrl' | 'commsEffectDescription' | 'assignedMechaId' | 'lastPilotedTimestamp' | 'lastPilotedMechaId' | 'createdAt' | 'updatedAt' | 'userId' | 'ownerInfo'>;
-export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'pilots' | 'pilotIds' | 'createdAt' | 'updatedAt' | 'userId' | 'tokenId' | 'contractAddress' | 'transactionHash' | 'tokenURI' | 'statBoost' | 'owner' | 'walletAddress' | 'actionVideoUrl' | 'ownerInfo' | 'weaponSoundAudioUrl' | 'weaponSoundVocalizationText'> & {
+export type SanitizedMecha = Omit<Mecha, 'imageUrl' | 'qrCodeUrl' | 'pilots' | 'pilotIds' | 'createdAt' | 'updatedAt' | 'userId' | 'tokenId' | 'contractAddress' | 'transactionHash' | 'tokenURI' | 'statBoost' | 'owner' | 'walletAddress' | 'actionVideoUrl' | 'ownerInfo' | 'narrativeAudioUrl' | 'narrativeText'> & {
   pilots?: SanitizedPilot[];
   minted?: boolean;
 };
@@ -490,3 +490,4 @@ export const DownloadAssetOutputSchema = z.object({
   error: z.string().optional(),
 });
 export type DownloadAssetOutput = z.infer<typeof DownloadAssetOutputSchema>;
+

@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { Mecha, BattleRecord, Pilot, P2PTrade } from '@/lib/types';
@@ -44,7 +45,7 @@ import { P2PTradeOfferModal } from './P2PTradeOfferModal';
 import { DownloadAssetModal } from './DownloadAssetModal';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { generateVoiceLines } from '@/lib/actions';
+import { generateMechaNarrative } from '@/lib/actions';
 
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
@@ -105,8 +106,8 @@ const ensureMechaDataIntegrityLocal = (mecha: Mecha): Mecha => {
     isListed: mecha.isListed || false,
     isPublic: true, 
     actionVideoUrl: mecha.actionVideoUrl || null,
-    weaponSoundAudioUrl: mecha.weaponSoundAudioUrl || null,
-    weaponSoundVocalizationText: mecha.weaponSoundVocalizationText || null,
+    narrativeAudioUrl: mecha.narrativeAudioUrl || null,
+    narrativeText: mecha.narrativeText || null,
   };
 };
 
@@ -291,17 +292,17 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     onOpenChange(isOpen, updatedMecha as Mecha);
   }
 
-  const handleGenerateSfx = () => {
+  const handleGenerateNarrative = () => {
     if (!currentMecha || !isOwner) return;
     startSfxTransition(async () => {
         try {
-            const result = await generateVoiceLines({
+            const result = await generateMechaNarrative({
                 mechaName: currentMecha.name,
                 mechaDescription: currentMecha.description,
             });
             const updatedData = {
-                weaponSoundAudioUrl: result.weaponSoundAudioUrl,
-                weaponSoundVocalizationText: result.weaponSoundVocalizationText,
+                narrativeAudioUrl: result.narrativeAudioUrl,
+                narrativeText: result.narrativeText,
                 updatedAt: serverTimestamp(),
             };
             const mechaDocRef = doc(db, MECHA_COLLECTION_NAME, currentMecha.id);
@@ -310,9 +311,9 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
             const updatedMechaState = {...currentMecha, ...updatedData};
             setCurrentMecha(updatedMechaState);
             onOpenChange(isOpen, updatedMechaState);
-            toast({ title: "Weapon SFX Generated!", description: `Audio for ${currentMecha.name} is ready.`});
+            toast({ title: "Mecha Narrative Generated!", description: `Audio dossier for ${currentMecha.name} is ready.`});
         } catch(error) {
-            toast({ variant: "destructive", title: "SFX Generation Failed", description: (error as Error).message });
+            toast({ variant: "destructive", title: "Narrative Generation Failed", description: (error as Error).message });
         }
     });
   };
@@ -463,20 +464,20 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
             <Separator />
 
              <div>
-                <h4 className="font-semibold text-lg mb-3 text-foreground flex items-center gap-2"><Volume2 size={18}/> Audio Profile (Weapon SFX)</h4>
-                {currentMecha.weaponSoundAudioUrl ? (
+                <h4 className="font-semibold text-lg mb-3 text-foreground flex items-center gap-2"><Volume2 size={18}/> Audio Dossier</h4>
+                {currentMecha.narrativeAudioUrl ? (
                      <div className="space-y-2 text-sm">
                         <div className="flex items-center justify-between">
-                            <p><strong>SFX Vocalization:</strong><span className="italic ml-2 text-muted-foreground">"{currentMecha.weaponSoundVocalizationText}"</span></p>
-                            <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.weaponSoundAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
+                            <p className="italic text-muted-foreground">"{currentMecha.narrativeText}"</p>
+                            <Button variant="outline" size="sm" onClick={() => playAudio(currentMecha.narrativeAudioUrl)}><PlayCircle className="mr-2 h-4 w-4"/> Play</Button>
                         </div>
                     </div>
                 ) : (
                     <>
-                    <p className="text-sm text-muted-foreground mb-2">No custom weapon sound effect has been generated for this Mecha.</p>
-                    <Button onClick={handleGenerateSfx} disabled={isLoadingSfx || !isOwner} className="w-full">
+                    <p className="text-sm text-muted-foreground mb-2">No custom audio dossier has been generated for this Mecha.</p>
+                    <Button onClick={handleGenerateNarrative} disabled={isLoadingSfx || !isOwner} className="w-full">
                         {isLoadingSfx ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-                        Generate Weapon SFX
+                        Generate Narrative Audio
                     </Button>
                     </>
                 )}
@@ -506,3 +507,4 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
     </TooltipProvider>
   );
 }
+

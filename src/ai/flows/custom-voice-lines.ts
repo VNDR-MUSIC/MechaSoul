@@ -2,11 +2,11 @@
 'use server';
 
 /**
- * @fileOverview This file defines a Genkit flow for generating custom weapon sound
- * vocalizations (as text) for a Mecha Soul bot and then converting that text to audio
+ * @fileOverview This file defines a Genkit flow for generating a custom audio dossier
+ * for a Mecha Soul bot and then converting that text to audio
  * using Google's TTS model.
  *
- * @exports generateCustomVoiceLines - An async function to generate weapon SFX and audio for a Mecha.
+ * @exports generateMechaNarrative - An async function to generate a narrative and audio for a Mecha.
  */
 
 import {ai} from '@/ai/genkit';
@@ -15,65 +15,73 @@ import { generateAndUploadAudio } from './google-tts-helpers';
 import { type CustomVoiceLinesInput, CustomVoiceLinesInputSchema, type CustomVoiceLinesOutput, CustomVoiceLinesOutputSchema } from '@/lib/types';
 
 
-const VoiceLineTextOutputSchema = z.object({
-  weaponSoundVocalizationText: z.string().describe("Text for a Mecha vocalizing its primary weapon sound (e.g., 'VzzzzT!', 'Clank-Boom!', 'ShhHWWooOM!', 'Pew-Pew!', 'Klang!'). Keep it short, onomatopoeic, and sound like a robot or battle sound effect."),
+const NarrativeTextOutputSchema = z.object({
+  narrativeText: z.string().describe("A short, third-person narrative dossier about the Mecha (30-60 words)."),
 });
 
 
-export async function generateCustomVoiceLines(input: CustomVoiceLinesInput): Promise<CustomVoiceLinesOutput> {
-  return customVoiceLinesFlow(input);
+export async function generateMechaNarrative(input: CustomVoiceLinesInput): Promise<CustomVoiceLinesOutput> {
+  return mechaNarrativeFlow(input);
 }
 
-const voiceLinePrompt = ai.definePrompt({
-  name: 'mechaWeaponSoundPrompt',
+const narrativePrompt = ai.definePrompt({
+  name: 'mechaNarrativePrompt',
   input: { schema: CustomVoiceLinesInputSchema },
-  output: { schema: VoiceLineTextOutputSchema },
-  prompt: `You are a sound designer for the game MechaSoul: HyperForge Protocol.
-The Mecha's name is {{#if mechaName}}'{{{mechaName}}}'{{else}}not specified{{/if}}.
-Mecha Description: {{{mechaDescription}}}
+  output: { schema: NarrativeTextOutputSchema },
+  prompt: `You are a Hangar Announcer and Dossier Narrator for the game MechaSoul: HyperForge Protocol.
 
-Generate ONLY the following sound effect vocalization:
-1.  Weapon Sound Vocalization: A short, onomatopoeic sound the Mecha might make when firing its primary weapon or a characteristic combat sound. Examples: "VzzzzT!", "Clank-Boom!", "ShhHWWooOM!", "Pew-Pew!", "Klang!", "Metallic screech", "Hydraulic hiss". The sound should be fitting for a robot or battle sound effect.
+Your task is to write a brief, professional, third-person introduction (2-3 sentences) for a Mecha, as if you were presenting it in an official hangar briefing.
 
-IMPORTANT: Do not wrap your response in JSON or markdown. Return only the raw text for the sound effect.
+**Mecha Dossier:**
+*   **Name:** {{{mechaName}}}
+*   **Description:** {{{mechaDescription}}}
+
+**Your Task:**
+1.  **Narrative Text:** Based on the Mecha's dossier, write its introduction.
+    *   State its name or designation clearly.
+    *   Highlight its most distinct feature from the description (e.g., "known for its adaptive camouflage system," "built around a devastating railgun," "a lightweight frame designed for extreme agility").
+    *   End with a statement about its combat role or reputation (e.g., "a formidable front-line brawler," "an undisputed master of long-range engagements," "a terrifying presence in urban combat zones").
+
+**CRITICAL:** Do NOT write in the first person. The output should be a third-person introduction suitable for a professional, almost military-style narration.
 `,
 });
 
-const customVoiceLinesFlow = ai.defineFlow(
+const mechaNarrativeFlow = ai.defineFlow(
   {
-    name: 'customMechaSoundEffectFlow',
+    name: 'customMechaNarrativeFlow',
     inputSchema: CustomVoiceLinesInputSchema,
     outputSchema: CustomVoiceLinesOutputSchema,
   },
   async (input) => {
-    console.log('[MECHA SFX GEN - AI] SFX generation called with input:', input);
+    console.log('[MECHA NARRATIVE GEN - AI] Narrative generation called with input:', input);
     
-    const { output: textLine } = await voiceLinePrompt(input);
-    if (!textLine || !textLine.weaponSoundVocalizationText) {
-      throw new Error('Failed to generate text for weapon sound effect.');
+    const { output: textLine } = await narrativePrompt(input);
+    if (!textLine || !textLine.narrativeText) {
+      throw new Error('Failed to generate text for mecha narrative.');
     }
-    console.log('[MECHA SFX GEN - AI] Generated SFX text:', textLine);
+    console.log('[MECHA NARRATIVE GEN - AI] Generated narrative text:', textLine);
 
-    // Use a robotic/neutral voice for SFX.
-    const sfxVoice = 'Algenib'; // A deep, somewhat robotic voice from Google's catalog
-    const audioFileName = `mecha_sfx/${input.mechaName?.replace(/\s+/g, '_') || 'sfx'}_${Date.now()}.wav`;
+    // Use a robotic/neutral voice for the dossier narration.
+    const narrativeVoice = 'Algenib'; // A deep, somewhat robotic voice from Google's catalog
+    const audioFileName = `mecha_narratives/${input.mechaName?.replace(/\s+/g, '_') || 'narrative'}_${Date.now()}.wav`;
     
-    let weaponSoundAudioUrl = '';
+    let narrativeAudioUrl = '';
     try {
         const audioResult = await generateAndUploadAudio({ 
-            text: textLine.weaponSoundVocalizationText, 
-            voice: sfxVoice 
+            text: textLine.narrativeText, 
+            voice: narrativeVoice
         }, audioFileName);
-        weaponSoundAudioUrl = audioResult.publicUrl;
-        console.log('[MECHA SFX GEN - AI] Audio synthesis and upload for SFX successful.');
+        narrativeAudioUrl = audioResult.publicUrl;
+        console.log('[MECHA NARRATIVE GEN - AI] Audio synthesis and upload for narrative successful.');
     } catch(error) {
-        console.error("[MECHA SFX GEN - AI] Weapon sound audio synthesis failed:", error);
-        // Keep weaponSoundAudioUrl as empty string (placeholder)
+        console.error("[MECHA NARRATIVE GEN - AI] Mecha narrative audio synthesis failed:", error);
+        // Keep narrativeAudioUrl as empty string
     }
     
     return {
-      weaponSoundAudioUrl: weaponSoundAudioUrl,
-      weaponSoundVocalizationText: textLine.weaponSoundVocalizationText,
+      narrativeAudioUrl: narrativeAudioUrl,
+      narrativeText: textLine.narrativeText,
     };
   }
 );
+
