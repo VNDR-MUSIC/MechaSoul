@@ -31,7 +31,17 @@ const randomPilotThemes = [
   "A young prodigy eager to prove themselves, specializing in boosting Mecha speed.",
   "An enigmatic alien with unique sensory abilities, capable of increasing Mecha's luck factor.",
   "A logical AI construct seeking to understand human emotion, focusing on optimizing Mecha power output.",
-  "A charismatic leader who inspires their squad, slightly improving overall Mecha sync rate."
+  "A charismatic leader who inspires their squad, slightly improving overall Mecha sync rate.",
+  "A former corporate spy who defected, bringing knowledge of armor-penetrating tactics.",
+  "An underground pit-fighter who relies on pure aggression and boosts Mecha Power.",
+  "A zen-like monk who syncs perfectly with their Mecha, granting a large SyncRate bonus.",
+  "A gambler who lives for the thrill of battle, giving a massive but unpredictable Luck boost.",
+  "A brilliant but eccentric engineer who can push Mechas beyond their speed limits.",
+  "A noble from a fallen house, fighting to restore their family's honor, with a focus on Armor.",
+  "A cybernetically enhanced courier who values Speed above all else.",
+  "An AI that was once a ship's navigator, granting it a high SyncRate with Mecha systems.",
+  "An alien diplomat forced into combat, whose unique physiology grants a strange Luck advantage.",
+  "A grizzled cargo hauler who has seen it all and knows how to keep their Mecha armored and running."
 ];
 
 const RECENTLY_FORGED_PILOTS_KEY = 'recentlyForgedPilots';
@@ -78,7 +88,8 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
         };
 
         const result: PilotGenerationOutput = await generatePilot(inputData);
-
+        
+        // This part needs to be updated to save to the database
         const pilotId = `pilot-${uuidv4()}`;
         
         const newPilotData: Omit<Pilot, 'createdAt' | 'updatedAt'> = {
@@ -195,3 +206,5 @@ export function RandomPilotForgeSection({ onPilotGenerated }: RandomPilotForgeSe
     </Card>
   );
 }
+
+    

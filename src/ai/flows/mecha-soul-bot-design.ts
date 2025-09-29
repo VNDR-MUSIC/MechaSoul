@@ -71,7 +71,7 @@ Generate the following details for the Mecha:
 RARITY CONSIDERATIONS:
 *   COMMON MECHAS: Standard, reliable, but not overly flashy.
 *   RARE MECHAS: Show clear improvements over Common. Their "Description" should mention features like "noticeably refined components," "enhanced sensor suites," "customized weapon tuning," "a more polished finish," or "a distinct but not overly complex design feature." They should feel like a step up in quality and performance.
-*   PREMIUM MECHAS (Higher Rarity - Epic, Legendary, Mythic, Oni): If the design prompt implies advanced technology, unique capabilities, or a powerful theme that would suggest a higher rarity, ensure the "Description" and "Design Philosophy" reflect a noticeably MORE INTRICATE, POWERFUL-LOOKING, or UNIQUE design. These Mechas should feel special, formidable, and visually distinct from common and rare units. Consider features like:
+*   PREMIUM MECHAS (Higher Rarity - Epic, Legendary, Mythic, Oni): If the design prompt implies advanced technology, unique capabilities, or a powerful theme that would suggest a higher rarity, ensure the "Description" and "DesignPhilosophy" reflect a noticeably MORE INTRICATE, POWERFUL-LOOKING, or UNIQUE design. These Mechas should feel special, formidable, and visually distinct from common and rare units. Consider features like:
     *   Unique energy signatures or glowing components.
     *   Advanced or exotic materials in their construction.
     *   More complex mechanical details or articulated parts.
@@ -108,7 +108,6 @@ const mechaBotDesignFlow = ai.defineFlow(
 
     try {
         console.log(`[MECHA IMAGE GEN - AI FLOW] Calling image generation model...`);
-        // CORRECTED: Removed the invalid 'config' object from the generate call.
         const { media } = await ai.generate({
             model: 'googleai/gemini-2.5-flash-image-preview',
             prompt: imagePromptText,
@@ -164,3 +163,5 @@ const mechaBotDesignFlow = ai.defineFlow(
     };
   }
 );
+
+    

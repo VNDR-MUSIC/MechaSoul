@@ -75,7 +75,6 @@ const pilotGenerationFlow = ai.defineFlow(
 
     try {
       console.log(`[PILOT IMAGE GEN - AI FLOW] Calling image generation model...`);
-      // CORRECTED: Removed the invalid 'config' object from the generate call.
       const { media } = await ai.generate({
         model: 'googleai/gemini-2.5-flash-image-preview',
         prompt: imagePromptText,
@@ -135,3 +134,5 @@ const pilotGenerationFlow = ai.defineFlow(
     };
   }
 );
+
+    
