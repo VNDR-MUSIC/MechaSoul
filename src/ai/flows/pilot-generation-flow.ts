@@ -77,10 +77,7 @@ const pilotGenerationFlow = ai.defineFlow(
       console.log(`[PILOT IMAGE GEN - AI FLOW] Calling image generation model...`);
       const { media } = await ai.generate({
         model: 'googleai/gemini-2.5-flash-image-preview',
-        prompt: [{ text: imagePromptText }],
-        config: {
-          responseModalities: ['TEXT', 'IMAGE'],
-        },
+        prompt: imagePromptText,
       });
       
       console.log(`[PILOT IMAGE GEN - AI FLOW] Media object received for ${pilotName}. Has URL: ${!!media?.url}`);

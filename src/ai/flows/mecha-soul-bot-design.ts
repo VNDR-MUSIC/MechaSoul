@@ -110,10 +110,7 @@ const mechaBotDesignFlow = ai.defineFlow(
         console.log(`[MECHA IMAGE GEN - AI FLOW] Calling image generation model...`);
         const { media } = await ai.generate({
             model: 'googleai/gemini-2.5-flash-image-preview',
-            prompt: [{ text: imagePromptText }],
-            config: {
-                responseModalities: ['TEXT', 'IMAGE'],
-            },
+            prompt: imagePromptText,
         });
 
         if (media?.url && media.url.startsWith('data:image')) {
