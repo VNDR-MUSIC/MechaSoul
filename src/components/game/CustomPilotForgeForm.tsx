@@ -100,12 +100,9 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
           return;
         }
 
-        let naturalPrompt = `Core idea for the pilot: "${data.pilotDescription}".`;
-        if (data.speciesPreference !== 'Any') naturalPrompt += ` The preferred species is ${data.speciesPreference}.`;
-        if (data.sexPreference !== 'Any') naturalPrompt += ` The preferred sex/gender is ${data.sexPreference}.`;
-        
+        // The AI prompt for pilots is already designed to be quite open, so we can pass the data more directly.
         const inputData: PilotGenerationInput = {
-          pilotDescription: naturalPrompt,
+          pilotDescription: data.pilotDescription,
           pilotNameSuggestion: data.pilotNameSuggestion,
           speciesPreference: data.speciesPreference as Species | 'Any', 
           sexPreference: data.sexPreference as PilotSex | 'Any',
@@ -141,7 +138,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
   };
 
   return (
-    <Card className="bg-card/80 backdrop-blur-sm">
+    <Card className="bg-gradient-to-br from-blue-900/50 to-purple-900/50 border-accent/30">
       <CardHeader>
         <CardTitle className="font-headline text-2xl flex items-center"><UserPlus className="mr-2 h-6 w-6 text-accent" />Custom Pilot Design</CardTitle>
         <CardDescription>
@@ -150,7 +147,7 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
             {CUSTOM_PILOT_COST}
             <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={20} height={20} className="h-5 w-5 rounded-full" data-ai-hint="token currency"/>
             VSD Lite
-          </span>.
+          </span>
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -244,5 +241,3 @@ export function CustomPilotForgeForm({ onPilotGenerated }: CustomPilotForgeFormP
     </Card>
   );
 }
-
-    

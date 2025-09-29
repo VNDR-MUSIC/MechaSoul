@@ -145,7 +145,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
   };
 
   return (
-    <Card className="bg-card/80 backdrop-blur-sm">
+    <Card className="bg-gradient-to-br from-blue-900/50 to-purple-900/50 border-primary/30">
       <CardHeader>
         <CardTitle className="font-headline text-2xl flex items-center"><Sparkles className="mr-2 h-6 w-6 text-accent" />Custom Forge</CardTitle>
         <CardDescription>
@@ -310,5 +310,3 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
     </Card>
   );
 }
-
-    
