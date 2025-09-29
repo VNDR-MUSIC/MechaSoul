@@ -11,7 +11,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { PageTitle } from './PageTitle';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Bot, Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, EyeOff, Eye, Handshake, Download, Users } from 'lucide-react';
+import { Bot, Cpu, Shield, Zap, BarChartBig, Star, QrCode, HelpCircle, CheckCircle, Loader2, AlertTriangle, UserCircle, Sparkles, PlayCircle, FileText, BookOpen, Twitter, ClipboardCopy, History, DollarSign, Fingerprint, UserPlus, Unlink, UserCheck, Hash, FileJson, Network, Video, Trash2, EyeOff, Eye, Handshake, Download, Users, ListX } from 'lucide-react';
 import { useState, useTransition, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { NftMintControls } from './NftMintControls';
@@ -27,7 +27,7 @@ import type { Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { SellMechaModal } from './SellMechaModal';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { scrapMecha } from '@/lib/marketplace-actions';
+import { scrapMecha, delistMecha } from '@/lib/marketplace-actions';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -118,6 +118,7 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
   const [isSellModalOpen, setIsSellModalOpen] = useState(false);
   const [isTradeModalOpen, setIsTradeModalOpen] = useState(false);
   const [isScrapping, setIsScrapping] = useState(false);
+  const [isDelisting, setIsDelisting] = useState(false);
   const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
   const { user } = useAuth();
   const router = useRouter();
@@ -256,6 +257,24 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
       setIsScrapping(false);
     }
   };
+
+  const handleDelistMecha = async () => {
+    if (!currentMecha || !user) return;
+    setIsDelisting(true);
+    try {
+        const result = await delistMecha(currentMecha.id, user.uid);
+        if (result.success) {
+            toast({ title: 'Delisted!', description: `${currentMecha.name} has been removed from the marketplace.` });
+            onListingUpdate(false);
+        } else {
+            throw new Error(result.error || 'Failed to delist mecha.');
+        }
+    } catch (error) {
+        toast({ variant: 'destructive', title: 'Delisting Failed', description: (error as Error).message });
+    } finally {
+        setIsDelisting(false);
+    }
+};
 
   const handleNftMinted = (mintedMecha: Mecha) => {
     const updatedMecha = ensureMechaDataIntegrityLocal(mintedMecha);
@@ -467,7 +486,19 @@ export function MechaDetailsSheet({ mecha: initialMecha, isOpen, onOpenChange }:
                  <div>
                     <h4 className="font-semibold text-lg mb-3 text-foreground">Hangar Actions</h4>
                     <div className="p-4 rounded-lg bg-muted/30 border border-border/50 space-y-4">
-                        {currentMecha.isListed ? <Alert variant="default" className="border-yellow-500/30 bg-yellow-500/10 text-yellow-300"><AlertTriangle className="h-5 w-5 text-yellow-400" /><AlertTitle>Mecha is Listed for Sale</AlertTitle><AlertDescription>To modify it, you must first delist it (feature coming soon).</AlertDescription></Alert> : (
+                        {currentMecha.isListed ? (
+                           <div className="space-y-2">
+                                <Alert variant="default" className="border-yellow-500/30 bg-yellow-500/10 text-yellow-300">
+                                    <AlertTriangle className="h-5 w-5 text-yellow-400" />
+                                    <AlertTitle>Mecha is Listed for Sale</AlertTitle>
+                                    <AlertDescription>You must delist your Mecha before you can scrap or re-assign pilots.</AlertDescription>
+                                </Alert>
+                                <Button onClick={handleDelistMecha} disabled={isDelisting} variant="outline" className="w-full">
+                                    {isDelisting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <ListX className="mr-2 h-4 w-4"/>}
+                                    Delist from Marketplace
+                                </Button>
+                           </div>
+                        ) : (
                             <div className="space-y-2 pt-2">
                                 <Button onClick={() => setIsSellModalOpen(true)} className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:opacity-90 shadow-lg"><DollarSign className="mr-2 h-4 w-4" /> Sell on Marketplace</Button>
                                 <AlertDialog><AlertDialogTrigger asChild><Button variant="destructive" className="w-full" disabled={isScrapping}>{isScrapping ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}Scrap Mecha</Button></AlertDialogTrigger>

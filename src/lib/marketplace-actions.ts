@@ -78,6 +78,41 @@ export async function listMechaForSale(
   }
 }
 
+export async function delistMecha(
+    mechaId: string,
+    sellerUid: string
+): Promise<{ success: boolean; error?: string }> {
+    if (!mechaId || !sellerUid) {
+        return { success: false, error: 'Mecha ID and User ID are required.' };
+    }
+
+    if (!adminDb) {
+        throw new Error('Firestore admin is not initialized.');
+    }
+
+    const mechaRef = adminDb.collection(MECHA_COLLECTION).doc(mechaId);
+    const listingRef = adminDb.collection(MARKETPLACE_COLLECTION).doc(mechaId);
+
+    try {
+        const mechaDoc = await mechaRef.get();
+        if (!mechaDoc.exists || mechaDoc.data()?.userId !== sellerUid) {
+            return { success: false, error: 'Mecha not found or you are not the owner.' };
+        }
+
+        const batch = adminDb.batch();
+        batch.delete(listingRef);
+        batch.update(mechaRef, { isListed: false, updatedAt: FieldValue.serverTimestamp() });
+
+        await batch.commit();
+
+        return { success: true };
+    } catch (error) {
+        console.error("Error delisting Mecha:", error);
+        return { success: false, error: (error as Error).message };
+    }
+}
+
+
 export async function purchaseMecha(
     listingId: string, // This is the Mecha ID
     buyerUid: string
