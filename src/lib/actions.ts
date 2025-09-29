@@ -198,7 +198,7 @@ export async function generatePilot(input: PilotGenerationInput, userId: string,
       assignedMechaId: null,
       lastPilotedTimestamp: null,
       lastPilotedMechaId: null,
-      userId: userId,
+      userId: userId, // Ensure userId is included
     };
 
     const pilotToSave = { ...newPilotData, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() };
