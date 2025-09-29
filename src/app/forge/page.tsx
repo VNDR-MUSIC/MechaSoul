@@ -27,6 +27,8 @@ import type { Timestamp } from 'firebase/firestore';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import Confetti from 'react-confetti';
+import { useWindowSize } from 'react-use';
 
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
@@ -70,6 +72,9 @@ export default function ForgePage() {
   const [galleryItems, setGalleryItems] = useState<(Mecha | Pilot)[]>([]);
   const [isClient, setIsClient] = useState(false);
   const [isLoadingGallery, setIsLoadingGallery] = useState(true);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const [confettiPieces, setConfettiPieces] = useState(200);
+  const { width, height } = useWindowSize();
   
   const { user, loading: authLoading } = useAuth();
 
@@ -92,6 +97,13 @@ export default function ForgePage() {
       }
     };
   }, []); 
+
+  useEffect(() => {
+    if (showConfetti) {
+      const timer = setTimeout(() => setShowConfetti(false), 8000); // Confetti lasts 8 seconds
+      return () => clearTimeout(timer);
+    }
+  }, [showConfetti]);
 
 
   const loadGalleryItems = useCallback(async () => {
@@ -152,6 +164,20 @@ export default function ForgePage() {
     setIsMechaSheetOpen(true);
     setIsPilotSheetOpen(false);
     loadGalleryItems(); // Refresh gallery from Firestore
+    
+    // Trigger confetti based on rarity
+    switch (newMecha.rarity) {
+        case 'Rare': setConfettiPieces(300); break;
+        case 'Epic': setConfettiPieces(400); break;
+        case 'Legendary':
+        case 'Mythic':
+        case 'Oni':
+        case "Founder's Legacy":
+            setConfettiPieces(600);
+            break;
+        default: setConfettiPieces(200);
+    }
+    setShowConfetti(true);
   };
 
   const handlePilotGenerated = (newPilot: Pilot) => {
@@ -268,6 +294,7 @@ export default function ForgePage() {
 
   return (
     <div className="space-y-8">
+      {showConfetti && <Confetti width={width} height={height} numberOfPieces={confettiPieces} recycle={false} />}
       <PageTitle 
         title={forgeType === 'mecha' ? "Mecha Forge" : "Pilot Hangar"}
         subtitle={getForgeSubtitle()}
@@ -473,4 +500,3 @@ export default function ForgePage() {
 }
 
     
-
