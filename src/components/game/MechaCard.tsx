@@ -305,3 +305,5 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, onChallenge
 }
 
 export const MechaCard = React.memo(MechaCardComponent);
+
+    

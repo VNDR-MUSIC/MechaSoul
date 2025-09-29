@@ -197,6 +197,9 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
           marketValue: getInitialMarketValueByRarity(rarity),
           battleHistory: [],
           userId: user.uid,
+          pilotIds: [],
+          pilots: [],
+          forgeMethod: 'custom', // Add forge method
         };
 
         const mechaToSave = {
@@ -256,7 +259,7 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
             {CUSTOM_FORGE_COST}
             <Image src="https://i.ibb.co/Kpg55CcY/Adobe-Express-20250422-1254090-1.png" alt="VSD Token" width={20} height={20} className="h-5 w-5 rounded-full" data-ai-hint="token currency"/>
             VSD Lite
-          </span>.
+          </span>
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -412,3 +415,5 @@ export function ForgeForm({ onMechaGenerated }: ForgeFormProps) {
     </Card>
   );
 }
+
+    
