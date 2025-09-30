@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -12,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, orderBy, type Timestamp, getDocsFromCache } from 'firebase/firestore';
+import { collection, query, where, getDocs, orderBy, type Timestamp, getDocsFromCache, limit, startAfter } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { useToast } from '@/hooks/use-toast';
@@ -34,8 +33,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
-const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
 const MECHA_RARITIES: Mecha['rarity'][] = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Oni', "Founder's Legacy"];
+const PAGE_SIZE = 10;
 
 const getInitialMarketValueByRarity = (rarity?: Mecha['rarity']): number => {
   if (!rarity) return 50;
@@ -105,11 +104,15 @@ const getAllUserPilotsFromFirestore = async (userId?: string | null): Promise<Pi
 const P2P_BANNER_DISMISSED_KEY = 'mechasoul_p2p_banner_dismissed';
 
 export default function MyMechasPage() {
-  const [myMechas, setMyMechas] = useState<Mecha[]>([]);
+  const [allMechas, setAllMechas] = useState<Mecha[]>([]);
   const [selectedMecha, setSelectedMecha] = useState<Mecha | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isClient, setIsClient] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [lastVisible, setLastVisible] = useState<any>(null);
+  const [hasMore, setHasMore] = useState(true);
+  
   const { user, loading: authLoading, userProfile } = useAuth();
   const isOnline = useNetworkStatus();
   const { toast } = useToast();
@@ -123,7 +126,6 @@ export default function MyMechasPage() {
   
   const [isP2PBannerVisible, setIsP2PBannerVisible] = useState(false);
   
-  // States for filtering and sorting
   const [searchTerm, setSearchTerm] = useState('');
   const [rarityFilter, setRarityFilter] = useState('All');
   const [mintedFilter, setMintedFilter] = useState('All');
@@ -133,7 +135,6 @@ export default function MyMechasPage() {
   useEffect(() => {
     setIsClient(true);
     if (localStorage.getItem(P2P_BANNER_DISMISSED_KEY) !== 'true') {
-        // Use a timeout to make the banner slide in after a short delay
         const timer = setTimeout(() => {
             setIsP2PBannerVisible(true);
         }, 1000);
@@ -146,29 +147,43 @@ export default function MyMechasPage() {
       setIsP2PBannerVisible(false);
   };
 
-  const loadMechas = useCallback(async () => {
+  const loadMechas = useCallback(async (loadMore = false) => {
     if (!isClient || !db || authLoading) return;
     
     if (!user) {
-      setMyMechas([]);
+      setAllMechas([]);
       setIsLoading(false);
       return;
     }
     
-    setIsLoading(true);
+    if (loadMore) {
+        setIsLoadingMore(true);
+    } else {
+        setIsLoading(true);
+        setAllMechas([]); // Reset for a fresh load/filter change
+        setLastVisible(null);
+        setHasMore(true);
+    }
 
     try {
       const allPilots = await getAllUserPilotsFromFirestore(user.uid); 
       
-      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid));
-        
+      let mechasQuery;
+      const [sortField, sortDirection] = sortBy.split('_') as ['createdAt' | 'marketValue' | 'rarity', 'asc' | 'desc'];
+
+      let q = query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid), orderBy(sortField, sortDirection), limit(PAGE_SIZE));
+
+      if (loadMore && lastVisible) {
+        q = query(q, startAfter(lastVisible));
+      }
+
       let querySnapshot;
       try {
-        querySnapshot = await getDocs(mechasQuery);
+        querySnapshot = await getDocs(q);
       } catch (e) {
         if (!isOnline) {
           console.log("Fetching from cache due to being offline.");
-          querySnapshot = await getDocsFromCache(mechasQuery);
+          querySnapshot = await getDocsFromCache(q);
         } else {
           throw e;
         }
@@ -182,20 +197,29 @@ export default function MyMechasPage() {
 
       const fetchedMechas = querySnapshot.docs
         .map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }, allPilots, ownerInfo))
-        .filter(mecha => mecha.status !== 'archived'); // Exclude archived mechas
-      setMyMechas(fetchedMechas);
+        .filter(mecha => mecha.status !== 'archived');
+      
+      setLastVisible(querySnapshot.docs[querySnapshot.docs.length - 1]);
+      setHasMore(querySnapshot.docs.length === PAGE_SIZE);
+
+      if (loadMore) {
+        setAllMechas(prev => [...prev, ...fetchedMechas]);
+      } else {
+        setAllMechas(fetchedMechas);
+      }
 
     } catch (error) {
       console.error("Error fetching Mechas from Firestore:", error);
       toast({ variant: 'destructive', title: 'Load Error', description: 'Could not fetch your Mechas hangar.'});
-      setMyMechas([]);
+      setAllMechas([]);
     } finally {
       setIsLoading(false);
+      setIsLoadingMore(false);
     }
-  }, [isClient, user, authLoading, isOnline, toast, userProfile]);
+  }, [isClient, user, authLoading, isOnline, toast, userProfile, sortBy, lastVisible]);
   
   const filteredAndSortedMechas = useMemo(() => {
-    let result = myMechas;
+    let result = allMechas;
 
     if (searchTerm) {
       result = result.filter(m => m.name.toLowerCase().includes(searchTerm.toLowerCase()));
@@ -207,33 +231,28 @@ export default function MyMechasPage() {
       result = result.filter(m => !!m.minted === (mintedFilter === 'Minted'));
     }
 
-    const [sortKey, sortDir] = sortBy.split('_');
-    result.sort((a, b) => {
-      let valA: any, valB: any;
-
-      if (sortKey === 'createdAt') {
-        valA = a.createdAt ? new Date(a.createdAt as string).getTime() : 0;
-        valB = b.createdAt ? new Date(b.createdAt as string).getTime() : 0;
-      } else if (sortKey === 'rarity') {
-        valA = MECHA_RARITIES.indexOf(a.rarity);
-        valB = MECHA_RARITIES.indexOf(b.rarity);
-      } else {
-        valA = (a as any)[sortKey] || 0;
-        valB = (b as any)[sortKey] || 0;
-      }
-
-      return sortDir === 'desc' ? valB - valA : valA - valB;
-    });
-
     return result;
-  }, [myMechas, searchTerm, rarityFilter, mintedFilter, sortBy]);
-
+  }, [allMechas, searchTerm, rarityFilter, mintedFilter]);
 
   useEffect(() => {
-    if(!authLoading) {
+    if (!authLoading) {
       loadMechas();
     }
-  }, [loadMechas, authLoading]);
+  }, [authLoading, sortBy, rarityFilter, mintedFilter]);
+  
+  // Debounced search
+   useEffect(() => {
+        const handler = setTimeout(() => {
+            if(!authLoading) {
+              loadMechas();
+            }
+        }, 500); // 500ms delay
+
+        return () => {
+            clearTimeout(handler);
+        };
+    }, [searchTerm, authLoading]);
+
 
   const viewMechaDetails = (mecha: Mecha) => {
     setSelectedMecha(mecha);
@@ -244,9 +263,12 @@ export default function MyMechasPage() {
     setIsSheetOpen(isOpen);
     if (!isOpen) {
       setSelectedMecha(null);
-      loadMechas();
-    } else if (updatedMechaFromSheet) {
-      setMyMechas(prevMechas => prevMechas.map(m => m.id === updatedMechaFromSheet.id ? updatedMechaFromSheet : m));
+      // Optimistically update if data is passed back
+      if (updatedMechaFromSheet) {
+        setAllMechas(prevMechas => prevMechas.map(m => m.id === updatedMechaFromSheet.id ? updatedMechaFromSheet : m));
+      } else {
+        loadMechas();
+      }
     }
   };
 
@@ -271,7 +293,7 @@ export default function MyMechasPage() {
       const result = await scrapMecha(mechaToScrap.id, user.uid);
       if (result.success) {
         toast({ title: "Mecha Scrapped!", description: `You received ${result.vsdGained} VSD Lite.`});
-        setMyMechas(prev => prev.filter(m => m.id !== mechaToScrap.id));
+        setAllMechas(prev => prev.filter(m => m.id !== mechaToScrap.id));
         setIsScrapConfirmOpen(false);
         setMechaToScrap(null);
       } else {
@@ -290,7 +312,7 @@ export default function MyMechasPage() {
   };
 
   const handleListingUpdate = (mechaId: string, isListed: boolean) => {
-    setMyMechas(prev => prev.map(m => m.id === mechaId ? {...m, isListed} : m));
+    setAllMechas(prev => prev.map(m => m.id === mechaId ? {...m, isListed} : m));
   };
 
 
@@ -405,15 +427,16 @@ export default function MyMechasPage() {
       ) : filteredAndSortedMechas.length === 0 ? (
         <Alert variant="default" className="border-accent/30 bg-accent/10">
           <Info className="h-5 w-5 text-accent" />
-          <AlertTitle className="text-accent">{myMechas.length === 0 ? 'Hangar Empty' : 'No Mechas Match Filters'}</AlertTitle>
+          <AlertTitle className="text-accent">{allMechas.length === 0 ? 'Hangar Empty' : 'No Mechas Match Filters'}</AlertTitle>
           <AlertDescription>
-             {myMechas.length === 0 
+             {allMechas.length === 0 
               ? <>You don't have any Mechas yet. Visit the <Link href="/forge" className="font-semibold underline hover:text-accent-foreground">Mecha Forge</Link> to create your first bot!</>
               : "Try adjusting your search or filter criteria to find what you're looking for."
             }
           </AlertDescription>
         </Alert>
       ) : (
+        <>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
           {filteredAndSortedMechas.map((mecha) => (
             <MechaCard
@@ -425,6 +448,15 @@ export default function MyMechasPage() {
             />
           ))}
         </div>
+         {hasMore && (
+              <div className="text-center mt-8">
+                  <Button onClick={() => loadMechas(true)} disabled={isLoadingMore}>
+                      {isLoadingMore ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                      Load More
+                  </Button>
+              </div>
+          )}
+        </>
       )}
 
       {selectedMecha && (

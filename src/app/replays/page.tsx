@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { History as HistoryIcon, Loader2, Video, AlertTriangle, PlayCircle, Bot, User, Wand2, Coins, Crown, Fingerprint, Swords, RefreshCw } from 'lucide-react';
 import { db } from '@/lib/firebase';
-import { collection, query, orderBy, limit, onSnapshot, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, orderBy, limit, onSnapshot, doc, updateDoc, startAfter } from 'firebase/firestore';
 import type { BattleReplay } from '@/lib/types';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import Image from 'next/image';
@@ -20,7 +20,7 @@ import { logRevenueEvent } from '@/lib/revenue-actions';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 const BATTLE_REPLAYS_COLLECTION_NAME = 'mechasoulv1p_db_battle_replays';
-const REPLAYS_LIMIT = 100; // Increased limit
+const PAGE_SIZE = 10;
 const ANIMATION_COST = 10; // VSD Lite
 
 const toDate = (ts: any): string | null => {
@@ -33,6 +33,9 @@ const toDate = (ts: any): string | null => {
 export default function ReplaysPage() {
   const [replays, setReplays] = useState<BattleReplay[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [lastVisible, setLastVisible] = useState<any>(null);
+  const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isAnimating, startAnimationTransition] = useTransition();
   const [animatingReplayId, setAnimatingReplayId] = useState<string | null>(null);
@@ -47,31 +50,71 @@ export default function ReplaysPage() {
       return;
     }
 
+    const loadInitialReplays = () => {
+        setIsLoading(true);
+        const replaysQuery = query(
+        collection(db, BATTLE_REPLAYS_COLLECTION_NAME),
+        orderBy("battleTimestamp", "desc"),
+        limit(PAGE_SIZE)
+        );
+
+        const unsubscribe = onSnapshot(replaysQuery, (querySnapshot) => {
+          const fetchedReplays = querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+              ...data,
+              replayId: doc.id,
+              battleTimestamp: toDate(data.battleTimestamp),
+            } as BattleReplay;
+          });
+          setReplays(fetchedReplays);
+          setLastVisible(querySnapshot.docs[querySnapshot.docs.length - 1]);
+          setHasMore(querySnapshot.docs.length === PAGE_SIZE);
+          setIsLoading(false);
+        }, (err) => {
+          console.error("Error fetching replays:", err);
+          setError("Could not load battle replays.");
+          setIsLoading(false);
+        });
+        return unsubscribe;
+    };
+    
+    const unsubscribe = loadInitialReplays();
+    return () => unsubscribe && unsubscribe();
+  }, []);
+
+  const loadMoreReplays = async () => {
+    if (!db || !hasMore || isLoadingMore) return;
+    
+    setIsLoadingMore(true);
     const replaysQuery = query(
-      collection(db, BATTLE_REPLAYS_COLLECTION_NAME),
-      orderBy("battleTimestamp", "desc"),
-      limit(REPLAYS_LIMIT)
+        collection(db, BATTLE_REPLAYS_COLLECTION_NAME),
+        orderBy("battleTimestamp", "desc"),
+        startAfter(lastVisible),
+        limit(PAGE_SIZE)
     );
 
-    const unsubscribe = onSnapshot(replaysQuery, (querySnapshot) => {
-      const fetchedReplays = querySnapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-          ...data,
-          replayId: doc.id,
-          battleTimestamp: toDate(data.battleTimestamp),
-        } as BattleReplay;
-      });
-      setReplays(fetchedReplays);
-      setIsLoading(false);
-    }, (err) => {
-      console.error("Error fetching replays:", err);
-      setError("Could not load battle replays.");
-      setIsLoading(false);
-    });
+    try {
+        const querySnapshot = await getDocs(replaysQuery);
+        const fetchedReplays = querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+            ...data,
+            replayId: doc.id,
+            battleTimestamp: toDate(data.battleTimestamp),
+            } as BattleReplay;
+        });
 
-    return () => unsubscribe();
-  }, []);
+        setReplays(prev => [...prev, ...fetchedReplays]);
+        setLastVisible(querySnapshot.docs[querySnapshot.docs.length - 1]);
+        setHasMore(querySnapshot.docs.length === PAGE_SIZE);
+    } catch (err) {
+        console.error("Error fetching more replays:", err);
+        setError("Could not load more replays.");
+    } finally {
+        setIsLoadingMore(false);
+    }
+  };
 
   const handleAnimateBattle = async (replay: BattleReplay) => {
     if (!user) {
@@ -110,9 +153,9 @@ export default function ReplaysPage() {
 
             const result = await createBattleAnimation({
                 playerMechaName: replay.playerMechaName,
-                playerMechaImageUrl: replay.playerMechaImageUrl!, // Already checked this is not null
+                playerMechaImageUrl: replay.playerMechaImageUrl!, 
                 opponentMechaName: replay.opponentMechaName,
-                opponentMechaImageUrl: replay.opponentMechaImageUrl!, // Already checked this is not null
+                opponentMechaImageUrl: replay.opponentMechaImageUrl!,
                 battleResult: replay.result,
             });
 
@@ -131,8 +174,6 @@ export default function ReplaysPage() {
   };
 
   const StatusDisplay = ({ replay }: { replay: BattleReplay }) => {
-    const isPracticeMatch = replay.opponentMechaId?.startsWith('SENTINEL-') || replay.opponentMechaId?.startsWith('LEGACY-');
-
     if (replay.videoUrl) {
       return (
         <Button asChild variant="outline" size="lg">
@@ -158,7 +199,6 @@ export default function ReplaysPage() {
         );
       case 'pending':
       default:
-        // Now anyone can animate, so the button is enabled for any logged-in user.
         return (
           <Button onClick={(e) => { e.stopPropagation(); handleAnimateBattle(replay); }} variant="outline" size="lg" className="text-white border-white/50 hover:bg-white/10 hover:text-white text-md" disabled={!user}>
              <Wand2 className="mr-2 h-5 w-5" /> Animate {ANIMATION_COST}
@@ -233,6 +273,7 @@ export default function ReplaysPage() {
                <p>No battle replays have been recorded yet.</p>
             </div>
           ) : (
+            <>
              <Accordion type="single" collapsible className="w-full space-y-4">
               {replays.map(replay => (
                 <AccordionItem key={replay.replayId} value={replay.replayId} className="bg-card/50 backdrop-blur-sm rounded-lg border-b-0">
@@ -271,11 +312,18 @@ export default function ReplaysPage() {
                 </AccordionItem>
               ))}
             </Accordion>
+             {hasMore && (
+                <div className="text-center mt-8">
+                    <Button onClick={loadMoreReplays} disabled={isLoadingMore}>
+                        {isLoadingMore ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                        Load More Replays
+                    </Button>
+                </div>
+            )}
+            </>
           )}
         </CardContent>
       </Card>
     </div>
   );
 }
-
-    

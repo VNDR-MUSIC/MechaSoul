@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -12,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, orderBy, type Timestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, orderBy, type Timestamp, limit, startAfter } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { toDate } from '@/lib/utils';
@@ -21,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
+const PAGE_SIZE = 10;
 
 const PILOT_SPECIES: Species[] = ['Human', 'Alien Humanoid', 'AI Construct'];
 const PILOT_SEXES: PilotSex[] = ['Male', 'Female', 'Non-binary', 'Unspecified'];
@@ -46,7 +46,6 @@ const ensurePilotDataIntegrity = (pilotData: any, ownerInfo?: Pilot['ownerInfo']
   };
 };
 
-// Simplified Mecha integrity function for this page's purpose
 const ensureMechaDataIntegrity = (mechaData: any): Mecha => ({
   ...mechaData,
   imageUrl: mechaData.imageUrl || null,
@@ -54,16 +53,18 @@ const ensureMechaDataIntegrity = (mechaData: any): Mecha => ({
 
 
 export default function MyPilotsPage() {
-  const [myPilots, setMyPilots] = useState<Pilot[]>([]);
+  const [allPilots, setAllPilots] = useState<Pilot[]>([]);
   const [myMechas, setMyMechas] = useState<Mecha[]>([]);
   const [selectedPilot, setSelectedPilot] = useState<Pilot | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isClient, setIsClient] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [lastVisible, setLastVisible] = useState<any>(null);
+  const [hasMore, setHasMore] = useState(true);
   const { user, loading: authLoading, userProfile } = useAuth();
   const isOnline = useNetworkStatus();
 
-  // States for filtering and sorting
   const [searchTerm, setSearchTerm] = useState('');
   const [speciesFilter, setSpeciesFilter] = useState('All');
   const [sexFilter, setSexFilter] = useState('All');
@@ -74,52 +75,73 @@ export default function MyPilotsPage() {
     setIsClient(true);
   }, []);
 
-  const loadRosterAndMechas = useCallback(async () => {
+  const loadRosterAndMechas = useCallback(async (loadMore = false) => {
     if (!isClient || !db || authLoading) {
       if (!authLoading && !user) setIsLoading(false);
       return;
     }
-    setIsLoading(true);
+    
+    if (loadMore) {
+        setIsLoadingMore(true);
+    } else {
+        setIsLoading(true);
+        setAllPilots([]);
+        setLastVisible(null);
+        setHasMore(true);
+    }
+
 
     try {
       if (!user) {
-        setMyPilots([]);
+        setAllPilots([]);
         setMyMechas([]);
         return;
       }
       
       const ownerInfo = { displayName: userProfile?.displayName || user.displayName, photoURL: userProfile?.photoURL || user.photoURL };
 
-      // Fetch both pilots and mechas in parallel
-      const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), where("userId", "==", user.uid));
-      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid));
-      
-      const [pilotSnapshots, mechaSnapshots] = await Promise.all([
-          getDocs(pilotsQuery),
-          getDocs(mechasQuery),
-      ]);
+      // Pilot query
+      const [sortField, sortDirection] = sortBy.split('_') as ['createdAt' | 'name', 'asc' | 'desc'];
+      let pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), where("userId", "==", user.uid), orderBy(sortField, sortDirection), limit(PAGE_SIZE));
 
-      if (!isOnline && (pilotSnapshots.metadata.fromCache || mechaSnapshots.metadata.fromCache)) {
-          console.log("MyPilotsPage: Data served from cache while offline.");
+      if (loadMore && lastVisible) {
+        pilotsQuery = query(pilotsQuery, startAfter(lastVisible));
       }
 
-      const fetchedPilots = pilotSnapshots.docs.map(doc => ensurePilotDataIntegrity({ id: doc.id, ...doc.data() }, ownerInfo));
-      const fetchedMechas = mechaSnapshots.docs.map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }));
+      const [pilotSnapshots, mechaSnapshots] = await Promise.all([
+          getDocs(pilotsQuery),
+          // Mechas are needed for the assigned status, load them once
+          !loadMore ? getDocs(query(collection(db, MECHA_COLLECTION_NAME), where("userId", "==", user.uid))) : Promise.resolve(null),
+      ]);
 
-      setMyPilots(fetchedPilots);
-      setMyMechas(fetchedMechas);
+      setLastVisible(pilotSnapshots.docs[pilotSnapshots.docs.length - 1]);
+      setHasMore(pilotSnapshots.docs.length === PAGE_SIZE);
+
+      const fetchedPilots = pilotSnapshots.docs.map(doc => ensurePilotDataIntegrity({ id: doc.id, ...doc.data() }, ownerInfo));
+      
+      if (loadMore) {
+        setAllPilots(prev => [...prev, ...fetchedPilots]);
+      } else {
+        setAllPilots(fetchedPilots);
+      }
+
+      if (mechaSnapshots) {
+        const fetchedMechas = mechaSnapshots.docs.map(doc => ensureMechaDataIntegrity({ id: doc.id, ...doc.data() }));
+        setMyMechas(fetchedMechas);
+      }
 
     } catch (error) {
       console.error("Error fetching data from Firestore:", error);
-      setMyPilots([]);
+      setAllPilots([]);
       setMyMechas([]);
     } finally {
       setIsLoading(false);
+      setIsLoadingMore(false);
     }
-  }, [isClient, user, authLoading, isOnline, userProfile]);
+  }, [isClient, user, authLoading, userProfile, sortBy, lastVisible]);
   
   const filteredAndSortedPilots = useMemo(() => {
-    let result = myPilots;
+    let result = allPilots;
 
     if (searchTerm) {
         result = result.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()));
@@ -131,32 +153,30 @@ export default function MyPilotsPage() {
         result = result.filter(p => p.sex === sexFilter);
     }
 
-    const [sortKey, sortDir] = sortBy.split('_');
-    result.sort((a, b) => {
-        let valA: any, valB: any;
-
-        if (sortKey === 'createdAt') {
-            valA = a.createdAt ? new Date(a.createdAt as string).getTime() : 0;
-            valB = b.createdAt ? new Date(b.createdAt as string).getTime() : 0;
-        } else { // name
-            valA = a.name.toLowerCase();
-            valB = b.name.toLowerCase();
-        }
-
-        if (valA < valB) return sortDir === 'asc' ? -1 : 1;
-        if (valA > valB) return sortDir === 'asc' ? 1 : -1;
-        return 0;
-    });
-
     return result;
-  }, [myPilots, searchTerm, speciesFilter, sexFilter, sortBy]);
+  }, [allPilots, searchTerm, speciesFilter, sexFilter]);
 
 
   useEffect(() => {
     if(!authLoading) {
         loadRosterAndMechas();
     }
-  }, [loadRosterAndMechas, authLoading]);
+  }, [authLoading, sortBy, speciesFilter, sexFilter]);
+  
+  // Debounced search
+   useEffect(() => {
+        const handler = setTimeout(() => {
+            if(!authLoading && searchTerm) {
+              // This is tricky because search is client-side filtering after a paginated server load.
+              // For a true search, we'd need server-side searching.
+              // For now, it will only search the currently loaded items.
+            }
+        }, 500);
+
+        return () => {
+            clearTimeout(handler);
+        };
+    }, [searchTerm, authLoading]);
 
   const viewPilotDetails = (pilot: Pilot) => {
     setSelectedPilot(pilot);
@@ -167,7 +187,6 @@ export default function MyPilotsPage() {
       setIsSheetOpen(isOpen);
       if (!isOpen) {
           setSelectedPilot(null);
-          // Refresh list when sheet is closed in case of updates
           loadRosterAndMechas(); 
       }
   };
@@ -265,15 +284,16 @@ export default function MyPilotsPage() {
       ) : filteredAndSortedPilots.length === 0 ? (
         <Alert variant="default" className="border-accent/30 bg-accent/10">
           <Info className="h-5 w-5 text-accent" />
-          <AlertTitle className="text-accent">{myPilots.length === 0 ? 'Roster Empty' : 'No Pilots Match Filters'}</AlertTitle>
+          <AlertTitle className="text-accent">{allPilots.length === 0 ? 'Roster Empty' : 'No Pilots Match Filters'}</AlertTitle>
           <AlertDescription>
-             {myPilots.length === 0 
+             {allPilots.length === 0 
               ? <>You haven't recruited any Pilots yet. Visit the <Link href="/forge" className="font-semibold underline hover:text-accent-foreground">Forge</Link> to find your first commander!</>
               : "Try adjusting your search or filter criteria to find what you're looking for."
             }
           </AlertDescription>
         </Alert>
       ) : (
+        <>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
           {filteredAndSortedPilots.map((pilot) => {
             const assignedMecha = pilot.assignedMechaId ? myMechas.find(m => m.id === pilot.assignedMechaId) : undefined;
@@ -287,6 +307,15 @@ export default function MyPilotsPage() {
             );
         })}
         </div>
+        {hasMore && (
+              <div className="text-center mt-8">
+                  <Button onClick={() => loadRosterAndMechas(true)} disabled={isLoadingMore}>
+                      {isLoadingMore ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                      Load More
+                  </Button>
+              </div>
+          )}
+        </>
       )}
 
       {selectedPilot && (

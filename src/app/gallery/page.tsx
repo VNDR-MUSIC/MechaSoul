@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -11,17 +10,18 @@ import { PilotDetailsSheet } from '@/components/game/PilotDetailsSheet';
 import type { Mecha, Pilot, UserProfileData } from '@/lib/types';
 import { GalleryHorizontal, Loader2, Search } from 'lucide-react';
 import { db } from '@/lib/firebase';
-import { collection, query, orderBy, limit, getDocs, where } from 'firebase/firestore';
+import { collection, query, orderBy, limit, getDocs, where, startAfter } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent } from '@/components/ui/card';
 import { toDate } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
 
 const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const PILOT_COLLECTION_NAME = 'mechasoulv1p_db_pilots';
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
-const MAX_GALLERY_ITEMS = 50;
+const PAGE_SIZE = 15;
 
 const ensureMechaDataIntegrity = (mechaData: any, ownerInfo?: Mecha['ownerInfo']): Mecha => ({
   ...mechaData,
@@ -42,6 +42,11 @@ const ensurePilotDataIntegrity = (pilotData: any, ownerInfo?: Pilot['ownerInfo']
 export default function GalleryPage() {
   const [galleryItems, setGalleryItems] = useState<(Mecha | Pilot)[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [lastVisibleMecha, setLastVisibleMecha] = useState<any>(null);
+  const [lastVisiblePilot, setLastVisiblePilot] = useState<any>(null);
+  const [hasMore, setHasMore] = useState(true);
+
   const [selectedMecha, setSelectedMecha] = useState<Mecha | null>(null);
   const [selectedPilot, setSelectedPilot] = useState<Pilot | null>(null);
   const [isMechaSheetOpen, setIsMechaSheetOpen] = useState(false);
@@ -53,18 +58,47 @@ export default function GalleryPage() {
   const [sortBy, setSortBy] = useState('createdAt_desc');
 
 
-  const loadGalleryItems = useCallback(async () => {
+  const loadGalleryItems = useCallback(async (loadMore = false) => {
     if (!db) return;
-    setIsLoading(true);
+
+    if (loadMore) {
+        setIsLoadingMore(true);
+    } else {
+        setIsLoading(true);
+        setGalleryItems([]);
+        setLastVisibleMecha(null);
+        setLastVisiblePilot(null);
+        setHasMore(true);
+    }
+    
     try {
-      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(MAX_GALLERY_ITEMS));
-      const pilotsQuery = query(collection(db, PILOT_COLLECTION_NAME), orderBy("createdAt", "desc"), limit(MAX_GALLERY_ITEMS));
+      const [sortField, sortDirection] = sortBy.split('_');
+
+      const mechasQuery = query(
+        collection(db, MECHA_COLLECTION_NAME),
+        orderBy(sortField, sortDirection as 'asc' | 'desc'),
+        ...(loadMore && lastVisibleMecha ? [startAfter(lastVisibleMecha)] : []),
+        limit(PAGE_SIZE)
+      );
+      const pilotsQuery = query(
+        collection(db, PILOT_COLLECTION_NAME),
+        orderBy(sortField, sortDirection as 'asc' | 'desc'),
+        ...(loadMore && lastVisiblePilot ? [startAfter(lastVisiblePilot)] : []),
+        limit(PAGE_SIZE)
+      );
 
       const [mechaSnapshots, pilotSnapshots] = await Promise.all([getDocs(mechasQuery), getDocs(pilotsQuery)]);
       
+      setLastVisibleMecha(mechaSnapshots.docs[mechaSnapshots.docs.length - 1]);
+      setLastVisiblePilot(pilotSnapshots.docs[pilotSnapshots.docs.length - 1]);
+
+      if(mechaSnapshots.empty && pilotSnapshots.empty) {
+        setHasMore(false);
+      }
+
       const mechas: Mecha[] = mechaSnapshots.docs
         .map(docSnap => ({ id: docSnap.id, ...docSnap.data() } as Mecha))
-        .filter(mecha => mecha.status !== 'archived'); // Filter out archived mechas
+        .filter(mecha => mecha.status !== 'archived');
 
       const pilots: Pilot[] = pilotSnapshots.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
 
@@ -96,20 +130,40 @@ export default function GalleryPage() {
         return ensurePilotDataIntegrity(p, owner ? { displayName: owner.displayName, photoURL: owner.photoURL } : undefined);
       });
       
-      const allItems = [...mechasWithOwners, ...pilotsWithOwners];
+      const newItems = [...mechasWithOwners, ...pilotsWithOwners];
       
-      setGalleryItems(allItems);
+      if (loadMore) {
+        setGalleryItems(prev => [...prev, ...newItems]);
+      } else {
+        setGalleryItems(newItems);
+      }
+
     } catch (error) {
       console.error("Error loading gallery items:", error);
       toast({ variant: "destructive", title: "Error Loading Gallery", description: "Could not fetch recent creations." });
     } finally {
       setIsLoading(false);
+      setIsLoadingMore(false);
     }
-  }, [toast]);
+  }, [toast, sortBy, lastVisibleMecha, lastVisiblePilot]);
 
   useEffect(() => {
     loadGalleryItems();
-  }, [loadGalleryItems]);
+  }, [sortBy]);
+
+  // Debounced search
+  useEffect(() => {
+    const handler = setTimeout(() => {
+        if(searchTerm === '') {
+            loadGalleryItems();
+        } else {
+            // Client-side search on already loaded items
+            // For a full server-side search, a more complex setup is needed (e.g., with Algolia)
+        }
+    }, 500);
+
+    return () => clearTimeout(handler);
+  }, [searchTerm, loadGalleryItems]);
 
   const filteredAndSortedItems = useMemo(() => {
     let result = galleryItems;
@@ -125,12 +179,14 @@ export default function GalleryPage() {
     if (searchTerm) {
       result = result.filter(item => item.name.toLowerCase().includes(searchTerm.toLowerCase()));
     }
-
+    
+    // Sort again on client after filtering, if sortBy is not handled by the query
     result.sort((a,b) => {
+        const [sortField, sortDir] = sortBy.split('_');
         const dateA = a.createdAt ? new Date(a.createdAt as string).getTime() : 0;
         const dateB = b.createdAt ? new Date(b.createdAt as string).getTime() : 0;
-        if (sortBy === 'createdAt_asc') return dateA - dateB;
-        return dateB - dateA; // Default to newest first
+        if (sortDir === 'asc') return dateA - dateB;
+        return dateB - dateA;
     });
     
     return result;
@@ -201,6 +257,7 @@ export default function GalleryPage() {
           </CardContent>
         </Card>
       ) : (
+        <>
         <div className="w-full columns-2 sm:columns-3 md:columns-4 lg:columns-5 gap-4">
           {filteredAndSortedItems.map((item) => (
             <div key={'coreClass' in item ? `mecha-${item.id}` : `pilot-${item.id}`} className="mb-4 break-inside-avoid">
@@ -212,6 +269,15 @@ export default function GalleryPage() {
             </div>
           ))}
         </div>
+         {hasMore && (
+              <div className="text-center mt-8">
+                  <Button onClick={() => loadGalleryItems(true)} disabled={isLoadingMore}>
+                      {isLoadingMore ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                      Load More
+                  </Button>
+              </div>
+          )}
+        </>
       )}
 
       {selectedMecha && (
