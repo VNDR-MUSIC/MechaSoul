@@ -21,7 +21,7 @@ import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
 import { 
   generateMechaDesign,
   generatePilot,
-  generateVoiceLines as generateMechaVoiceLines,
+  generateMechaNarrative as generateMechaVoiceLines,
   generatePilotVoiceLines
 } from '@/lib/actions';
 
@@ -122,7 +122,7 @@ export default function TestGeneratingPage() {
             <Label htmlFor="mechaPromptTest">Design Prompt</Label>
             <Textarea id="mechaPromptTest" value={mechaPrompt} onChange={(e) => setMechaPrompt(e.target.value)} placeholder="Describe your Mecha..." />
           </div>
-          <Button onClick={() => handleTest(() => generateMechaDesign({ designPrompt: mechaPrompt, botName: mechaName }), "Mecha Design")} disabled={isLoading}>
+          <Button onClick={() => handleTest(() => generateMechaDesign({ designPrompt: mechaPrompt, botName: mechaName, rarity: 'Epic' }), "Mecha Design")} disabled={isLoading}>
             {isLoading ? <Loader2 className="animate-spin" /> : "Run Mecha Test"}
           </Button>
         </CardContent>
@@ -138,7 +138,7 @@ export default function TestGeneratingPage() {
           <Button 
             onClick={() => handleTest(async () => {
                 const mechaData = (results?.testName === "Mecha Design" && results.data) ? results.data as GenerateMechaBotOutput : { botName: "TestMecha", description: "A generic test mecha with a big laser."};
-                return generateMechaVoiceLines({ mechaName: mechaData.botName, mechaDescription: mechaData.description });
+                return generateMechaVoiceLines({ mechaId: 'test-id', mechaName: mechaData.botName, mechaDescription: mechaData.description });
             }, "Mecha SFX Audio")} 
             disabled={isLoading}
           >
@@ -250,8 +250,8 @@ export default function TestGeneratingPage() {
                     )}
                   </div>
                 )}
-                 {(results.testName === "Mecha SFX Audio") && results.data?.weaponSoundAudioUrl && (
-                  <Button onClick={() => playAudio(results.data.weaponSoundAudioUrl)} variant="outline" size="sm" className="mt-2">
+                 {(results.testName === "Mecha SFX Audio") && results.data?.narrativeAudioUrl && (
+                  <Button onClick={() => playAudio(results.data.narrativeAudioUrl)} variant="outline" size="sm" className="mt-2">
                     <PlayCircle className="mr-2 h-4 w-4" /> Play Mecha SFX
                   </Button>
                 )}
@@ -273,6 +273,3 @@ export default function TestGeneratingPage() {
       )}
     </div>
   );
-}
-
-    
