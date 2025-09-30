@@ -85,6 +85,7 @@ export default function ThemeStudioPage() {
            backgroundVideoUrl: generatedVideoUrl || currentTheme.backgroundVideoUrl,
            menuVideoUrl: generatedMenuVideoUrl || currentTheme.menuVideoUrl,
            pageSpecificVideos: pageSpecificVideos,
+           chatbotVideoUrl: currentTheme.chatbotVideoUrl,
         };
         await setDoc(doc(db, THEME_SETTINGS_DOC), newThemeSettings);
         toast({ title: "Theme Saved!", description: "Your new theme assets are now live." });
