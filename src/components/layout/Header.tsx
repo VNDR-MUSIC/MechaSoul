@@ -86,8 +86,6 @@ export default function Header() {
   const isSuperAdmin = user?.email && SUPER_ADMINS.includes(user.email);
   const isBountyEnabled = gameConfig?.isBountyEnabled;
 
-  const menuVideoUrl = "https://adilo.bigcommand.com/a328d5bd-2d3e-410a-999f-9ec37bd1bf86.mp4";
-
   const MenuContent = () => (
       <Tabs defaultValue="core" className="w-full max-w-lg mx-auto p-4">
           <TabsList className={cn("grid w-full mx-auto bg-black/30 text-muted-foreground border border-border/50", isSuperAdmin ? "grid-cols-5" : "grid-cols-4")}>
@@ -186,16 +184,7 @@ export default function Header() {
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-background border-l border-border/50">
-                <video
-                    src={menuVideoUrl}
-                    key={menuVideoUrl}
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    className="absolute top-1/2 left-1/2 w-full h-full min-w-full min-h-full object-cover -z-20 -translate-x-1/2 -translate-y-1/2"
-                />
-                <div className="absolute inset-0 bg-black/80 -z-10" />
+                <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-accent/10 backdrop-blur-sm -z-10" />
 
                 <SheetHeader className="p-4 border-b border-white/10 flex-shrink-0 flex flex-row items-center justify-between">
                    <SheetClose asChild>
