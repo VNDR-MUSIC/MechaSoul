@@ -22,6 +22,10 @@ import { useIsMobile } from '@/hooks/use-mobile';
 
 const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io']; 
 
+interface HeaderProps {
+  menuVideoUrl?: string | null;
+}
+
 const MenuCard = ({ href, title, description, icon, className, bgColor, isExternal }: { href: string; title: string; description: string; icon: React.ReactNode; className?: string; bgColor?: string; isExternal?: boolean }) => (
     <SheetClose asChild>
         <Link href={href} className={cn(
@@ -76,7 +80,7 @@ const adminNavItems = [
   { href: '/test-generating', title: 'AI Testbed', description: 'Test generation functions.', icon: <FlaskConical size={20} />, className: 'md:col-span-2', bgColor: 'bg-gradient-to-br from-zinc-800 to-black' },
 ];
 
-export default function Header() {
+export default function Header({ menuVideoUrl }: HeaderProps) {
   const { user, vsdLiteBalance, gameConfig } = useAuth();
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
   const [isBountyModalOpen, setIsBountyModalOpen] = useState(false);
@@ -132,7 +136,7 @@ export default function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full">
+      <header className="sticky top-0 z-50 w-full bg-transparent">
         <div className="container flex h-16 max-w-screen-2xl items-center justify-between">
           <Link href="/" className="flex items-center space-x-2">
             <MechaSoulLogo className="h-8 w-auto text-primary" />
@@ -183,6 +187,19 @@ export default function Header() {
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent border-l-0">
+                 {menuVideoUrl && (
+                    <video
+                        key={menuVideoUrl}
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        className="absolute top-0 left-0 w-full h-full object-cover -z-10"
+                        src={menuVideoUrl}
+                    />
+                 )}
+                 <div className="absolute inset-0 bg-black/80 -z-10" />
+
                 <SheetHeader className="p-4 border-b border-white/10 flex-shrink-0 flex flex-row items-center justify-between">
                    <SheetClose asChild>
                     <Link href="/" className="flex items-center space-x-2">

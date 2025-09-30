@@ -322,6 +322,14 @@ export interface EconomyStats {
     totalVsdBurned: number;
 }
 
+export interface ThemeSettings {
+  backgroundVideoUrl: string;
+  chatbotVideoUrl: string | null;
+  menuVideoUrl?: string | null;
+  pageSpecificVideos: Record<string, string>;
+}
+
+
 // AI Flow Schemas and Types
 
 export const GenerateMechaBotInputSchema = z.object({

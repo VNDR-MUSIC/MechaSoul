@@ -40,6 +40,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
                 setTheme({
                     backgroundVideoUrl: defaultVideoUrl,
                     chatbotVideoUrl: "https://adilo.bigcommand.com/a72bb922-ffa8-44d9-9d44-6ca122d078fc.mp4",
+                    menuVideoUrl: defaultVideoUrl, // Add default for menu
                     pageSpecificVideos: {}
                 });
             }
@@ -47,7 +48,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
         }, (error) => {
             console.error("Error fetching theme settings: ", error);
             // Fallback to default on error
-            setTheme({ backgroundVideoUrl: defaultVideoUrl, chatbotVideoUrl: "https://adilo.bigcommand.com/a72bb922-ffa8-44d9-9d44-6ca122d078fc.mp4", pageSpecificVideos: {} });
+            setTheme({ backgroundVideoUrl: defaultVideoUrl, chatbotVideoUrl: "https://adilo.bigcommand.com/a72bb922-ffa8-44d9-9d44-6ca122d078fc.mp4", menuVideoUrl: defaultVideoUrl, pageSpecificVideos: {} });
             setIsLoadingTheme(false);
         });
         return () => unsubscribe();
@@ -140,7 +141,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
             Your browser does not support the video tag.
           </video>
           <div key={`${pathname}-overlay`} className="fixed inset-0 bg-page-transition-overlay -z-10 animate-color-pulse" />
-          <MainLayout className="relative z-0">
+          <MainLayout className="relative z-0" menuVideoUrl={theme?.menuVideoUrl}>
              {/* Apply the page transition animation here using the pathname as a key */}
             <div key={pathname} className="animate-page-transition">
               {children}

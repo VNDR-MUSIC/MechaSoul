@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useTransition, useEffect, useCallback } from 'react';
@@ -10,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Wand2, Video, Image as ImageIcon, Save, AlertTriangle, Plus, Trash2, Route } from 'lucide-react';
+import { Loader2, Wand2, Video, Image as ImageIcon, Save, AlertTriangle, Plus, Trash2, Route, Menu } from 'lucide-react';
 import { generateThemeVideo } from '@/lib/actions';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
@@ -28,9 +27,11 @@ export default function ThemeStudioPage() {
   const [currentTheme, setCurrentTheme] = useState<ThemeSettings | null>(null);
   
   const [generatedVideoUrl, setGeneratedVideoUrl] = useState<string | null>(null);
+  const [generatedMenuVideoUrl, setGeneratedMenuVideoUrl] = useState<string | null>(null);
   const [pageSpecificVideos, setPageSpecificVideos] = useState<Record<string, string>>({});
 
   const [isVideoLoading, startVideoTransition] = useTransition();
+  const [isMenuVideoLoading, startMenuVideoTransition] = useTransition();
   const [isSaving, setIsSaving] = useState(false);
   const [isLoadingInitial, setIsLoadingInitial] = useState(true);
 
@@ -60,12 +61,12 @@ export default function ThemeStudioPage() {
     loadCurrentTheme();
   }, [loadCurrentTheme]);
 
-  const handleGenerateVideo = (setter: (url: string) => void) => {
-    startVideoTransition(async () => {
+  const handleGenerateVideo = (setter: (url: string) => void, transition: typeof startVideoTransition) => {
+    transition(async () => {
       try {
         const result = await generateThemeVideo({ prompt: videoPrompt });
         setter(result.videoUrl);
-        toast({ title: "Video Generated!", description: "Preview is available below. Save to apply." });
+        toast({ title: "Video Generated!", description: "Preview is available. Save to apply." });
       } catch (error) {
         toast({ variant: 'destructive', title: "Video Generation Failed", description: (error as Error).message });
       }
@@ -82,6 +83,7 @@ export default function ThemeStudioPage() {
         const newThemeSettings: ThemeSettings = {
            ...currentTheme,
            backgroundVideoUrl: generatedVideoUrl || currentTheme.backgroundVideoUrl,
+           menuVideoUrl: generatedMenuVideoUrl || currentTheme.menuVideoUrl,
            pageSpecificVideos: pageSpecificVideos,
         };
         await setDoc(doc(db, THEME_SETTINGS_DOC), newThemeSettings);
@@ -89,6 +91,7 @@ export default function ThemeStudioPage() {
         
         setCurrentTheme(newThemeSettings);
         setGeneratedVideoUrl(null);
+        setGeneratedMenuVideoUrl(null);
     } catch (error) {
         toast({ variant: 'destructive', title: "Save Failed", description: (error as Error).message });
     } finally {
@@ -129,6 +132,19 @@ export default function ThemeStudioPage() {
   return (
     <div className="space-y-8">
       <PageTitle title="Theme Studio" subtitle="Use AI to generate and manage your application's visual assets." icon={<Wand2 />} />
+       
+       <Card>
+        <CardHeader>
+          <CardTitle>Video Generation</CardTitle>
+          <CardDescription>Use a single prompt to generate videos for different sections of the app.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+           <div>
+            <Label htmlFor="video-prompt">Generation Prompt</Label>
+            <Textarea id="video-prompt" value={videoPrompt} onChange={e => setVideoPrompt(e.target.value)} placeholder="e.g., An abstract swirling galaxy of blue and purple energy..." />
+          </div>
+        </CardContent>
+       </Card>
 
       <Card>
         <CardHeader>
@@ -136,13 +152,9 @@ export default function ThemeStudioPage() {
           <CardDescription>Generate a new animated background for the entire application. This will be used on all pages without a specific video assigned.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div>
-            <Label htmlFor="video-prompt">Generation Prompt</Label>
-            <Textarea id="video-prompt" value={videoPrompt} onChange={e => setVideoPrompt(e.target.value)} placeholder="e.g., An abstract swirling galaxy of blue and purple energy..." />
-          </div>
-          <Button onClick={() => handleGenerateVideo(setGeneratedVideoUrl)} disabled={isVideoLoading || !videoPrompt.trim()}>
-            {isVideoLoading && !generatedVideoUrl ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
-            {isVideoLoading && !generatedVideoUrl ? 'Generating...' : 'Generate New Default Background'}
+          <Button onClick={() => handleGenerateVideo(setGeneratedVideoUrl, startVideoTransition)} disabled={isVideoLoading || !videoPrompt.trim()}>
+            {isVideoLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
+            {isVideoLoading ? 'Generating...' : 'Generate New Default Background'}
           </Button>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -155,7 +167,7 @@ export default function ThemeStudioPage() {
             </div>
             <div>
                 <p className="font-semibold mb-2">New Preview:</p>
-                {isVideoLoading && !generatedVideoUrl ? (
+                {isVideoLoading ? (
                     <div className="w-full rounded-md aspect-video bg-muted flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary"/></div>
                 ) : generatedVideoUrl ? (
                     <video key={`new-${generatedVideoUrl}`} src={generatedVideoUrl} autoPlay loop muted playsInline className="w-full rounded-md aspect-video bg-muted object-cover" />
@@ -167,6 +179,39 @@ export default function ThemeStudioPage() {
         </CardContent>
       </Card>
       
+        <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Menu />Menu Background Video</CardTitle>
+          <CardDescription>Generate a new animated background for the slide-out main menu.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Button onClick={() => handleGenerateVideo(setGeneratedMenuVideoUrl, startMenuVideoTransition)} disabled={isMenuVideoLoading || !videoPrompt.trim()}>
+            {isMenuVideoLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
+            {isMenuVideoLoading ? 'Generating...' : 'Generate New Menu Background'}
+          </Button>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <p className="font-semibold mb-2">Current Menu Background:</p>
+                {currentTheme?.menuVideoUrl ? (
+                    <video key={`current-menu-${currentTheme.menuVideoUrl}`} src={currentTheme.menuVideoUrl} autoPlay loop muted playsInline className="w-full rounded-md aspect-video bg-muted object-cover" />
+                ) : (
+                   <div className="w-full rounded-md aspect-video bg-muted flex items-center justify-center text-muted-foreground text-sm">No menu video set.</div>
+                )}
+            </div>
+            <div>
+                <p className="font-semibold mb-2">New Preview:</p>
+                {isMenuVideoLoading ? (
+                    <div className="w-full rounded-md aspect-video bg-muted flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary"/></div>
+                ) : generatedMenuVideoUrl ? (
+                    <video key={`new-menu-${generatedMenuVideoUrl}`} src={generatedMenuVideoUrl} autoPlay loop muted playsInline className="w-full rounded-md aspect-video bg-muted object-cover" />
+                ) : (
+                    <div className="w-full rounded-md aspect-video bg-muted flex items-center justify-center text-muted-foreground text-sm">Generate a video to see a preview</div>
+                )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
        <Card>
         <CardHeader>
             <CardTitle className="flex items-center gap-2"><Route /> Page-Specific Backgrounds</CardTitle>
@@ -198,7 +243,7 @@ export default function ThemeStudioPage() {
         <CardContent className="space-y-4">
           <div>
             <Label htmlFor="chatbot-url">Chatbot Video URL</Label>
-            <Input id="chatbot-url" value={currentTheme?.chatbotVideoUrl} onChange={e => setCurrentTheme(prev => prev ? {...prev, chatbotVideoUrl: e.target.value} : null)} placeholder="https://example.com/video.mp4" />
+            <Input id="chatbot-url" value={currentTheme?.chatbotVideoUrl || ''} onChange={e => setCurrentTheme(prev => prev ? {...prev, chatbotVideoUrl: e.target.value} : { chatbotVideoUrl: e.target.value, backgroundVideoUrl: '', pageSpecificVideos: {} })} placeholder="https://example.com/video.mp4" />
           </div>
            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -227,7 +272,7 @@ export default function ThemeStudioPage() {
             <CardDescription>Apply the generated and specified assets to your live application theme. This will replace the current assets.</CardDescription>
         </CardHeader>
         <CardContent>
-             <Button onClick={handleSaveChanges} size="lg" disabled={isSaving || (!generatedVideoUrl && JSON.stringify(pageSpecificVideos) === JSON.stringify(currentTheme?.pageSpecificVideos || {}))}>
+             <Button onClick={handleSaveChanges} size="lg" disabled={isSaving || isVideoLoading || isMenuVideoLoading}>
                 {isSaving ? <Loader2 className="mr-2 h-5 w-5 animate-spin"/> : <Save className="mr-2 h-5 w-5"/>}
                 Save and Publish Theme
             </Button>
