@@ -6,7 +6,7 @@ import { PageTitle } from '@/components/game/PageTitle';
 import { useAuth } from '@/contexts/AuthContext';
 import type { UserProfileData, Mecha, LeaderboardEntry, MarketplaceListing } from '@/lib/types';
 import { Input } from '@/components/ui/input';
-import { Loader2, Search, Users, User, Info, AlertTriangle, ChevronLeft, ChevronRight, BarChart, List, LayoutGrid, Trophy, Sparkles, CandlestickChart, Handshake } from 'lucide-react';
+import { Loader2, Search, Users, User, Info, AlertTriangle, ChevronLeft, ChevronRight, BarChart, List, LayoutGrid, Trophy, Sparkles, CandlestickChart, Handshake, Bot } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -378,4 +378,5 @@ export default function CommunityPage() {
       )}
     </div>
   );
-}
+
+    
