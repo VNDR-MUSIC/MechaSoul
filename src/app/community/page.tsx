@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -57,15 +58,16 @@ export default function CommunityPage() {
       // Fetch all data in parallel
       const usersQuery = query(collection(db, USER_PROFILES_COLLECTION));
       const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME));
-      const customMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('forgeMethod', '==', 'custom'), orderBy('createdAt', 'desc'), limit(10));
+      // ** FIX: Fetch recent mechas and filter client-side to avoid index requirement **
+      const recentMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), orderBy('createdAt', 'desc'), limit(50));
       const recentListingsQuery = query(collection(db, MARKETPLACE_COLLECTION), where('status', '==', 'active'), orderBy('listedAt', 'desc'), limit(5));
 
-      const [usersSnapshot, leaderboardData, mechasSnapshot, customMechasSnapshot, recentListingsSnapshot] = await Promise.all([
+      const [usersSnapshot, leaderboardData, mechasSnapshot, recentMechasSnapshot, recentListingsSnapshot] = await Promise.all([
           getDocs(usersQuery),
           getLeaderboardData(),
           getDocs(mechasQuery),
-          getDocs(customMechasQuery),
-          getDocs(recentListingsQuery),
+          getDocs(recentMechasQuery),
+          getDocs(recentListingsSnapshot),
       ]);
       
       const usersList = usersSnapshot.docs.map(doc => ({ ...doc.data() as UserProfileData, createdAt: toDate(doc.data().createdAt) }));
@@ -93,7 +95,14 @@ export default function CommunityPage() {
       
       setAllUsers(enrichedUsers);
       setLeaderboard(leaderboardData);
-      setCustomMechas(customMechasSnapshot.docs.map(doc => ({id: doc.id, ...doc.data()} as Mecha)));
+      
+      // Filter for custom mechas on the client
+      const customFilteredMechas = recentMechasSnapshot.docs
+          .map(doc => ({ id: doc.id, ...doc.data() } as Mecha))
+          .filter(mecha => mecha.forgeMethod === 'custom')
+          .slice(0, 10);
+      setCustomMechas(customFilteredMechas);
+
       setRecentListings(recentListingsSnapshot.docs.map(doc => ({listingId: doc.id, ...doc.data()} as MarketplaceListing)));
 
     } catch (error) {
