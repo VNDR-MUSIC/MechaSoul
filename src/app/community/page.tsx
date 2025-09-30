@@ -226,7 +226,7 @@ export default function CommunityPage() {
                     ))}
                 </div>
             ) : (
-                 <div className="rounded-lg border bg-card/70 backdrop-blur-sm overflow-hidden">
+                 <div className="rounded-lg border bg-gradient-to-br from-primary/10 to-accent/10 backdrop-blur-sm overflow-hidden">
                     <Table>
                         <TableHeader>
                             <TableRow>
