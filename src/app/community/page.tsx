@@ -54,62 +54,44 @@ export default function CommunityPage() {
     if (!db) return;
     setIsLoading(true);
     try {
-        const usersQuery = query(collection(db, USER_PROFILES_COLLECTION));
-        const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME));
+        const customMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('forgeMethod', '==', 'custom'), orderBy("createdAt", "desc"), limit(10));
         const recentListingsQuery = query(collection(db, MARKETPLACE_COLLECTION), where("status", "==", "active"), orderBy("listedAt", "desc"), limit(5));
 
-        const [usersSnapshot, leaderboardData, mechasSnapshot, recentListingsSnapshot] = await Promise.all([
-            getDocs(usersQuery),
+        const [leaderboardData, customMechasSnapshot, recentListingsSnapshot, allUsersSnapshot] = await Promise.all([
             getLeaderboardData(),
-            getDocs(mechasQuery),
+            getDocs(customMechasQuery),
             getDocs(recentListingsQuery),
+            getDocs(collection(db, USER_PROFILES_COLLECTION)),
         ]);
       
-        const usersList = usersSnapshot.docs.map(doc => ({ ...doc.data() as UserProfileData, createdAt: toDate(doc.data().createdAt) }));
-        const allMechas = mechasSnapshot.docs.map(doc => ({id: doc.id, ...doc.data()} as Mecha));
-        
-        // Aggregate mecha data for all users
-        const mechaStatsByUser = allMechas.reduce((acc, mecha) => {
-            if(mecha.userId) {
-                if (!acc[mecha.userId]) {
-                    acc[mecha.userId] = { count: 0, value: 0 };
-                }
-                acc[mecha.userId].count++;
-                acc[mecha.userId].value += mecha.marketValue || 0;
-            }
-            return acc;
-        }, {} as Record<string, { count: number, value: number }>);
-
-        const leaderboardMap = new Map<string, LeaderboardEntry>(leaderboardData.map(entry => [entry.playerId, entry]));
+        const customMechasData = customMechasSnapshot.docs.map(doc => ({id: doc.id, ...doc.data()} as Mecha));
+        const recentListingsData = recentListingsSnapshot.docs.map(doc => ({listingId: doc.id, ...doc.data()} as MarketplaceListing));
+        const allUsersData = allUsersSnapshot.docs.map(doc => ({ ...doc.data() as UserProfileData }));
+        const usersMap = new Map<string, UserProfileData>(allUsersData.map(u => [u.uid, u]));
       
-        // Enrich user data with aggregated stats and rank
-        const enrichedUsers = usersList.map(u => {
-            const leaderboardEntry = leaderboardMap.get(u.uid);
-            const userMechaStats = mechaStatsByUser[u.uid] || { count: 0, value: 0 };
+        const enrichedUsers: EnrichedUserProfile[] = leaderboardData.map(entry => {
+            const userProfile = usersMap.get(entry.playerId);
             return {
-                ...u,
-                mechaCount: userMechaStats.count,
-                totalMarketValue: userMechaStats.value,
-                rank: leaderboardEntry?.rank,
-                tier: leaderboardEntry?.tier,
+                ...userProfile,
+                uid: entry.playerId,
+                displayName: entry.playerName,
+                photoURL: entry.playerAvatar || null,
+                totalMarketValue: entry.points,
+                mechaCount: 0, // This info isn't on the leaderboard entry, needs separate aggregation if required.
+                rank: entry.rank,
+                tier: entry.tier,
+                createdAt: userProfile?.createdAt || '',
+                updatedAt: userProfile?.updatedAt || '',
             };
         });
-      
-        // Filter for custom mechas from the already fetched mecha list
-        const customMechasData = allMechas
-            .filter(m => m.forgeMethod === 'custom')
-            .sort((a,b) => (b.createdAt && a.createdAt) ? new Date(b.createdAt as string).getTime() - new Date(a.createdAt as string).getTime() : 0)
-            .slice(0, 10);
-        
-        const recentListingsData = recentListingsSnapshot.docs.map(doc => ({listingId: doc.id, ...doc.data()} as MarketplaceListing));
-      
-        setAllUsers(enrichedUsers);
+
         setLeaderboard(leaderboardData);
+        setAllUsers(enrichedUsers);
         setCustomMechas(customMechasData);
         setRecentListings(recentListingsData);
 
     } catch (error) {
-      console.error("Error fetching user list:", error);
+      console.error("Error fetching community data:", error);
     } finally {
       setIsLoading(false);
     }
@@ -419,4 +401,5 @@ export default function CommunityPage() {
       </section>
     </div>
   );
-}
+
+    
