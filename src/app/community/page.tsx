@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -58,36 +57,41 @@ export default function CommunityPage() {
       // Fetch all data in parallel
       const usersQuery = query(collection(db, USER_PROFILES_COLLECTION));
       const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME));
-      // ** FIX: Fetch recent mechas and filter client-side to avoid index requirement **
-      const recentMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), orderBy('createdAt', 'desc'), limit(50));
+      const customMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('forgeMethod', '==', 'custom'), orderBy('createdAt', 'desc'), limit(10));
       const recentListingsQuery = query(collection(db, MARKETPLACE_COLLECTION), where('status', '==', 'active'), orderBy('listedAt', 'desc'), limit(5));
 
-      const [usersSnapshot, leaderboardData, mechasSnapshot, recentMechasSnapshot, recentListingsSnapshot] = await Promise.all([
+      const [usersSnapshot, leaderboardData, mechasSnapshot, customMechasSnapshot, recentListingsSnapshot] = await Promise.all([
           getDocs(usersQuery),
           getLeaderboardData(),
           getDocs(mechasQuery),
-          getDocs(recentMechasQuery),
-          getDocs(recentListingsSnapshot),
+          getDocs(customMechasSnapshot),
+          getDocs(recentListingsQuery),
       ]);
       
       const usersList = usersSnapshot.docs.map(doc => ({ ...doc.data() as UserProfileData, createdAt: toDate(doc.data().createdAt) }));
-      const allMechas = mechasSnapshot.docs.map(doc => doc.data() as Mecha);
+      const allMechas = mechasSnapshot.docs.map(doc => ({id: doc.id, ...doc.data()} as Mecha));
 
-      const mechaCounts = allMechas.reduce((acc, mecha) => {
+      const mechaStatsByUser = allMechas.reduce((acc, mecha) => {
         if(mecha.userId) {
-            acc[mecha.userId] = (acc[mecha.userId] || 0) + 1;
+            if (!acc[mecha.userId]) {
+                acc[mecha.userId] = { count: 0, value: 0 };
+            }
+            acc[mecha.userId].count++;
+            acc[mecha.userId].value += mecha.marketValue || 0;
         }
         return acc;
-      }, {} as Record<string, number>);
+      }, {} as Record<string, { count: number, value: number }>);
+
 
       const leaderboardMap = new Map<string, LeaderboardEntry>(leaderboardData.map(entry => [entry.playerId, entry]));
       
       const enrichedUsers = usersList.map(u => {
           const leaderboardEntry = leaderboardMap.get(u.uid);
+          const userMechaStats = mechaStatsByUser[u.uid] || { count: 0, value: 0 };
           return {
               ...u,
-              mechaCount: mechaCounts[u.uid] || 0,
-              totalMarketValue: leaderboardEntry?.points || 0,
+              mechaCount: userMechaStats.count,
+              totalMarketValue: userMechaStats.value, // Use the directly calculated value
               rank: leaderboardEntry?.rank,
               tier: leaderboardEntry?.tier,
           };
@@ -96,13 +100,7 @@ export default function CommunityPage() {
       setAllUsers(enrichedUsers);
       setLeaderboard(leaderboardData);
       
-      // Filter for custom mechas on the client
-      const customFilteredMechas = recentMechasSnapshot.docs
-          .map(doc => ({ id: doc.id, ...doc.data() } as Mecha))
-          .filter(mecha => mecha.forgeMethod === 'custom')
-          .slice(0, 10);
-      setCustomMechas(customFilteredMechas);
-
+      setCustomMechas(customMechasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mecha)));
       setRecentListings(recentListingsSnapshot.docs.map(doc => ({listingId: doc.id, ...doc.data()} as MarketplaceListing)));
 
     } catch (error) {
