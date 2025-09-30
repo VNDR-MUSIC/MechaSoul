@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -26,7 +25,7 @@ import {
 } from "@/components/ui/table"
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Link from 'next/link';
-import { getLeaderboardData } from '../championship/actions';
+import { getLeaderboardData } from '@/app/championship/actions';
 import { cn } from '@/lib/utils';
 
 const tierColorMap: { [key: string]: string } = {
