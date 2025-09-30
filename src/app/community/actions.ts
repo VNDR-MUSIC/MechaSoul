@@ -14,6 +14,7 @@ export interface EnrichedUserProfile extends UserProfileData {
     totalMarketValue: number;
     rank?: number;
     tier?: LeaderboardEntry['tier'];
+    topMecha: Mecha | null;
 }
 
 export async function getCommunityPageData(): Promise<{
@@ -34,17 +35,21 @@ export async function getCommunityPageData(): Promise<{
 
         const allMechas = mechasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mecha));
         const allUsers = usersSnapshot.docs.map(doc => ({ uid: doc.id, ...doc.data() } as UserProfileData));
-
-        // Create a map for quick user lookup
-        const userMap = new Map<string, UserProfileData>(allUsers.map(u => [u.uid, u]));
         
-        // Calculate hangar stats for each user
-        const userHangarStats = new Map<string, { mechaCount: number; totalMarketValue: number }>();
+        // Calculate hangar stats for each user (count and total value)
+        const userHangarStats = new Map<string, { mechaCount: number; totalMarketValue: number; topMecha: Mecha | null }>();
+
         for (const mecha of allMechas) {
             if (mecha.userId) {
-                const stats = userHangarStats.get(mecha.userId) || { mechaCount: 0, totalMarketValue: 0 };
+                const stats = userHangarStats.get(mecha.userId) || { mechaCount: 0, totalMarketValue: 0, topMecha: null };
                 stats.mechaCount += 1;
                 stats.totalMarketValue += mecha.marketValue || 0;
+                
+                // Determine the user's top mecha by value
+                if (!stats.topMecha || (mecha.marketValue || 0) > (stats.topMecha.marketValue || 0)) {
+                    stats.topMecha = mecha;
+                }
+                
                 userHangarStats.set(mecha.userId, stats);
             }
         }
@@ -52,7 +57,7 @@ export async function getCommunityPageData(): Promise<{
         // Enrich user data with leaderboard and hangar stats
         const enrichedUsers: EnrichedUserProfile[] = allUsers.map(user => {
             const leaderboardEntry = leaderboardData.find(e => e.playerId === user.uid);
-            const hangarStats = userHangarStats.get(user.uid) || { mechaCount: 0, totalMarketValue: 0 };
+            const hangarStats = userHangarStats.get(user.uid) || { mechaCount: 0, totalMarketValue: 0, topMecha: null };
             
             return {
                 ...user,
@@ -62,6 +67,7 @@ export async function getCommunityPageData(): Promise<{
                 tier: leaderboardEntry?.tier,
                 mechaCount: hangarStats.mechaCount,
                 totalMarketValue: hangarStats.totalMarketValue,
+                topMecha: hangarStats.topMecha,
             };
         });
 
