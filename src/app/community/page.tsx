@@ -56,20 +56,19 @@ export default function CommunityPage() {
     try {
         const usersQuery = query(collection(db, USER_PROFILES_COLLECTION));
         const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME));
-        const marketplaceQuery = query(collection(db, MARKETPLACE_COLLECTION));
+        const recentListingsQuery = query(collection(db, MARKETPLACE_COLLECTION), where("status", "==", "active"), orderBy("listedAt", "desc"), limit(5));
 
-        const [usersSnapshot, leaderboardData, mechasSnapshot, marketplaceSnapshot] = await Promise.all([
+        const [usersSnapshot, leaderboardData, mechasSnapshot, recentListingsSnapshot] = await Promise.all([
             getDocs(usersQuery),
             getLeaderboardData(),
             getDocs(mechasQuery),
-            getDocs(marketplaceQuery),
+            getDocs(recentListingsQuery),
         ]);
       
         const usersList = usersSnapshot.docs.map(doc => ({ ...doc.data() as UserProfileData, createdAt: toDate(doc.data().createdAt) }));
         const allMechas = mechasSnapshot.docs.map(doc => ({id: doc.id, ...doc.data()} as Mecha));
-        const allListings = marketplaceSnapshot.docs.map(doc => ({listingId: doc.id, ...doc.data()} as MarketplaceListing));
-
-        // Correctly aggregate mecha data for all users
+        
+        // Aggregate mecha data for all users
         const mechaStatsByUser = allMechas.reduce((acc, mecha) => {
             if(mecha.userId) {
                 if (!acc[mecha.userId]) {
@@ -102,10 +101,7 @@ export default function CommunityPage() {
             .sort((a,b) => (b.createdAt && a.createdAt) ? new Date(b.createdAt as string).getTime() - new Date(a.createdAt as string).getTime() : 0)
             .slice(0, 10);
         
-        const recentListingsData = allListings
-            .filter(l => l.status === 'active')
-            .sort((a,b) => new Date(b.listedAt as string).getTime() - new Date(a.listedAt as string).getTime())
-            .slice(0, 5);
+        const recentListingsData = recentListingsSnapshot.docs.map(doc => ({listingId: doc.id, ...doc.data()} as MarketplaceListing));
       
         setAllUsers(enrichedUsers);
         setLeaderboard(leaderboardData);
@@ -250,9 +246,25 @@ export default function CommunityPage() {
       <section>
           <h2 className="font-headline text-3xl text-center mb-6 flex items-center justify-center gap-3 text-primary"><CandlestickChart size={28}/> Fresh on the Market</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-              {recentListings.map(listing => (
-                  <MechaCard key={listing.listingId} mecha={listing as unknown as Mecha} />
-              ))}
+              {recentListings.map(listing => {
+                // Transform listing to a Mecha-like object for the card
+                const mechaForCard: Mecha = {
+                    id: listing.mechaId,
+                    name: listing.mechaName,
+                    imageUrl: listing.mechaImageUrl || null,
+                    rarity: listing.mechaRarity,
+                    coreClass: listing.mechaCoreClass,
+                    marketValue: listing.price, // Use listing price as market value for display
+                    userId: listing.sellerUid,
+                    // Add other required Mecha properties with default/dummy values
+                    description: '',
+                    stats: { power: 0, armor: 0, speed: 0, syncRate: 0, luck: 0 },
+                    qrCodeUrl: '',
+                    pilots: [],
+                    pilotIds: [],
+                };
+                return <MechaCard key={listing.listingId} mecha={mechaForCard} />;
+              })}
           </div>
       </section>
 
@@ -309,7 +321,7 @@ export default function CommunityPage() {
                 {viewMode === 'grid' ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                         {paginatedUsers.map(pilot => (
-                            <Card key={pilot.uid} className="bg-card/70 backdrop-blur-md text-center hover:shadow-primary/30 transition-shadow flex flex-col relative overflow-hidden">
+                            <Card key={pilot.uid} className="bg-card/70 backdrop-blur-md text-center hover:shadow-primary/30 transition-shadow flex flex-col relative overflow-hidden animate-pulse-border-gold">
                             {pilot.rank && (
                                 <div className="absolute top-2 right-2 bg-black/50 text-white font-bold text-sm px-2 py-0.5 rounded-full flex items-center gap-1 backdrop-blur-sm">
                                     <Trophy size={12} className={cn(tierColorMap[pilot.tier || ''] || 'text-foreground')}/> #{pilot.rank}
