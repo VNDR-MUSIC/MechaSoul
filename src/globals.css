@@ -1,0 +1,160 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-family: var(--font-inter), sans-serif;
+}
+
+@layer base {
+  :root {
+    --background: 0 0% 18.8%; /* #303030 Dark Gray */
+    --foreground: 0 0% 93.3%; /* #EDEDED Light Gray for text */
+
+    --card: 0 0% 22.7%; /* #3A3A3A Slightly Lighter Gray */
+    --card-foreground: 0 0% 93.3%; /* #EDEDED */
+
+    --popover: 0 0% 17%; /* Slightly darker for popovers #2B2B2B */
+    --popover-foreground: 0 0% 93.3%; /* #EDEDED */
+
+    --primary: 231 48% 48%; /* #3F51B5 Deep Blue */
+    --primary-foreground: 0 0% 100%; /* #FFFFFF White */
+
+    --secondary: 231 48% 38%; /* Darker shade of primary */
+    --secondary-foreground: 0 0% 100%;
+
+    --muted: 0 0% 25%; /* #404040 */
+    --muted-foreground: 0 0% 60%; /* #999999 */
+
+    --accent: 288 63% 50%; /* #A940D3 Lighter Electric Purple */
+    --accent-foreground: 0 0% 100%; /* #FFFFFF */
+    
+    --metallic-silver: 0 0% 75%; /* New metallic silver color */
+
+    --destructive: 0 72% 51%; /* A vibrant red for destructive actions */
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 0 0% 25.9%; /* #424242 */
+    --input: 0 0% 25.9%; /* #424242 */
+    --ring: 288 63% 50%; /* Brighter accent for focus rings */
+
+    --radius: 0.5rem;
+
+    /* Chart colors - can be adjusted for better visibility on dark theme */
+    --chart-1: 231 48% 58%; /* Lighter Blue */
+    --chart-2: 288 63% 50%; /* Lighter Purple */
+    --chart-3: 180 50% 50%; /* Teal */
+    --chart-4: 45 80% 55%;  /* Yellow/Orange */
+    --chart-5: 0 60% 60%;   /* Reddish */
+  }
+
+  /* Remove .dark selector as dark theme is default */
+  /* .dark { ... } */
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    /* Apply Inter font to body by default */
+    font-family: var(--font-inter), sans-serif;
+  }
+  /* Apply Space Grotesk to headings */
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-headline;
+  }
+  
+  .menu-gradient {
+    @apply bg-gradient-to-br from-primary to-accent;
+  }
+
+  /* Tab-specific coloring */
+  [data-state=active][data-tab-color='blue'] {
+    @apply bg-primary text-primary-foreground;
+  }
+  [data-content-for='blue'] {
+    @apply border-primary/50;
+  }
+
+  [data-state=active][data-tab-color='purple'] {
+    @apply bg-accent text-accent-foreground;
+  }
+  [data-content-for='purple'] {
+    @apply border-accent/50;
+  }
+
+  [data-state=active][data-tab-color='green'] {
+    @apply bg-green-600 text-white;
+  }
+  [data-content-for='green'] {
+    @apply border-green-600/50;
+  }
+}
+
+@layer utilities {
+  .bg-page-transition-overlay {
+    background-color: hsla(0, 0%, 7%, 0.8); /* Start with a dark overlay */
+  }
+
+  .animate-page-transition {
+    animation: slide-up-fade-in 0.7s cubic-bezier(0.390, 0.575, 0.565, 1.000) both;
+  }
+
+  .animate-color-pulse {
+    animation: background-color-pulse 0.7s ease-in-out forwards;
+  }
+
+  @keyframes slide-up-fade-in {
+    0% {
+      opacity: 0;
+      transform: translateY(30px);
+      filter: blur(4px) brightness(1.5);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0) brightness(1);
+    }
+  }
+
+  @keyframes background-color-pulse {
+    0% {
+      background-color: hsla(var(--primary), 0.3);
+      backdrop-filter: blur(8px);
+    }
+    50% {
+        background-color: hsla(var(--accent), 0.3);
+        backdrop-filter: blur(12px);
+    }
+    100% {
+      background-color: hsla(0, 0%, 7%, 0.8); /* End with the standard dark overlay */
+      backdrop-filter: blur(8px);
+    }
+  }
+
+  .bg-menu-gradient {
+    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)));
+  }
+
+  .animate-menu-gradient {
+    background-size: 200% 200%;
+    animation: menu-gradient-animation 10s ease infinite;
+  }
+
+  @keyframes menu-gradient-animation {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  .animate-pulse-border-gold {
+      animation: pulse-border-gold 2.5s infinite ease-in-out;
+  }
+  
+  @keyframes pulse-border-gold {
+      '0%, 100%': { box-shadow: '0 0 0px 0px rgba(252, 211, 77, 0.5)', border-color: 'rgba(252, 211, 77, 0.7)' },
+      '50%': { box-shadow: '0 0 12px 4px rgba(252, 211, 77, 0.3)', border-color: 'rgba(252, 211, 77, 1)' },
+  }
+}
