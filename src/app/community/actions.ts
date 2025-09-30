@@ -33,7 +33,16 @@ export async function getCommunityPageData(): Promise<{
             adminDb.collection(USER_PROFILES_COLLECTION).get(),
         ]);
 
-        const allMechas = mechasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mecha));
+        const allMechas = mechasSnapshot.docs.map(doc => {
+            const data = doc.data();
+            return { 
+                id: doc.id, 
+                ...data,
+                createdAt: toDate(data.createdAt),
+                updatedAt: toDate(data.updatedAt)
+            } as Mecha;
+        });
+
         const allUsers = usersSnapshot.docs.map(doc => ({ uid: doc.id, ...doc.data() } as UserProfileData));
         
         // Calculate hangar stats for each user (count and total value)
