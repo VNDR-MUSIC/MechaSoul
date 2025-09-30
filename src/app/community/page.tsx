@@ -82,8 +82,7 @@ export default function CommunityPage() {
     let users = [...allUsers]; // Create a mutable copy
     if (searchTerm) {
         users = users.filter(u => 
-            u.displayName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            u.email?.toLowerCase().includes(searchTerm.toLowerCase())
+            u.displayName?.toLowerCase().includes(searchTerm.toLowerCase())
         );
     }
     
@@ -246,7 +245,7 @@ export default function CommunityPage() {
                     <div className="relative flex-grow">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
                         <Input
-                            placeholder="Search by pilot name or email..."
+                            placeholder="Search by pilot name..."
                             value={searchTerm}
                             onChange={e => setSearchTerm(e.target.value)}
                             className="w-full pl-10"
@@ -301,7 +300,6 @@ export default function CommunityPage() {
                                         </AvatarFallback>
                                         </Avatar>
                                         <p className="font-semibold text-lg text-foreground truncate w-full">{pilot.displayName}</p>
-                                        <p className="text-xs text-muted-foreground truncate w-full">{pilot.email}</p>
                                         
                                         <div className="mt-3 text-xs text-muted-foreground space-y-1 w-full text-left border-t pt-2">
                                             <div className="flex justify-between items-center"><span className="flex items-center gap-1.5"><Bot size={14}/>Total Mechas:</span> <span className="font-semibold text-foreground">{pilot.mechaCount || 0}</span></div>
@@ -341,7 +339,6 @@ export default function CommunityPage() {
                                                         </Avatar>
                                                         <div>
                                                             <p className="font-medium text-foreground truncate">{pilot.displayName}</p>
-                                                            <p className="text-xs text-muted-foreground truncate">{pilot.email}</p>
                                                         </div>
                                                     </div>
                                                 </TableCell>
