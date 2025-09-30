@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import Link from 'next/link';
@@ -183,9 +182,7 @@ export default function Header() {
                   <span className="sr-only">Toggle Menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-background border-l border-border/50">
-                <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-accent/10 backdrop-blur-sm -z-10" />
-
+              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-gradient-to-br from-primary/10 to-accent/10 backdrop-blur-sm border-l border-border/50">
                 <SheetHeader className="p-4 border-b border-white/10 flex-shrink-0 flex flex-row items-center justify-between">
                    <SheetClose asChild>
                     <Link href="/" className="flex items-center space-x-2">
