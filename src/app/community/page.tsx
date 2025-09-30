@@ -54,17 +54,23 @@ export default function CommunityPage() {
     if (!db) return;
     setIsLoading(true);
     try {
-      // Fetch all data in parallel
+      // Define all queries first
       const usersQuery = query(collection(db, USER_PROFILES_COLLECTION));
       const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME));
-      const customMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('forgeMethod', '==', 'custom'), orderBy('createdAt', 'desc'), limit(10));
+      const customMechasQuery = query(
+          collection(db, MECHA_COLLECTION_NAME), 
+          where('forgeMethod', '==', 'custom'), 
+          orderBy('createdAt', 'desc'), 
+          limit(10)
+      );
       const recentListingsQuery = query(collection(db, MARKETPLACE_COLLECTION), where('status', '==', 'active'), orderBy('listedAt', 'desc'), limit(5));
 
+      // Fetch all data in parallel
       const [usersSnapshot, leaderboardData, mechasSnapshot, customMechasSnapshot, recentListingsSnapshot] = await Promise.all([
           getDocs(usersQuery),
           getLeaderboardData(),
           getDocs(mechasQuery),
-          getDocs(customMechasSnapshot),
+          getDocs(customMechasQuery),
           getDocs(recentListingsQuery),
       ]);
       
@@ -91,7 +97,7 @@ export default function CommunityPage() {
           return {
               ...u,
               mechaCount: userMechaStats.count,
-              totalMarketValue: userMechaStats.value, // Use the directly calculated value
+              totalMarketValue: userMechaStats.value,
               rank: leaderboardEntry?.rank,
               tier: leaderboardEntry?.tier,
           };
