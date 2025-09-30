@@ -5,7 +5,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { getUserPublicProfile } from './actions';
-import type { UserProfileData, Mecha, Pilot, BattleRecord } from '@/lib/types';
+import type { UserProfileData, Mecha, Pilot, BattleRecord, LeaderboardEntry } from '@/lib/types';
 import { PageTitle } from '@/components/game/PageTitle';
 import { MechaCard } from '@/components/game/MechaCard';
 import { PilotCard } from '@/components/game/PilotCard';
@@ -26,6 +26,16 @@ import {
 } from "@/components/ui/table"
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Link from 'next/link';
+import { getLeaderboardData } from '../championship/actions';
+import { cn } from '@/lib/utils';
+
+const tierColorMap: { [key: string]: string } = {
+  'Bronze': 'bg-yellow-700/70 border-yellow-600',
+  'Silver': 'bg-gray-500/70 border-gray-400',
+  'Gold': 'bg-yellow-500/70 border-yellow-400 text-yellow-950',
+  'Platinum': 'bg-blue-600/70 border-blue-500',
+  'Oni Class': 'bg-red-700/70 border-red-600',
+}
 
 export default function UserProfilePage() {
   const params = useParams();
@@ -35,6 +45,7 @@ export default function UserProfilePage() {
   const [profile, setProfile] = useState<UserProfileData | null>(null);
   const [mechas, setMechas] = useState<Mecha[]>([]);
   const [pilots, setPilots] = useState<Pilot[]>([]);
+  const [leaderboardEntry, setLeaderboardEntry] = useState<LeaderboardEntry | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   
@@ -55,13 +66,19 @@ export default function UserProfilePage() {
       setIsLoading(true);
       setError(null);
       try {
-        const { profileData, mechasData, pilotsData } = await getUserPublicProfile(userId);
+        const [{ profileData, mechasData, pilotsData }, leaderboardData] = await Promise.all([
+          getUserPublicProfile(userId),
+          getLeaderboardData()
+        ]);
+        
         if (!profileData) {
           setError("This user profile could not be found.");
         } else {
           setProfile(profileData);
           setMechas(mechasData);
           setPilots(pilotsData);
+          const userRank = leaderboardData.find(e => e.playerId === userId) || null;
+          setLeaderboardEntry(userRank);
         }
       } catch (err: any) {
         setError(err.message || "An error occurred while fetching the profile.");
@@ -112,7 +129,7 @@ export default function UserProfilePage() {
   const losses = allBattleHistory.filter(r => r.result === 'Defeat').length;
   const draws = totalBattles - wins - losses;
   const winRate = totalBattles > 0 ? ((wins / totalBattles) * 100).toFixed(1) : "0.0";
-  const totalMarketValue = mechas.reduce((sum, mecha) => sum + (mecha.marketValue || 0), 0);
+  const totalMarketValue = leaderboardEntry?.points || 0;
   const recentBattles = allBattleHistory.sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime()).slice(0, 5);
 
 
@@ -144,16 +161,18 @@ export default function UserProfilePage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <Card>
+                {leaderboardEntry && (
+                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">Public Mecha Hangar</CardTitle>
-                        <Bot className="h-4 w-4 text-muted-foreground" />
+                        <CardTitle className="text-sm font-medium">Championship</CardTitle>
+                        <Trophy className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{mechas.length}</div>
-                        <p className="text-xs text-muted-foreground">publicly displayed Mechas</p>
+                        <div className="text-2xl font-bold">Rank #{leaderboardEntry.rank}</div>
+                         <p className={cn("text-xs font-bold w-fit px-2 py-0.5 rounded-full mt-1", tierColorMap[leaderboardEntry.tier])}>{leaderboardEntry.tier}</p>
                     </CardContent>
                 </Card>
+                )}
                  <Card>
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
                         <CardTitle className="text-sm font-medium">Pilot Roster</CardTitle>
@@ -166,12 +185,12 @@ export default function UserProfilePage() {
                 </Card>
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">Total Public Value</CardTitle>
+                        <CardTitle className="text-sm font-medium">Total Hangar Value</CardTitle>
                         <BarChart className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{totalMarketValue.toLocaleString()} VSD</div>
-                        <p className="text-xs text-muted-foreground">from public Mechas</p>
+                        <p className="text-xs text-muted-foreground">from {mechas.length} public Mechas</p>
                     </CardContent>
                 </Card>
                  <Card>

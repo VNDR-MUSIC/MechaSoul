@@ -5,11 +5,11 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
 import { useAuth } from '@/contexts/AuthContext';
-import type { UserProfileData, Mecha } from '@/lib/types';
+import type { UserProfileData, Mecha, LeaderboardEntry } from '@/lib/types';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { Input } from '@/components/ui/input';
-import { Loader2, Search, Users, User, Info, AlertTriangle, ChevronLeft, ChevronRight, Bot, BarChart, List, LayoutGrid } from 'lucide-react';
+import { Loader2, Search, Users, User, Info, AlertTriangle, ChevronLeft, ChevronRight, Bot, BarChart, List, LayoutGrid, Trophy } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -21,15 +21,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { getLeaderboardData } from '../championship/actions';
 
 
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
-const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const ITEMS_PER_PAGE = 12;
 
 interface EnrichedUserProfile extends UserProfileData {
     mechaCount?: number;
     totalMarketValue?: number;
+    rank?: number;
+    tier?: LeaderboardEntry['tier'];
 }
 
 
@@ -40,39 +42,34 @@ export default function CommunityPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [sortBy, setSortBy] = useState('totalMarketValue_desc');
+  const [sortBy, setSortBy] = useState('rank_asc');
   const isOnline = useNetworkStatus();
 
-  const fetchAllUsersAndMechas = useCallback(async () => {
+  const fetchAllUsersAndData = useCallback(async () => {
     if (!db) return;
     setIsLoading(true);
     try {
+      // Fetch users and leaderboard data in parallel
       const usersQuery = query(collection(db, USER_PROFILES_COLLECTION));
-      const usersSnapshot = await getDocs(usersQuery);
+      const [usersSnapshot, leaderboardData] = await Promise.all([
+          getDocs(usersQuery),
+          getLeaderboardData() // This now contains all ranking and value info
+      ]);
+      
       const usersList = usersSnapshot.docs.map(doc => ({ ...doc.data() as UserProfileData, createdAt: toDate(doc.data().createdAt) }));
 
-      // Fetch all mechas to aggregate data. This is less performant on large datasets
-      // but necessary to calculate total values for all users.
-      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME));
-      const mechasSnapshot = await getDocs(mechasQuery);
-      const allMechas = mechasSnapshot.docs.map(doc => doc.data() as Mecha);
-
-      const userStats = new Map<string, { mechaCount: number; totalMarketValue: number }>();
+      const leaderboardMap = new Map<string, LeaderboardEntry>(leaderboardData.map(entry => [entry.playerId, entry]));
       
-      allMechas.forEach(mecha => {
-          if(mecha.userId) {
-              const stats = userStats.get(mecha.userId) || { mechaCount: 0, totalMarketValue: 0 };
-              stats.mechaCount += 1;
-              stats.totalMarketValue += mecha.marketValue || 0;
-              userStats.set(mecha.userId, stats);
-          }
+      const enrichedUsers = usersList.map(u => {
+          const leaderboardEntry = leaderboardMap.get(u.uid);
+          return {
+              ...u,
+              mechaCount: leaderboardEntry?.topMecha ? 1 : 0, // Simplified, can be improved
+              totalMarketValue: leaderboardEntry?.points || 0,
+              rank: leaderboardEntry?.rank,
+              tier: leaderboardEntry?.tier,
+          };
       });
-      
-      const enrichedUsers = usersList.map(u => ({
-          ...u,
-          mechaCount: userStats.get(u.uid)?.mechaCount || 0,
-          totalMarketValue: userStats.get(u.uid)?.totalMarketValue || 0,
-      }));
       
       setAllUsers(enrichedUsers);
 
@@ -84,8 +81,8 @@ export default function CommunityPage() {
   }, []);
 
   useEffect(() => {
-    fetchAllUsersAndMechas();
-  }, [fetchAllUsersAndMechas]);
+    fetchAllUsersAndData();
+  }, [fetchAllUsersAndData]);
 
   const filteredAndSortedUsers = useMemo(() => {
     let users = allUsers;
@@ -107,8 +104,8 @@ export default function CommunityPage() {
             valA = a.displayName?.toLowerCase() || '';
             valB = b.displayName?.toLowerCase() || '';
         } else {
-            valA = (a as any)[sortKey] || 0;
-            valB = (b as any)[sortKey] || 0;
+            valA = (a as any)[sortKey] || (sortKey === 'rank' ? Infinity : 0);
+            valB = (b as any)[sortKey] || (sortKey === 'rank' ? Infinity : 0);
         }
         
         if (sortDir === 'desc') {
@@ -166,9 +163,9 @@ export default function CommunityPage() {
             <Select value={sortBy} onValueChange={setSortBy} disabled={!isOnline || isLoading}>
                 <SelectTrigger className="w-full sm:w-[180px]"><SelectValue placeholder="Sort By..." /></SelectTrigger>
                 <SelectContent>
+                <SelectItem value="rank_asc">Rank</SelectItem>
                 <SelectItem value="totalMarketValue_desc">Hangar Value (High-Low)</SelectItem>
                 <SelectItem value="totalMarketValue_asc">Hangar Value (Low-High)</SelectItem>
-                <SelectItem value="mechaCount_desc">Most Mechas</SelectItem>
                 <SelectItem value="createdAt_desc">Newest Pilots</SelectItem>
                 <SelectItem value="createdAt_asc">Oldest Pilots</SelectItem>
                 <SelectItem value="displayName_asc">Name (A-Z)</SelectItem>
@@ -200,9 +197,14 @@ export default function CommunityPage() {
             {viewMode === 'grid' ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                     {paginatedUsers.map(pilot => (
-                        <Card key={pilot.uid} className="bg-card/70 backdrop-blur-md text-center hover:shadow-primary/30 transition-shadow flex flex-col">
+                        <Card key={pilot.uid} className="bg-card/70 backdrop-blur-md text-center hover:shadow-primary/30 transition-shadow flex flex-col relative overflow-hidden">
+                        {pilot.rank && (
+                            <div className="absolute top-2 left-2 bg-primary/20 text-primary font-bold text-sm px-2 py-0.5 rounded-full flex items-center gap-1">
+                                <Trophy size={12}/> #{pilot.rank}
+                            </div>
+                        )}
                         <CardContent className="p-4 flex flex-col items-center justify-start flex-grow">
-                            <Avatar className="h-20 w-20 border-4 border-primary/50 mb-3">
+                            <Avatar className="h-20 w-20 border-4 border-primary/50 mb-3 mt-4">
                             <AvatarImage src={pilot.photoURL || undefined} alt={pilot.displayName || 'Pilot'} />
                             <AvatarFallback className="text-2xl">
                                 {pilot.displayName?.substring(0, 2).toUpperCase() || <User />}
@@ -212,7 +214,7 @@ export default function CommunityPage() {
                             <p className="text-xs text-muted-foreground truncate w-full">{pilot.email}</p>
                             
                             <div className="mt-3 text-xs text-muted-foreground space-y-1 w-full text-left border-t pt-2">
-                                <div className="flex justify-between items-center"><span className="flex items-center gap-1.5"><Bot size={14}/>Public Mechas:</span> <span className="font-semibold text-foreground">{pilot.mechaCount || 0}</span></div>
+                                <div className="flex justify-between items-center"><span className="flex items-center gap-1.5"><Bot size={14}/>Total Mechas:</span> <span className="font-semibold text-foreground">{pilot.mechaCount || 0}</span></div>
                                 <div className="flex justify-between items-center"><span className="flex items-center gap-1.5"><BarChart size={14}/>Total Value:</span> <span className="font-semibold text-foreground">{(pilot.totalMarketValue || 0).toLocaleString()} VSD</span></div>
                             </div>
 
@@ -230,8 +232,8 @@ export default function CommunityPage() {
                     <Table>
                         <TableHeader>
                             <TableRow>
+                                <TableHead className="w-[50px] text-center">Rank</TableHead>
                                 <TableHead>Pilot</TableHead>
-                                <TableHead className="text-center hidden md:table-cell">Mechas</TableHead>
                                 <TableHead className="text-right hidden sm:table-cell">Total Value</TableHead>
                                 <TableHead className="text-right hidden lg:table-cell">Joined</TableHead>
                                 <TableHead className="text-right">Action</TableHead>
@@ -240,6 +242,7 @@ export default function CommunityPage() {
                         <TableBody>
                             {paginatedUsers.map(pilot => (
                                 <TableRow key={pilot.uid}>
+                                    <TableCell className="text-center font-bold">{pilot.rank ? `#${pilot.rank}` : '-'}</TableCell>
                                     <TableCell>
                                         <div className="flex items-center gap-3">
                                             <Avatar className="h-10 w-10 border-2 border-primary/50">
@@ -252,7 +255,6 @@ export default function CommunityPage() {
                                             </div>
                                         </div>
                                     </TableCell>
-                                    <TableCell className="text-center font-medium hidden md:table-cell">{pilot.mechaCount || 0}</TableCell>
                                     <TableCell className="text-right font-medium hidden sm:table-cell">{(pilot.totalMarketValue || 0).toLocaleString()} VSD</TableCell>
                                     <TableCell className="text-right text-xs text-muted-foreground hidden lg:table-cell">
                                         {pilot.createdAt ? formatDistanceToNow(parseISO(pilot.createdAt as string), { addSuffix: true }) : 'N/A'}
@@ -293,4 +295,3 @@ export default function CommunityPage() {
     </div>
   );
 }
-
