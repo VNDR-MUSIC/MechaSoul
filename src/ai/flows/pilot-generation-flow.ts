@@ -8,7 +8,7 @@
 
 import {ai} from '@/ai/genkit';
 import {googleAI} from '@genkit-ai/googleai';
-import {z} from 'genkit';
+import {z} from 'zod';
 import { type PilotGenerationInput, type PilotGenerationOutput, PilotGenerationInputSchema, PilotGenerationOutputSchema } from '@/lib/types';
 import {adminStorage} from '@/ai/firebase-admin';
 import { v4 as uuidv4 } from 'uuid';
