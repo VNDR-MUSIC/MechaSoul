@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Wand2, ShieldCheck } from 'lucide-react'; // For Theme Studio and Admin link
+import { logRevenueEvent } from '@/lib/revenue-actions';
 
 const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io']; 
 
@@ -59,6 +60,15 @@ export default function Footer() {
     }
     const amountToAdd = user.email && SUPER_ADMINS.includes(user.email) ? 1400 : 100;
     await addVsdLite(amountToAdd, true); // Add silently
+    
+    // Log the creation event to the ledger
+    await logRevenueEvent({
+        userId: user.uid,
+        eventType: 'vsd_purchase', // Categorize as a "purchase" for economic tracking
+        amount: amountToAdd,
+        details: `Admin credit grant from footer '.cred.' link by ${user.email}.`,
+    });
+
     toast({
         title: "Creds Added",
         description: `You have been credited ${amountToAdd} VSD Lite.`,
