@@ -51,12 +51,15 @@ export default function CommunityPage() {
       const usersSnapshot = await getDocs(usersQuery);
       const usersList = usersSnapshot.docs.map(doc => ({ ...doc.data() as UserProfileData, createdAt: toDate(doc.data().createdAt) }));
 
-      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('isPublic', '==', true));
+      // Fetch all mechas to aggregate data. This is less performant on large datasets
+      // but necessary to calculate total values for all users.
+      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME));
       const mechasSnapshot = await getDocs(mechasQuery);
-      const allPublicMechas = mechasSnapshot.docs.map(doc => doc.data() as Mecha);
+      const allMechas = mechasSnapshot.docs.map(doc => doc.data() as Mecha);
 
       const userStats = new Map<string, { mechaCount: number; totalMarketValue: number }>();
-      allPublicMechas.forEach(mecha => {
+      
+      allMechas.forEach(mecha => {
           if(mecha.userId) {
               const stats = userStats.get(mecha.userId) || { mechaCount: 0, totalMarketValue: 0 };
               stats.mechaCount += 1;
@@ -210,7 +213,7 @@ export default function CommunityPage() {
                             
                             <div className="mt-3 text-xs text-muted-foreground space-y-1 w-full text-left border-t pt-2">
                                 <div className="flex justify-between items-center"><span className="flex items-center gap-1.5"><Bot size={14}/>Public Mechas:</span> <span className="font-semibold text-foreground">{pilot.mechaCount || 0}</span></div>
-                                <div className="flex justify-between items-center"><span className="flex items-center gap-1.5"><BarChart size={14}/>Public Value:</span> <span className="font-semibold text-foreground">{(pilot.totalMarketValue || 0).toLocaleString()} VSD</span></div>
+                                <div className="flex justify-between items-center"><span className="flex items-center gap-1.5"><BarChart size={14}/>Total Value:</span> <span className="font-semibold text-foreground">{(pilot.totalMarketValue || 0).toLocaleString()} VSD</span></div>
                             </div>
 
                         </CardContent>
@@ -228,8 +231,8 @@ export default function CommunityPage() {
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Pilot</TableHead>
-                                <TableHead className="text-center hidden md:table-cell">Public Mechas</TableHead>
-                                <TableHead className="text-right hidden sm:table-cell">Total Public Value</TableHead>
+                                <TableHead className="text-center hidden md:table-cell">Mechas</TableHead>
+                                <TableHead className="text-right hidden sm:table-cell">Total Value</TableHead>
                                 <TableHead className="text-right hidden lg:table-cell">Joined</TableHead>
                                 <TableHead className="text-right">Action</TableHead>
                             </TableRow>
