@@ -5,10 +5,8 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
 import { useAuth } from '@/contexts/AuthContext';
 import type { UserProfileData, Mecha, LeaderboardEntry, MarketplaceListing } from '@/lib/types';
-import { db } from '@/lib/firebase';
-import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
 import { Input } from '@/components/ui/input';
-import { Loader2, Search, Users, User, Info, AlertTriangle, ChevronLeft, ChevronRight, Bot, BarChart, List, LayoutGrid, Trophy, Sparkles, CandlestickChart, Handshake } from 'lucide-react';
+import { Loader2, Search, Users, User, Info, AlertTriangle, ChevronLeft, ChevronRight, BarChart, List, LayoutGrid, Trophy, Sparkles, CandlestickChart, Handshake } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -20,27 +18,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { getLeaderboardData } from '../championship/actions';
 import { MechaCard } from '@/components/game/MechaCard';
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/components/ui/carousel';
+import { getCommunityPageData, type EnrichedUserProfile } from './actions';
+import { db } from '@/lib/firebase';
+import { collection, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore';
 
-const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
-const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
-const MARKETPLACE_COLLECTION = 'mechasoulv1p_db_marketplace_listings';
+
 const ITEMS_PER_PAGE = 12;
-
-interface EnrichedUserProfile extends UserProfileData {
-    mechaCount: number;
-    totalMarketValue: number;
-    rank?: number;
-    tier?: LeaderboardEntry['tier'];
-}
-
+const MARKETPLACE_COLLECTION = 'mechasoulv1p_db_marketplace_listings';
 
 export default function CommunityPage() {
-  const { user } = useAuth();
   const [allUsers, setAllUsers] = useState<EnrichedUserProfile[]>([]);
-  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [customMechas, setCustomMechas] = useState<Mecha[]>([]);
   const [recentListings, setRecentListings] = useState<MarketplaceListing[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -50,46 +39,12 @@ export default function CommunityPage() {
   const [sortBy, setSortBy] = useState('rank_asc');
   const isOnline = useNetworkStatus();
 
-  const fetchAllUsersAndData = useCallback(async () => {
-    if (!db) return;
+  const fetchAllData = useCallback(async () => {
     setIsLoading(true);
     try {
-        const customMechasQuery = query(collection(db, MECHA_COLLECTION_NAME), where('forgeMethod', '==', 'custom'), orderBy("createdAt", "desc"), limit(10));
-        const recentListingsQuery = query(collection(db, MARKETPLACE_COLLECTION), where("status", "==", "active"), orderBy("listedAt", "desc"), limit(5));
-
-        const [leaderboardData, customMechasSnapshot, recentListingsSnapshot, allUsersSnapshot] = await Promise.all([
-            getLeaderboardData(),
-            getDocs(customMechasQuery),
-            getDocs(recentListingsQuery),
-            getDocs(collection(db, USER_PROFILES_COLLECTION)),
-        ]);
-      
-        const customMechasData = customMechasSnapshot.docs.map(doc => ({id: doc.id, ...doc.data()} as Mecha));
-        const recentListingsData = recentListingsSnapshot.docs.map(doc => ({listingId: doc.id, ...doc.data()} as MarketplaceListing));
-        const allUsersData = allUsersSnapshot.docs.map(doc => ({ ...doc.data() as UserProfileData }));
-        const usersMap = new Map<string, UserProfileData>(allUsersData.map(u => [u.uid, u]));
-      
-        const enrichedUsers: EnrichedUserProfile[] = leaderboardData.map(entry => {
-            const userProfile = usersMap.get(entry.playerId);
-            return {
-                ...userProfile,
-                uid: entry.playerId,
-                displayName: entry.playerName,
-                photoURL: entry.playerAvatar || null,
-                totalMarketValue: entry.points,
-                mechaCount: 0, // This info isn't on the leaderboard entry, needs separate aggregation if required.
-                rank: entry.rank,
-                tier: entry.tier,
-                createdAt: userProfile?.createdAt || '',
-                updatedAt: userProfile?.updatedAt || '',
-            };
-        });
-
-        setLeaderboard(leaderboardData);
-        setAllUsers(enrichedUsers);
-        setCustomMechas(customMechasData);
-        setRecentListings(recentListingsData);
-
+      const { enrichedUsers, customMechas } = await getCommunityPageData();
+      setAllUsers(enrichedUsers);
+      setCustomMechas(customMechas);
     } catch (error) {
       console.error("Error fetching community data:", error);
     } finally {
@@ -98,16 +53,29 @@ export default function CommunityPage() {
   }, []);
 
   useEffect(() => {
-    fetchAllUsersAndData();
-  }, [fetchAllUsersAndData]);
+    fetchAllData();
+  }, [fetchAllData]);
+
+  // Separate effect for real-time marketplace listings
+  useEffect(() => {
+    if (!db) return;
+    const recentListingsQuery = query(collection(db, MARKETPLACE_COLLECTION), where("status", "==", "active"), orderBy("listedAt", "desc"), limit(5));
+    const unsubscribe = onSnapshot(recentListingsQuery, (snapshot) => {
+        const listings = snapshot.docs.map(doc => ({listingId: doc.id, ...doc.data()} as MarketplaceListing));
+        setRecentListings(listings);
+    }, (error) => {
+        console.error("Error fetching recent listings:", error);
+    });
+    return () => unsubscribe();
+  }, []);
 
   const filteredAndSortedUsers = useMemo(() => {
-    let users = allUsers;
+    let users = [...allUsers]; // Create a mutable copy
     if (searchTerm) {
-        users = allUsers.filter(u => 
-        u.displayName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        u.email?.toLowerCase().includes(searchTerm.toLowerCase())
-      );
+        users = users.filter(u => 
+            u.displayName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            u.email?.toLowerCase().includes(searchTerm.toLowerCase())
+        );
     }
     
     const [sortKey, sortDir] = sortBy.split('_');
@@ -121,17 +89,16 @@ export default function CommunityPage() {
             valA = a.displayName?.toLowerCase() || '';
             valB = b.displayName?.toLowerCase() || '';
         } else {
-            valA = (a as any)[sortKey] || (sortKey === 'rank' ? Infinity : 0);
-            valB = (b as any)[sortKey] || (sortKey === 'rank' ? Infinity : 0);
+            valA = (a as any)[sortKey] === undefined ? (sortKey === 'rank' ? Infinity : 0) : (a as any)[sortKey];
+            valB = (b as any)[sortKey] === undefined ? (sortKey === 'rank' ? Infinity : 0) : (b as any)[sortKey];
         }
         
         if (sortDir === 'desc') {
-            return valA < valB ? 1 : -1;
+            return valB - valA;
         } else {
-            return valA > valB ? 1 : -1;
+            return valA - valB;
         }
     });
-
 
     return users;
   }, [searchTerm, allUsers, sortBy]);
@@ -146,7 +113,7 @@ export default function CommunityPage() {
   }, [filteredAndSortedUsers, currentPage]);
   
   const totalPages = Math.ceil(filteredAndSortedUsers.length / ITEMS_PER_PAGE);
-  const topThree = leaderboard.slice(0, 3);
+  const topThree = useMemo(() => filteredAndSortedUsers.filter(u => u.rank && u.rank <= 3).sort((a,b) => a.rank! - b.rank!), [filteredAndSortedUsers]);
   
   const tierColorMap: { [key: string]: string } = {
       'Bronze': 'text-yellow-600',
@@ -169,30 +136,29 @@ export default function CommunityPage() {
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>You are currently offline</AlertTitle>
           <AlertDescription>
-            Community data cannot be loaded while you are offline.
+            Community data may not be up to date.
           </AlertDescription>
         </Alert>
       )}
 
-      {/* Hall of Fame */}
       <section>
           <h2 className="font-headline text-3xl text-center mb-6 flex items-center justify-center gap-3 text-primary"><Trophy size={28}/> Hall of Fame</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {topThree.map((player, index) => (
-                  <Card key={player.playerId} className={cn(
+                  <Card key={player.uid} className={cn(
                       "bg-card/70 backdrop-blur-md border-2",
-                      index === 0 && 'border-yellow-400/80 shadow-yellow-400/20 shadow-lg animate-pulse-border-gold',
-                      index === 1 && 'border-gray-400/70',
-                      index === 2 && 'border-yellow-700/70'
+                      player.rank === 1 && 'border-yellow-400/80 shadow-yellow-400/20 shadow-lg animate-pulse-border-gold',
+                      player.rank === 2 && 'border-gray-400/70',
+                      player.rank === 3 && 'border-yellow-700/70'
                   )}>
                       <CardContent className="p-4 text-center">
-                          <Link href={`/profile/${player.playerId}`}>
+                          <Link href={`/profile/${player.uid}`}>
                               <Avatar className="h-20 w-20 mx-auto border-4 border-primary/50 mb-3">
-                                  <AvatarImage src={player.playerAvatar || undefined} alt={player.playerName} />
-                                  <AvatarFallback>{player.playerName.substring(0, 2).toUpperCase()}</AvatarFallback>
+                                  <AvatarImage src={player.photoURL || undefined} alt={player.displayName} />
+                                  <AvatarFallback>{player.displayName?.substring(0, 2).toUpperCase()}</AvatarFallback>
                               </Avatar>
-                              <p className={cn("font-bold text-xl", tierColorMap[player.tier] || 'text-foreground')}>#{player.rank} {player.playerName}</p>
-                              <p className="text-sm text-muted-foreground">{player.points.toLocaleString()} VSD</p>
+                              <p className={cn("font-bold text-xl", tierColorMap[player.tier || ''] || 'text-foreground')}>#{player.rank} {player.displayName}</p>
+                              <p className="text-sm text-muted-foreground">{player.totalMarketValue.toLocaleString()} VSD</p>
                           </Link>
                       </CardContent>
                   </Card>
@@ -200,7 +166,6 @@ export default function CommunityPage() {
           </div>
       </section>
 
-      {/* Quick Actions */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
           <Button asChild variant="outline" className="h-20 flex-col gap-1 text-base"><Link href="/championship"><Trophy size={20}/>Leaderboard</Link></Button>
           <Button asChild variant="outline" className="h-20 flex-col gap-1 text-base"><Link href="/order"><CandlestickChart size={20}/>Marketplace</Link></Button>
@@ -208,7 +173,6 @@ export default function CommunityPage() {
           <Button asChild variant="outline" className="h-20 flex-col gap-1 text-base"><Link href="/forge"><Sparkles size={20}/>The Forge</Link></Button>
       </div>
 
-       {/* Custom Forge Showcase */}
       <section>
           <h2 className="font-headline text-3xl text-center mb-6 flex items-center justify-center gap-3 text-primary"><Sparkles size={28}/> Custom Forge Showcase</h2>
           <Carousel opts={{ align: "start", loop: customMechas.length > 5, }} className="w-full">
@@ -224,34 +188,21 @@ export default function CommunityPage() {
           </Carousel>
       </section>
       
-      {/* Recent Marketplace Listings */}
       <section>
           <h2 className="font-headline text-3xl text-center mb-6 flex items-center justify-center gap-3 text-primary"><CandlestickChart size={28}/> Fresh on the Market</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
               {recentListings.map(listing => {
-                // Transform listing to a Mecha-like object for the card
                 const mechaForCard: Mecha = {
-                    id: listing.mechaId,
-                    name: listing.mechaName,
-                    imageUrl: listing.mechaImageUrl || null,
-                    rarity: listing.mechaRarity,
-                    coreClass: listing.mechaCoreClass,
-                    marketValue: listing.price, // Use listing price as market value for display
-                    userId: listing.sellerUid,
-                    // Add other required Mecha properties with default/dummy values
-                    description: '',
-                    stats: { power: 0, armor: 0, speed: 0, syncRate: 0, luck: 0 },
-                    qrCodeUrl: '',
-                    pilots: [],
-                    pilotIds: [],
+                    id: listing.mechaId, name: listing.mechaName, imageUrl: listing.mechaImageUrl || null, rarity: listing.mechaRarity,
+                    coreClass: listing.mechaCoreClass, marketValue: listing.price, userId: listing.sellerUid,
+                    description: '', stats: { power: 0, armor: 0, speed: 0, syncRate: 0, luck: 0 },
+                    qrCodeUrl: '', pilots: [], pilotIds: [],
                 };
                 return <MechaCard key={listing.listingId} mecha={mechaForCard} />;
               })}
           </div>
       </section>
 
-
-      {/* Player Directory */}
       <section>
         <h2 className="font-headline text-3xl text-center mb-6 flex items-center justify-center gap-3 text-primary"><Users size={28}/> Pilot Directory</h2>
           <div className="flex flex-col md:flex-row gap-4 p-4 rounded-lg bg-card/50 border border-border/50">
@@ -269,12 +220,12 @@ export default function CommunityPage() {
                 <Select value={sortBy} onValueChange={setSortBy} disabled={!isOnline || isLoading}>
                     <SelectTrigger className="w-full sm:w-[180px]"><SelectValue placeholder="Sort By..." /></SelectTrigger>
                     <SelectContent>
-                    <SelectItem value="rank_asc">Rank</SelectItem>
-                    <SelectItem value="totalMarketValue_desc">Hangar Value (High-Low)</SelectItem>
-                    <SelectItem value="totalMarketValue_asc">Hangar Value (Low-High)</SelectItem>
-                    <SelectItem value="createdAt_desc">Newest Pilots</SelectItem>
-                    <SelectItem value="createdAt_asc">Oldest Pilots</SelectItem>
-                    <SelectItem value="displayName_asc">Name (A-Z)</SelectItem>
+                        <SelectItem value="rank_asc">Rank</SelectItem>
+                        <SelectItem value="totalMarketValue_desc">Hangar Value (High-Low)</SelectItem>
+                        <SelectItem value="totalMarketValue_asc">Hangar Value (Low-High)</SelectItem>
+                        <SelectItem value="createdAt_desc">Newest Pilots</SelectItem>
+                        <SelectItem value="createdAt_asc">Oldest Pilots</SelectItem>
+                        <SelectItem value="displayName_asc">Name (A-Z)</SelectItem>
                     </SelectContent>
                 </Select>
                 <div className="flex items-center rounded-md bg-muted p-1">
@@ -303,7 +254,7 @@ export default function CommunityPage() {
                 {viewMode === 'grid' ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                         {paginatedUsers.map(pilot => (
-                            <Card key={pilot.uid} className="bg-card/70 backdrop-blur-md text-center hover:shadow-primary/30 transition-shadow flex flex-col relative overflow-hidden animate-pulse-border-gold">
+                            <Card key={pilot.uid} className="bg-card/70 backdrop-blur-md text-center hover:shadow-primary/30 transition-shadow flex flex-col relative overflow-hidden">
                             {pilot.rank && (
                                 <div className="absolute top-2 right-2 bg-black/50 text-white font-bold text-sm px-2 py-0.5 rounded-full flex items-center gap-1 backdrop-blur-sm">
                                     <Trophy size={12} className={cn(tierColorMap[pilot.tier || ''] || 'text-foreground')}/> #{pilot.rank}
@@ -321,7 +272,7 @@ export default function CommunityPage() {
                                 
                                 <div className="mt-3 text-xs text-muted-foreground space-y-1 w-full text-left border-t pt-2">
                                     <div className="flex justify-between items-center"><span className="flex items-center gap-1.5"><Bot size={14}/>Total Mechas:</span> <span className="font-semibold text-foreground">{pilot.mechaCount || 0}</span></div>
-                                    <div className="flex justify-between items-center"><span className="flex items-center gap-1.5"><BarChart size={14}/>Total Value:</span> <span className="font-semibold text-foreground">{(pilot.totalMarketValue || 0).toLocaleString()} VSD</span></div>
+                                    <div className="flex justify-between items-center"><span className="flex items-center gap-1.5"><BarChart size={14}/>Hangar Value:</span> <span className="font-semibold text-foreground">{(pilot.totalMarketValue || 0).toLocaleString()} VSD</span></div>
                                 </div>
 
                             </CardContent>
@@ -401,5 +352,4 @@ export default function CommunityPage() {
       </section>
     </div>
   );
-
-    
+}
