@@ -57,26 +57,20 @@ export default function CommunityPage() {
       // Define all queries first
       const usersQuery = query(collection(db, USER_PROFILES_COLLECTION));
       const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME));
-      const customMechasQuery = query(
-          collection(db, MECHA_COLLECTION_NAME), 
-          where('forgeMethod', '==', 'custom'), 
-          orderBy('createdAt', 'desc'), 
-          limit(10)
-      );
       const recentListingsQuery = query(collection(db, MARKETPLACE_COLLECTION), where('status', '==', 'active'), orderBy('listedAt', 'desc'), limit(5));
 
       // Fetch all data in parallel
-      const [usersSnapshot, leaderboardData, mechasSnapshot, customMechasSnapshot, recentListingsSnapshot] = await Promise.all([
+      const [usersSnapshot, leaderboardData, mechasSnapshot, recentListingsSnapshot] = await Promise.all([
           getDocs(usersQuery),
           getLeaderboardData(),
           getDocs(mechasQuery),
-          getDocs(customMechasQuery),
           getDocs(recentListingsQuery),
       ]);
       
       const usersList = usersSnapshot.docs.map(doc => ({ ...doc.data() as UserProfileData, createdAt: toDate(doc.data().createdAt) }));
       const allMechas = mechasSnapshot.docs.map(doc => ({id: doc.id, ...doc.data()} as Mecha));
 
+      // Correctly aggregate mecha data for all users
       const mechaStatsByUser = allMechas.reduce((acc, mecha) => {
         if(mecha.userId) {
             if (!acc[mecha.userId]) {
@@ -88,9 +82,9 @@ export default function CommunityPage() {
         return acc;
       }, {} as Record<string, { count: number, value: number }>);
 
-
       const leaderboardMap = new Map<string, LeaderboardEntry>(leaderboardData.map(entry => [entry.playerId, entry]));
       
+      // Enrich user data with aggregated stats and rank
       const enrichedUsers = usersList.map(u => {
           const leaderboardEntry = leaderboardMap.get(u.uid);
           const userMechaStats = mechaStatsByUser[u.uid] || { count: 0, value: 0 };
@@ -103,10 +97,15 @@ export default function CommunityPage() {
           };
       });
       
+      // Filter for custom mechas from the already fetched mecha list
+      const customMechasData = allMechas
+        .filter(m => m.forgeMethod === 'custom')
+        .sort((a,b) => (b.createdAt && a.createdAt) ? new Date(b.createdAt as string).getTime() - new Date(a.createdAt as string).getTime() : 0)
+        .slice(0, 10);
+      
       setAllUsers(enrichedUsers);
       setLeaderboard(leaderboardData);
-      
-      setCustomMechas(customMechasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mecha)));
+      setCustomMechas(customMechasData);
       setRecentListings(recentListingsSnapshot.docs.map(doc => ({listingId: doc.id, ...doc.data()} as MarketplaceListing)));
 
     } catch (error) {
@@ -230,7 +229,7 @@ export default function CommunityPage() {
        {/* Custom Forge Showcase */}
       <section>
           <h2 className="font-headline text-3xl text-center mb-6 flex items-center justify-center gap-3 text-primary"><Sparkles size={28}/> Custom Forge Showcase</h2>
-          <Carousel opts={{ align: "start", loop: true, }} className="w-full">
+          <Carousel opts={{ align: "start", loop: customMechas.length > 5, }} className="w-full">
               <CarouselContent>
                   {customMechas.map((mecha) => (
                       <CarouselItem key={mecha.id} className="basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5">
