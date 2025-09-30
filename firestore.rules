@@ -1,75 +1,18 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // --- USER PROFILES ---
-    // Users can only read/write their own profile.
-    match /mechasoulv1p_db_user_profiles/{userId} {
-      allow read, update: if request.auth.uid == userId;
-      allow create: if request.auth.uid != null;
-    }
     
-    // --- MECHAS & PILOTS ---
-    // Users can create mechas/pilots. They can only read, update, delete their own.
-    // The collection is listable by any authenticated user for community/leaderboard features.
-    match /mechasoulv1p_db_mechas/{mechaId} {
-        allow list: if request.auth != null;
-        allow read: if resource.data.isPublic == true || request.auth.uid == resource.data.userId;
-        allow create, update, delete: if request.auth.uid == request.resource.data.userId;
+    // Theme settings are public for all users to read.
+    match /mechasoulv1p_db_theme_settings/{docId} {
+      allow read: if true;
+      allow write: if request.auth != null && get(/databases/$(database)/documents/mechasoulv1p_db_user_profiles/$(request.auth.uid)).data.isAdmin == true; // Example: Admin only write
     }
 
-    match /mechasoulv1p_db_pilots/{pilotId} {
-        allow list: if request.auth != null;
-        allow read: if request.auth.uid == resource.data.userId; // Pilots are not public by default
-        allow create, update, delete: if request.auth.uid == request.resource.data.userId;
-    }
-    
-    // --- MARKETPLACE & TRADES ---
-    // Anyone can read the marketplace. Only sellers can create/update their own listings.
-    match /mechasoulv1p_db_marketplace_listings/{listingId} {
-      allow read, list: if true;
-      allow create, update, delete: if request.auth.uid == request.resource.data.sellerUid;
-    }
-    
-    match /mechasoulv1p_db_p2p_trades/{tradeId} {
-        allow read, update: if request.auth.uid == resource.data.initiatorId || request.auth.uid == resource.data.receiverId;
-        allow create: if request.auth.uid == request.resource.data.initiatorId;
-    }
-    
-    // --- BATTLE REPLAYS & NOTIFICATIONS ---
-    // Anyone can list/read battle replays.
-    match /mechasoulv1p_db_battle_replays/{replayId} {
-      allow read, list: if true;
-      allow create, update: if request.auth != null; // Allow creation/update for video status
-    }
-    
-    // Users can only access their own notifications.
-    match /mechasoulv1p_db_notifications/{notificationId} {
-      allow read, list, update: if request.auth.uid == resource.data.userId;
-      allow create: if request.auth.uid != null;
-    }
-
-    // --- GAME CONFIG & THEME ---
-    // All users can read the global theme and game config. Only admins should write.
-    match /mechasoulv1p_db_game_config/{docId} {
-        allow read: if true;
-        allow write: if false; // Should be managed by admin SDK
-    }
-    
-    match /mechasoulv1p_db_theme_settings/{document=**} {
-      allow read: if true; // Fix: Allow public read access for theme settings
-      allow write: if false; // Should be managed by admin SDK
-    }
-    
-    // --- REVENUE & ECONOMY ---
-    // Secure revenue and economy stats, accessible only by admin SDK.
-    match /mechasoulv1p_db_revenue_events/{eventId} {
-      allow read, write: if false;
-    }
-    
-    match /mechasoulv1p_db_economy_stats/{docId} {
-      allow read, write: if false;
+    // Default to authenticated users for all other collections.
+    match /{path=**}/ {
+      allow read, write: if request.auth != null;
     }
   }
 }
