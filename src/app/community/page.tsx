@@ -65,7 +65,7 @@ export default function CommunityPage() {
           getLeaderboardData(),
           getDocs(mechasQuery),
           getDocs(customMechasQuery),
-          getDocs(recentListingsSnapshot),
+          getDocs(recentListingsQuery),
       ]);
       
       const usersList = usersSnapshot.docs.map(doc => ({ ...doc.data() as UserProfileData, createdAt: toDate(doc.data().createdAt) }));
@@ -392,4 +392,3 @@ export default function CommunityPage() {
     </div>
   );
 }
-
