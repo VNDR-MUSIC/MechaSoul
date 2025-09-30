@@ -59,9 +59,18 @@ export default function CommunityPage() {
   // Separate effect for real-time marketplace listings
   useEffect(() => {
     if (!db) return;
-    const recentListingsQuery = query(collection(db, MARKETPLACE_COLLECTION), where("status", "==", "active"), orderBy("listedAt", "desc"), limit(5));
+    // Adjusted query to only order by listedAt to avoid needing a composite index.
+    // Filtering by status will now happen on the client side.
+    const recentListingsQuery = query(
+        collection(db, MARKETPLACE_COLLECTION), 
+        orderBy("listedAt", "desc"), 
+        limit(15) // Fetch a bit more to account for non-active ones
+    );
     const unsubscribe = onSnapshot(recentListingsQuery, (snapshot) => {
-        const listings = snapshot.docs.map(doc => ({listingId: doc.id, ...doc.data()} as MarketplaceListing));
+        const listings = snapshot.docs
+            .map(doc => ({listingId: doc.id, ...doc.data()} as MarketplaceListing))
+            .filter(listing => listing.status === 'active') // Filter for active listings here
+            .slice(0, 5); // Take the top 5 active listings
         setRecentListings(listings);
     }, (error) => {
         console.error("Error fetching recent listings:", error);
@@ -176,7 +185,7 @@ export default function CommunityPage() {
                                 <CardContent className="p-4 text-center">
                                     <Link href={`/profile/${player.uid}`}>
                                         <Avatar className="h-20 w-20 mx-auto border-4 border-primary/50 mb-3">
-                                            <AvatarImage src={player.photoURL || undefined} alt={player.displayName} />
+                                            <AvatarImage src={player.photoURL || undefined} alt={player.displayName || 'Player'} />
                                             <AvatarFallback>{player.displayName?.substring(0, 2).toUpperCase()}</AvatarFallback>
                                         </Avatar>
                                         <p className={cn("font-bold text-xl", tierColorMap[player.tier || ''] || 'text-foreground')}>#{player.rank} {player.displayName}</p>
@@ -219,13 +228,13 @@ export default function CommunityPage() {
                  {recentListings.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
                         {recentListings.map(listing => {
-                            const mechaForCard: Mecha = {
+                            const mechaForCard: Partial<Mecha> = {
                                 id: listing.mechaId, name: listing.mechaName, imageUrl: listing.mechaImageUrl || null, rarity: listing.mechaRarity,
                                 coreClass: listing.mechaCoreClass, marketValue: listing.price, userId: listing.sellerUid,
                                 description: '', stats: { power: 0, armor: 0, speed: 0, syncRate: 0, luck: 0 },
                                 qrCodeUrl: '', pilots: [], pilotIds: [],
                             };
-                            return <MechaCard key={listing.listingId} mecha={mechaForCard} />;
+                            return <MechaCard key={listing.listingId} mecha={mechaForCard as Mecha} />;
                         })}
                     </div>
                  ) : <p className="text-center text-muted-foreground">The marketplace is currently empty.</p>}
@@ -378,5 +387,7 @@ export default function CommunityPage() {
       )}
     </div>
   );
+
+    
 
     
