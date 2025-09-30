@@ -25,11 +25,12 @@ import { getLeaderboardData } from '../championship/actions';
 
 
 const USER_PROFILES_COLLECTION = 'mechasoulv1p_db_user_profiles';
+const MECHA_COLLECTION_NAME = 'mechasoulv1p_db_mechas';
 const ITEMS_PER_PAGE = 12;
 
 interface EnrichedUserProfile extends UserProfileData {
-    mechaCount?: number;
-    totalMarketValue?: number;
+    mechaCount: number;
+    totalMarketValue: number;
     rank?: number;
     tier?: LeaderboardEntry['tier'];
 }
@@ -51,12 +52,23 @@ export default function CommunityPage() {
     try {
       // Fetch users and leaderboard data in parallel
       const usersQuery = query(collection(db, USER_PROFILES_COLLECTION));
-      const [usersSnapshot, leaderboardData] = await Promise.all([
+      const mechasQuery = query(collection(db, MECHA_COLLECTION_NAME));
+      
+      const [usersSnapshot, leaderboardData, mechasSnapshot] = await Promise.all([
           getDocs(usersQuery),
-          getLeaderboardData() // This now contains all ranking and value info
+          getLeaderboardData(),
+          getDocs(mechasQuery),
       ]);
       
       const usersList = usersSnapshot.docs.map(doc => ({ ...doc.data() as UserProfileData, createdAt: toDate(doc.data().createdAt) }));
+      const allMechas = mechasSnapshot.docs.map(doc => doc.data() as Mecha);
+
+      const mechaCounts = allMechas.reduce((acc, mecha) => {
+        if(mecha.userId) {
+            acc[mecha.userId] = (acc[mecha.userId] || 0) + 1;
+        }
+        return acc;
+      }, {} as Record<string, number>);
 
       const leaderboardMap = new Map<string, LeaderboardEntry>(leaderboardData.map(entry => [entry.playerId, entry]));
       
@@ -64,7 +76,7 @@ export default function CommunityPage() {
           const leaderboardEntry = leaderboardMap.get(u.uid);
           return {
               ...u,
-              mechaCount: leaderboardEntry?.topMecha ? 1 : 0, // Simplified, can be improved
+              mechaCount: mechaCounts[u.uid] || 0,
               totalMarketValue: leaderboardEntry?.points || 0,
               rank: leaderboardEntry?.rank,
               tier: leaderboardEntry?.tier,

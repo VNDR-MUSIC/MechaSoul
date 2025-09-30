@@ -148,10 +148,17 @@ export default function UserProfilePage() {
       ) : (
         <>
             <div className="flex flex-col sm:flex-row items-center gap-6">
-                <Avatar className="h-24 w-24 border-4 border-primary shadow-lg">
-                <AvatarImage src={profile.photoURL || undefined} alt={profile.displayName || 'User'} />
-                <AvatarFallback className="text-3xl">{profile.displayName?.substring(0, 2).toUpperCase()}</AvatarFallback>
-                </Avatar>
+                <div className="relative">
+                    <Avatar className="h-24 w-24 border-4 border-primary shadow-lg">
+                    <AvatarImage src={profile.photoURL || undefined} alt={profile.displayName || 'User'} />
+                    <AvatarFallback className="text-3xl">{profile.displayName?.substring(0, 2).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                     {leaderboardEntry && (
+                         <div className="absolute -bottom-2 -right-2 bg-primary text-primary-foreground font-bold text-sm px-2.5 py-1 rounded-full flex items-center gap-1 border-2 border-background shadow-md">
+                            <Trophy size={14}/> #{leaderboardEntry.rank}
+                        </div>
+                    )}
+                </div>
                 <div>
                 <h1 className="font-headline text-4xl font-bold text-foreground">{profile.displayName}</h1>
                 <p className="text-md text-muted-foreground">

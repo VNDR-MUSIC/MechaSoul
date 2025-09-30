@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import Image from 'next/image';
@@ -197,7 +198,7 @@ const MechaCardComponent = ({ mecha, onViewDetails, onScrap, onSell, onChallenge
             <TooltipTrigger asChild>
                 <Badge
                     className={cn(
-                    "absolute top-2 right-2 text-xs font-bold cursor-help",
+                    "absolute top-2 right-2 text-xs font-bold cursor-help shadow-lg",
                     rarityColors[mecha.rarity] || rarityColors.Common,
                     )}
                 >
