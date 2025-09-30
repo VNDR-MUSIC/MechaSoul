@@ -3,16 +3,74 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Theme settings are public for all users to read.
-    match /mechasoulv1p_db_theme_settings/{docId} {
-      allow read: if true;
-      allow write: if request.auth != null && get(/databases/$(database)/documents/mechasoulv1p_db_user_profiles/$(request.auth.uid)).data.isAdmin == true; // Example: Admin only write
+    // Default deny all
+    match /{document=**} {
+      allow read, write: if false;
     }
 
-    // Default to authenticated users for all other collections.
-    match /{path=**}/ {
-      allow read, write: if request.auth != null;
+    // Allow public read for theme settings
+    match /mechasoulv1p_db_theme_settings/{docId} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.token.email in ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io'];
+    }
+
+    // Profiles can be read by anyone, but only owners or admins can write.
+    match /mechasoulv1p_db_user_profiles/{userId} {
+      allow read: if true;
+      allow write: if request.auth != null && (request.auth.uid == userId || request.auth.token.email in ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io']);
+    }
+
+    // Mechas and Pilots can be read by anyone for community pages.
+    // Writes are restricted to the owner or an admin.
+    match /mechasoulv1p_db_mechas/{mechaId} {
+      allow read: if true;
+      allow write: if request.auth != null && (resource.data.userId == request.auth.uid || request.auth.token.email in ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io']);
+    }
+    match /mechasoulv1p_db_pilots/{pilotId} {
+        allow read: if true;
+        allow write: if request.auth != null && (resource.data.userId == request.auth.uid || request.auth.token.email in ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io']);
+    }
+
+    // Marketplace listings can be read by anyone.
+    // Only the seller can create/delete/update their own listing. Admins can also manage.
+    match /mechasoulv1p_db_marketplace_listings/{listingId} {
+        allow read: if true;
+        allow create, update: if request.auth != null && (request.resource.data.sellerUid == request.auth.uid || request.auth.token.email in ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io']);
+        allow delete: if request.auth != null && (resource.data.sellerUid == request.auth.uid || request.auth.token.email in ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io']);
+    }
+
+    // P2P Trades should be private between the two parties involved.
+    match /mechasoulv1p_db_p2p_trades/{tradeId} {
+        allow read, update: if request.auth != null && (request.auth.uid == resource.data.initiatorId || request.auth.uid == resource.data.receiverId || request.auth.token.email in ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io']);
+        allow create: if request.auth != null && request.auth.uid == request.resource.data.initiatorId;
+    }
+
+    // Notifications are private to the user.
+    match /mechasoulv1p_db_notifications/{notificationId} {
+        allow read, write: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+    
+    // Revenue events should not be client-writable. Only readable by admins in-app.
+    match /mechasoulv1p_db_revenue_events/{eventId} {
+        allow read: if request.auth != null && request.auth.token.email in ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io'];
+        allow write: if false;
+    }
+    
+    // Game config and economy stats readable by all, writable only by admins.
+    match /mechasoulv1p_db_game_config/{docId} {
+        allow read: if true;
+        allow write: if request.auth != null && request.auth.token.email in ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io'];
+    }
+    match /mechasoulv1p_db_economy_stats/{docId} {
+        allow read: if true;
+        allow write: if false; // Only server can write this
+    }
+
+    // Battle replays are public to view.
+    match /mechasoulv1p_db_battle_replays/{replayId} {
+        allow read: if true;
+        // Only the user who initiated the battle can create/update it initially.
+        allow create, update: if request.auth != null && request.auth.uid == request.resource.data.userId;
     }
   }
 }
