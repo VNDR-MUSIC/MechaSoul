@@ -11,7 +11,7 @@ export const PilotSexEnumSchema = z.enum(['Male', 'Female', 'Non-binary', 'Unspe
 export type StatBoostType = 'Power' | 'Armor' | 'Speed' | 'SyncRate' | 'Luck' | 'None';
 export const StatBoostTypeEnumSchema = z.enum(['Power', 'Armor', 'Speed', 'SyncRate', 'Luck', 'None']);
 
-export type RevenueEventType = 'custom_forge' | 'random_forge' | 'custom_pilot' | 'random_pilot' | 'nft_mint' | 'pick_a_fight' | 'vsd_purchase' | 'scrap_mecha' | 'battle_animation' | 'p2p_trade_purchase' | 'p2p_trade_sale' | 'trade_fee' | 'daily_bounty_won_vsd' | 'daily_bounty_won_mecha' | 'daily_bounty_cost' | 'vsd_download' | 'battle_loss_deduction' | 'narrative_generation';
+export type RevenueEventType = 'custom_forge' | 'random_forge' | 'custom_pilot' | 'random_pilot' | 'nft_mint' | 'pick_a_fight' | 'vsd_purchase' | 'scrap_mecha' | 'battle_animation' | 'p2p_trade_purchase' | 'p2p_trade_sale' | 'trade_fee' | 'daily_bounty_won_vsd' | 'daily_bounty_won_mecha' | 'daily_bounty_cost' | 'vsd_download' | 'battle_loss_deduction' | 'narrative_generation' | 'war_games_fee' | 'war_games_reward';
 
 export type UserAccountStatus = 'active' | 'suspended';
 

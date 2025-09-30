@@ -4,9 +4,12 @@
 import { adminDb, admin } from '@/ai/firebase-admin';
 import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus, EconomyStats, BattleReplay } from '@/lib/types';
 import type { DecodedIdToken } from 'firebase-admin/auth';
-import type { Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { toDate } from '@/lib/utils';
 import { logRevenueEvent } from '@/lib/revenue-actions';
+import { createNotification } from '@/lib/notification-actions';
+import { v4 as uuidv4 } from 'uuid';
+
 
 const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io']; 
 
@@ -17,6 +20,10 @@ const REVENUE_EVENTS_COLLECTION = 'mechasoulv1p_db_revenue_events';
 const MARKETPLACE_COLLECTION = 'mechasoulv1p_db_marketplace_listings';
 const ECONOMY_STATS_COLLECTION = 'mechasoulv1p_db_economy_stats';
 const BATTLE_REPLAYS_COLLECTION_NAME = 'mechasoulv1p_db_battle_replays';
+
+const WAR_GAMES_VSD_REWARD = 20;
+const WAR_GAMES_VSD_PENALTY = 5;
+const WAR_GAMES_PLATFORM_FEE = 0.07; // 7% of the total exchange (reward + penalty)
 
 
 // Helper to verify if the caller is a Super Admin
@@ -42,6 +49,7 @@ export interface RevenueStats {
     totalRevenue: number;
     revenueLast24h: number;
     revenueLast7d: number;
+
     revenueByType: { [key: string]: number };
 }
 
@@ -213,7 +221,7 @@ export async function addVsdLiteToUser(idToken: string, userId: string, amount: 
     }
 
     await userProfileRef.update({
-      vsdLiteBalance: adminDb.FieldValue.increment(amount)
+      vsdLiteBalance: FieldValue.increment(amount)
     });
 
     // Log this as a revenue event
@@ -250,7 +258,7 @@ export async function toggleUserAccountStatus(idToken: string, userId: string, n
     try {
         await userProfileRef.update({
             status: newStatus,
-            updatedAt: adminDb.FieldValue.serverTimestamp()
+            updatedAt: FieldValue.serverTimestamp()
         });
 
         if (newStatus === 'suspended') {
@@ -417,5 +425,95 @@ export async function forceFailAllLingeringVideos(idToken: string): Promise<{ su
     } catch (error) {
         console.error('Error force-failing all lingering videos:', error);
         return { success: false, count: 0, message: (error as Error).message };
+    }
+}
+
+export async function initiateWarGames(idToken: string, battleCount: number): Promise<{ success: boolean; battlesFought: number; error?: string }> {
+    await verifySuperAdmin(idToken);
+    if (!adminDb) throw new Error('Server not initialized.');
+    if (battleCount <= 0) return { success: false, battlesFought: 0, error: 'Battle count must be positive.' };
+
+    console.log(`[WAR GAMES] Initiating ${battleCount} automated battles...`);
+
+    try {
+        const mechasSnapshot = await adminDb.collection(MECHA_COLLECTION_NAME).where('status', '==', 'active').get();
+        let allMechas = mechasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mecha));
+
+        if (allMechas.length < 2) {
+            return { success: false, battlesFought: 0, error: 'Not enough active mechas to conduct battles.' };
+        }
+
+        let battlesFought = 0;
+        const batch = adminDb.batch();
+
+        for (let i = 0; i < battleCount; i++) {
+            // Shuffle and pick two different mechas from different users
+            allMechas = allMechas.sort(() => Math.random() - 0.5);
+            const mecha1 = allMechas[0];
+            const mecha2 = allMechas.find(m => m.userId !== mecha1.userId);
+
+            if (!mecha1 || !mecha2 || !mecha1.userId || !mecha2.userId) {
+                console.log(`[WAR GAMES] Could not find a suitable match for battle ${i + 1}.`);
+                continue;
+            }
+            
+            const battleId = `wg-${uuidv4()}`;
+
+            // Simple battle logic
+            const winner = Math.random() > 0.5 ? mecha1 : mecha2;
+            const loser = winner.id === mecha1.id ? mecha2 : mecha1;
+            
+            const fee = (WAR_GAMES_VSD_REWARD + WAR_GAMES_VSD_PENALTY) * WAR_GAMES_PLATFORM_FEE;
+
+            // Update winner's balance and mecha market value
+            const winnerRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(winner.userId!);
+            batch.update(winnerRef, { vsdLiteBalance: FieldValue.increment(WAR_GAMES_VSD_REWARD) });
+            const winnerMechaRef = adminDb.collection(MECHA_COLLECTION_NAME).doc(winner.id);
+            batch.update(winnerMechaRef, { marketValue: FieldValue.increment(10) });
+
+            // Update loser's balance and mecha market value
+            const loserRef = adminDb.collection(USER_PROFILES_COLLECTION).doc(loser.userId!);
+            batch.update(loserRef, { vsdLiteBalance: FieldValue.increment(-WAR_GAMES_VSD_PENALTY) });
+            const loserMechaRef = adminDb.collection(MECHA_COLLECTION_NAME).doc(loser.id);
+            batch.update(loserMechaRef, { marketValue: FieldValue.increment(-5) });
+
+            // Log events (cannot do inside batch, will do after)
+
+            // Create notifications (cannot do inside batch, will do after)
+            
+            battlesFought++;
+        }
+        
+        await batch.commit();
+
+        // Perform logging and notifications after the main transaction
+        for (let i = 0; i < battlesFought; i++) {
+             const mecha1 = allMechas[i*2]; // Simplified pairing for logging
+             const mecha2 = allMechas[i*2+1];
+             if(!mecha1 || !mecha2 || !mecha1.userId || !mecha2.userId) continue;
+
+             const winner = Math.random() > 0.5 ? mecha1 : mecha2; // Re-determine for logging
+             const loser = winner.id === mecha1.id ? mecha2 : mecha1;
+             const fee = (WAR_GAMES_VSD_REWARD + WAR_GAMES_VSD_PENALTY) * WAR_GAMES_PLATFORM_FEE;
+
+             // Log platform fee
+             await logRevenueEvent({ userId: 'platform', eventType: 'war_games_fee', amount: fee, details: `Fee from battle between ${winner.name} and ${loser.name}` });
+             // Log winner reward
+             await logRevenueEvent({ userId: winner.userId, eventType: 'war_games_reward', amount: WAR_GAMES_VSD_REWARD, details: `Victory against ${loser.name}` });
+             // Log loser penalty
+             await logRevenueEvent({ userId: loser.userId, eventType: 'battle_loss_deduction', amount: WAR_GAMES_VSD_PENALTY, details: `Defeat by ${winner.name}` });
+
+             // Send notifications
+             await createNotification({ userId: winner.userId, title: "War Games Victory!", message: `Your Mecha, ${winner.name}, was victorious against ${loser.name} and earned ${WAR_GAMES_VSD_REWARD} VSD Lite!`, link: `/mechas/${winner.id}` });
+             await createNotification({ userId: loser.userId, title: "War Games Defeat", message: `Your Mecha, ${loser.name}, was defeated by ${winner.name}. You lost ${WAR_GAMES_VSD_PENALTY} VSD Lite.`, link: `/mechas/${loser.id}` });
+        }
+
+
+        console.log(`[WAR GAMES] Completed ${battlesFought} battles.`);
+        return { success: true, battlesFought };
+
+    } catch (error) {
+        console.error("Error initiating War Games:", error);
+        return { success: false, battlesFought: 0, error: (error as Error).message };
     }
 }

@@ -80,15 +80,9 @@ export function NotificationBell() {
         <Button 
             variant="ghost" 
             size="icon" 
-            className={cn(
-                "relative text-foreground hover:bg-primary/10 transition-all duration-300 ease-in-out",
-                unreadCount > 0 ? "w-16 h-16" : "w-10 h-10"
-            )}
+            className="relative"
         >
-          <Swords className={cn(
-              "transition-all duration-300",
-              unreadCount > 0 ? "h-12 w-12 text-primary animate-text-glow" : "h-6 w-6"
-          )} />
+          <Bell className="h-6 w-6" />
           {unreadCount > 0 && (
             <span className="absolute top-1 right-1 flex h-4 w-4">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>

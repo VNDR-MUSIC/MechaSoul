@@ -3,14 +3,14 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { PageTitle } from '@/components/game/PageTitle';
-import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart, BadgePercent, Ban, CheckCircle, Trash, Play, Pause, ShoppingCart, Search, Mail, ChevronLeft, ChevronRight, BarChart, Package, PiggyBank, Video, XCircle } from 'lucide-react';
+import { ShieldCheck, Users, Bot, UserCircle, PlusCircle, Loader2, AlertTriangle, RefreshCw, DollarSign, LineChart, BadgePercent, Ban, CheckCircle, Trash, Play, Pause, ShoppingCart, Search, Mail, ChevronLeft, ChevronRight, BarChart, Package, PiggyBank, Video, XCircle, Swords } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
-import { getAdminDashboardData, addVsdLiteToUser, toggleUserAccountStatus, type RevenueStats, toggleMarketplaceListingStatus, deleteMarketplaceListing, toggleMechaStatus, deleteMecha, forceFailVideoGeneration, forceFailAllLingeringVideos } from './actions';
+import { getAdminDashboardData, addVsdLiteToUser, toggleUserAccountStatus, type RevenueStats, toggleMarketplaceListingStatus, deleteMarketplaceListing, toggleMechaStatus, deleteMecha, forceFailVideoGeneration, forceFailAllLingeringVideos, initiateWarGames } from './actions';
 import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus, Species, PilotSex, EconomyStats, BattleReplay } from '@/lib/types';
 import Image from 'next/image';
 import { MechaCard } from '@/components/game/MechaCard';
@@ -39,6 +39,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogTrigger, DialogContent as DialogContentPrimitive } from '@/components/ui/dialog';
 import { ImagePlaceholder } from '@/components/game/ImagePlaceholder';
+import { Label } from '@/components/ui/label';
 
 
 const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io']; 
@@ -75,6 +76,10 @@ export default function SuperAdminPage() {
   const [isDeletingMecha, setIsDeletingMecha] = useState(false);
   const [isForcingFail, setIsForcingFail] = useState(false);
   const [isKillingAll, setIsKillingAll] = useState(false);
+  
+  const [isInitiatingWar, setIsInitiatingWar] = useState(false);
+  const [warBattleCount, setWarBattleCount] = useState(30);
+
 
   // State for Mecha filters and pagination
   const [mechaSearch, setMechaSearch] = useState('');
@@ -368,6 +373,25 @@ export default function SuperAdminPage() {
     }
   };
 
+  const handleWarGames = async () => {
+      setIsInitiatingWar(true);
+      try {
+        if (!user) throw new Error("Not authenticated");
+        const idToken = await user.getIdToken(true);
+        const result = await initiateWarGames(idToken, warBattleCount);
+        if (result.success) {
+            toast({ title: 'War Games Complete!', description: `${result.battlesFought} automated battles were simulated. Check user profiles and the ledger for updates.` });
+            if (user) fetchDashboardData(await user.getIdToken(true));
+        } else {
+            throw new Error(result.error || 'Failed to initiate war games.');
+        }
+      } catch (err: any) {
+        toast({ variant: 'destructive', title: 'War Games Failed', description: err.message });
+      } finally {
+          setIsInitiatingWar(false);
+      }
+  };
+
   const getVideoStatusBadgeVariant = (status: BattleReplay['videoGenerationStatus']) => {
       switch (status) {
           case 'complete': return 'bg-green-500/20 text-green-300 border-green-500/30';
@@ -471,6 +495,43 @@ export default function SuperAdminPage() {
                           </CardContent>
                       </Card>
                   </div>
+              </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="war-games">
+              <AccordionTrigger className="text-xl font-headline text-primary hover:no-underline"><div className="flex items-center gap-2"><Swords />War Games Simulation</div></AccordionTrigger>
+              <AccordionContent>
+                  <Card>
+                      <CardHeader>
+                          <CardTitle>Initiate Random Battles</CardTitle>
+                          <CardDescription>Trigger a series of automated battles between random users to simulate an active ecosystem, generate notifications, and drive engagement.</CardDescription>
+                      </CardHeader>
+                      <CardContent className="flex items-center gap-4">
+                          <div>
+                              <Label htmlFor="battle-count">Number of Battles</Label>
+                              <Input id="battle-count" type="number" value={warBattleCount} onChange={(e) => setWarBattleCount(Number(e.target.value))} className="w-32" />
+                          </div>
+                          <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button size="lg" disabled={isInitiatingWar}>
+                                    {isInitiatingWar ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Swords className="mr-2 h-5 w-5" />}
+                                    Declare War
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                      <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                          This will trigger {warBattleCount} random battles between users. It will alter user VSD balances and Mecha market values. This action cannot be undone.
+                                      </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                      <AlertDialogAction onClick={handleWarGames} className="bg-destructive hover:bg-destructive/90">Yes, Declare War</AlertDialogAction>
+                                  </AlertDialogFooter>
+                              </AlertDialogContent>
+                          </AlertDialog>
+                      </CardContent>
+                  </Card>
               </AccordionContent>
           </AccordionItem>
         </Accordion>

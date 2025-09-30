@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { adminDb } from '@/ai/firebase-admin';
@@ -49,6 +48,7 @@ async function updateEconomyStats(eventType: RevenueEventType, amount: number) {
                 // Events that CREATE VSD Lite
                 case 'vsd_purchase':
                 case 'daily_bounty_won_vsd':
+                case 'war_games_reward':
                     updates.totalVsdCreated = increment(amount);
                     updates.totalVsdInCirculation = increment(amount);
                     break;
@@ -65,6 +65,8 @@ async function updateEconomyStats(eventType: RevenueEventType, amount: number) {
                 case 'trade_fee':
                 case 'vsd_download':
                 case 'battle_loss_deduction':
+                case 'narrative_generation':
+                case 'war_games_fee':
                     updates.totalVsdBurned = increment(amount);
                     updates.totalVsdInCirculation = increment(-amount);
                     break;
@@ -180,5 +182,3 @@ export async function getRevenueEventsForUser(userId: string): Promise<RevenueEv
     return [];
   }
 }
-
-    
