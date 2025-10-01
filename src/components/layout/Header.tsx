@@ -18,6 +18,7 @@ import { DailyBountyModal } from '@/components/game/DailyBountyModal';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { NotificationBell } from '../game/NotificationBell';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useSound } from '@/hooks/use-sound';
 
 
 const SUPER_ADMINS = ['prestoniphone@gmail.com', 'support@vndrmusic.com', 'dev@mechasoul.io']; 
@@ -85,6 +86,7 @@ export default function Header({ menuVideoUrl }: HeaderProps) {
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
   const [isBountyModalOpen, setIsBountyModalOpen] = useState(false);
   const isMobile = useIsMobile();
+  const { playSound } = useSound();
   
   const isSuperAdmin = user?.email && SUPER_ADMINS.includes(user.email);
   const isBountyEnabled = gameConfig?.isBountyEnabled;
@@ -181,12 +183,12 @@ export default function Header({ menuVideoUrl }: HeaderProps) {
 
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon">
+                <Button variant="ghost" size="icon" onClick={() => playSound('menu-open')}>
                   <Menu className="h-6 w-6" />
                   <span className="sr-only">Toggle Menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent border-l-0">
+              <SheetContent side="right" className="w-full h-full p-0 flex flex-col bg-transparent border-l-0" onOpenAutoFocus={(e) => e.preventDefault()}>
                  {menuVideoUrl && (
                     <video
                         key={menuVideoUrl}
@@ -208,7 +210,7 @@ export default function Header({ menuVideoUrl }: HeaderProps) {
                     </Link>
                   </SheetClose>
                    <SheetClose asChild>
-                      <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 hover:text-white"><X className="h-6 w-6" /></Button>
+                      <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 hover:text-white" onClick={() => playSound('menu-close')}><X className="h-6 w-6" /></Button>
                    </SheetClose>
                   <SheetTitle className="sr-only">Main Menu</SheetTitle>
                 </SheetHeader>

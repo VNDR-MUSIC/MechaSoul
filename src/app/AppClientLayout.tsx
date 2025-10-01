@@ -120,6 +120,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      <audio id="ui-audio-player" />
       {showConfetti > 0 && <Confetti width={width} height={height} numberOfPieces={showConfetti} recycle={false} style={{ zIndex: 9999 }} />}
       {isLoadingTheme ? (
         <div className="flex flex-col items-center justify-center min-h-screen bg-background">
