@@ -6,6 +6,7 @@ import type { RevenueEvent, RevenueEventType, EconomyStats } from './types';
 import { v4 as uuidv4 } from 'uuid';
 import { FieldValue, type Timestamp } from 'firebase-admin/firestore';
 import { toDate } from './utils';
+import { createNotification } from './notification-actions';
 
 const REVENUE_EVENTS_COLLECTION = 'mechasoulv1p_db_revenue_events';
 const ECONOMY_STATS_COLLECTION = 'mechasoulv1p_db_economy_stats';
@@ -49,8 +50,11 @@ async function updateEconomyStats(eventType: RevenueEventType, amount: number) {
                 case 'vsd_purchase':
                 case 'daily_bounty_won_vsd':
                 case 'war_games_reward':
-                    updates.totalVsdCreated = increment(amount);
+                case 'scrap_mecha': // Scrapping moves value from an asset back to liquid VSD, increasing circulation.
                     updates.totalVsdInCirculation = increment(amount);
+                    if (eventType === 'vsd_purchase') {
+                        updates.totalVsdCreated = increment(amount);
+                    }
                     break;
                 
                 // Events that BURN VSD Lite (remove from circulation)
@@ -72,7 +76,6 @@ async function updateEconomyStats(eventType: RevenueEventType, amount: number) {
                     break;
                 
                 // Events that TRANSFER VSD Lite (no change in circulation)
-                case 'scrap_mecha': // VSD is returned to user, so it was never "burned" from system POV
                 case 'p2p_trade_purchase':
                 case 'p2p_trade_sale':
                     // No change to total circulation, created, or burned
@@ -130,10 +133,27 @@ export async function logRevenueEvent(data: LogRevenueEventData): Promise<{ succ
     });
 
     // Asynchronously update the aggregate economy stats
-    // We don't await this to ensure the primary logging action is fast
     updateEconomyStats(data.eventType, data.amount).catch(err => {
         console.error(`[REVENUE_LOG] Background economy stats update failed:`, err);
     });
+
+    // Create notifications for specific events
+    if (data.eventType === 'daily_bounty_won_vsd') {
+        await createNotification({
+            userId: data.userId,
+            title: "Bounty Reward!",
+            message: `You won ${data.amount} VSD Lite from your daily bounty hunt!`,
+            link: '/profile'
+        });
+    } else if (data.eventType === 'battle_loss_deduction') {
+        await createNotification({
+            userId: data.userId,
+            title: "Battle Penalty",
+            message: `You lost ${data.amount} VSD Lite due to a battle defeat.`,
+            link: '/battle'
+        });
+    }
+
 
     console.log(`[REVENUE_LOG] Logged event: ${data.eventType} for ${data.amount} VSD by user ${data.userId}`);
     return { success: true };

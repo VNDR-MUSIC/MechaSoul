@@ -19,7 +19,7 @@ import { useAuth } from '@/contexts/AuthContext';
 export const maxDuration = 120;
 
 const THEME_SETTINGS_DOC = 'mechasoulv1p_db_theme_settings/global';
-const availablePages = ['/battle', '/forge', '/my-mechas', '/my-pilots', '/order', '/championship', '/legacy'];
+const availablePages = ['/battle', '/forge', '/my-mechas', '/my-pilots', '/order', '/championship', '/legacy', '/trades', '/replays'];
 
 export default function ThemeStudioPage() {
   const [videoPrompt, setVideoPrompt] = useState('A majestic dragon soaring over a mystical forest at dawn, cinematic, high quality');
@@ -244,7 +244,7 @@ export default function ThemeStudioPage() {
         <CardContent className="space-y-4">
           <div>
             <Label htmlFor="chatbot-url">Chatbot Video URL</Label>
-            <Input id="chatbot-url" value={currentTheme?.chatbotVideoUrl || ''} onChange={e => setCurrentTheme(prev => prev ? {...prev, chatbotVideoUrl: e.target.value} : { chatbotVideoUrl: e.target.value, backgroundVideoUrl: '', pageSpecificVideos: {} })} placeholder="https://example.com/video.mp4" />
+            <Input id="chatbot-url" value={currentTheme?.chatbotVideoUrl || ''} onChange={e => setCurrentTheme(prev => prev ? {...prev, chatbotVideoUrl: e.target.value} : { chatbotVideoUrl: e.target.value, backgroundVideoUrl: '', menuVideoUrl: null, pageSpecificVideos: {} })} placeholder="https://example.com/video.mp4" />
           </div>
            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>

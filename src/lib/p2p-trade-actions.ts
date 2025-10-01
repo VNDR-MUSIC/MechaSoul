@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import '@/ai/firebase-admin'; // Ensure Firebase Admin is initialized
@@ -83,6 +82,14 @@ export async function createP2PTradeOffer(
     await adminDb.collection(P2P_TRADES_COLLECTION).add({
         ...newTrade,
         createdAt: FieldValue.serverTimestamp(),
+    });
+
+    // Send notification to the receiver
+    await createNotification({
+        userId: receiverId,
+        title: "New Trade Offer!",
+        message: `You have received a new trade offer from ${initiatorData.displayName}.`,
+        link: '/trades?tab=incoming'
     });
 
     return { success: true };
@@ -286,6 +293,14 @@ export async function acceptP2PTrade(tradeId: string, acceptingUserId: string): 
                 });
             }
 
+            // Create notifications (will be sent after transaction succeeds)
+            await createNotification({
+                userId: tradeData.initiatorId,
+                title: 'Trade Accepted!',
+                message: `Your trade offer with ${receiverData.displayName} has been accepted.`,
+                link: '/trades?tab=history'
+            });
+
         });
         
         return { success: true };
@@ -309,6 +324,15 @@ export async function rejectP2PTrade(tradeId: string, rejectingUserId: string): 
         if (tradeData.status !== 'pending') throw new Error(`This trade is already ${tradeData.status}.`);
         
         await tradeRef.update({ status: 'rejected' });
+        
+        // Notify initiator
+        const receiverDoc = await adminDb.collection(USER_PROFILES_COLLECTION).doc(rejectingUserId).get();
+        await createNotification({
+            userId: tradeData.initiatorId,
+            title: 'Trade Rejected',
+            message: `Your trade offer with ${receiverDoc.data()?.displayName} was rejected.`,
+            link: '/trades?tab=history'
+        });
         
         return { success: true };
     } catch(error) {
