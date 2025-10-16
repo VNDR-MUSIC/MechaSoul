@@ -1,77 +1,92 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
     // Helper functions
-    function isSignedIn() {
+    function isAuthenticated() {
       return request.auth != null;
     }
 
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
-
-    // Mechas can be read by anyone, but only created/updated/deleted by their owner.
-    match /mechasoulv1p_db_mechas/{mechaId} {
-      allow read: if true;
-      allow create: if isSignedIn() && isOwner(request.resource.data.userId);
-      allow update, delete: if isSignedIn() && isOwner(resource.data.userId);
+    
+    function isGettingPublicProfile() {
+      return request.method == 'get' && isAuthenticated();
     }
-
-    // Pilots can be read by anyone, but only created/updated/deleted by their owner.
-    match /mechasoulv1p_db_pilots/{pilotId} {
-      allow read: if true;
-      allow create: if isSignedIn() && isOwner(request.resource.data.userId);
-      allow update, delete: if isSignedIn() && isOwner(resource.data.userId);
+    
+    function isOwnerOrPublicRead(resource) {
+      return isOwner(resource.data.userId) || (request.method == 'get' && resource.data.isPublic == true);
     }
-
-    // User profiles are publicly readable, but a user can only write to their own profile.
+    
+    // Collections
     match /mechasoulv1p_db_user_profiles/{userId} {
-      allow read: if true;
-      allow create, update, delete: if isSignedIn() && isOwner(userId);
+      allow read: if isGettingPublicProfile();
+      allow write: if isOwner(userId);
     }
     
-    // Game configuration is publicly readable. Only admins should write (handled by server-side logic).
-    match /mechasoulv1p_db_game_config/{docId} {
-        allow read: if true;
-        allow write: if false; // Prevent client-side writes
+    match /mechasoulv1p_db_mechas/{mechaId} {
+      allow read: if isOwnerOrPublicRead(get(/databases/$(database)/documents/mechasoulv1p_db_mechas/$(mechaId)));
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isOwner(resource.data.userId);
     }
     
-    // Marketplace listings are publicly readable. Write rules are complex and handled by server-side actions.
+    match /mechasoulv1p_db_pilots/{pilotId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isOwner(resource.data.userId);
+    }
+    
     match /mechasoulv1p_db_marketplace_listings/{listingId} {
-        allow read: if true;
-        allow write: if false; // Prevent client-side writes
+      allow read: if true;
+      // Only owner of the mecha can create/update/delete a listing for it
+      allow create, update, delete: if isAuthenticated() && get(/databases/$(database)/documents/mechasoulv1p_db_mechas/$(listingId)).data.userId == request.auth.uid;
+    }
+    
+    match /mechasoulv1p_db_revenue_events/{eventId} {
+      // Only backend can create revenue events
+      allow read, write: if false; 
     }
 
-    // P2P Trades can be created by any signed-in user.
-    // They can only be read or updated by the initiator or receiver of the trade.
     match /mechasoulv1p_db_p2p_trades/{tradeId} {
-        allow read, update: if isSignedIn() && (isOwner(resource.data.initiatorId) || isOwner(resource.data.receiverId));
-        allow create: if isSignedIn();
+        // Only involved parties can read the trade
+        allow read: if isAuthenticated() && (resource.data.initiatorId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+        // Only initiator can create or cancel
+        allow create: if isAuthenticated() && request.resource.data.initiatorId == request.auth.uid;
+        allow update: if isAuthenticated() && 
+            // Initiator can cancel a pending trade
+            ( (resource.data.initiatorId == request.auth.uid && request.resource.data.status == 'cancelled') || 
+            // Receiver can accept or reject a pending trade
+            (resource.data.receiverId == request.auth.uid && (request.resource.data.status == 'accepted' || request.resource.data.status == 'rejected')) );
+    }
+
+    match /mechasoulv1p_db_notifications/{notificationId} {
+      // Only the intended user can read or update (mark as read) their notifications
+      allow read, update: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create, delete: if false; // Only server can create/delete
+    }
+
+    match /mechasoulv1p_db_game_config/main {
+        allow read: if true;
+        allow write: if false; // Only admin
     }
     
-    // Battle Replays are publicly readable. Only server logic should create them.
+     match /mechasoulv1p_db_theme_settings/global {
+        allow read: if true;
+        allow write: if false; // Only admin
+    }
+    
     match /mechasoulv1p_db_battle_replays/{replayId} {
         allow read: if true;
-        allow write: if false; // Prevent client-side writes
-    }
-
-    // Notifications can only be read by the user they are intended for.
-    // Writes should only come from server-side logic.
-    match /mechasoulv1p_db_notifications/{notificationId} {
-      allow read, update: if isSignedIn() && isOwner(resource.data.userId);
-      allow create: if true; // Allow server-side functions to create notifications
+        allow create: if isAuthenticated(); // Users can create replays
+        allow update: if isAuthenticated(); // Server/user can update with video url
     }
     
-    // Revenue events should only be written by the server. No client access.
-    match /mechasoulv1p_db_revenue_events/{eventId} {
-        allow read, write: if false;
-    }
-    
-    // Economy stats should only be written by the server.
-    match /mechasoulv1p_db_economy_stats/{docId} {
-        allow read, write: if false;
+    match /mechasoulv1p_db_economy_stats/main {
+        allow read: if true;
+        allow write: if false; // Only admin
     }
   }
 }
