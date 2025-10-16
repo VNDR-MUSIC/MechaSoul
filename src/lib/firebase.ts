@@ -41,10 +41,8 @@ if (missingConfigKeys.length > 0) {
     if (!getApps().length) {
         // Initialize the app for the first time.
         app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        storage = getStorage(app);
         db = getFirestore(app);
-
+        
         // Enable persistence only on the client-side.
         if (typeof window !== 'undefined') {
             enableIndexedDbPersistence(db).catch((err) => {
@@ -60,26 +58,28 @@ if (missingConfigKeys.length > 0) {
         if (process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
             console.log("Development mode: Connecting to Firebase Emulators...");
             try {
-                connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+                // Must get auth and storage instances before connecting to their emulators
+                const authInstance = getAuth(app);
+                const storageInstance = getStorage(app);
+
+                connectAuthEmulator(authInstance, 'http://127.0.0.1:9099', { disableWarnings: true });
                 console.log("Connected to Auth Emulator.");
-            } catch(e) { console.error("Auth Emulator connection failed:", e); }
-            try {
                 connectFirestoreEmulator(db, '127.0.0.1', 8080);
                 console.log("Connected to Firestore Emulator.");
-            } catch(e) { console.error("Firestore Emulator connection failed:", e); }
-            try {
-                connectStorageEmulator(storage, '127.0.0.1', 9199);
+                connectStorageEmulator(storageInstance, '127.0.0.1', 9199);
                 console.log("Connected to Storage Emulator.");
-            } catch(e) { console.error("Storage Emulator connection failed:", e); }
+            } catch(e) { console.error("Emulator connection failed:", e); }
         }
     } else {
         // On HMR, the app is already initialized, so just get the existing instances.
-        // DO NOT connect to emulators here, as their settings cannot be changed.
         app = getApp();
-        auth = getAuth(app);
-        storage = getStorage(app);
         db = getFirestore(app);
     }
+    
+    // Get auth and storage instances outside the initial setup block
+    // so they are always available, even on HMR.
+    auth = getAuth(app);
+    storage = getStorage(app);
 }
 
 export { app, auth, storage, db };
