@@ -22,7 +22,7 @@ const missingConfigKeys = Object.entries(firebaseConfig)
 let app: FirebaseApp;
 let auth: ReturnType<typeof getAuth>;
 let storage: ReturnType<typeof getStorage>;
-let db: Firestore | null;
+let db: Firestore | null = null;
 
 if (missingConfigKeys.length > 0) {
   console.error(
@@ -36,52 +36,50 @@ if (missingConfigKeys.length > 0) {
   auth = {} as ReturnType<typeof getAuth>;
   storage = {} as ReturnType<typeof getStorage>;
   db = null;
-} else if (getApps().length === 0) {
-  app = initializeApp(firebaseConfig);
-  auth = getAuth(app);
-  storage = getStorage(app);
-  try {
-    db = getFirestore(app);
-    // This function will only be executed in the browser
-    if (typeof window !== 'undefined') {
-      enableIndexedDbPersistence(db).catch((err) => {
-        if (err.code === 'failed-precondition') {
-          console.warn('Firestore Persistence failed: Multiple tabs open or other persistence-related issue.');
-        } else if (err.code === 'unimplemented') {
-          console.warn('Firestore Persistence failed: Browser does not support persistence.');
-        }
-      });
-    }
-    
-    // Use a reliable, browser-accessible environment variable to connect to emulators.
-    // This logic is now correctly placed inside the one-time initialization block.
-    if (process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
-      console.log("Development mode: Connecting to Firebase Emulators...");
-      try {
-          connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-          console.log("Connected to Auth Emulator.");
-      } catch(e) { console.error("Auth Emulator connection failed:", e); }
-      try {
-          if(db) connectFirestoreEmulator(db, '127.0.0.1', 8080);
-          console.log("Connected to Firestore Emulator.");
-      } catch(e) { console.error("Firestore Emulator connection failed:", e); }
-      try {
-          connectStorageEmulator(storage, '127.0.0.1', 9199);
-          console.log("Connected to Storage Emulator.");
-      } catch(e) { console.error("Storage Emulator connection failed:", e); }
-    }
-
-  } catch (e) {
-    console.error("Could not initialize Firestore.", e);
-    db = null;
-  }
-
 } else {
-  // On HMR, the app is already initialized, so we just get the existing instances.
-  app = getApp();
-  auth = getAuth(app);
-  storage = getStorage(app);
-  db = getFirestore(app);
+    // This is the robust way to initialize Firebase and emulators in a Next.js HMR environment.
+    if (!getApps().length) {
+        // Initialize the app for the first time.
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        storage = getStorage(app);
+        db = getFirestore(app);
+
+        // Enable persistence only on the client-side.
+        if (typeof window !== 'undefined') {
+            enableIndexedDbPersistence(db).catch((err) => {
+                if (err.code === 'failed-precondition') {
+                    console.warn('Firestore Persistence failed: Multiple tabs open or other persistence-related issue.');
+                } else if (err.code === 'unimplemented') {
+                    console.warn('Firestore Persistence failed: Browser does not support persistence.');
+                }
+            });
+        }
+        
+        // Connect to emulators ONLY during the first initialization.
+        if (process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
+            console.log("Development mode: Connecting to Firebase Emulators for the first time...");
+            try {
+                connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+                console.log("Connected to Auth Emulator.");
+            } catch(e) { console.error("Auth Emulator connection failed:", e); }
+            try {
+                connectFirestoreEmulator(db, '127.0.0.1', 8080);
+                console.log("Connected to Firestore Emulator.");
+            } catch(e) { console.error("Firestore Emulator connection failed:", e); }
+            try {
+                connectStorageEmulator(storage, '127.0.0.1', 9199);
+                console.log("Connected to Storage Emulator.");
+            } catch(e) { console.error("Storage Emulator connection failed:", e); }
+        }
+    } else {
+        // On HMR, the app is already initialized, so just get the existing instances.
+        // DO NOT connect to emulators here, as their settings cannot be changed.
+        app = getApp();
+        auth = getAuth(app);
+        storage = getStorage(app);
+        db = getFirestore(app);
+    }
 }
 
 export { app, auth, storage, db };
