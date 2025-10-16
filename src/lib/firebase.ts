@@ -58,7 +58,7 @@ if (missingConfigKeys.length > 0) {
         
         // Connect to emulators ONLY during the first initialization.
         if (process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
-            console.log("Development mode: Connecting to Firebase Emulators for the first time...");
+            console.log("Development mode: Connecting to Firebase Emulators...");
             try {
                 connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
                 console.log("Connected to Auth Emulator.");
