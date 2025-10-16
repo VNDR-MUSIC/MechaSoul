@@ -3,12 +3,6 @@ import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
   /* config options here */
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
   images: {
     remotePatterns: [
        {
@@ -40,14 +34,6 @@ const nextConfig: NextConfig = {
         hostname: 'api.qrserver.com',
       },
     ],
-  },
-  experimental: {
-    serverActions: {
-      bodySizeLimit: '2mb', // Default is 1mb, increase for potential media uploads
-      // This is the timeout for server actions. Video generation can be slow.
-      // 120 seconds = 2 minutes. Adjust as needed.
-      serverActionsTimeout: 120,
-    },
   },
 };
 
