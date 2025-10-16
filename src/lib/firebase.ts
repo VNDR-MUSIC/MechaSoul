@@ -58,6 +58,7 @@ if (missingConfigKeys.length > 0) {
   }
   
   // Use a reliable, browser-accessible environment variable to connect to emulators.
+  // This logic is now correctly placed inside the one-time initialization block.
   if (process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
     console.log("Development mode: Connecting to Firebase Emulators...");
     try {
@@ -81,8 +82,5 @@ if (missingConfigKeys.length > 0) {
   storage = getStorage(app);
   db = getFirestore(app);
 }
-
-// googleProvider is no longer exported from here.
-// It will be created on-demand in the login page.
 
 export { app, auth, storage, db };
