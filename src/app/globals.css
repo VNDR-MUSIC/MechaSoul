@@ -154,7 +154,13 @@ body {
   }
   
   @keyframes pulse-border-gold {
-      '0%, 100%': { box-shadow: '0 0 0px 0px rgba(252, 211, 77, 0.5)', border-color: 'rgba(252, 211, 77, 0.7)' },
-      '50%': { box-shadow: '0 0 12px 4px rgba(252, 211, 77, 0.3)', border-color: 'rgba(252, 211, 77, 1)' },
+    0%, 100% { 
+        box-shadow: 0 0 0px 0px rgba(252, 211, 77, 0.5);
+        border-color: rgba(252, 211, 77, 0.7);
+     }
+    50% { 
+        box-shadow: 0 0 12px 4px rgba(252, 211, 77, 0.3);
+        border-color: rgba(252, 211, 77, 1);
+     }
   }
 }
