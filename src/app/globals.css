@@ -148,4 +148,13 @@ body {
     50% { background-position: 100% 50%; }
     100% { background-position: 0% 50%; }
   }
+
+  .animate-pulse-border-gold {
+      animation: pulse-border-gold 2.5s infinite ease-in-out;
+  }
+  
+  @keyframes pulse-border-gold {
+      '0%, 100%': { box-shadow: '0 0 0px 0px rgba(252, 211, 77, 0.5)', border-color: 'rgba(252, 211, 77, 0.7)' },
+      '50%': { box-shadow: '0 0 12px 4px rgba(252, 211, 77, 0.3)', border-color: 'rgba(252, 211, 77, 1)' },
+  }
 }
