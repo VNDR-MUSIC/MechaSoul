@@ -5,3 +5,14 @@ runConfig:
   # Increase this value if you'd like to automatically spin up
   # more instances in response to increased traffic.
   maxInstances: 1
+  # Set a minimum number of instances to be running at all times.
+  # This reduces cold starts and improves initial response times.
+  minInstances: 1
+  # Set a longer timeout for server-side rendering and API routes.
+  # This is crucial for long-running AI tasks like video generation.
+  timeoutSeconds: 120
+
+# Optional: Add any environment variables needed by your build and runtime.
+# env:
+#   - variable: API_KEY
+#     secret: MY_API_KEY
