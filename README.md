@@ -69,3 +69,4 @@ The application is configured to automatically connect to the emulators if they 
 - `npm run start`: Starts the production server.
 - `npm run lint`: Runs ESLint to check for code quality issues.
 - `npm run test`: Runs Jest tests.
+# MechaSoul
