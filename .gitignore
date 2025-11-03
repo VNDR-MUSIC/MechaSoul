@@ -46,3 +46,4 @@ pnpm-debug.log*
 serviceAccountKey.json
 *.firebase.json
 firebase-debug.log
+serviceAccountKey.json
