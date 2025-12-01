@@ -607,7 +607,13 @@ export default function SuperAdminPage() {
                         <AccordionTrigger className="hover:no-underline flex-grow [&[data-state=open]>svg]:rotate-90">
                           <div className="grid grid-cols-4 gap-4 w-full text-left items-center">
                             <div className="font-medium flex items-center gap-2 col-span-2">
-                                <Image src={u.photoURL || '/default-avatar.png'} alt={u.displayName || 'User'} width={32} height={32} className="rounded-full pointer-events-none" data-ai-hint="user avatar" />
+                                <div className="w-8 h-8 rounded-full flex-shrink-0 pointer-events-none">
+                                {u.photoURL ?
+                                    <Image src={u.photoURL} alt={u.displayName || 'User'} width={32} height={32} className="rounded-full" data-ai-hint="user avatar" />
+                                    :
+                                    <ImagePlaceholder iconType="pilot" className="rounded-full" aspectRatio="aspect-square" dataAiHint="user avatar placeholder" />
+                                }
+                                </div>
                                 <div>
                                     <p className="truncate font-semibold">{u.displayName}</p>
                                     <p className="text-xs text-muted-foreground font-mono truncate">{u.email}</p>
@@ -1124,7 +1130,13 @@ export default function SuperAdminPage() {
                   <CardContent className="space-y-2">
                       {dashboardData?.allPilots.slice(0,5).map(pilot => (
                           <div key={pilot.id} className="flex items-center gap-2 text-sm p-1 rounded-md hover:bg-muted/30">
-                              <Image src={pilot.avatarUrl || '/default-avatar.png'} alt={pilot.name} width={32} height={40} className="rounded-sm object-cover w-8 h-10 pointer-events-none" data-ai-hint="pilot avatar" />
+                              <div className="w-8 h-10 rounded-sm flex-shrink-0 pointer-events-none">
+                                {pilot.avatarUrl ?
+                                    <Image src={pilot.avatarUrl} alt={pilot.name} width={32} height={40} className="rounded-sm object-cover w-full h-full" data-ai-hint="pilot avatar" />
+                                    :
+                                    <ImagePlaceholder iconType="pilot" className="w-full h-full rounded-sm" aspectRatio="aspect-[4/5]" data-ai-hint="pilot avatar placeholder" />
+                                }
+                              </div>
                               <div>
                                   <p className="font-medium truncate">{pilot.name}</p>
                                   <p className="text-xs text-muted-foreground">{pilot.species}</p>
