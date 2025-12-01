@@ -1,6 +1,9 @@
 
 'use server';
 
+// NOTE: This file contains the consolidated server actions for the Super Admin dashboard.
+// The previous /admin-dashboard route and its actions have been removed in favor of this centralized location.
+
 import { adminDb, admin } from '@/ai/firebase-admin';
 import type { Mecha, Pilot, UserProfileData, RevenueEvent, UserAccountStatus, MarketplaceListing, MarketplaceListingStatus, EconomyStats, BattleReplay } from '@/lib/types';
 import type { DecodedIdToken } from 'firebase-admin/auth';
